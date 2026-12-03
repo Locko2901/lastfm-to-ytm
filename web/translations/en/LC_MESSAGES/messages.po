@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-03 15:53+0100\n"
+"POT-Creation-Date: 2026-12-03 16:35+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -187,8 +187,8 @@ msgstr ""
 msgid "Password must be at least 4 characters"
 msgstr ""
 
-#: web/routes/api.py:1189 web/static/js/modules/modals.js:592
-#: web/static/js/modules/modals.js:603 web/static/js/modules/teleporter.js:91
+#: web/routes/api.py:1189 web/static/js/modules/modals.js:602
+#: web/static/js/modules/modals.js:613 web/static/js/modules/teleporter.js:91
 #: web/static/js/modules/teleporter.js:104
 msgid "Export failed"
 msgstr ""
@@ -208,8 +208,8 @@ msgid "Preview failed"
 msgstr ""
 
 #: web/routes/api.py:1235 web/static/js/modules/history.js:1074
-#: web/static/js/modules/history.js:1083 web/static/js/modules/modals.js:671
-#: web/static/js/modules/modals.js:690 web/static/js/modules/settings.js:883
+#: web/static/js/modules/history.js:1083 web/static/js/modules/modals.js:681
+#: web/static/js/modules/modals.js:700 web/static/js/modules/settings.js:883
 #: web/static/js/modules/settings.js:892
 #: web/static/js/modules/teleporter.js:233
 #: web/static/js/modules/teleporter.js:242
@@ -228,7 +228,7 @@ msgid "Sync record not found"
 msgstr ""
 
 #: web/routes/api.py:1391 web/routes/api.py:1402 web/routes/api.py:1422
-msgid "Local Last.fm database is not enabled"
+msgid "The local history database is not enabled"
 msgstr ""
 
 #: web/routes/api.py:1426 web/routes/api.py:1534
@@ -543,7 +543,7 @@ msgstr ""
 msgid "selected"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:214 web/static/js/modules/modals.js:818
+#: web/static/js/modules/cacheAdmin.js:214 web/static/js/modules/modals.js:828
 msgid "No tags"
 msgstr ""
 
@@ -576,7 +576,7 @@ msgstr ""
 #: web/templates/partials/_panel_history.html:144
 #: web/templates/partials/_panel_history.html:161
 #: web/templates/partials/_panel_scrobbler.html:65
-#: web/templates/partials/_panel_settings.html:598
+#: web/templates/partials/_panel_settings.html:600
 msgid "Loading..."
 msgstr ""
 
@@ -835,7 +835,7 @@ msgstr ""
 
 #: web/static/js/modules/customPlaylists.js:134
 msgid ""
-"No listening history available yet. Enable the local Last.fm database or "
+"No listening history available yet. Enable the local history database or "
 "run a sync to populate options."
 msgstr ""
 
@@ -857,7 +857,7 @@ msgid "Please enter at least one artist"
 msgstr ""
 
 #: web/static/js/modules/customPlaylists.js:383
-#: web/static/js/modules/modals.js:485
+#: web/static/js/modules/modals.js:495
 msgid "Please enter at least one tag"
 msgstr ""
 
@@ -897,7 +897,7 @@ msgid "blacklisted from"
 msgstr ""
 
 #: web/static/js/modules/customPlaylists.js:595
-#: web/static/js/modules/modals.js:460 web/static/js/modules/modals.js:469
+#: web/static/js/modules/modals.js:470 web/static/js/modules/modals.js:479
 msgid "Failed to blacklist track"
 msgstr ""
 
@@ -1122,7 +1122,7 @@ msgstr ""
 msgid "rows pruned"
 msgstr ""
 
-#: web/static/js/modules/history.js:1028 web/static/js/modules/modals.js:635
+#: web/static/js/modules/history.js:1028 web/static/js/modules/modals.js:645
 #: web/static/js/modules/settings.js:840
 msgid "Please select a JSON file"
 msgstr ""
@@ -1144,7 +1144,7 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: web/static/js/modules/history.js:1050 web/static/js/modules/modals.js:654
+#: web/static/js/modules/history.js:1050 web/static/js/modules/modals.js:664
 #: web/static/js/modules/settings.js:859
 msgid "Invalid JSON file"
 msgstr ""
@@ -1165,8 +1165,8 @@ msgstr ""
 msgid "Removed override"
 msgstr ""
 
-#: web/static/js/modules/history.js:1107 web/static/js/modules/modals.js:288
-#: web/static/js/modules/modals.js:824
+#: web/static/js/modules/history.js:1107 web/static/js/modules/modals.js:298
+#: web/static/js/modules/modals.js:834
 #: web/templates/partials/_custompl_tracks.html:21
 #: web/templates/partials/_panel_cache.html:22
 #: web/templates/partials/_panel_cache.html:51
@@ -1232,36 +1232,48 @@ msgstr ""
 msgid "Playlist ID healed"
 msgstr ""
 
-#: web/static/js/modules/modals.js:118
+#: web/static/js/modules/modals.js:31
+msgid "View on Last.fm"
+msgstr ""
+
+#: web/static/js/modules/modals.js:32
+msgid "View on Libre.fm"
+msgstr ""
+
+#: web/static/js/modules/modals.js:34
+msgid "Find on MusicBrainz"
+msgstr ""
+
+#: web/static/js/modules/modals.js:128
 msgid "Tag override removed"
 msgstr ""
 
-#: web/static/js/modules/modals.js:120
+#: web/static/js/modules/modals.js:130
 msgid "Failed to remove tag override"
 msgstr ""
 
-#: web/static/js/modules/modals.js:145
+#: web/static/js/modules/modals.js:155
 msgid "Tag cache cleared - will re-fetch on next sync"
 msgstr ""
 
-#: web/static/js/modules/modals.js:149
+#: web/static/js/modules/modals.js:159
 msgid "Failed to clear tag cache entry"
 msgstr ""
 
-#: web/static/js/modules/modals.js:188
+#: web/static/js/modules/modals.js:198
 #: web/templates/partials/_panel_playlist.html:89
 msgid "Will re-search on next sync"
 msgstr ""
 
-#: web/static/js/modules/modals.js:190
+#: web/static/js/modules/modals.js:200
 #: web/templates/partials/_panel_playlist.html:26
 #: web/templates/partials/_panel_playlist.html:90
 msgid "Pending Retry"
 msgstr ""
 
-#: web/static/js/modules/modals.js:201 web/static/js/modules/modals.js:352
-#: web/static/js/modules/modals.js:364 web/static/js/modules/modals.js:815
-#: web/static/js/modules/modals.js:823
+#: web/static/js/modules/modals.js:211 web/static/js/modules/modals.js:362
+#: web/static/js/modules/modals.js:374 web/static/js/modules/modals.js:825
+#: web/static/js/modules/modals.js:833
 #: web/templates/macros/_track_actions.html:30
 #: web/templates/partials/_custompl_tracks.html:20
 #: web/templates/partials/_modals.html:1445
@@ -1273,8 +1285,8 @@ msgstr ""
 msgid "Override"
 msgstr ""
 
-#: web/static/js/modules/modals.js:203 web/static/js/modules/modals.js:237
-#: web/static/js/modules/modals.js:293 web/static/js/modules/modals.js:650
+#: web/static/js/modules/modals.js:213 web/static/js/modules/modals.js:247
+#: web/static/js/modules/modals.js:303 web/static/js/modules/modals.js:660
 #: web/templates/macros/_track_actions.html:45
 #: web/templates/partials/_custompl_tracks.html:38
 #: web/templates/partials/_modals.html:187
@@ -1283,27 +1295,27 @@ msgstr ""
 msgid "Blacklist"
 msgstr ""
 
-#: web/static/js/modules/modals.js:209
+#: web/static/js/modules/modals.js:219
 msgid "Cache cleared - will retry on next sync"
 msgstr ""
 
-#: web/static/js/modules/modals.js:213
+#: web/static/js/modules/modals.js:223
 msgid "Failed to clear cache entry"
 msgstr ""
 
-#: web/static/js/modules/modals.js:229
+#: web/static/js/modules/modals.js:239
 msgid "Failed to unblacklist"
 msgstr ""
 
-#: web/static/js/modules/modals.js:262 web/static/js/modules/modals.js:442
+#: web/static/js/modules/modals.js:272 web/static/js/modules/modals.js:452
 msgid "Blacklisted via web dashboard"
 msgstr ""
 
-#: web/static/js/modules/modals.js:275
+#: web/static/js/modules/modals.js:285
 msgid "Failed to blacklist"
 msgstr ""
 
-#: web/static/js/modules/modals.js:294
+#: web/static/js/modules/modals.js:304
 #: web/templates/macros/_track_actions.html:58
 #: web/templates/partials/_custompl_tracks.html:33
 #: web/templates/partials/_panel_blacklist.html:41
@@ -1311,134 +1323,130 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: web/static/js/modules/modals.js:307
+#: web/static/js/modules/modals.js:317
 msgid "Failed to blacklist track. Please try again."
 msgstr ""
 
-#: web/static/js/modules/modals.js:319
+#: web/static/js/modules/modals.js:329
 msgid "Override via web dashboard"
 msgstr ""
 
-#: web/static/js/modules/modals.js:325 web/static/js/modules/modals.js:452
-#: web/static/js/modules/modals.js:520 web/static/js/modules/setup.js:131
+#: web/static/js/modules/modals.js:335 web/static/js/modules/modals.js:462
+#: web/static/js/modules/modals.js:530 web/static/js/modules/setup.js:131
 msgid "Saving..."
 msgstr ""
 
-#: web/static/js/modules/modals.js:336
+#: web/static/js/modules/modals.js:346
 msgid "Invalid input"
 msgstr ""
 
-#: web/static/js/modules/modals.js:339 web/static/js/modules/modals.js:393
+#: web/static/js/modules/modals.js:349 web/static/js/modules/modals.js:403
 msgid "Failed to save override"
 msgstr ""
 
-#: web/static/js/modules/modals.js:379
+#: web/static/js/modules/modals.js:389
 #: web/templates/macros/_track_actions.html:39
 #: web/templates/partials/_modals.html:409
 msgid "Remove Override"
 msgstr ""
 
-#: web/static/js/modules/modals.js:387
+#: web/static/js/modules/modals.js:397
 msgid "Override saved!"
 msgstr ""
 
-#: web/static/js/modules/modals.js:406
+#: web/static/js/modules/modals.js:416
 msgid "Please fill in all required fields"
 msgstr ""
 
-#: web/static/js/modules/modals.js:422 web/static/js/modules/modals.js:431
+#: web/static/js/modules/modals.js:432 web/static/js/modules/modals.js:441
 msgid "Failed to add override"
 msgstr ""
 
-#: web/static/js/modules/modals.js:425
+#: web/static/js/modules/modals.js:435
 msgid "Override added!"
 msgstr ""
 
-#: web/static/js/modules/modals.js:445
+#: web/static/js/modules/modals.js:455
 msgid "Please fill in artist and title"
 msgstr ""
 
-#: web/static/js/modules/modals.js:463
+#: web/static/js/modules/modals.js:473
 msgid "Track blacklisted!"
 msgstr ""
 
-#: web/static/js/modules/modals.js:510
+#: web/static/js/modules/modals.js:520
 msgid "No tag changes detected"
 msgstr ""
 
-#: web/static/js/modules/modals.js:530 web/static/js/modules/modals.js:542
+#: web/static/js/modules/modals.js:540 web/static/js/modules/modals.js:552
 msgid "Failed to save tag override"
 msgstr ""
 
-#: web/static/js/modules/modals.js:533
+#: web/static/js/modules/modals.js:543
 msgid "Tag override saved!"
 msgstr ""
 
-#: web/static/js/modules/modals.js:601
+#: web/static/js/modules/modals.js:611
 msgid "Export downloaded"
 msgstr ""
 
-#: web/static/js/modules/modals.js:650 web/templates/partials/_modals.html:1504
+#: web/static/js/modules/modals.js:660 web/templates/partials/_modals.html:1504
 #: web/templates/partials/_panel_playlist.html:22
 #: web/templates/partials/_stats.html:9 web/templates/partials/_tabs.html:4
 msgid "Overrides"
 msgstr ""
 
-#: web/static/js/modules/modals.js:650
+#: web/static/js/modules/modals.js:660
 msgid "Tag Overrides"
 msgstr ""
 
-#: web/static/js/modules/modals.js:664
+#: web/static/js/modules/modals.js:674
 msgid "Importing..."
 msgstr ""
 
-#: web/static/js/modules/modals.js:676
+#: web/static/js/modules/modals.js:686
 #, python-format
 msgid ""
 "Imported %(overrides)s overrides, %(blacklist)s blacklist, and "
 "%(tag_overrides)s tag override entries"
 msgstr ""
 
-#: web/static/js/modules/modals.js:784
+#: web/static/js/modules/modals.js:794
 msgid "Failed to load details"
 msgstr ""
 
-#: web/static/js/modules/modals.js:803
+#: web/static/js/modules/modals.js:813
 #: web/static/js/modules/playlistGraph.js:90
 msgid "Plays"
 msgstr ""
 
-#: web/static/js/modules/modals.js:825
+#: web/static/js/modules/modals.js:835
 #: web/templates/partials/_panel_notfound.html:33
 msgid "Cached:"
 msgstr ""
 
-#: web/static/js/modules/modals.js:837
+#: web/static/js/modules/modals.js:847
 #: web/templates/partials/_panel_custompl.html:43
 msgid "Open in YouTube Music"
 msgstr ""
 
-#: web/static/js/modules/modals.js:841
-msgid "View on Last.fm"
-msgstr ""
-
-#: web/static/js/modules/modals.js:850
+#: web/static/js/modules/modals.js:859
 msgid "Error loading details"
 msgstr ""
 
-#: web/static/js/modules/modals.js:909
+#: web/static/js/modules/modals.js:918
 msgid "Loading sync details..."
 msgstr ""
 
-#: web/static/js/modules/modals.js:917
+#: web/static/js/modules/modals.js:926
 msgid "Failed to load sync details"
 msgstr ""
 
-#: web/static/js/modules/modals.js:947
+#: web/static/js/modules/modals.js:956
 msgid "Sync details"
 msgstr ""
 
-#: web/static/js/modules/modals.js:948
+#: web/static/js/modules/modals.js:957
 msgid "Error loading sync details"
 msgstr ""
 
@@ -1567,7 +1575,7 @@ msgid ""
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:38
-msgid "Older than Last.fm accepts (14 days)"
+msgid "Older than the source accepts (14 days)"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:39
@@ -1660,15 +1668,15 @@ msgstr ""
 #: web/static/js/modules/scrobbler.js:81
 #, python-format
 msgid ""
-"Was skipped as too old for Last.fm; %(source)s takes plays of any age, so"
-" it waits again and is decided like any other play"
+"Was skipped as too old for the previous source; %(source)s takes plays of"
+" any age, so it waits again like any other play"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:85
 #, python-format
 msgid ""
-"Was skipped as too old for Last.fm, then decided again on %(date)s "
-"because the new source takes plays of any age"
+"Was skipped as too old for the previous source, then decided again on "
+"%(date)s because the new source takes plays of any age"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:92
@@ -1686,7 +1694,7 @@ msgid "From the dry run: you chose not to send it when the dry run ended"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:96
-msgid "From the dry run: too old for Last.fm when the dry run ended, not sent"
+msgid "From the dry run: too old for the source when the dry run ended, not sent"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:104
@@ -1794,7 +1802,7 @@ msgstr ""
 
 #: web/static/js/modules/scrobbler.js:209
 #: web/templates/partials/_modals.html:700
-#: web/templates/partials/_panel_settings.html:680
+#: web/templates/partials/_panel_settings.html:682
 msgid "Dry run"
 msgstr ""
 
@@ -2004,7 +2012,7 @@ msgstr ""
 
 #: web/static/js/modules/scrobbler.js:511
 #: web/templates/partials/_panel_settings.html:140
-#: web/templates/partials/_panel_settings.html:738
+#: web/templates/partials/_panel_settings.html:740
 msgid "Disconnect"
 msgstr ""
 
@@ -2122,11 +2130,11 @@ msgid "plays"
 msgstr ""
 
 #: web/static/js/modules/settings.js:787 web/static/js/modules/settings.js:792
-msgid "Failed to clear Last.fm history"
+msgid "Failed to clear the local history"
 msgstr ""
 
 #: web/static/js/modules/settings.js:789
-msgid "Last.fm history cleared"
+msgid "Local history cleared"
 msgstr ""
 
 #: web/static/js/modules/settings.js:935
@@ -2435,10 +2443,6 @@ msgstr ""
 msgid "total"
 msgstr ""
 
-#: web/templates/base.html:8
-msgid "Last.fm → YouTube Music Sync Manager"
-msgstr ""
-
 #: web/templates/base.html:73
 msgid "Sync Manager"
 msgstr ""
@@ -2451,41 +2455,41 @@ msgstr ""
 msgid "Re-enable in Settings → Display"
 msgstr ""
 
-#: web/templates/dashboard.html:12 web/templates/dashboard.html:21
+#: web/templates/dashboard.html:13 web/templates/dashboard.html:22
 #, python-format
 msgid "Open %(name)s on YouTube Music"
 msgstr ""
 
-#: web/templates/dashboard.html:16
+#: web/templates/dashboard.html:17
 msgid "Main"
 msgstr ""
 
-#: web/templates/dashboard.html:28
+#: web/templates/dashboard.html:29
 msgid "Weekly"
 msgstr ""
 
-#: web/templates/dashboard.html:31
+#: web/templates/dashboard.html:32
 msgid "Scheduled sync enabled"
 msgstr ""
 
-#: web/templates/dashboard.html:36
+#: web/templates/dashboard.html:37
 msgid "Scheduled"
 msgstr ""
 
-#: web/templates/dashboard.html:38
+#: web/templates/dashboard.html:39
 msgid "Server time"
 msgstr ""
 
-#: web/templates/dashboard.html:48 web/templates/dashboard.html:57
+#: web/templates/dashboard.html:49 web/templates/dashboard.html:58
 #: web/templates/partials/_panel_settings.html:81
 msgid "Notifications"
 msgstr ""
 
-#: web/templates/dashboard.html:59
+#: web/templates/dashboard.html:60
 msgid "Clear all"
 msgstr ""
 
-#: web/templates/dashboard.html:60
+#: web/templates/dashboard.html:61
 #: web/templates/partials/_modal_cache_admin.html:142
 #: web/templates/partials/_modals.html:670
 #: web/templates/partials/_modals.html:849
@@ -2494,24 +2498,24 @@ msgstr ""
 #: web/templates/partials/_modals.html:1362
 #: web/templates/partials/_modals.html:1444
 #: web/templates/partials/_modals.html:1522
-#: web/templates/partials/_panel_settings.html:1140
+#: web/templates/partials/_panel_settings.html:1142
 msgid "Close"
 msgstr ""
 
-#: web/templates/dashboard.html:70
+#: web/templates/dashboard.html:71
 msgid "No notifications yet"
 msgstr ""
 
-#: web/templates/dashboard.html:73
+#: web/templates/dashboard.html:74
 msgid "Documentation"
 msgstr ""
 
-#: web/templates/dashboard.html:79
+#: web/templates/dashboard.html:80
 #: web/templates/partials/_modal_cache_admin.html:12
 msgid "Cache Management"
 msgstr ""
 
-#: web/templates/dashboard.html:86
+#: web/templates/dashboard.html:87
 #: web/templates/partials/_panel_settings.html:12
 msgid "Settings"
 msgstr ""
@@ -2776,7 +2780,7 @@ msgstr ""
 #: web/templates/partials/_modals.html:138
 #: web/templates/partials/_modals.html:780
 #: web/templates/partials/_panel_settings.html:138
-#: web/templates/partials/_panel_settings.html:735
+#: web/templates/partials/_panel_settings.html:737
 msgid "Connect"
 msgstr ""
 
@@ -2786,9 +2790,9 @@ msgstr ""
 
 #: web/templates/partials/_modals.html:144
 #: web/templates/partials/_panel_settings.html:144
-#: web/templates/partials/_panel_settings.html:182
-#: web/templates/partials/_panel_settings.html:721
-#: web/templates/partials/_panel_settings.html:741
+#: web/templates/partials/_panel_settings.html:184
+#: web/templates/partials/_panel_settings.html:723
+#: web/templates/partials/_panel_settings.html:743
 msgid "Checking..."
 msgstr ""
 
@@ -2918,7 +2922,7 @@ msgid "Save Tags"
 msgstr ""
 
 #: web/templates/partials/_modals.html:431
-#: web/templates/partials/_panel_settings.html:296
+#: web/templates/partials/_panel_settings.html:298
 msgid "Playlist Name"
 msgstr ""
 
@@ -2961,7 +2965,7 @@ msgid "Description"
 msgstr ""
 
 #: web/templates/partials/_modals.html:447
-#: web/templates/partials/_panel_settings.html:301
+#: web/templates/partials/_panel_settings.html:303
 msgid "Custom description"
 msgstr ""
 
@@ -2978,23 +2982,23 @@ msgid "Inherit from default"
 msgstr ""
 
 #: web/templates/partials/_modals.html:454
-#: web/templates/partials/_panel_settings.html:314
-#: web/templates/partials/_panel_settings.html:350
-#: web/templates/partials/_panel_settings.html:399
+#: web/templates/partials/_panel_settings.html:316
+#: web/templates/partials/_panel_settings.html:352
+#: web/templates/partials/_panel_settings.html:401
 msgid "Public"
 msgstr ""
 
 #: web/templates/partials/_modals.html:455
-#: web/templates/partials/_panel_settings.html:313
-#: web/templates/partials/_panel_settings.html:349
-#: web/templates/partials/_panel_settings.html:398
+#: web/templates/partials/_panel_settings.html:315
+#: web/templates/partials/_panel_settings.html:351
+#: web/templates/partials/_panel_settings.html:400
 msgid "Unlisted"
 msgstr ""
 
 #: web/templates/partials/_modals.html:456
-#: web/templates/partials/_panel_settings.html:312
-#: web/templates/partials/_panel_settings.html:348
-#: web/templates/partials/_panel_settings.html:397
+#: web/templates/partials/_panel_settings.html:314
+#: web/templates/partials/_panel_settings.html:350
+#: web/templates/partials/_panel_settings.html:399
 msgid "Private"
 msgstr ""
 
@@ -3011,7 +3015,7 @@ msgid "rock, alternative, indie"
 msgstr ""
 
 #: web/templates/partials/_modals.html:463
-msgid "Tracks with these Last.fm tags will be included"
+msgid "Tracks with these tags will be included"
 msgstr ""
 
 #: web/templates/partials/_modals.html:467
@@ -3120,7 +3124,7 @@ msgid "Custom filters (advanced)"
 msgstr ""
 
 #: web/templates/partials/_modals.html:520
-msgid "Time-based templates work best with the local Last.fm database enabled"
+msgid "Time-based templates work best with the local history database enabled"
 msgstr ""
 
 #: web/templates/partials/_modals.html:524
@@ -3248,12 +3252,12 @@ msgid "Include as many matching tracks as possible"
 msgstr ""
 
 #: web/templates/partials/_modals.html:590
-#: web/templates/partials/_panel_settings.html:305
+#: web/templates/partials/_panel_settings.html:307
 msgid "Track Limit"
 msgstr ""
 
 #: web/templates/partials/_modals.html:596
-#: web/templates/partials/_panel_settings.html:568
+#: web/templates/partials/_panel_settings.html:570
 msgid "Backfill"
 msgstr ""
 
@@ -3425,9 +3429,9 @@ msgid "Paste request headers or cURL command here..."
 msgstr ""
 
 #: web/templates/partials/_modals.html:796
-#: web/templates/partials/_panel_settings.html:1014
-#: web/templates/partials/_panel_settings.html:1031
-#: web/templates/partials/_panel_settings.html:1048
+#: web/templates/partials/_panel_settings.html:1016
+#: web/templates/partials/_panel_settings.html:1033
+#: web/templates/partials/_panel_settings.html:1050
 msgid "Export / Import"
 msgstr ""
 
@@ -3560,7 +3564,7 @@ msgstr ""
 
 #: web/templates/partials/_modals.html:991
 #: web/templates/partials/_modals.html:1005
-#: web/templates/partials/_panel_settings.html:949
+#: web/templates/partials/_panel_settings.html:951
 msgid "Clear History Database"
 msgstr ""
 
@@ -3571,8 +3575,8 @@ msgid ""
 msgstr ""
 
 #: web/templates/partials/_modals.html:1019
-#: web/templates/partials/_panel_settings.html:896
-#: web/templates/partials/_panel_settings.html:1020
+#: web/templates/partials/_panel_settings.html:898
+#: web/templates/partials/_panel_settings.html:1022
 msgid "History Database"
 msgstr ""
 
@@ -3606,21 +3610,21 @@ msgstr ""
 
 #: web/templates/partials/_modals.html:1081
 #: web/templates/partials/_modals.html:1097
-#: web/templates/partials/_panel_settings.html:887
-msgid "Clear Last.fm History"
+#: web/templates/partials/_panel_settings.html:889
+msgid "Clear Local History"
 msgstr ""
 
 #: web/templates/partials/_modals.html:1092
 msgid ""
 "This permanently deletes all locally stored scrobbles and resets the sync"
-" watermark. The next sync will re-crawl your full Last.fm history. "
+" watermark. The next sync will read your full listening history again. "
 "Continue?"
 msgstr ""
 
 #: web/templates/partials/_modals.html:1112
-#: web/templates/partials/_panel_settings.html:865
-#: web/templates/partials/_panel_settings.html:1037
-msgid "Local Last.fm History"
+#: web/templates/partials/_panel_settings.html:867
+#: web/templates/partials/_panel_settings.html:1039
+msgid "Local History"
 msgstr ""
 
 #: web/templates/partials/_modals.html:1126
@@ -3637,7 +3641,7 @@ msgid ""
 msgstr ""
 
 #: web/templates/partials/_modals.html:1181
-#: web/templates/partials/_panel_settings.html:1054
+#: web/templates/partials/_panel_settings.html:1056
 msgid "Teleporter"
 msgstr ""
 
@@ -3693,7 +3697,7 @@ msgid "Tag cache"
 msgstr ""
 
 #: web/templates/partials/_modals.html:1258
-msgid "Cached Last.fm tag lookups. Avoids re-fetching tags for every track."
+msgid "Cached tag lookups. Avoids looking up tags again for every track."
 msgstr ""
 
 #: web/templates/partials/_modals.html:1264
@@ -3715,13 +3719,13 @@ msgid ""
 msgstr ""
 
 #: web/templates/partials/_modals.html:1279
-msgid "Local Last.fm database"
+msgid "Local history database"
 msgstr ""
 
 #: web/templates/partials/_modals.html:1281
 msgid ""
-"Your full Last.fm scrobble history with lifetime play counts. Merged into"
-" the target instance on import."
+"Your full listening history with lifetime play counts. Merged into the "
+"target instance on import."
 msgstr ""
 
 #: web/templates/partials/_modals.html:1293
@@ -3835,14 +3839,43 @@ msgid "Reset to parent"
 msgstr ""
 
 #: web/templates/partials/_modals.html:1557
-#: web/templates/partials/_panel_settings.html:1149
+#: web/templates/partials/_panel_settings.html:1151
 msgid "Save"
+msgstr ""
+
+#: web/templates/partials/_notices.html:9
+msgid ""
+"Last.fm is unsupported: reading from it needs an API key whose owner pays"
+" for Last.fm Pro, and it gets no fixes or help. ListenBrainz is free; "
+"switch the listen source in Settings."
+msgstr ""
+
+#: web/templates/partials/_notices.html:10
+msgid "Open settings"
+msgstr ""
+
+#: web/templates/partials/_notices.html:11
+#: web/templates/partials/_notices.html:30
+msgid "How to switch"
+msgstr ""
+
+#: web/templates/partials/_notices.html:12
+#: web/templates/partials/_notices.html:31
+msgid "Dismiss"
+msgstr ""
+
+#: web/templates/partials/_notices.html:28
+#, python-format
+msgid ""
+"This install runs the image under its old name %(image)s, which gets "
+"updates only until %(until)s. Switch to %(new_image)s (or "
+"%(new_dockerhub_image)s on Docker Hub) to keep getting them."
 msgstr ""
 
 #: web/templates/partials/_panel_blacklist.html:8
 msgid ""
 "Tracks excluded from every playlist. Blacklisted entries are skipped "
-"during sync even if they appear in your Last.fm history - use it to "
+"during sync even if they appear in your listening history; use it to "
 "filter out tracks you never want resurfaced."
 msgstr ""
 
@@ -4227,7 +4260,7 @@ msgid "Ranking & Search"
 msgstr ""
 
 #: web/templates/partials/_panel_settings.html:73
-#: web/templates/partials/_panel_settings.html:593
+#: web/templates/partials/_panel_settings.html:595
 msgid "Automation"
 msgstr ""
 
@@ -4281,267 +4314,267 @@ msgstr ""
 msgid "Your username on the server you picked as the listen source"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:158
+#: web/templates/partials/_panel_settings.html:159
 msgid "Get yours at"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:162
-#: web/templates/partials/_panel_settings.html:707
+#: web/templates/partials/_panel_settings.html:163
+#: web/templates/partials/_panel_settings.html:709
 msgid "Last.fm API Secret"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:165
+#: web/templates/partials/_panel_settings.html:167
 msgid ""
 "Only needed for the history scrobbler (Automation). Last.fm shows an API "
 "account's shared secret only when the account is created; without it, "
 "create a new API account and use its key and secret together:"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:169
+#: web/templates/partials/_panel_settings.html:171
 msgid "YouTube Music Auth"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:178
+#: web/templates/partials/_panel_settings.html:180
 msgid "Regenerate"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:185
+#: web/templates/partials/_panel_settings.html:187
 msgid "Update browser.json with new credentials from your browser"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:204
+#: web/templates/partials/_panel_settings.html:206
 msgid "Theme & Language"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:208
+#: web/templates/partials/_panel_settings.html:210
 msgid "Theme"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:210
+#: web/templates/partials/_panel_settings.html:212
 msgid "Dark (Default)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:211
+#: web/templates/partials/_panel_settings.html:213
 msgid "Light"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:214
+#: web/templates/partials/_panel_settings.html:216
 msgid "Color scheme for the interface"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:218
+#: web/templates/partials/_panel_settings.html:220
 msgid "Language"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:224
+#: web/templates/partials/_panel_settings.html:226
 msgid "Interface language (requires reload)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:227
+#: web/templates/partials/_panel_settings.html:229
 msgid "Date format"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:229
+#: web/templates/partials/_panel_settings.html:231
 msgid "Auto (browser locale)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:230
+#: web/templates/partials/_panel_settings.html:232
 msgid "Day/Month (31/12)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:231
+#: web/templates/partials/_panel_settings.html:233
 msgid "Month/Day (12/31)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:233
+#: web/templates/partials/_panel_settings.html:235
 msgid "How dates are displayed in the interface"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:236
-#: web/templates/partials/_panel_settings.html:376
+#: web/templates/partials/_panel_settings.html:238
+#: web/templates/partials/_panel_settings.html:378
 msgid "Timezone"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:239
+#: web/templates/partials/_panel_settings.html:241
 msgid ""
 "Default IANA timezone (e.g. Europe/Berlin, America/New_York) used for "
 "weekly-playlist week boundaries and session hours. Weekly and session "
 "timezones inherit this unless overridden."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:244
+#: web/templates/partials/_panel_settings.html:246
 msgid "Use custom colors"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:247
+#: web/templates/partials/_panel_settings.html:249
 msgid "Apply your saved custom colors on top of the selected theme."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:249
+#: web/templates/partials/_panel_settings.html:251
 msgid "Customize colors"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:255
+#: web/templates/partials/_panel_settings.html:257
 msgid "Use 24-hour clock"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:261
+#: web/templates/partials/_panel_settings.html:263
 msgid "Display tips"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:263
+#: web/templates/partials/_panel_settings.html:265
 msgid "Show the helper info banners at the top of each tab"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:268
-msgid "Show \"Now Playing\" from Last.fm"
+#: web/templates/partials/_panel_settings.html:270
+msgid "Show \"Now Playing\" from the listen source"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:270
+#: web/templates/partials/_panel_settings.html:272
 msgid "Display currently playing track in the header"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:273
+#: web/templates/partials/_panel_settings.html:275
 msgid "Now Playing Poll Interval (seconds)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:275
+#: web/templates/partials/_panel_settings.html:277
 msgid "How often to check for currently playing track (5-120 seconds)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:292
+#: web/templates/partials/_panel_settings.html:294
 msgid "Main Playlist"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:297
-msgid "Last.fm Recents (auto)"
-msgstr ""
-
-#: web/templates/partials/_panel_settings.html:300
-msgid "Playlist Description"
+#: web/templates/partials/_panel_settings.html:299
+msgid "Recents (auto)"
 msgstr ""
 
 #: web/templates/partials/_panel_settings.html:302
-msgid "Leave empty to auto-generate based on Last.fm username and ranking mode"
+msgid "Playlist Description"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:307
+#: web/templates/partials/_panel_settings.html:304
+msgid "Leave empty to auto-generate based on your username and ranking mode"
+msgstr ""
+
+#: web/templates/partials/_panel_settings.html:309
 msgid "Target number of tracks in playlist"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:310
+#: web/templates/partials/_panel_settings.html:312
 msgid "Playlist Visibility"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:320
+#: web/templates/partials/_panel_settings.html:322
 msgid "Deduplicate tracks"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:335
+#: web/templates/partials/_panel_settings.html:337
 msgid "Weekly Playlists"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:341
+#: web/templates/partials/_panel_settings.html:343
 msgid "Enable weekly playlists"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:345
+#: web/templates/partials/_panel_settings.html:347
 msgid "Weekly Playlist Visibility"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:347
-#: web/templates/partials/_panel_settings.html:396
+#: web/templates/partials/_panel_settings.html:349
+#: web/templates/partials/_panel_settings.html:398
 msgid "Inherit from main"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:354
+#: web/templates/partials/_panel_settings.html:356
 msgid "Week Start Day"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:356
+#: web/templates/partials/_panel_settings.html:358
 msgid "Monday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:357
+#: web/templates/partials/_panel_settings.html:359
 msgid "Tuesday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:358
+#: web/templates/partials/_panel_settings.html:360
 msgid "Wednesday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:359
+#: web/templates/partials/_panel_settings.html:361
 msgid "Thursday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:360
+#: web/templates/partials/_panel_settings.html:362
 msgid "Friday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:361
+#: web/templates/partials/_panel_settings.html:363
 msgid "Saturday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:362
+#: web/templates/partials/_panel_settings.html:364
 msgid "Sunday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:366
+#: web/templates/partials/_panel_settings.html:368
 msgid "Keep Weeks"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:368
+#: web/templates/partials/_panel_settings.html:370
 msgid "How many weeks to keep (0 = keep all)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:371
+#: web/templates/partials/_panel_settings.html:373
 msgid "Playlist Prefix"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:372
+#: web/templates/partials/_panel_settings.html:374
 msgid "(derived from main name)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:373
+#: web/templates/partials/_panel_settings.html:375
 msgid "Override weekly playlist name prefix"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:378
+#: web/templates/partials/_panel_settings.html:380
 msgid ""
 "E.g., Europe/Berlin, America/New_York. Leave blank to inherit the general"
 " timezone."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:390
+#: web/templates/partials/_panel_settings.html:392
 #: web/templates/partials/_tabs.html:10
 msgid "Custom Playlists"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:394
+#: web/templates/partials/_panel_settings.html:396
 msgid "Custom Playlist Visibility"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:403
+#: web/templates/partials/_panel_settings.html:405
 msgid "Minimum Tag Count"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:405
-msgid "Minimum Last.fm tag vote count to include"
-msgstr ""
-
-#: web/templates/partials/_panel_settings.html:408
-msgid "Sleep Between Tag Fetches (seconds)"
+#: web/templates/partials/_panel_settings.html:407
+msgid "Minimum share of the top tag's votes to include, in percent"
 msgstr ""
 
 #: web/templates/partials/_panel_settings.html:410
+msgid "Sleep Between Tag Fetches (seconds)"
+msgstr ""
+
+#: web/templates/partials/_panel_settings.html:412
 msgid "Delay between tag API calls to avoid rate limiting"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:413
+#: web/templates/partials/_panel_settings.html:415
 msgid "Discovery Rediscover Window (days)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:416
+#: web/templates/partials/_panel_settings.html:418
 msgid ""
 "For discovery playlists that exclude already-heard tracks: only treat "
 "tracks played within the last N days as \"already heard\". Older "
@@ -4549,79 +4582,79 @@ msgid ""
 " Works with both recent scrobbles and the local database."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:429
+#: web/templates/partials/_panel_settings.html:431
 msgid "Export Formats"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:434
+#: web/templates/partials/_panel_settings.html:436
 msgid ""
 "Reusable playlist export templates. Build and manage them, then apply any"
 " saved format from a playlist's Export menu."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:438
+#: web/templates/partials/_panel_settings.html:440
 msgid "New format"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:441
+#: web/templates/partials/_panel_settings.html:443
 msgid "Restore defaults"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:459
+#: web/templates/partials/_panel_settings.html:461
 msgid "Track Ranking"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:465
+#: web/templates/partials/_panel_settings.html:467
 msgid "Use recency weighting"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:467
+#: web/templates/partials/_panel_settings.html:469
 msgid "Rank by play count + recency (off = most recent first)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:470
+#: web/templates/partials/_panel_settings.html:472
 msgid "Recency Half-Life (hours)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:472
+#: web/templates/partials/_panel_settings.html:474
 msgid "How fast recency decays (lower = favor newer tracks)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:475
+#: web/templates/partials/_panel_settings.html:477
 msgid "Play Weight (0.0-1.0)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:477
+#: web/templates/partials/_panel_settings.html:479
 msgid "0.0 = pure recency, 1.0 = pure play count"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:480
+#: web/templates/partials/_panel_settings.html:482
 msgid "Minimum Plays"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:483
+#: web/templates/partials/_panel_settings.html:485
 msgid ""
 "Gate tracks: must be scrobbled at least this many times in the fetched "
 "window (1 = no gate)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:486
+#: web/templates/partials/_panel_settings.html:488
 msgid "Play-count normalization"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:488
+#: web/templates/partials/_panel_settings.html:490
 msgid "Linear (default)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:489
+#: web/templates/partials/_panel_settings.html:491
 msgid "Logarithmic"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:490
+#: web/templates/partials/_panel_settings.html:492
 msgid "Percentile rank"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:493
+#: web/templates/partials/_panel_settings.html:495
 msgid ""
 "How play counts convert to a score. Linear divides by the top track (one "
 "500-play outlier flattens everything else). Logarithmic compresses big "
@@ -4629,11 +4662,11 @@ msgid ""
 "and scores by position, giving the most balanced spread."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:496
+#: web/templates/partials/_panel_settings.html:498
 msgid "Velocity Weight (0.0-1.0)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:499
+#: web/templates/partials/_panel_settings.html:501
 msgid ""
 "Blends in a trending signal based on plays-per-day (how tightly a track’s"
 " plays cluster in time). 0.0 = off. Raise it to favor tracks you are "
@@ -4641,158 +4674,158 @@ msgid ""
 "across months."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:504
+#: web/templates/partials/_panel_settings.html:506
 msgid "Session weighting"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:507
+#: web/templates/partials/_panel_settings.html:509
 msgid ""
 "Give extra weight to plays that happened during your preferred listening "
 "hours (e.g. an evening session) over background/late-night scrobbles. "
 "Only applies when scoring from the fetched scrobble window, not the local"
-" Last.fm DB."
+" history DB."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:510
+#: web/templates/partials/_panel_settings.html:512
 msgid "Session Hours"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:513
+#: web/templates/partials/_panel_settings.html:515
 msgid ""
 "Preferred listening window as START-END in 24h local time (half-open, may"
 " wrap past midnight, e.g. 22-4). Used only when session weighting is on."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:516
+#: web/templates/partials/_panel_settings.html:518
 msgid "Session Timezone"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:519
+#: web/templates/partials/_panel_settings.html:521
 msgid ""
 "IANA timezone for the session window (e.g. America/New_York). Leave blank"
 " to inherit the general timezone."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:531
+#: web/templates/partials/_panel_settings.html:533
 msgid "Search Behavior"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:537
+#: web/templates/partials/_panel_settings.html:539
 msgid "Use anonymous search"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:539
+#: web/templates/partials/_panel_settings.html:541
 msgid "Recommended for better search results"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:542
+#: web/templates/partials/_panel_settings.html:544
 msgid "Early Termination Score (0.0-1.0)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:544
+#: web/templates/partials/_panel_settings.html:546
 msgid "Stop search early if match score exceeds this"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:547
+#: web/templates/partials/_panel_settings.html:549
 msgid "Sleep Between Searches (seconds)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:549
+#: web/templates/partials/_panel_settings.html:551
 msgid "Delay between searches to avoid rate limiting"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:552
+#: web/templates/partials/_panel_settings.html:554
 msgid "Max Search Workers"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:554
+#: web/templates/partials/_panel_settings.html:556
 msgid "Parallel search threads (higher = faster but more API load)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:572
+#: web/templates/partials/_panel_settings.html:574
 msgid "Max Raw Scrobbles"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:574
+#: web/templates/partials/_panel_settings.html:576
 msgid "Max scrobbles to fetch (0 = unlimited)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:577
+#: web/templates/partials/_panel_settings.html:579
 msgid "Backfill Passes"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:579
+#: web/templates/partials/_panel_settings.html:581
 msgid "Additional fetch attempts if below LIMIT (0 = disabled)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:605
+#: web/templates/partials/_panel_settings.html:607
 msgid "Enable automated sync"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:607
+#: web/templates/partials/_panel_settings.html:609
 msgid "Automatically run sync at scheduled intervals"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:612
+#: web/templates/partials/_panel_settings.html:614
 msgid "Include custom playlists"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:614
+#: web/templates/partials/_panel_settings.html:616
 msgid "Also sync custom tag & artist playlists after each scheduled run"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:617
+#: web/templates/partials/_panel_settings.html:619
 msgid "Custom sync frequency"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:619
+#: web/templates/partials/_panel_settings.html:621
 msgid ""
 "Run custom playlist sync every N main syncs (1 = every time, 3 = every "
 "3rd sync)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:622
+#: web/templates/partials/_panel_settings.html:624
 msgid "Schedule Type"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:624
+#: web/templates/partials/_panel_settings.html:626
 msgid "Interval (every N hours)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:625
-#: web/templates/partials/_panel_settings.html:639
+#: web/templates/partials/_panel_settings.html:627
+#: web/templates/partials/_panel_settings.html:641
 msgid "Cron Expression"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:629
+#: web/templates/partials/_panel_settings.html:631
 msgid "Interval (hours)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:631
+#: web/templates/partials/_panel_settings.html:633
 msgid "How often to sync (e.g., 6 = every 6 hours)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:634
+#: web/templates/partials/_panel_settings.html:636
 msgid "Starting at (optional)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:636
+#: web/templates/partials/_panel_settings.html:638
 msgid "Anchor time for intervals (e.g., 00:00 → 0, 6, 12, 18h)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:641
+#: web/templates/partials/_panel_settings.html:643
 msgid "Standard cron format: minute hour day month weekday (server time)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:650
+#: web/templates/partials/_panel_settings.html:652
 msgid "Next run:"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:664
+#: web/templates/partials/_panel_settings.html:666
 msgid "History Scrobbler"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:667
+#: web/templates/partials/_panel_settings.html:669
 msgid ""
 "Scrobbles what you play in the YouTube Music apps (for example on a "
 "phone, where no scrobbler runs) by reading your YouTube Music history "
@@ -4800,25 +4833,25 @@ msgid ""
 "Decisions show on the Scrobbler tab."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:673
+#: web/templates/partials/_panel_settings.html:675
 msgid "Enable history scrobbler"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:675
+#: web/templates/partials/_panel_settings.html:677
 msgid "Poll the YouTube Music history on the built-in scheduler"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:682
+#: web/templates/partials/_panel_settings.html:684
 msgid ""
 "Record every decision without sending anything. Turn off to scrobble for "
 "real."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:687
+#: web/templates/partials/_panel_settings.html:689
 msgid "Leave plays to a real-time scrobbler"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:690
+#: web/templates/partials/_panel_settings.html:692
 msgid ""
 "YouTube Music plays on one device at a time: a play from while another "
 "scrobbler was active (now playing, or scrobbling around it) happened on "
@@ -4826,11 +4859,11 @@ msgid ""
 "that scrobbler also scrobbles other players."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:693
+#: web/templates/partials/_panel_settings.html:695
 msgid "Fastest poll interval (minutes)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:697
+#: web/templates/partials/_panel_settings.html:699
 #, python-format
 msgid ""
 "How often to read the history while it changes (%(min)s-%(max)s). A "
@@ -4838,11 +4871,11 @@ msgid ""
 "are certain. The documentation has the numbers."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:700
+#: web/templates/partials/_panel_settings.html:702
 msgid "Idle poll interval (minutes)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:704
+#: web/templates/partials/_panel_settings.html:706
 #, python-format
 msgid ""
 "How often to read the history after 30 minutes without a change (from the"
@@ -4851,11 +4884,11 @@ msgid ""
 "slow polling down further."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:709
+#: web/templates/partials/_panel_settings.html:711
 msgid "Set it under General, Credentials"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:711
+#: web/templates/partials/_panel_settings.html:713
 msgid ""
 "Connecting to Last.fm needs the shared secret of your API account. "
 "Last.fm shows it only when the account is created; without it, create a "
@@ -4863,294 +4896,294 @@ msgid ""
 "Credentials:"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:715
-#: web/templates/partials/_panel_settings.html:727
+#: web/templates/partials/_panel_settings.html:717
+#: web/templates/partials/_panel_settings.html:729
 msgid "Scrobbling access"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:718
+#: web/templates/partials/_panel_settings.html:720
 msgid "Connect the token under General, Credentials"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:724
+#: web/templates/partials/_panel_settings.html:726
 msgid ""
 "ListenBrainz takes plays with your user token; nothing else needs "
 "approving."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:746
+#: web/templates/partials/_panel_settings.html:748
 msgid ""
 "Scrobbling needs your approval once, on the server's own page. The "
 "session key is stored in .env like your other credentials and is never "
 "shown here."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:760
+#: web/templates/partials/_panel_settings.html:762
 msgid "Notifications (Apprise)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:764
+#: web/templates/partials/_panel_settings.html:766
 msgid "Apprise URLs"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:768
-#: web/templates/partials/_panel_settings.html:769
+#: web/templates/partials/_panel_settings.html:770
+#: web/templates/partials/_panel_settings.html:771
 msgid "Send a test to this URL"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:776
-#: web/templates/partials/_panel_settings.html:777
+#: web/templates/partials/_panel_settings.html:778
+#: web/templates/partials/_panel_settings.html:779
 msgid "Add URL"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:787
+#: web/templates/partials/_panel_settings.html:789
 msgid ""
 "Add one or more Apprise service URLs. Supports Discord, ntfy, Slack, "
 "Telegram, Gotify, and 100+ services. Double-click a saved URL to edit it."
 " See the Apprise docs (appriseit.com) for URL formats."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:790
-#: web/templates/partials/_panel_settings.html:820
+#: web/templates/partials/_panel_settings.html:792
+#: web/templates/partials/_panel_settings.html:822
 msgid "Send notifications for"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:792
-#: web/templates/partials/_panel_settings.html:823
+#: web/templates/partials/_panel_settings.html:794
+#: web/templates/partials/_panel_settings.html:825
 msgid "Errors only"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:793
-#: web/templates/partials/_panel_settings.html:824
+#: web/templates/partials/_panel_settings.html:795
+#: web/templates/partials/_panel_settings.html:826
 msgid "All syncs"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:795
+#: web/templates/partials/_panel_settings.html:797
 msgid "Choose when to send notifications"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:807
+#: web/templates/partials/_panel_settings.html:809
 msgid "Webhook (Legacy)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:810
+#: web/templates/partials/_panel_settings.html:812
 msgid ""
 "Deprecated: the generic webhook is superseded by Apprise above. It still "
 "works for existing setups but will be removed in a future release. Leave "
 "the URL blank to disable it."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:814
+#: web/templates/partials/_panel_settings.html:816
 msgid "Webhook URL"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:817
+#: web/templates/partials/_panel_settings.html:819
 msgid ""
 "Receives a JSON POST with sync results. Works with ntfy, Discord, Slack, "
 "or any HTTP endpoint."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:832
+#: web/templates/partials/_panel_settings.html:834
 msgid "Test"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:835
+#: web/templates/partials/_panel_settings.html:837
 msgid "Choose when to send webhook notifications"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:840
+#: web/templates/partials/_panel_settings.html:842
 msgid "Allow private/LAN webhook URLs"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:843
+#: web/templates/partials/_panel_settings.html:845
 msgid ""
 "Enable only if your webhook points to a local address (e.g. a self-hosted"
 " ntfy or Gotify on your network). Off by default to prevent server-side "
 "request forgery."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:858
+#: web/templates/partials/_panel_settings.html:860
 msgid "Local Databases"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:861
+#: web/templates/partials/_panel_settings.html:863
 msgid ""
 "Optional local SQLite databases stored under cache/. They power richer "
 "playlist ranking and analytics and never leave your instance. Back them "
 "up from Data Management below."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:870
-msgid "Use local Last.fm database"
+#: web/templates/partials/_panel_settings.html:872
+msgid "Use local history database"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:873
+#: web/templates/partials/_panel_settings.html:875
 msgid ""
-"Crawl your full Last.fm scrobble history into a local database and rank "
-"playlists by lifetime plays + recency. The first sync downloads your "
-"entire history (may take a while); later syncs only fetch new scrobbles."
+"Read your full listening history into a local database and rank playlists"
+" by lifetime plays + recency. The first sync downloads your entire "
+"history (may take a while); later syncs only fetch new scrobbles."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:877
+#: web/templates/partials/_panel_settings.html:879
 msgid ""
 "Heads up: enabling this changes how the main playlist is built (lifetime "
 "plays instead of recent tracks), so the resulting playlist may look "
 "noticeably different."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:890
+#: web/templates/partials/_panel_settings.html:892
 msgid ""
-"Clearing resets the sync watermark, so the next sync re-crawls your full "
-"Last.fm history. Backup and restore from Data Management below."
-msgstr ""
-
-#: web/templates/partials/_panel_settings.html:901
-msgid "Enable history database"
+"Clearing resets the sync watermark, so the next sync reads your full "
+"listening history again. Backup and restore from Data Management below."
 msgstr ""
 
 #: web/templates/partials/_panel_settings.html:903
+msgid "Enable history database"
+msgstr ""
+
+#: web/templates/partials/_panel_settings.html:905
 msgid ""
 "Store track lookups, sync runs, and actions in a local SQLite database "
 "for analytics"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:909
+#: web/templates/partials/_panel_settings.html:911
 msgid "Max DB Size (MB)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:911
+#: web/templates/partials/_panel_settings.html:913
 msgid "Auto-prune oldest records when exceeded. 0 = unlimited."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:914
+#: web/templates/partials/_panel_settings.html:916
 msgid "Retention (days)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:916
+#: web/templates/partials/_panel_settings.html:918
 msgid ""
 "Auto-delete syncs &amp; actions older than N days after each sync. 0 = "
 "keep forever."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:922
+#: web/templates/partials/_panel_settings.html:924
 msgid ""
 "Import existing data from your search cache and overrides into the "
 "history database."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:932
+#: web/templates/partials/_panel_settings.html:934
 msgid "Backfill from Cache"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:940
+#: web/templates/partials/_panel_settings.html:942
 msgid "Vacuum &amp; Prune"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:953
+#: web/templates/partials/_panel_settings.html:955
 msgid "Backup and restore the history database from Data Management below."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:967
+#: web/templates/partials/_panel_settings.html:969
 msgid "Caching"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:971
+#: web/templates/partials/_panel_settings.html:973
 msgid "Search Cache TTL (days)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:973
+#: web/templates/partials/_panel_settings.html:975
 msgid "Days before cached searches expire (0 = never)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:976
+#: web/templates/partials/_panel_settings.html:978
 msgid "Not-Found Cache TTL (days)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:978
+#: web/templates/partials/_panel_settings.html:980
 msgid "Days before \"not found\" results are retried"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:981
+#: web/templates/partials/_panel_settings.html:983
 msgid "Tag Cache TTL (days)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:983
+#: web/templates/partials/_panel_settings.html:985
 msgid "Days before cached tags expire (0 = never)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:996
+#: web/templates/partials/_panel_settings.html:998
 msgid "Data Management"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:999
+#: web/templates/partials/_panel_settings.html:1001
 msgid ""
 "Back up, restore, or migrate your data. Each option covers a different "
 "scope."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1004
+#: web/templates/partials/_panel_settings.html:1006
 msgid "Overrides &amp; Blacklist"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1005
+#: web/templates/partials/_panel_settings.html:1007
 msgid "Manual fixes, tag overrides, and the blacklist (JSON, plaintext)."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1022
+#: web/templates/partials/_panel_settings.html:1024
 msgid ""
 "Full track / sync / action log as a JSON dump (plaintext). Import "
 "supports merge or replace."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1039
+#: web/templates/partials/_panel_settings.html:1041
 msgid ""
 "Full scrobble history (artist, track, play counts) as a JSON dump "
 "(plaintext). Import supports merge or replace."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1056
+#: web/templates/partials/_panel_settings.html:1058
 msgid ""
 "Encrypted bundle (AES-256-GCM) of everything above plus caches - for "
 "moving between instances."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1065
+#: web/templates/partials/_panel_settings.html:1067
 msgid "Open Teleporter"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1078
+#: web/templates/partials/_panel_settings.html:1080
 msgid "Reliability & Retries"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1082
+#: web/templates/partials/_panel_settings.html:1084
 msgid "YTM API Max Retries"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1086
-msgid "Last.fm Max Retries"
-msgstr ""
-
-#: web/templates/partials/_panel_settings.html:1090
-msgid "Max Consecutive Empty Pages"
+#: web/templates/partials/_panel_settings.html:1088
+msgid "Listen Source Max Retries"
 msgstr ""
 
 #: web/templates/partials/_panel_settings.html:1092
+msgid "Max Consecutive Empty Pages"
+msgstr ""
+
+#: web/templates/partials/_panel_settings.html:1094
 msgid "Stop after N pages with no new tracks"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1097
-msgid "Force IPv4 for Last.fm"
-msgstr ""
-
 #: web/templates/partials/_panel_settings.html:1099
-msgid "Helps with flaky Last.fm IPv6 connections"
+msgid "Force IPv4"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1114
+#: web/templates/partials/_panel_settings.html:1101
+msgid "Helps with flaky IPv6 connections"
+msgstr ""
+
+#: web/templates/partials/_panel_settings.html:1116
 msgid "Logging"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1118
+#: web/templates/partials/_panel_settings.html:1120
 msgid "Log Level"
 msgstr ""
 
@@ -8345,5 +8378,95 @@ msgstr ""
 #~ "when nothing covers them yet. In "
 #~ "dry run every decision is recorded "
 #~ "here but nothing is sent."
+#~ msgstr ""
+
+#~ msgid "Local Last.fm database is not enabled"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "No listening history available yet. "
+#~ "Enable the local Last.fm database or "
+#~ "run a sync to populate options."
+#~ msgstr ""
+
+#~ msgid "Older than Last.fm accepts (14 days)"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Was skipped as too old for "
+#~ "Last.fm; %(source)s takes plays of any"
+#~ " age, so it waits again and is"
+#~ " decided like any other play"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Was skipped as too old for "
+#~ "Last.fm, then decided again on %(date)s"
+#~ " because the new source takes plays"
+#~ " of any age"
+#~ msgstr ""
+
+#~ msgid "From the dry run: too old for Last.fm when the dry run ended, not sent"
+#~ msgstr ""
+
+#~ msgid "Failed to clear Last.fm history"
+#~ msgstr ""
+
+#~ msgid "Last.fm history cleared"
+#~ msgstr ""
+
+#~ msgid "Time-based templates work best with the local Last.fm database enabled"
+#~ msgstr ""
+
+#~ msgid "Clear Last.fm History"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "This permanently deletes all locally "
+#~ "stored scrobbles and resets the sync "
+#~ "watermark. The next sync will re-"
+#~ "crawl your full Last.fm history. "
+#~ "Continue?"
+#~ msgstr ""
+
+#~ msgid "Local Last.fm History"
+#~ msgstr ""
+
+#~ msgid "Local Last.fm database"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Your full Last.fm scrobble history with"
+#~ " lifetime play counts. Merged into "
+#~ "the target instance on import."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Give extra weight to plays that "
+#~ "happened during your preferred listening "
+#~ "hours (e.g. an evening session) over "
+#~ "background/late-night scrobbles. Only applies"
+#~ " when scoring from the fetched "
+#~ "scrobble window, not the local Last.fm"
+#~ " DB."
+#~ msgstr ""
+
+#~ msgid "Use local Last.fm database"
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Crawl your full Last.fm scrobble history"
+#~ " into a local database and rank "
+#~ "playlists by lifetime plays + recency."
+#~ " The first sync downloads your entire"
+#~ " history (may take a while); later"
+#~ " syncs only fetch new scrobbles."
+#~ msgstr ""
+
+#~ msgid ""
+#~ "Clearing resets the sync watermark, so"
+#~ " the next sync re-crawls your "
+#~ "full Last.fm history. Backup and restore"
+#~ " from Data Management below."
 #~ msgstr ""
 
