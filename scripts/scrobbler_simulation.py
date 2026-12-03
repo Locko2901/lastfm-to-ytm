@@ -1,10 +1,10 @@
 """Simulate listening sessions and score the history scrobbler's decisions against the truth.
 
 Each session runs through the scrobbler's own ``Poller`` and adaptive pacing,
-with a fake history and a fake listen source: Last.fm (by default, for the
-tables in docs/scrobbler.md) or, with ``--source listenbrainz``, ListenBrainz,
-which shows listens and now playing after a delay and keeps a playing now until
-the track's length passed. Run it to print the tables, with ``--write`` to
+with a fake history and a fake listen source: ListenBrainz (by default, for the
+tables in docs/scrobbler.md), which shows listens and now playing after a delay
+and keeps a playing now until the track's length passed, or, with ``--source
+lastfm``, the unsupported Last.fm preset (no delay, a 14 day maximum age). Run it to print the tables, with ``--write`` to
 update docs/scrobbler.md, or with ``--check`` to fail when they are stale.
 """
 
@@ -506,7 +506,7 @@ def track_session(
     realtime_gap: float | None = REALTIME_GAP_SECONDS,
     now_playing_shown: bool = True,
     idle: float = IDLE_INTERVAL_SECONDS,
-    source: str = "lastfm",
+    source: str = "listenbrainz",
     delay: float | None = None,
 ) -> Run:
     """Run one session through the scrobbler's own ``Poller``, on the scheduler's ticks and adaptive pacing.
@@ -666,7 +666,7 @@ def simulate(
     idle: float = IDLE_INTERVAL_SECONDS,
     scenarios: tuple[str, ...] | None = None,
     workers: int = 1,
-    source: str = "lastfm",
+    source: str = "listenbrainz",
     delay: float | None = None,
 ) -> dict[str, dict[int, Score]]:
     """Score every scenario (or the ones named) at every fastest interval with one set of rules, in ``workers`` processes."""
@@ -754,7 +754,7 @@ def idle_table(variants: dict[int, Score], sessions: int) -> str:
     return "\n".join(lines)
 
 
-def render(sessions: int, source: str = "lastfm", delay: float | None = None) -> list[str]:
+def render(sessions: int, source: str = "listenbrainz", delay: float | None = None) -> list[str]:
     """Every table of the docs block, chosen rules first; the scenarios run in parallel processes."""
     run = functools.partial(simulate, sessions=sessions, workers=WORKERS, source=source, delay=delay)
     chosen = run(DEFAULT_RULES)
@@ -800,7 +800,7 @@ def render(sessions: int, source: str = "lastfm", delay: float | None = None) ->
     ]
 
 
-def docs_block(sessions: int, source: str = "lastfm", delay: float | None = None) -> str:
+def docs_block(sessions: int, source: str = "listenbrainz", delay: float | None = None) -> str:
     """The generated block for docs/scrobbler.md."""
     main, polls, tiebreaks, ends, timings, bursts, confirmation, deferral, idles = render(sessions, source, delay)
     weight = FALSE_SCROBBLE_WEIGHT
@@ -854,7 +854,7 @@ def main() -> int:
     parser.add_argument("--write", action="store_true", help="update the table in docs/scrobbler.md")
     parser.add_argument("--check", action="store_true", help="fail when docs/scrobbler.md is out of date")
     parser.add_argument("--sessions", type=int, default=SESSIONS_PER_SCENARIO)
-    parser.add_argument("--source", choices=sorted(SOURCES), default="lastfm", help="the fake listen source (the docs use lastfm)")
+    parser.add_argument("--source", choices=sorted(SOURCES), default="listenbrainz", help="the fake listen source (the docs use listenbrainz)")
     parser.add_argument("--delay", type=float, default=None, help="seconds the source takes to show a listen (listenbrainz: 30)")
     args = parser.parse_args()
     block = docs_block(args.sessions, args.source, args.delay)
