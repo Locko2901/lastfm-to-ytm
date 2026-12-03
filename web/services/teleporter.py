@@ -205,10 +205,17 @@ def _write_restored_file(path: Path, content: str) -> None:
 
     Docker bind-mounts ``.env`` and ``browser.json`` as single files, and a
     rename onto a mount point fails (EBUSY), so those are rewritten in place.
+    So are files in a folder the app may not write: Docker's ``/app``, which
+    holds those mounts, belongs to the image's build-time user, not the host
+    user the entrypoint switches to.
     """
     tmp = path.with_suffix(path.suffix + ".tmp")
     try:
-        tmp.write_text(content, encoding="utf-8")
+        try:
+            tmp.write_text(content, encoding="utf-8")
+        except PermissionError:
+            path.write_text(content, encoding="utf-8")
+            return
         try:
             tmp.replace(path)
         except OSError as e:

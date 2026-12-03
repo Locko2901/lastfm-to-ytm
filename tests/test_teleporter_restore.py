@@ -61,6 +61,28 @@ def test_restore_rewrites_bind_mounted_files_in_place(config_files, monkeypatch)
     assert not browser.with_name("browser.json.tmp").exists()
 
 
+def test_restore_rewrites_in_place_when_the_folder_is_not_writable(config_files, monkeypatch):
+    """In Docker, /app belongs to the image's build-time user, so no temporary file can be made beside .env."""
+    env, browser = config_files
+    blob = teleporter.export_config(_PASSWORD)
+    env.write_text("AUDIOSCROBBLER_USER=changed\n", encoding="utf-8")
+    browser.write_text("{}", encoding="utf-8")
+    real_write_text = Path.write_text
+
+    def write_text(self, *args, **kwargs):
+        if self.name.endswith(".tmp"):
+            raise PermissionError(errno.EACCES, os.strerror(errno.EACCES))
+        return real_write_text(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "write_text", write_text)
+
+    result = teleporter.import_config(blob, _PASSWORD)
+
+    assert {"env", "browser_json"} <= set(result["restored"])
+    assert env.read_text(encoding="utf-8") == "AUDIOSCROBBLER_USER=alice\n"
+    assert browser.read_text(encoding="utf-8") == '{"cookie": "abc"}'
+
+
 def test_restore_skips_file_on_other_write_errors(config_files, monkeypatch):
     env, _browser = config_files
     blob = teleporter.export_config(_PASSWORD)
