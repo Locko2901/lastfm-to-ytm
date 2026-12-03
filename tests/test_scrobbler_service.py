@@ -4,16 +4,6 @@ import pytest
 from ytmusicapi.exceptions import YTMusicServerError
 
 from src.config import Settings
-from src.lastfm.client import (
-    HttpResponse,
-    LastfmAuthError,
-    LastfmClient,
-    LastfmError,
-    LastfmTooManyScrobbles,
-    LastfmUnavailable,
-    NowPlaying,
-    ScrobbleOutcome,
-)
 from src.lastfm.scrobble import Scrobble
 from src.scrobbler.history import HistoryItem, HistorySignedOut, fetch_history, history_reader
 from src.scrobbler.played import Rules
@@ -34,6 +24,15 @@ from src.scrobbler.service import (
     oldest_accepted_timestamp,
 )
 from src.scrobbler.store import FAILED, PENDING, SCROBBLED, SENDING, SKIPPED, WOULD_SCROBBLE, ScrobblerStore
+from src.sources.audioscrobbler import LASTFM, AudioscrobblerClient, HttpResponse
+from src.sources.base import (
+    NowPlaying,
+    SourceAuthError,
+    SourceError,
+    SourceUnavailable,
+    SubmitOutcome,
+    TooManyListens,
+)
 
 pytestmark = pytest.mark.usefixtures("no_network")
 
@@ -43,9 +42,11 @@ CONFIRM = 10
 
 
 class FakeLastfm:
-    """Stands in for LastfmClient: serves recent scrobbles and records what would be sent."""
+    """Stands in for a listen source (the Last.fm preset by default): serves recent listens and records what would be sent."""
 
-    def __init__(self):
+    def __init__(self, capabilities=LASTFM.capabilities):
+        self.capabilities = capabilities
+        self.user = "me"
         self.scrobbles = []
         self.playing = None
         self.read_error = None
@@ -53,29 +54,25 @@ class FakeLastfm:
         self.ignore = {}
         self.batches = []
         self.reads = 0
-        self.users = set()
         self.clock = None
         self.max_range = None
         self.ranges = []
 
-    def recent_scrobbles(self, username, from_ts, to_ts=None):
+    def listens_between(self, from_ts, end):
         self.reads += 1
-        self.users.add(username)
         if self.read_error:
             raise self.read_error
-        end = self.clock() if to_ts is None else to_ts
         self.ranges.append((from_ts, end))
         if self.max_range is not None and end - from_ts > self.max_range:
-            raise LastfmTooManyScrobbles("too many pages")
+            raise TooManyListens("too many pages")
         return [s for s in sorted(self.scrobbles, key=lambda s: -s.ts) if from_ts <= s.ts <= end]
 
-    def now_playing(self, username):
-        self.users.add(username)
+    def now_playing(self):
         if self.read_error:
             raise self.read_error
         return self.playing
 
-    def scrobble_batch(self, entries):
+    def submit(self, entries):
         self.batches.append(list(entries))
         if self.send_error:
             raise self.send_error
@@ -84,7 +81,7 @@ class FakeLastfm:
             code = self.ignore.get(entry.track, 0)
             if code == 0:
                 self.scrobbles.append(Scrobble(entry.artist, entry.track, entry.album, entry.timestamp))
-            outcomes.append(ScrobbleOutcome(code == 0, code, "ignored" if code else "", entry.artist, entry.track))
+            outcomes.append(SubmitOutcome(code == 0, code, "ignored" if code else "", entry.artist, entry.track))
         return outcomes
 
 
@@ -121,6 +118,7 @@ class Clock:
 
 def settings(**overrides):
     base = {
+        "scrobble_source": "lastfm",
         "lastfm_user": "me",
         "lastfm_api_key": "KEY",
         "lastfm_api_secret": "SECRET",
@@ -243,7 +241,6 @@ def test_dry_run_records_would_scrobble_without_sending(env):
     outcome = baseline_then(env, "x")
     assert outcome.would_scrobble == 1
     assert env.lastfm.batches == []
-    assert env.lastfm.users == {"me"}
     (row,) = plays(env.store)
     assert row["status"] == WOULD_SCROBBLE
     assert row["dry_run"]
@@ -286,7 +283,7 @@ def test_near_miss_is_recorded_but_the_play_is_still_scrobbled(env):
 
 
 def test_lastfm_unreachable_keeps_plays_pending_and_notifies_once(env):
-    env.lastfm.read_error = LastfmUnavailable("down")
+    env.lastfm.read_error = SourceUnavailable("down")
     outcome = baseline_then(env, "x")
     assert outcome.error_kind == ERROR_LASTFM_UNAVAILABLE
     assert outcome.notify
@@ -304,7 +301,7 @@ def test_lastfm_unreachable_keeps_plays_pending_and_notifies_once(env):
 
 
 def test_lastfm_unreachable_in_live_mode_sends_nothing(env):
-    env.lastfm.read_error = LastfmUnavailable("down")
+    env.lastfm.read_error = SourceUnavailable("down")
     baseline_then(env, "x", scrobbler_dry_run=False)
     assert env.lastfm.batches == []
     assert plays(env.store)[0]["status"] == PENDING
@@ -488,7 +485,7 @@ def test_scrobbles_go_out_in_batches_of_fifty(env):
 
 def test_unanswered_batch_is_checked_before_it_is_sent_again(env):
     baseline_then(env, "x", settle=False, scrobbler_dry_run=False)
-    env.lastfm.send_error = LastfmUnavailable("timeout")
+    env.lastfm.send_error = SourceUnavailable("timeout")
     env.clock.advance()
     outcome = env.poll(scrobbler_dry_run=False)
     assert outcome.error_kind == ERROR_LASTFM_UNAVAILABLE
@@ -506,7 +503,7 @@ def test_unanswered_batch_is_checked_before_it_is_sent_again(env):
 
 def test_unanswered_batch_that_never_landed_is_sent_again(env):
     baseline_then(env, "x", settle=False, scrobbler_dry_run=False)
-    env.lastfm.send_error = LastfmUnavailable("timeout")
+    env.lastfm.send_error = SourceUnavailable("timeout")
     env.clock.advance()
     env.poll(scrobbler_dry_run=False)
     env.lastfm.send_error = None
@@ -518,14 +515,14 @@ def test_unanswered_batch_that_never_landed_is_sent_again(env):
 
 
 def test_revoked_session_puts_plays_back_and_reports_auth(env):
-    env.lastfm.send_error = LastfmAuthError("Invalid session key", 9)
+    env.lastfm.send_error = SourceAuthError("Invalid session key", 9)
     outcome = baseline_then(env, "x", scrobbler_dry_run=False)
     assert outcome.error_kind == ERROR_LASTFM_AUTH
     assert plays(env.store)[0]["status"] == PENDING
 
 
 def test_rejected_batch_is_marked_failed(env):
-    env.lastfm.send_error = LastfmError("Invalid parameters", 6)
+    env.lastfm.send_error = SourceError("Invalid parameters", 6)
     outcome = baseline_then(env, "x", scrobbler_dry_run=False)
     assert outcome.error_kind == ERROR_SCROBBLE_FAILED
     assert outcome.failed == 1
@@ -568,7 +565,7 @@ def test_dry_run_needs_no_session(env):
 
 
 def test_plays_older_than_lastfm_accepts_are_skipped(env):
-    env.lastfm.read_error = LastfmUnavailable("down")
+    env.lastfm.read_error = SourceUnavailable("down")
     baseline_then(env, "x")
     env.clock.advance(MAX_SCROBBLE_AGE_SECONDS)
     outcome = env.poll()
@@ -635,7 +632,7 @@ def test_real_client_end_to_end_with_a_fake_transport(env):
         }
         return HttpResponse(200, {"scrobbles": {"scrobble": item}})
 
-    real = LastfmClient("KEY", "SECRET", "SK", transport=transport, sleep=lambda _s: None)
+    real = AudioscrobblerClient(LASTFM, "me", "KEY", "SECRET", "SK", transport=transport, sleep=lambda _s: None)
     env.lastfm = real
     outcome = baseline_then(env, "x", scrobbler_dry_run=False)
     assert outcome.scrobbled == 1
@@ -721,7 +718,7 @@ def test_only_one_poll_runs_at_a_time_across_processes(env):
 
 def test_unanswered_play_is_recovered_when_lastfm_corrected_its_title(env):
     baseline_then(env, "x", settle=False, scrobbler_dry_run=False)
-    env.lastfm.send_error = LastfmUnavailable("timeout")
+    env.lastfm.send_error = SourceUnavailable("timeout")
     env.clock.advance()
     env.poll(scrobbler_dry_run=False)
     env.lastfm.send_error = None
@@ -1023,7 +1020,7 @@ def test_without_last_fm_plays_that_count_wait_and_the_others_are_skipped(env):
     t.poll_until(180)
     t.play("p2")
     t.play("p3")
-    env.lastfm.read_error = LastfmUnavailable("down")
+    env.lastfm.read_error = SourceUnavailable("down")
     t.poll_until(300)
     decisions = t.decisions()
     assert decisions["p1"] == (PENDING, "")
@@ -1192,3 +1189,106 @@ def test_a_history_error_without_a_message_names_its_type(env, error):
     env.history = fail
     outcome = env.poll()
     assert outcome.error == f"Could not read the YouTube Music history: {type(error).__name__}"
+
+
+LB = {"scrobble_source": "listenbrainz", "listenbrainz_user": "me", "listenbrainz_token": "TOKEN", "listenbrainz_token_user": "me"}
+
+
+def _use_listenbrainz(env):
+    from src.sources.listenbrainz import CAPABILITIES
+
+    env.lastfm.capabilities = CAPABILITIES
+
+
+def test_a_source_without_a_maximum_age_keeps_old_plays_waiting_and_sends_them(env):
+    _use_listenbrainz(env)
+    env.lastfm.read_error = SourceUnavailable("down")
+    baseline_then(env, "x", scrobbler_dry_run=False, **LB)
+    env.clock.advance(MAX_SCROBBLE_AGE_SECONDS * 2)
+    env.poll(scrobbler_dry_run=False, **LB)
+    assert plays(env.store)[0]["status"] == PENDING
+    env.lastfm.read_error = None
+    outcome = env.poll(scrobbler_dry_run=False, **LB)
+    assert outcome.scrobbled == 1
+    assert plays(env.store)[0]["status"] == SCROBBLED
+
+
+def test_plays_skipped_as_too_old_wait_again_on_a_source_without_a_maximum_age(env):
+    env.lastfm.read_error = SourceUnavailable("down")
+    baseline_then(env, song("x", duration=100), song("y", duration=100), scrobbler_dry_run=False)
+    env.clock.advance(MAX_SCROBBLE_AGE_SECONDS)
+    env.poll(scrobbler_dry_run=False)
+    too_old = [r["id"] for r in plays(env.store) if r["reason"] == "too_old"]
+    assert len(too_old) == 2
+    sent_before = too_old[0]
+    with env.store._cursor() as cur:  # one of them was sent before: it never comes back
+        cur.execute("UPDATE plays SET attempts = 1 WHERE id = ?", (sent_before,))
+
+    _use_listenbrainz(env)
+    env.lastfm.read_error = None
+    env.clock.advance()
+    outcome = env.poll(scrobbler_dry_run=False, **LB)
+    rows = {r["id"]: r for r in plays(env.store)}
+    assert rows[sent_before]["reason"] == "too_old"
+    revived = rows[too_old[1]]
+    assert revived["status"] == SCROBBLED
+    assert revived["revived_at"] == env.clock()
+    assert outcome.scrobbled == 1
+
+
+def test_dry_run_plays_skipped_as_too_old_stay_skipped(env):
+    env.lastfm.read_error = SourceUnavailable("down")
+    baseline_then(env, "x")
+    env.clock.advance(MAX_SCROBBLE_AGE_SECONDS)
+    env.poll()
+    _use_listenbrainz(env)
+    env.lastfm.read_error = None
+    env.poll(**LB)
+    (row,) = plays(env.store)
+    assert (row["status"], row["reason"], row["revived_at"]) == (SKIPPED, "too_old", None)
+
+
+def test_listenbrainz_live_mode_needs_the_token(env):
+    _use_listenbrainz(env)
+    outcome = baseline_then(env, "x", scrobbler_dry_run=False, **{**LB, "listenbrainz_token": ""})
+    assert outcome.error_kind == ERROR_NOT_CONNECTED
+    assert "token" in outcome.error
+    assert env.lastfm.batches == []
+
+
+def test_a_token_of_another_account_stops_live_mode(env):
+    _use_listenbrainz(env)
+    outcome = baseline_then(env, "x", scrobbler_dry_run=False, **{**LB, "listenbrainz_token_user": "someone"})
+    assert outcome.error_kind == ERROR_ACCOUNT_MISMATCH
+    assert env.lastfm.batches == []
+
+
+def test_the_daily_limit_only_applies_where_the_source_has_one(env):
+    _use_listenbrainz(env)
+    env.lastfm.ignore["Song x"] = 5
+    outcome = baseline_then(env, "x", scrobbler_dry_run=False, **LB)
+    assert outcome.error_kind != ERROR_DAILY_LIMIT
+    (row,) = plays(env.store)
+    assert (row["status"], row["reason"]) == (SKIPPED, "ignored_by_lastfm")
+
+
+def test_no_maximum_age_means_every_dry_run_play_can_still_be_offered():
+    assert oldest_accepted_timestamp(T0, None) is None
+    assert oldest_accepted_timestamp(T0) == T0 - MAX_SCROBBLE_AGE_SECONDS + 3600
+
+
+def test_a_2_8_scrobbler_db_gains_the_revival_column_on_open(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    ScrobblerStore(path).close()
+    with sqlite3.connect(path) as conn:
+        conn.execute("ALTER TABLE plays DROP COLUMN revived_at")
+        conn.execute("UPDATE schema_version SET version = 2")
+    store = ScrobblerStore(path)
+    with store._cursor() as cur:
+        cur.execute("SELECT version FROM schema_version")
+        assert cur.fetchone()[0] == 3
+        cur.execute("PRAGMA table_info(plays)")
+        assert "revived_at" in {row[1] for row in cur.fetchall()}
+    store.close()

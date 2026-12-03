@@ -1,0 +1,118 @@
+"""HTTP helpers shared by the sources: pacing per host, the User-Agent, IPv4-only lookups."""
+
+from __future__ import annotations
+
+import re
+import socket
+import threading
+import time
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+_PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
+_VERSION_RE = re.compile(r"^\s*version\s*=\s*[\"']([^\"']+)[\"']", re.MULTILINE)
+PROJECT_URL = "https://github.com/Locko2901/lastfm-to-ytm"
+CLIENT_NAME = "lastfm-to-ytm"
+
+
+def app_version() -> str:
+    """The project version from ``pyproject.toml``, or ``dev``."""
+    try:
+        match = _VERSION_RE.search(_PYPROJECT.read_text(encoding="utf-8"))
+    except OSError:
+        return "dev"
+    return match.group(1) if match else "dev"
+
+
+def user_agent() -> str:
+    """The User-Agent the services ask for: the app, its version and where to find it."""
+    return f"{CLIENT_NAME}/{app_version()} ( {PROJECT_URL} )"
+
+
+class Pacer:
+    """Keeps calls to one host apart, and holds them back after the host asked to wait.
+
+    ``wait`` sleeps until ``min_interval`` passed since the previous call and
+    until any hold has ended. Thread safe: the dashboard's threads share one
+    pacer per host.
+    """
+
+    def __init__(self, min_interval: float, *, clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep):
+        self.min_interval = min_interval
+        self._clock = clock
+        self._sleep = sleep
+        self._next = 0.0
+        self._lock = threading.Lock()
+
+    def wait(self) -> None:
+        """Sleep until the next call may go out, then reserve that slot."""
+        with self._lock:
+            now = self._clock()
+            delay = self._next - now
+            if delay > 0:
+                self._sleep(delay)
+                now = self._clock()
+            self._next = max(self._next, now) + self.min_interval
+
+    def hold(self, seconds: float) -> None:
+        """Let no call go out for ``seconds`` from now (a 429, or a rate limit window that is used up)."""
+        with self._lock:
+            self._next = max(self._next, self._clock() + max(0.0, seconds))
+
+
+_pacers: dict[str, Pacer] = {}
+_pacers_lock = threading.Lock()
+
+
+def pacer_for(host: str, min_interval: float) -> Pacer:
+    """The process-wide pacer for ``host`` (created on first use)."""
+    with _pacers_lock:
+        pacer = _pacers.get(host)
+        if pacer is None:
+            pacer = _pacers[host] = Pacer(min_interval)
+        return pacer
+
+
+def header_seconds(headers: Any, *names: str) -> float | None:
+    """The first of ``names`` in ``headers`` that holds a number of seconds."""
+    for name in names:
+        raw = headers.get(name) if headers is not None else None
+        if raw is None:
+            continue
+        try:
+            return max(0.0, float(str(raw).strip()))
+        except ValueError:
+            continue
+    return None
+
+
+_orig_getaddrinfo = socket.getaddrinfo
+_ipv4_enabled = False
+
+
+def _getaddrinfo_ipv4_only(
+    host: Any,
+    port: Any,
+    family: int = 0,  # noqa: ARG001 (the signature of socket.getaddrinfo)
+    type: int = 0,
+    proto: int = 0,
+    flags: int = 0,
+) -> Any:
+    return _orig_getaddrinfo(host, port, socket.AF_INET, type, proto, flags)
+
+
+def enable_ipv4_only() -> None:
+    """Force IPv4-only connections for the whole process (the command line jobs)."""
+    global _ipv4_enabled
+    if not _ipv4_enabled:
+        socket.getaddrinfo = _getaddrinfo_ipv4_only
+        _ipv4_enabled = True
+
+
+def disable_ipv4_only() -> None:
+    """Restore dual-stack lookups."""
+    global _ipv4_enabled
+    if _ipv4_enabled:
+        socket.getaddrinfo = _orig_getaddrinfo
+        _ipv4_enabled = False

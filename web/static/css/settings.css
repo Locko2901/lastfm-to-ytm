@@ -508,7 +508,8 @@
   color: var(--text-primary);
 }
 
-.settings-form .form-group.setting-hidden {
+.settings-form .form-group.setting-hidden,
+.settings-form .form-hint.setting-hidden {
   display: none;
 }
 

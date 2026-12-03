@@ -157,14 +157,40 @@ def test_the_decision_log_becomes_the_outcomes_the_score_reads(sim):
 def test_the_computer_s_scrobbler_shows_its_plays_and_scrobbles_them_once_they_count(sim):
     plays = [sim.TruePlay("pc", 200, 100, 200, device=sim.PC), sim.TruePlay("phone", 200, 300, 200)]
     clock = {"t": 150.0}
-    lastfm = sim.SessionLastfm(plays, lambda: clock["t"], now_playing_shown=True)
-    assert lastfm.now_playing("u").track == "pc"
-    assert lastfm.recent_scrobbles("u", 0) == []
+    lastfm = sim.session_source("lastfm", plays, lambda: clock["t"], now_playing_shown=True)
+    assert lastfm.now_playing().track == "pc"
+    assert lastfm.listens_between(0, 150) == []
     clock["t"] = 250.0
-    assert [s.track for s in lastfm.recent_scrobbles("u", 0)] == ["pc"]
+    assert [s.track for s in lastfm.listens_between(0, 250)] == ["pc"]
     clock["t"] = 350.0
-    assert lastfm.now_playing("u") is None
-    assert sim.SessionLastfm(plays, lambda: 150.0, now_playing_shown=False).now_playing("u") is None
+    assert lastfm.now_playing() is None
+    assert sim.session_source("lastfm", plays, lambda: 150.0, now_playing_shown=False).now_playing() is None
+
+
+def test_listenbrainz_shows_listens_late_and_keeps_a_skipped_song_playing_until_its_length_passed(sim):
+    plays = [sim.TruePlay("pc", 300, 100, 60, device=sim.PC), sim.TruePlay("pc2", 300, 160, 300, device=sim.PC)]
+    clock = {"t": 120.0}
+    lb = sim.session_source("listenbrainz", plays, lambda: clock["t"], now_playing_shown=True, delay=30.0)
+    assert lb.capabilities.max_age_seconds is None
+    assert lb.now_playing() is None
+    clock["t"] = 140.0
+    assert lb.now_playing().track == "pc"
+    clock["t"] = 185.0
+    assert lb.now_playing().track == "pc"
+    clock["t"] = 195.0
+    assert lb.now_playing().track == "pc2"
+    clock["t"] = 160 + 150 + 10.0
+    assert lb.listens_between(0, 1000) == []
+    clock["t"] = 160 + 150 + 31.0
+    assert [s.track for s in lb.listens_between(0, 1000)] == ["pc2"]
+
+
+def test_a_listenbrainz_run_is_a_dry_run_of_the_real_poller(sim):
+    rng = random.Random(3)
+    session = sim.SCENARIOS["mixed"][1](rng)
+    run = sim.track_session(session, 120.0, DEFAULT_RULES, rng=rng, source="listenbrainz")
+    assert run.records
+    assert {r.outcome for r in run.records} <= {sim.PLAY, sim.SKIP, sim.DEFER, sim.DUPLICATE, ""}
 
 
 def test_parallel_and_serial_runs_score_the_same(sim):

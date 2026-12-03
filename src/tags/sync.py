@@ -10,11 +10,11 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from ..config import load_custom_playlists
-from ..lastfm import fetch_recent_with_diversity
 from ..observability import save_dry_run_preview
 from ..playlist import build_sync_preview, current_tracks_from_playlist, upsert_playlist
 from ..playlist.sync import InvalidVideoIDsError, _evict_from_cache
 from ..search import resolve_tracks_to_video_ids
+from ..sources import build_metadata, recent_listens
 from ..ytm import get_existing_playlist_by_name
 from .discovery import generate_discovery_candidates
 from .filter import filter_tracks_by_artists, filter_tracks_by_tags
@@ -121,17 +121,10 @@ def sync_custom_playlists(
     missed_keys: set[tuple[str, str]] = set()
     dry_run_previews: list[dict[str, Any]] = []
 
+    metadata = build_metadata(settings) if any(c.kind in ("tags", "discovery") for c in configs) else None
     tag_map: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    if any(c.kind == "tags" for c in configs):
-        tag_map = resolve_tags_for_tracks(
-            recents,
-            ctx.tag_cache,
-            settings.lastfm_api_key,
-            min_count=settings.tag_min_count,
-            sleep_between=settings.tag_sleep_between,
-            max_retries=settings.lastfm_max_retries,
-            tag_overrides=ctx.tag_overrides,
-        )
+    if metadata is not None and any(c.kind == "tags" for c in configs):
+        tag_map = resolve_tags_for_tracks(recents, ctx.tag_cache, metadata, tag_overrides=ctx.tag_overrides)
 
     for config in configs:
         limit_label = "unlimited" if config.limit == 0 else str(config.limit)
@@ -160,7 +153,8 @@ def sync_custom_playlists(
         wanted_artists = set(config.artists)
 
         if config.kind == "discovery":
-            matching_tracks: list[Scrobble | WeightedTrack] = list(generate_discovery_candidates(config, recents, settings))
+            assert metadata is not None
+            matching_tracks: list[Scrobble | WeightedTrack] = list(generate_discovery_candidates(config, recents, settings, metadata))
         elif config.kind == "filter":
             matching_tracks = list(generate_template_candidates(config, recents, settings))
         else:
@@ -213,14 +207,7 @@ def sync_custom_playlists(
             # Multiplier of 3 (vs 2 in main backfill) because tag filtering
             # typically discards the majority of fetched scrobbles.
             additional_limit = len(all_recents) + shortage * 3
-            more_recents = fetch_recent_with_diversity(
-                settings.lastfm_user,
-                settings.lastfm_api_key,
-                additional_limit,
-                max_raw_limit=settings.max_raw_scrobbles + shortage * 3,
-                max_retries=settings.lastfm_max_retries,
-                max_consecutive_empty=settings.lastfm_max_consecutive_empty,
-            )
+            more_recents = recent_listens(settings, additional_limit, settings.max_raw_scrobbles + shortage * 3)
 
             new_scrobbles = more_recents[len(all_recents) :]
             if not new_scrobbles:
@@ -229,17 +216,8 @@ def sync_custom_playlists(
 
             all_recents = more_recents
 
-            if config.kind == "tags":
-                new_tag_map = resolve_tags_for_tracks(
-                    new_scrobbles,
-                    ctx.tag_cache,
-                    settings.lastfm_api_key,
-                    min_count=settings.tag_min_count,
-                    sleep_between=settings.tag_sleep_between,
-                    max_retries=settings.lastfm_max_retries,
-                    tag_overrides=ctx.tag_overrides,
-                )
-                tag_map.update(new_tag_map)
+            if config.kind == "tags" and metadata is not None:
+                tag_map.update(resolve_tags_for_tracks(new_scrobbles, ctx.tag_cache, metadata, tag_overrides=ctx.tag_overrides))
 
             new_matching = _filter_for_config(config, new_scrobbles, tag_map, wanted_tags, wanted_artists, settings)
             candidate_keys.update((t.artist.lower(), t.track.lower()) for t in new_matching)
@@ -281,7 +259,7 @@ def sync_custom_playlists(
         if not video_ids:
             if config.kind == "discovery":
                 log.warning(
-                    "No discovery candidates for '%s' - Last.fm found nothing similar to the seeds, skipping",
+                    "No discovery candidates for '%s': ListenBrainz found nothing similar to the seeds, skipping",
                     config.name,
                 )
             elif config.kind == "filter":

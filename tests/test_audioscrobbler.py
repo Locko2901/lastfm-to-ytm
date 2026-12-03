@@ -3,20 +3,29 @@ import hashlib
 import pytest
 import requests
 
-from src.lastfm.client import (
+from src.sources.audioscrobbler import (
+    LASTFM,
+    LIBREFM,
     MIN_CALL_INTERVAL_SECONDS,
     SCROBBLE_BATCH_SIZE,
+    AudioscrobblerClient,
     HttpResponse,
-    LastfmAuthError,
-    LastfmClient,
-    LastfmError,
-    LastfmTokenPending,
-    LastfmTooManyScrobbles,
-    LastfmUnavailable,
-    ScrobbleEntry,
     api_signature,
-    iter_batches,
+    as_list,
+    error_of,
+    field_text,
     parse_scrobble_response,
+    parse_tracks,
+    session_transport,
+)
+from src.sources.base import (
+    SourceAuthError,
+    SourceError,
+    SourceUnavailable,
+    SubmitEntry,
+    TokenPending,
+    TooManyListens,
+    iter_batches,
 )
 
 pytestmark = pytest.mark.usefixtures("no_network")
@@ -54,10 +63,10 @@ def ok(payload):
     return HttpResponse(200, payload)
 
 
-def client(transport, clock=None, **kwargs):
+def client(transport, clock=None, preset=LASTFM, **kwargs):
     clock = clock or Clock()
     kwargs.setdefault("max_retries", 3)
-    return LastfmClient("KEY", "SECRET", "SK", transport=transport, sleep=clock.sleep, clock=clock.now, **kwargs)
+    return AudioscrobblerClient(preset, "user", "KEY", "SECRET", "SK", transport=transport, sleep=clock.sleep, clock=clock.now, **kwargs)
 
 
 def accepted(artist, track, ts):
@@ -101,23 +110,23 @@ def test_get_session_returns_key_and_name():
 
 def test_unapproved_token_raises_pending_without_retrying():
     transport = FakeTransport(HttpResponse(403, {"error": 14, "message": "This token has not been authorized"}))
-    with pytest.raises(LastfmTokenPending):
+    with pytest.raises(TokenPending):
         client(transport).get_session("TOKEN")
     assert len(transport.calls) == 1
 
 
 def test_expired_token_is_a_plain_error():
     transport = FakeTransport(HttpResponse(403, {"error": 15, "message": "This token has expired"}))
-    with pytest.raises(LastfmError) as info:
+    with pytest.raises(SourceError) as info:
         client(transport).get_session("TOKEN")
     assert info.value.code == 15
-    assert not isinstance(info.value, LastfmTokenPending)
+    assert not isinstance(info.value, TokenPending)
 
 
 def test_signed_call_without_secret_is_refused_before_any_request():
     transport = FakeTransport()
-    c = LastfmClient("KEY", "", transport=transport)
-    with pytest.raises(LastfmError):
+    c = AudioscrobblerClient(LASTFM, "user", "KEY", "", transport=transport)
+    with pytest.raises(SourceError):
         c.get_token()
     assert transport.calls == []
 
@@ -125,8 +134,8 @@ def test_signed_call_without_secret_is_refused_before_any_request():
 def test_scrobble_batch_uses_array_notation_and_post():
     results = [accepted("A", "One", 1), accepted("B", "Two", 2)]
     transport = FakeTransport(ok({"scrobbles": {"@attr": {"accepted": 2, "ignored": 0}, "scrobble": results}}))
-    entries = [ScrobbleEntry("A", "One", 1, "Album", 200), ScrobbleEntry("B", "Two", 2)]
-    outcomes = client(transport).scrobble_batch(entries)
+    entries = [SubmitEntry("A", "One", 1, "Album", 200), SubmitEntry("B", "Two", 2)]
+    outcomes = client(transport).submit(entries)
     method, params = transport.calls[0]
     assert method == "POST"
     assert params["method"] == "track.scrobble"
@@ -144,20 +153,20 @@ def test_scrobble_batch_uses_array_notation_and_post():
 
 
 def test_scrobble_batch_rejects_more_than_fifty():
-    entries = [ScrobbleEntry("A", f"T{i}", i) for i in range(SCROBBLE_BATCH_SIZE + 1)]
+    entries = [SubmitEntry("A", f"T{i}", i) for i in range(SCROBBLE_BATCH_SIZE + 1)]
     with pytest.raises(ValueError):
-        client(FakeTransport()).scrobble_batch(entries)
+        client(FakeTransport()).submit(entries)
 
 
 def test_scrobble_without_session_key_is_an_auth_error():
-    c = LastfmClient("KEY", "SECRET", "", transport=FakeTransport())
-    with pytest.raises(LastfmAuthError):
-        c.scrobble_batch([ScrobbleEntry("A", "T", 1)])
+    c = AudioscrobblerClient(LASTFM, "user", "KEY", "SECRET", "", transport=FakeTransport())
+    with pytest.raises(SourceAuthError):
+        c.submit([SubmitEntry("A", "T", 1)])
 
 
 def test_iter_batches_splits_into_fifties():
-    assert [len(b) for b in iter_batches(list(range(120)))] == [50, 50, 20]
-    assert iter_batches([]) == []
+    assert [len(b) for b in iter_batches(list(range(120)), SCROBBLE_BATCH_SIZE)] == [50, 50, 20]
+    assert iter_batches([], SCROBBLE_BATCH_SIZE) == []
 
 
 def test_single_scrobble_response_is_a_dict_not_a_list():
@@ -175,7 +184,7 @@ def test_ignored_scrobbles_report_code_and_message():
 
 
 def test_response_with_the_wrong_number_of_results_is_an_error():
-    with pytest.raises(LastfmError):
+    with pytest.raises(SourceError):
         parse_scrobble_response({"scrobbles": {"scrobble": []}}, 1)
 
 
@@ -189,7 +198,7 @@ def test_server_errors_are_retried_with_backoff():
 
 
 @pytest.mark.parametrize("code", [8, 11, 16, 29])
-def test_temporary_lastfm_error_codes_are_retried(code):
+def test_temporary_error_codes_are_retried(code):
     transport = FakeTransport(HttpResponse(200, {"error": code, "message": "try later"}), ok({"token": "T"}))
     assert client(transport).get_token() == "T"
     assert len(transport.calls) == 2
@@ -204,24 +213,24 @@ def test_rate_limit_honours_retry_after():
 
 def test_network_errors_are_retried_then_reported_unavailable():
     transport = FakeTransport(requests.ConnectionError("down"), requests.Timeout("slow"), requests.ConnectionError("down"))
-    with pytest.raises(LastfmUnavailable):
+    with pytest.raises(SourceUnavailable):
         client(transport).get_token()
     assert len(transport.calls) == 3
 
 
 def test_invalid_session_is_not_retried():
     transport = FakeTransport(HttpResponse(403, {"error": 9, "message": "Invalid session key"}))
-    with pytest.raises(LastfmAuthError):
-        client(transport).scrobble_batch([ScrobbleEntry("A", "T", 1)])
+    with pytest.raises(SourceAuthError):
+        client(transport).submit([SubmitEntry("A", "T", 1)])
     assert len(transport.calls) == 1
 
 
 def test_bad_request_errors_are_not_retried():
     transport = FakeTransport(HttpResponse(400, {"error": 6, "message": "Invalid parameters"}))
-    with pytest.raises(LastfmError) as info:
-        client(transport).scrobble_batch([ScrobbleEntry("A", "T", 1)])
+    with pytest.raises(SourceError) as info:
+        client(transport).submit([SubmitEntry("A", "T", 1)])
     assert info.value.code == 6
-    assert not isinstance(info.value, LastfmUnavailable)
+    assert not isinstance(info.value, SourceUnavailable)
     assert len(transport.calls) == 1
 
 
@@ -231,8 +240,8 @@ def test_bad_request_errors_are_not_retried():
 )
 def test_scrobble_is_never_resent_after_an_ambiguous_failure(failure):
     transport = FakeTransport(failure, ok({"scrobbles": {"scrobble": accepted("A", "T", 1)}}))
-    with pytest.raises(LastfmUnavailable):
-        client(transport).scrobble_batch([ScrobbleEntry("A", "T", 1)])
+    with pytest.raises(SourceUnavailable):
+        client(transport).submit([SubmitEntry("A", "T", 1)])
     assert len(transport.calls) == 1
 
 
@@ -245,9 +254,9 @@ def test_scrobble_is_never_resent_after_an_ambiguous_failure(failure):
         HttpResponse(200, {"error": 11, "message": "Service offline"}),
     ],
 )
-def test_scrobble_is_retried_when_lastfm_did_not_process_it(failure):
+def test_scrobble_is_retried_when_the_server_did_not_process_it(failure):
     transport = FakeTransport(failure, ok({"scrobbles": {"scrobble": accepted("A", "T", 1)}}))
-    (outcome,) = client(transport).scrobble_batch([ScrobbleEntry("A", "T", 1)])
+    (outcome,) = client(transport).submit([SubmitEntry("A", "T", 1)])
     assert outcome.accepted
     assert len(transport.calls) == 2
 
@@ -274,42 +283,92 @@ def track(artist, name, uts=None, nowplaying=False):
     return t
 
 
-def test_recent_scrobbles_follow_pages_and_skip_now_playing():
+def test_listens_between_page_by_time_windows_and_skip_now_playing():
     transport = FakeTransport(
-        recent_page([track("A", "Now", nowplaying=True), track("A", "One", 300)], 1, 2),
-        recent_page([track("B", "Two", 200)], 2, 2),
+        recent_page([track("A", "Now", nowplaying=True), track("A", "One", 300), track("B", "Two", 200)], 1, 9),
+        recent_page([track("B", "Two", 200), track("C", "Three", 150)], 1, 9),
+        recent_page([track("C", "Three", 150)], 1, 9),
+        recent_page([], 1, 9),
     )
-    scrobbles = client(transport).recent_scrobbles("user", 100)
-    assert [(s.artist, s.track, s.ts) for s in scrobbles] == [("A", "One", 300), ("B", "Two", 200)]
-    assert transport.calls[0][1]["from"] == "100"
-    assert transport.calls[1][1]["page"] == "2"
+    listens = client(transport).listens_between(100, 400)
+    assert [(s.artist, s.track, s.ts) for s in listens] == [("A", "One", 300), ("B", "Two", 200), ("C", "Three", 150)]
+    froms = [c[1].get("from") for c in transport.calls]
+    tos = [c[1].get("to") for c in transport.calls]
+    pages = {c[1]["page"] for c in transport.calls}
+    assert froms == ["100"] * 4
+    assert tos == ["400", "200", "150", "149"]
+    assert pages == {"1"}
 
 
-def test_recent_scrobbles_can_end_at_a_timestamp():
-    transport = FakeTransport(recent_page([track("A", "One", 300)], 1, 1))
-    client(transport).recent_scrobbles("user", 100, 400)
-    params = transport.calls[0][1]
-    assert (params["from"], params["to"]) == ("100", "400")
-    transport = FakeTransport(recent_page([track("A", "One", 300)], 1, 1))
-    client(transport).recent_scrobbles("user", 100)
+def test_listens_between_give_up_beyond_the_page_cap(monkeypatch):
+    import src.sources.audioscrobbler as module
+
+    monkeypatch.setattr(module, "MAX_RANGE_PAGES", 2)
+    transport = FakeTransport(recent_page([track("A", "One", 300)], 1, 9), recent_page([track("A", "Two", 200)], 1, 9))
+    with pytest.raises(TooManyListens):
+        client(transport).listens_between(0, 400)
+
+
+def test_history_since_reads_newer_listens_and_stops_at_the_cap():
+    transport = FakeTransport(
+        recent_page([track("A", "One", 300), track("B", "Two", 200)], 1, 1),
+        recent_page([track("C", "Three", 150)], 1, 1),
+    )
+    pages = list(client(transport).history(100, max_listens=3))
+    assert [[s.ts for s in p] for p in pages] == [[300, 200], [150]]
+    assert transport.calls[0][1]["from"] == "101"
     assert "to" not in transport.calls[0][1]
 
 
-def test_recent_scrobbles_give_up_beyond_the_page_cap():
-    transport = FakeTransport(recent_page([track("A", "One", 300)], 1, 9), recent_page([track("A", "Two", 200)], 2, 9))
-    with pytest.raises(LastfmTooManyScrobbles):
-        client(transport).recent_scrobbles("user", 0, max_pages=2)
+def test_an_invalid_resource_answer_reads_as_no_listens():
+    transport = FakeTransport(ok({"error": {"#text": "Invalid resource specified", "code": "7"}}))
+    assert client(transport, preset=LIBREFM).listens_between(100, 200) == []
+    assert len(transport.calls) == 1
+
+
+def test_errors_come_as_numbers_or_as_dicts():
+    assert error_of({"error": 3, "message": "Invalid Method"}) == (3, "Invalid Method")
+    assert error_of({"error": {"#text": "No tags for this track", "code": "6"}}) == (6, "No tags for this track")
+    assert error_of({"recenttracks": {}}) == (None, "")
+
+
+def test_pro_required_names_the_reason():
+    transport = FakeTransport(HttpResponse(403, {"error": 33, "message": "Pro Required"}))
+    with pytest.raises(SourceError) as info:
+        client(transport).listens_between(0, 1)
+    assert "Pro" in str(info.value)
+    assert "ListenBrainz" in str(info.value)
+
+
+def test_librefm_names_are_unescaped():
+    item = track("Jonny &amp; The Baptists", "Don&#8217;t", 300)
+    item["album"] = {"#text": "&quot;Live&quot;"}
+    transport = FakeTransport(recent_page([item], 1, 1), recent_page([], 1, 1))
+    (listen,) = client(transport, preset=LIBREFM).listens_between(0, 400)
+    assert (listen.artist, listen.track, listen.album) == ("Jonny & The Baptists", "Don\u2019t", '"Live"')
+    assert parse_tracks([item])[0].artist == "Jonny &amp; The Baptists"
+
+
+def test_librefm_works_without_a_key_or_secret_of_its_own():
+    transport = FakeTransport(ok({"token": "T"}))
+    c = AudioscrobblerClient(LIBREFM, "user", transport=transport)
+    assert c.get_token() == "T"
+    assert len(transport.calls[0][1]["api_key"]) == 32
+    assert c.auth_url("T").startswith("https://libre.fm/api/auth/?api_key=")
+    assert LIBREFM.capabilities.max_age_seconds is None
+    assert LASTFM.capabilities.max_age_seconds == 14 * 24 * 3600
+    assert (LIBREFM.capabilities.status, LASTFM.capabilities.status) == ("experimental", "unsupported")
 
 
 def test_now_playing_is_read_from_the_first_track():
     transport = FakeTransport(recent_page([track("A", "Playing", nowplaying=True), track("A", "Done", 100)], 1, 1))
-    playing = client(transport).now_playing("user")
+    playing = client(transport).now_playing()
     assert (playing.artist, playing.track, playing.album) == ("A", "Playing", "Album")
 
 
 def test_no_now_playing_when_nothing_plays():
     transport = FakeTransport(recent_page(track("A", "Done", 100), 1, 1))
-    assert client(transport).now_playing("user") is None
+    assert client(transport).now_playing() is None
 
 
 class FakeResponse:
@@ -322,28 +381,28 @@ class FakeResponse:
         return {"ok": True}
 
 
-def test_the_plain_requests_transport_sends_through_the_requests_module(monkeypatch):
-    from src.lastfm.client import requests_transport
-
+def test_the_session_transport_sends_through_the_requests_module(monkeypatch):
     sent = []
 
     def fake(method):
         def call(url, **kwargs):
-            sent.append((method, url.endswith("/2.0/"), kwargs.get("params") or kwargs.get("data")))
+            sent.append((method, url, kwargs.get("params") or kwargs.get("data"), "User-Agent" in kwargs.get("headers", {})))
             return FakeResponse()
 
         return call
 
     monkeypatch.setattr(requests, "get", fake("GET"))
     monkeypatch.setattr(requests, "post", fake("POST"))
-    assert requests_transport("GET", {"method": "user.getRecentTracks"}).payload == {"ok": True}
-    requests_transport("POST", {"method": "track.scrobble"})
-    assert sent == [("GET", True, {"method": "user.getRecentTracks"}), ("POST", True, {"method": "track.scrobble"})]
+    send = session_transport(requests, "https://libre.fm/2.0/")
+    assert send("GET", {"method": "user.getRecentTracks"}).payload == {"ok": True}
+    send("POST", {"method": "track.scrobble"})
+    assert sent == [
+        ("GET", "https://libre.fm/2.0/", {"method": "user.getRecentTracks"}, True),
+        ("POST", "https://libre.fm/2.0/", {"method": "track.scrobble"}, True),
+    ]
 
 
 def test_shared_field_helpers_read_text_and_lists():
-    from src.lastfm.fetch import as_list, field_text, parse_tracks
-
     assert (field_text({"#text": "Artist"}), field_text("Artist"), field_text(None), field_text({})) == ("Artist", "Artist", "", "")
     assert (as_list({"a": 1}), as_list([1, 2]), as_list(None), as_list("x")) == ([{"a": 1}], [1, 2], [], [])
     rows = [

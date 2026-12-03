@@ -1,4 +1,4 @@
-"""Optional Last.fm scrobbler fed by the YouTube Music listening history."""
+"""Optional history scrobbler fed by the YouTube Music listening history."""
 
 from .detect import Detection, SnapshotEntry, detect_new_plays, snapshot_of
 from .history import HistoryItem, fetch_history, history_reader, parse_history

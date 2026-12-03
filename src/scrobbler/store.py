@@ -22,7 +22,8 @@ from .detect import Pending, SnapshotEntry
 
 log = logging.getLogger(__name__)
 
-_SCHEMA_VERSION = 2
+_SCHEMA_VERSION = 3
+_NO_AGE_LIMIT = -(2**62)
 
 _COLUMNS_ADDED_IN_V2 = {
     "position": "INTEGER NOT NULL DEFAULT 0",
@@ -103,7 +104,8 @@ CREATE TABLE IF NOT EXISTS plays (
     certainty         TEXT    NOT NULL DEFAULT '',
     dry_run_choice    TEXT    NOT NULL DEFAULT '',
     dry_run_choice_at REAL,
-    basis             TEXT    NOT NULL DEFAULT ''
+    basis             TEXT    NOT NULL DEFAULT '',
+    revived_at        REAL
 );
 
 CREATE TABLE IF NOT EXISTS now_playing_seen (
@@ -266,8 +268,11 @@ class ScrobblerStore(SQLiteStore):
         row = cur.fetchone()
         if row is None:
             cur.execute("INSERT INTO schema_version (version) VALUES (?)", (_SCHEMA_VERSION,))
-        elif row[0] < 2:
-            self._migrate_v1_to_v2(conn)
+        else:
+            if row[0] < 2:
+                self._migrate_v1_to_v2(conn)
+            if row[0] < 3:
+                self._migrate_v2_to_v3(conn)
         cur.execute("CREATE INDEX IF NOT EXISTS idx_plays_open ON plays(next_window_end)")
         conn.commit()
         log.debug("Scrobbler DB initialized at %s (schema v%d)", self._db_path, _SCHEMA_VERSION)
@@ -448,6 +453,27 @@ class ScrobblerStore(SQLiteStore):
             self._write_snapshot(cur, snapshot, taken_at if observed_at is None else observed_at)
             self._write_pending(cur, pending)
 
+    def _migrate_v2_to_v3(self, conn: sqlite3.Connection) -> None:
+        """Migrate schema v2 to v3: when a play skipped as too old went back to waiting (``revived_at``)."""
+        cur = conn.cursor()
+        cur.execute("ALTER TABLE plays ADD COLUMN revived_at REAL")
+        cur.execute("UPDATE schema_version SET version = 3")
+        log.info("Migrated scrobbler DB schema v2 to v3 (plays back from too old)")
+
+    def revive_too_old(self, at: float) -> int:
+        """Put live plays skipped only as too old, and never sent, back to waiting; return how many.
+
+        For a source without a maximum age: the plays Last.fm's 14 day limit
+        skipped can still be sent there.
+        """
+        with self._cursor() as cur:
+            cur.execute(
+                """UPDATE plays SET status = ?, reason = '', detail = '{}', decided_at = NULL, revived_at = ?
+                   WHERE status = ? AND reason = 'too_old' AND dry_run = 0 AND attempts = 0""",
+                (PENDING, at, SKIPPED),
+            )
+            return cur.rowcount
+
     def open_plays(self) -> list[PlayRow]:
         """Plays not decided yet (``pending``) or sent without a recorded answer (``sending``)."""
         with self._cursor() as cur:
@@ -535,8 +561,9 @@ class ScrobblerStore(SQLiteStore):
                 [(SENDING, i, PENDING) for i in play_ids],
             )
 
-    def dry_run_offer(self, oldest_timestamp: int) -> tuple[int, int]:
-        """Count the dry run's "would scrobble" plays not offered yet: ``(still accepted by age, too old)``."""
+    def dry_run_offer(self, oldest_timestamp: int | None) -> tuple[int, int]:
+        """Count the dry run's "would scrobble" plays not offered yet: ``(still accepted by age, too old)``; None: no age limit."""
+        oldest_timestamp = _NO_AGE_LIMIT if oldest_timestamp is None else oldest_timestamp
         with self._cursor() as cur:
             cur.execute(
                 """SELECT SUM(timestamp >= ?) AS fresh, SUM(timestamp < ?) AS old
@@ -546,13 +573,14 @@ class ScrobblerStore(SQLiteStore):
             row = cur.fetchone()
             return int(row["fresh"] or 0), int(row["old"] or 0)
 
-    def record_dry_run_choice(self, send: bool, oldest_timestamp: int, at: float) -> tuple[int, int]:
+    def record_dry_run_choice(self, send: bool, oldest_timestamp: int | None, at: float) -> tuple[int, int]:
         """Record the answer to the offer for every "would scrobble" play not offered yet.
 
         Sending puts the plays Last.fm still accepts back to pending, so the
         next poll checks and sends them like any other play; older ones are
-        marked too old. Keeping marks them all. Returns ``(queued or kept, too old)``.
+        marked too old (None: no age limit). Keeping marks them all. Returns ``(queued or kept, too old)``.
         """
+        oldest_timestamp = _NO_AGE_LIMIT if oldest_timestamp is None else oldest_timestamp
         with self._cursor() as cur:
             if not send:
                 cur.execute(

@@ -79,6 +79,38 @@ def _runtime_file(env_name: str, filename: str) -> str:
     return _remap_legacy_path(os.getenv(env_name, str(RUNTIME_DIR / filename)))
 
 
+SOURCE_LISTENBRAINZ = "listenbrainz"
+SOURCE_LIBREFM = "librefm"
+SOURCE_LASTFM = "lastfm"
+SOURCE_NAMES = (SOURCE_LISTENBRAINZ, SOURCE_LIBREFM, SOURCE_LASTFM)
+DEFAULT_SOURCE = SOURCE_LISTENBRAINZ
+LISTENBRAINZ_DEFAULT_API_URL = "https://api.listenbrainz.org"
+
+
+def resolve_source(raw: str | None, *, lastfm_user: str, lastfm_api_key: str, listenbrainz_user: str) -> str:
+    """The listen source to use: ``SCROBBLE_SOURCE`` when it names one, else what the credentials point to.
+
+    Without the setting, an install that has Last.fm credentials and no
+    ListenBrainz user keeps reading Last.fm; everything else uses ListenBrainz.
+    """
+    value = (_strip_inline_comment(raw) or "").strip().lower()
+    if value in SOURCE_NAMES:
+        return value
+    if lastfm_user and lastfm_api_key and not listenbrainz_user:
+        return SOURCE_LASTFM
+    return DEFAULT_SOURCE
+
+
+def missing_source_settings(source: str, *, lastfm_user: str, lastfm_api_key: str, listenbrainz_user: str) -> list[str]:
+    """The settings the source needs that are empty."""
+    if source == SOURCE_LISTENBRAINZ:
+        return [] if listenbrainz_user else ["LISTENBRAINZ_USER"]
+    missing = [] if lastfm_user else ["LASTFM_USER"]
+    if source == SOURCE_LASTFM and not lastfm_api_key:
+        missing.append("LASTFM_API_KEY")
+    return missing
+
+
 _RUNTIME_PATH_ENV_KEYS = (
     "CACHE_PLAYLIST_FILE",
     "CACHE_SEARCH_FILE",
@@ -449,11 +481,22 @@ class Settings:
     scrobbler_idle_minutes: int = SCROBBLER_IDLE_MINUTES_DEFAULT
     scrobbler_defer_to_realtime: bool = True
     scrobbler_db_file: str = str(RUNTIME_DIR / "scrobbler.db")
+    scrobble_source: str = DEFAULT_SOURCE
+    listenbrainz_user: str = ""
+    listenbrainz_token: str = field(default="", repr=False)
+    listenbrainz_token_user: str = ""
+    listenbrainz_api_url: str = LISTENBRAINZ_DEFAULT_API_URL
+    mbid_cache_file: str = str(RUNTIME_DIR / ".mbid_cache.json")
 
     @property
     def privacy_status(self) -> str:
         """Return YouTube privacy status string."""
         return self.privacy
+
+    @property
+    def source_user(self) -> str:
+        """The account the active listen source reads."""
+        return self.listenbrainz_user if self.scrobble_source == SOURCE_LISTENBRAINZ else self.lastfm_user
 
     @staticmethod
     def from_env() -> "Settings":
@@ -464,10 +507,17 @@ class Settings:
         gunicorn keep os.environ from their initial load otherwise).
         """
         load_dotenv(PROJECT_ROOT / ".env", override=True)
-        lastfm_user = os.getenv("LASTFM_USER", "").strip()
-        lastfm_api_key = os.getenv("LASTFM_API_KEY", "").strip()
-        if not lastfm_user or not lastfm_api_key:
-            raise RuntimeError("LASTFM_USER and LASTFM_API_KEY must be set in environment or .env")
+        lastfm_user = (_strip_inline_comment(os.getenv("LASTFM_USER")) or "").strip()
+        lastfm_api_key = (_strip_inline_comment(os.getenv("LASTFM_API_KEY")) or "").strip()
+        listenbrainz_user = (_strip_inline_comment(os.getenv("LISTENBRAINZ_USER")) or "").strip()
+        scrobble_source = resolve_source(
+            os.getenv("SCROBBLE_SOURCE"), lastfm_user=lastfm_user, lastfm_api_key=lastfm_api_key, listenbrainz_user=listenbrainz_user
+        )
+        missing = missing_source_settings(
+            scrobble_source, lastfm_user=lastfm_user, lastfm_api_key=lastfm_api_key, listenbrainz_user=listenbrainz_user
+        )
+        if missing:
+            raise RuntimeError(f"{' and '.join(missing)} must be set in environment or .env for SCROBBLE_SOURCE={scrobble_source}")
 
         ytm_auth_path = _project_path(os.getenv("YTM_AUTH_PATH", str(PROJECT_ROOT / "browser.json")))
         playlist_name = os.getenv("PLAYLIST_NAME", "Last.fm Recents (auto)")
@@ -567,6 +617,10 @@ class Settings:
         scrobbler_idle_minutes = parse_scrobbler_idle_minutes(os.getenv("SCROBBLER_IDLE_MINUTES"), scrobbler_poll_minutes)
         scrobbler_defer_to_realtime = _str_to_bool(os.getenv("SCROBBLER_DEFER_TO_REALTIME"), True)
         scrobbler_db_file = _runtime_file("SCROBBLER_DB_FILE", "scrobbler.db")
+        listenbrainz_token = (_strip_inline_comment(os.getenv("LISTENBRAINZ_TOKEN")) or "").strip()
+        listenbrainz_token_user = (_strip_inline_comment(os.getenv("LISTENBRAINZ_TOKEN_USER")) or "").strip()
+        listenbrainz_api_url = (_strip_inline_comment(os.getenv("LISTENBRAINZ_API_URL")) or "").strip().rstrip("/") or LISTENBRAINZ_DEFAULT_API_URL
+        mbid_cache_file = _runtime_file("MBID_CACHE_FILE", ".mbid_cache.json")
 
         return Settings(
             lastfm_user=lastfm_user,
@@ -639,6 +693,12 @@ class Settings:
             scrobbler_idle_minutes=scrobbler_idle_minutes,
             scrobbler_defer_to_realtime=scrobbler_defer_to_realtime,
             scrobbler_db_file=scrobbler_db_file,
+            scrobble_source=scrobble_source,
+            listenbrainz_user=listenbrainz_user,
+            listenbrainz_token=listenbrainz_token,
+            listenbrainz_token_user=listenbrainz_token_user,
+            listenbrainz_api_url=listenbrainz_api_url,
+            mbid_cache_file=mbid_cache_file,
         )
 
 

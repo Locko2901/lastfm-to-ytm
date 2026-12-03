@@ -10,11 +10,11 @@ from pathlib import Path
 from typing import Any
 
 from src.config import Settings
-from src.lastfm.client import LastfmClient, Transport, requests_transport, session_transport
 from src.observability.webhooks import fire_webhook
 from src.scrobbler import Poller, PollOutcome, ScrobblerStore, history_reader
 from src.scrobbler.pacing import next_poll_at, pace, poll_due
-from src.scrobbler.service import ERROR_HISTORY_AUTH, last_error_kind, oldest_accepted_timestamp
+from src.scrobbler.service import ERROR_HISTORY_AUTH, last_error_kind, live_problem, oldest_accepted_timestamp
+from src.sources import SOURCES, ListenSource, build_source, source_label
 
 from . import events as bus
 from . import notifications
@@ -51,21 +51,15 @@ def reset_store() -> None:
         _store = None
 
 
-def _transport(settings: Settings) -> Transport:
-    if not settings.lastfm_force_ipv4:
-        return requests_transport
-    return session_transport(ipv4_session())
+def build_client(settings: Settings) -> ListenSource:
+    """The configured listen source, through the IPv4-only session when ``LASTFM_FORCE_IPV4`` is on."""
+    return build_source(settings, ipv4_session() if settings.lastfm_force_ipv4 else None)
 
 
-def build_client(settings: Settings) -> LastfmClient:
-    """Last.fm client with the configured key, secret, session and retries."""
-    return LastfmClient(
-        settings.lastfm_api_key,
-        settings.lastfm_api_secret,
-        settings.lastfm_session_key,
-        max_retries=settings.lastfm_max_retries,
-        transport=_transport(settings),
-    )
+def max_age(settings: Settings) -> int | None:
+    """The configured source's maximum play age (None: no limit)."""
+    caps = SOURCES.get(settings.scrobble_source)
+    return caps.max_age_seconds if caps else None
 
 
 def poll_now(settings: Settings | None = None) -> PollOutcome | None:
@@ -164,14 +158,14 @@ def clear_store(settings: Settings) -> bool:
 
 def dry_run_offer(settings: Settings) -> dict[str, int]:
     """How many "would scrobble" plays of the dry run were never offered: still accepted by age, and too old."""
-    eligible, too_old = get_store(settings).dry_run_offer(oldest_accepted_timestamp(time.time()))
+    eligible, too_old = get_store(settings).dry_run_offer(oldest_accepted_timestamp(time.time(), max_age(settings)))
     return {"eligible": eligible, "too_old": too_old}
 
 
 def record_dry_run_choice(settings: Settings, send: bool) -> dict[str, int] | None:
     """Record the answer to the dry-run offer; None while a poll is running.
 
-    Sending queues the plays Last.fm still accepts for the next poll, which
+    Sending queues the plays the source still accepts for the next poll, which
     checks each one for duplicates and sends it like any other play.
     """
     if not _poll_lock.acquire(blocking=False):
@@ -182,7 +176,7 @@ def record_dry_run_choice(settings: Settings, send: bool) -> dict[str, int] | No
             if not owned:
                 return None
             now = time.time()
-            count, too_old = store.record_dry_run_choice(send, oldest_accepted_timestamp(now), now)
+            count, too_old = store.record_dry_run_choice(send, oldest_accepted_timestamp(now, max_age(settings)), now)
     finally:
         _poll_lock.release()
     bus.publish("scrobbler_changed", {"status": "dry_run_choice"})
@@ -198,16 +192,27 @@ def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[
     """Everything the dashboard shows about the scrobbler."""
     if settings is None:
         return {"configured": False, "enabled": False}
+    caps = SOURCES.get(settings.scrobble_source)
+    connect = caps.connect if caps else "web"
+    label = source_label(settings.scrobble_source)
+    token_flow = connect == "token"
+    connected_as = settings.listenbrainz_token_user if token_flow else settings.lastfm_session_user
+    problem = live_problem(settings, connect, label)
     status: dict[str, Any] = {
         "configured": True,
         "enabled": settings.scrobbler_enabled,
         "dry_run": settings.scrobbler_dry_run,
         "poll_minutes": settings.scrobbler_poll_minutes,
-        "has_secret": bool(settings.lastfm_api_secret),
-        "connected": bool(settings.lastfm_session_key),
-        "session_user": settings.lastfm_session_user,
-        "lastfm_user": settings.lastfm_user,
-        "account_mismatch": bool(settings.lastfm_session_user) and settings.lastfm_session_user.casefold() != settings.lastfm_user.casefold(),
+        "source": settings.scrobble_source,
+        "source_label": label,
+        "source_status": caps.status if caps else "",
+        "connect": connect,
+        "max_age_days": None if caps is None or caps.max_age_seconds is None else round(caps.max_age_seconds / 86400),
+        "has_secret": token_flow or settings.scrobble_source != "lastfm" or bool(settings.lastfm_api_secret),
+        "connected": bool(settings.listenbrainz_token if token_flow else settings.lastfm_session_key),
+        "session_user": connected_as,
+        "source_user": settings.source_user,
+        "account_mismatch": bool(problem and problem[0] == "account_mismatch"),
         "polling": is_polling(),
         "next_poll": next_poll if settings.scrobbler_enabled else None,
         "idle_minutes": settings.scrobbler_idle_minutes,

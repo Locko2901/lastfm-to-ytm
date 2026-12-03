@@ -203,7 +203,7 @@ def update_weekly_playlist(
 
     weekly_desc = _build_weekly_desc(
         base_desc=base_desc,
-        user=settings.lastfm_user,
+        user=settings.source_user,
         week_start_dt=sow,
         tz_name=tz_name,
         week_start_label=week_start_label,
