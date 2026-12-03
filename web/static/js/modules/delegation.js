@@ -43,6 +43,7 @@ const actionHandlers = {
   dismissRestartBanner: () => window.dismissRestartBanner(),
   dismissReloadBanner: () => window.dismissReloadBanner(),
   dismissEnvUpdateBanner: () => window.dismissEnvUpdateBanner(),
+  dismissNotice: el => window.dismissNotice(el),
   importMissingSettings: () => window.importMissingSettings(),
   downloadEnvExample: () => window.downloadEnvExample(),
   testWebhook: () => window.testWebhook(),

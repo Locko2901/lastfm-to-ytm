@@ -2,6 +2,7 @@
 {% extends "base.html" %}
 {% block body_attrs %} data-needs-setup="{{ 'true' if needs_setup else 'false' }}"
 data-needs-auth="{{ 'true' if needs_auth else 'false' }}"
+data-listen-source="{{ notices.source }}"
 class="{% if not display_tips %}tips-hidden{% endif %}"
 {% endblock %}
 {% block header_actions %}
@@ -93,6 +94,7 @@ class="{% if not display_tips %}tips-hidden{% endif %}"
 </button>
 {% endblock %}
 {% block content %}
+{% include "partials/_notices.html" %}
 {% include "partials/_stats.html" %}
 {% include "partials/_tabs.html" %}
 {% include "partials/_panel_playlist.html" %}
