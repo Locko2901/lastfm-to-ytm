@@ -1,0 +1,113 @@
+"""Which source the settings pick, the shared helpers, and the factory."""
+
+from __future__ import annotations
+
+import pytest
+
+from src.config import Settings, missing_source_settings, resolve_source
+from src.lastfm import Scrobble
+from src.sources import LASTFM, LIBREFM, AudioscrobblerClient, ListenBrainzClient, build_source, recent_with_diversity, source_label
+from src.sources.http import Pacer, header_seconds, user_agent
+
+pytestmark = pytest.mark.usefixtures("no_network")
+
+
+@pytest.mark.parametrize(
+    ("raw", "lastfm_user", "key", "lb_user", "expected"),
+    [
+        ("librefm", "", "", "", "librefm"),
+        (" LastFM ", "", "", "", "lastfm"),
+        ("", "me", "KEY", "", "lastfm"),
+        (None, "me", "KEY", "lbme", "listenbrainz"),
+        ("", "me", "", "", "listenbrainz"),
+        ("nonsense", "", "", "", "listenbrainz"),
+        ("# a comment", "me", "KEY", "", "lastfm"),
+    ],
+)
+def test_the_source_is_the_setting_or_what_the_credentials_point_to(raw, lastfm_user, key, lb_user, expected):
+    assert resolve_source(raw, lastfm_user=lastfm_user, lastfm_api_key=key, listenbrainz_user=lb_user) == expected
+
+
+def test_each_source_names_what_it_misses():
+    assert missing_source_settings("listenbrainz", lastfm_user="me", lastfm_api_key="KEY", listenbrainz_user="") == ["LISTENBRAINZ_USER"]
+    assert missing_source_settings("librefm", lastfm_user="me", lastfm_api_key="", listenbrainz_user="") == []
+    assert missing_source_settings("lastfm", lastfm_user="", lastfm_api_key="", listenbrainz_user="x") == ["LASTFM_USER", "LASTFM_API_KEY"]
+
+
+def test_from_env_reads_listenbrainz_and_checks_the_source(monkeypatch, tmp_path):
+    from src import config
+
+    monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
+    for key in ("SCROBBLE_SOURCE", "LISTENBRAINZ_USER", "LISTENBRAINZ_TOKEN", "LISTENBRAINZ_API_URL", "LASTFM_USER", "LASTFM_API_KEY"):
+        monkeypatch.delenv(key, raising=False)
+    monkeypatch.setenv("LISTENBRAINZ_USER", "lbme")
+    monkeypatch.setenv("LISTENBRAINZ_TOKEN", "secret-token")
+    monkeypatch.setenv("LISTENBRAINZ_API_URL", "https://koito.example/apis/listenbrainz/")
+    settings = Settings.from_env()
+    assert (settings.scrobble_source, settings.source_user) == ("listenbrainz", "lbme")
+    assert settings.listenbrainz_api_url == "https://koito.example/apis/listenbrainz"
+    assert "secret-token" not in repr(settings)
+    monkeypatch.setenv("SCROBBLE_SOURCE", "lastfm")
+    with pytest.raises(RuntimeError, match="LASTFM_USER and LASTFM_API_KEY"):
+        Settings.from_env()
+
+
+def test_the_factory_builds_the_client_of_the_source():
+    lb = build_source(Settings(lastfm_user="", lastfm_api_key="", listenbrainz_user="lbme"))
+    assert isinstance(lb, ListenBrainzClient)
+    assert lb.user == "lbme"
+    libre = build_source(Settings(lastfm_user="me", lastfm_api_key="", scrobble_source="librefm"))
+    assert isinstance(libre, AudioscrobblerClient)
+    assert libre.preset is LIBREFM
+    assert libre.capabilities.label == "Libre.fm"
+    last = build_source(Settings(lastfm_user="me", lastfm_api_key="KEY", scrobble_source="lastfm"))
+    assert last.preset is LASTFM
+    assert [source_label(n) for n in ("listenbrainz", "librefm", "lastfm", "x")] == ["ListenBrainz", "Libre.fm", "Last.fm", "x"]
+
+
+class Pages:
+    def __init__(self, *pages):
+        self.pages = pages
+        self.read = 0
+
+    def recent(self):
+        for page in self.pages:
+            self.read += 1
+            yield page
+
+
+def s(artist, track, ts=0):
+    return Scrobble(artist, track, "", ts)
+
+
+def test_recent_with_diversity_stops_at_enough_tracks_listens_or_repeats():
+    pages = Pages([s("A", "1"), s("A", "2")], [s("A", "3")], [s("A", "4")])
+    assert len(recent_with_diversity(pages, target_unique=3)) == 3
+    assert pages.read == 2
+    assert len(recent_with_diversity(Pages([s("A", "1")] * 5, [s("A", "2")]), max_raw_limit=3)) == 3
+    repeats = Pages([s("A", "1")], [s("A", "1")], [s("A", "1")], [s("A", "1")], [s("A", "9")])
+    assert [x.track for x in recent_with_diversity(repeats, max_consecutive_empty=2)] == ["1", "1", "1"]
+
+
+def test_the_pacer_spaces_calls_and_holds_them():
+    clock = {"t": 0.0}
+    sleeps = []
+
+    def sleep(seconds):
+        sleeps.append(seconds)
+        clock["t"] += seconds
+
+    pacer = Pacer(1.0, clock=lambda: clock["t"], sleep=sleep)
+    pacer.wait()
+    pacer.wait()
+    pacer.hold(5)
+    pacer.wait()
+    assert sleeps == [1.0, 5.0]
+
+
+def test_headers_and_user_agent():
+    assert header_seconds({"X-RateLimit-Reset-In": "7"}, "Retry-After", "X-RateLimit-Reset-In") == 7.0
+    assert header_seconds({"Retry-After": "soon"}, "Retry-After") is None
+    assert header_seconds(None, "Retry-After") is None
+    assert user_agent().startswith("lastfm-to-ytm/")
+    assert "( https://github.com/" in user_agent()
