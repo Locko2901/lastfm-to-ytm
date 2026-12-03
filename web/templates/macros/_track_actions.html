@@ -68,7 +68,7 @@
 
 {% macro tag_override_btn(artist, title, tab, all_tags='', has_override='') %}
 <button class="btn btn-tags btn-sm" data-action="showTagOverrideModal" data-artist="{{ artist }}" data-title="{{ title }}" data-tab="{{ tab }}"
-  data-tags="{{ all_tags }}" data-lastfm-tags="" data-has-override="{{ has_override }}">
+  data-tags="{{ all_tags }}" data-source-tags="" data-has-override="{{ has_override }}">
   {{ _('Tags') }}
 </button>
 {% endmacro %}

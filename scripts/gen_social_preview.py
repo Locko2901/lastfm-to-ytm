@@ -39,7 +39,7 @@ ACCENT_SOFT = "#93b4f8"
 TEXT_PRIMARY = "#f3f4f6"
 TEXT_SECONDARY = "#a1a1aa"
 
-TAGLINE = "Turns your Last.fm scrobbles into intelligently curated YouTube Music playlists - kept in sync automatically."
+TAGLINE = "Turns your listening history into intelligently curated YouTube Music playlists, kept in sync automatically."
 FEATURES = (
     "Smart official-upload matching",
     "Recency &amp; play-count weighting",
@@ -150,7 +150,7 @@ def _build_html(logo_svg: str) -> str:
     <div class="frame">
       <div class="logo">{logo_svg}</div>
       <div class="content">
-        <div class="eyebrow"><span class="lf">Last.fm</span> &rarr; <span class="yt">YouTube&nbsp;Music</span></div>
+        <div class="eyebrow"><span class="lf">Your scrobbles</span> &rarr; <span class="yt">YouTube&nbsp;Music</span></div>
         <h1>Scrobbles, auto-synced<br>to <span class="arrow">YT Music</span></h1>
         <p class="tagline">{TAGLINE}</p>
         <ul>{chips}</ul>

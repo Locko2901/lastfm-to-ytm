@@ -10,7 +10,7 @@ from typing import Any
 
 from ..config import Settings
 from ..context import RuntimeContext
-from ..lastfm import Scrobble
+from ..listens import Scrobble
 from ..observability import (
     clear_failure_log,
     describe_sync_error,
@@ -256,12 +256,12 @@ def run(settings: Settings, *, dry_run: bool = False) -> None:
     reset_search_statistics()
     reset_playlist_counter()
 
-    if settings.use_local_lastfm_db:
+    if settings.use_local_history_db:
         local_db = sync_local_history(settings)
         records = local_db.get_scoring_rows(min_plays=settings.recency_min_plays)
         local_db.close()
         if not records:
-            log.warning("Local Last.fm DB has no tracks after sync. Exiting.")
+            log.warning("Local history DB has no tracks after sync. Exiting.")
             return
         weighted = weight_history_tracks(
             records,
@@ -275,7 +275,7 @@ def run(settings: Settings, *, dry_run: bool = False) -> None:
         tracks: Sequence[Scrobble | WeightedTrack] = weighted[:candidate_cap]
         recents: list[Scrobble] = []
         log.info(
-            "Resolving up to %d candidate tracks from local Last.fm DB (%d unique tracks scored)...",
+            "Resolving up to %d candidate tracks from the local history DB (%d unique tracks scored)...",
             len(tracks),
             len(weighted),
         )
@@ -325,7 +325,7 @@ def run(settings: Settings, *, dry_run: bool = False) -> None:
         settings.search_max_workers,
     )
 
-    if not settings.use_local_lastfm_db:
+    if not settings.use_local_history_db:
         bf = run_backfill(
             ctx,
             settings,

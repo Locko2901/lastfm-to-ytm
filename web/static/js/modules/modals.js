@@ -24,6 +24,16 @@ const ITEM_SELECTORS = {
 
 let scrollPosition = 0
 
+/** The track's page at the listen source; for ListenBrainz, a MusicBrainz search for the recording. */
+export function trackPageAtSource(source, artist, title) {
+  const a = encodeURIComponent(artist)
+  const t = encodeURIComponent(title)
+  if (source === "lastfm") return { href: `https://www.last.fm/music/${a}/_/${t}`, label: _("View on Last.fm") }
+  if (source === "librefm") return { href: `https://libre.fm/artist/${a}/track/${t}`, label: _("View on Libre.fm") }
+  const query = encodeURIComponent(`recording:"${title.replaceAll('"', "")}" AND artist:"${artist.replaceAll('"', "")}"`)
+  return { href: `https://musicbrainz.org/search?type=recording&method=advanced&query=${query}`, label: _("Find on MusicBrainz") }
+}
+
 export function showModal(id) {
   scrollPosition = window.scrollY
   document.getElementById(id)?.classList.add("active")
@@ -78,12 +88,12 @@ export function showAddBlacklistArtistModal() {
   showModal("addBlacklistArtistModal")
 }
 
-export function showTagOverrideModal(artist, title, redirectTab, existingTags = "", lastfmTags = "", hasOverride = "") {
+export function showTagOverrideModal(artist, title, redirectTab, existingTags = "", sourceTags = "", hasOverride = "") {
   document.getElementById("tag-override-artist").value = artist
   document.getElementById("tag-override-title").value = title
   document.getElementById("tag-override-display").value = `${artist} – ${title}`
   document.getElementById("tag-override-redirect").value = redirectTab
-  document.getElementById("tag-override-lastfm-tags").value = lastfmTags
+  document.getElementById("tag-override-source-tags").value = sourceTags
   setTagInputValue("tag-override-tags", existingTags)
   document.getElementById("tag-override-reason").value = ""
 
@@ -486,9 +496,9 @@ function initTagOverrideForms() {
       return
     }
 
-    const lastfmTagsRaw = document.getElementById("tag-override-lastfm-tags").value
-    const lastfmSet = new Set(
-      lastfmTagsRaw
+    const sourceTagsRaw = document.getElementById("tag-override-source-tags").value
+    const sourceSet = new Set(
+      sourceTagsRaw
         .split(",")
         .map(t => t.trim().toLowerCase())
         .filter(Boolean),
@@ -499,13 +509,13 @@ function initTagOverrideForms() {
         .map(t => t.trim().toLowerCase())
         .filter(Boolean),
     )
-    const allLastfmPresent = [...lastfmSet].every(t => newSet.has(t))
+    const allSourcePresent = [...sourceSet].every(t => newSet.has(t))
     let mode, overrideTags
-    if (lastfmSet.size === 0 || !allLastfmPresent) {
+    if (sourceSet.size === 0 || !allSourcePresent) {
       mode = "replace"
       overrideTags = tags
     } else {
-      const extras = [...newSet].filter(t => !lastfmSet.has(t))
+      const extras = [...newSet].filter(t => !sourceSet.has(t))
       if (extras.length === 0) {
         showToast(_("No tag changes detected"), "info")
         return
@@ -837,9 +847,8 @@ export async function showTrackDetailModal(artist, title, tab) {
         `<a href="https://music.youtube.com/watch?v=${encodeURIComponent(d.video_id)}" target="_blank" rel="noopener" class="detail-link">${_("Open in YouTube Music")}</a>`,
       )
     }
-    links.push(
-      `<a href="https://www.last.fm/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(title)}" target="_blank" rel="noopener" class="detail-link">${_("View on Last.fm")}</a>`,
-    )
+    const sourceLink = trackPageAtSource(document.body.dataset.listenSource, artist, title)
+    links.push(`<a href="${sourceLink.href}" target="_blank" rel="noopener" class="detail-link">${sourceLink.label}</a>`)
     linksEl.innerHTML = links.join("")
 
     if (_detailTab !== "history") {

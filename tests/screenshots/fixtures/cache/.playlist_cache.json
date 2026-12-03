@@ -1,5 +1,5 @@
 {
-  "Last.fm Recents (auto)": {
+  "Recents (auto)": {
     "id": "PLdemoMainPlaylist000000000001",
     "video_ids": [
       "demo_aL_gm_001",
@@ -19,7 +19,7 @@
     ],
     "last_updated": "2026-05-28T09:15:00+00:00"
   },
-  "Last.fm Recents (auto) week of 2026-05-25": {
+  "Recents (auto) week of 2026-05-25": {
     "id": "PLdemoWeekly0000000000020260525",
     "video_ids": [
       "demo_aL_gm_001",
@@ -31,7 +31,7 @@
     ],
     "last_updated": "2026-05-28T09:15:00+00:00"
   },
-  "Last.fm Recents (auto) week of 2026-05-18": {
+  "Recents (auto) week of 2026-05-18": {
     "id": "PLdemoWeekly0000000000020260518",
     "video_ids": [
       "demo_sh_rt_007",

@@ -32,7 +32,7 @@ BLOCK_RE = re.compile(
     r"<!-- sync:start (?P<name>[a-z][a-z0-9-]*) -->\n(?P<body>.*?)\n<!-- sync:end -->",
     re.DOTALL,
 )
-DOCS_URL_RE = re.compile(r"https://locko2901\.github\.io/lastfm-to-ytm/(?:(?P<page>[a-z0-9-]+)/)?(?P<anchor>#[\w-]+)?")
+DOCS_URL_RE = re.compile(r"https://locko2901\.github\.io/(?:scrobble-sync|lastfm-to-ytm)/(?:(?P<page>[a-z0-9-]+)/)?(?P<anchor>#[\w-]+)?")
 
 
 def to_docs_links(body: str) -> str:

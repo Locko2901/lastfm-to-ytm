@@ -18,8 +18,8 @@ import {
 const NO_RESTART_SETTINGS = [
   "SCROBBLE_SOURCE",
   "LISTENBRAINZ_USER",
-  "LASTFM_USER",
-  "LASTFM_API_KEY",
+  "AUDIOSCROBBLER_USER",
+  "AUDIOSCROBBLER_API_KEY",
   "PLAYLIST_NAME",
   "MAKE_PUBLIC",
   "LIMIT",
@@ -48,9 +48,9 @@ const NO_RESTART_SETTINGS = [
   "CACHE_SEARCH_TTL_DAYS",
   "CACHE_NOTFOUND_TTL_DAYS",
   "API_MAX_RETRIES",
-  "LASTFM_MAX_RETRIES",
-  "LASTFM_MAX_CONSECUTIVE_EMPTY",
-  "LASTFM_FORCE_IPV4",
+  "SOURCE_MAX_RETRIES",
+  "SOURCE_MAX_CONSECUTIVE_EMPTY",
+  "FORCE_IPV4",
   "LOG_LEVEL",
   "AUTO_TAG_SYNC_ENABLED",
   "AUTO_TAG_SYNC_FREQUENCY",
@@ -70,7 +70,7 @@ const NO_RESTART_SETTINGS = [
   "WEBHOOK_ALLOW_PRIVATE",
   "APPRISE_URLS",
   "APPRISE_EVENTS",
-  "LASTFM_API_SECRET",
+  "AUDIOSCROBBLER_API_SECRET",
   "SCROBBLER_ENABLED",
   "SCROBBLER_DRY_RUN",
   "SCROBBLER_POLL_MINUTES",
@@ -126,7 +126,7 @@ export async function loadSettings() {
     }
 
     refreshHistoryBackfillVisibility()
-    refreshLocalLastfmVisibility()
+    refreshLocalHistoryVisibility()
     if (window._renderAppriseList) window._renderAppriseList()
     if (window._renderExportFormatsSettings) window._renderExportFormatsSettings()
     refreshScrobblerAuthStatus()
@@ -196,16 +196,16 @@ export async function saveSettings(event) {
       await refreshHistoryPanelState()
     }
 
-    if (changedSettings.includes("USE_LOCAL_LASTFM_DB")) {
+    if (changedSettings.includes("USE_LOCAL_HISTORY_DB")) {
       await refreshHistoryPanelState()
-      refreshLocalLastfmVisibility()
+      refreshLocalHistoryVisibility()
     }
 
     if (changedSettings.includes("SCROBBLER_ENABLED")) {
       setTabVisibility("scrobbler", settings.SCROBBLER_ENABLED)
     }
 
-    if (changedSettings.some(key => ["SCROBBLE_SOURCE", "LISTENBRAINZ_USER", "LASTFM_USER"].includes(key))) {
+    if (changedSettings.some(key => ["SCROBBLE_SOURCE", "LISTENBRAINZ_USER", "AUDIOSCROBBLER_USER"].includes(key))) {
       refreshScrobblerAuthStatus()
     }
 
@@ -540,8 +540,8 @@ export function initSettings(switchTabFn) {
   initConditionalSettings()
   initSourceSelect()
   initHistoryDbToggle()
-  initLocalLastfmToggle()
-  initLocalLastfmImportDropzone()
+  initLocalHistoryToggle()
+  initLocalHistoryImportDropzone()
   loadSchedulerStatus()
 
   const importInput = document.getElementById("customThemeImportInput")
@@ -731,32 +731,32 @@ function initHistoryDbToggle() {
   checkbox.addEventListener("change", refreshHistoryBackfillVisibility)
 }
 
-function initLocalLastfmToggle() {
-  const checkbox = document.getElementById("USE_LOCAL_LASTFM_DB")
+function initLocalHistoryToggle() {
+  const checkbox = document.getElementById("USE_LOCAL_HISTORY_DB")
   if (!checkbox) return
-  checkbox.addEventListener("change", refreshLocalLastfmVisibility)
+  checkbox.addEventListener("change", refreshLocalHistoryVisibility)
 }
 
-function refreshLocalLastfmVisibility() {
-  const checkbox = document.getElementById("USE_LOCAL_LASTFM_DB")
-  const actions = document.getElementById("localLastfmActions")
-  const dataMgmtGroup = document.getElementById("localLastfmDataMgmtGroup")
+function refreshLocalHistoryVisibility() {
+  const checkbox = document.getElementById("USE_LOCAL_HISTORY_DB")
+  const actions = document.getElementById("localHistoryActions")
+  const dataMgmtGroup = document.getElementById("localHistoryDataMgmtGroup")
   const enabled = !!checkbox?.checked
   if (actions) actions.style.display = enabled ? "" : "none"
   if (dataMgmtGroup) dataMgmtGroup.style.display = enabled ? "" : "none"
-  loadLocalLastfmStatus()
+  loadLocalHistoryStatus()
 }
 
-async function loadLocalLastfmStatus() {
-  const el = document.getElementById("localLastfmStatus")
+async function loadLocalHistoryStatus() {
+  const el = document.getElementById("localHistoryStatus")
   if (!el) return
-  const checkbox = document.getElementById("USE_LOCAL_LASTFM_DB")
+  const checkbox = document.getElementById("USE_LOCAL_HISTORY_DB")
   if (checkbox && !checkbox.checked) {
     el.textContent = ""
     return
   }
   try {
-    const r = await fetch("/api/lastfm-db/status")
+    const r = await fetch("/api/listen-history/status")
     if (!r.ok) return
     const data = await r.json()
     if (!data.enabled) {
@@ -774,47 +774,47 @@ async function loadLocalLastfmStatus() {
   } catch (_e) {}
 }
 
-export function clearLocalLastfm() {
-  showModal("clearLocalLastfmModal")
+export function clearLocalHistory() {
+  showModal("clearLocalHistoryModal")
 }
 
-export async function confirmClearLocalLastfm() {
-  closeModal("clearLocalLastfmModal")
+export async function confirmClearLocalHistory() {
+  closeModal("clearLocalHistoryModal")
   try {
-    const r = await fetch("/api/lastfm-db/clear", { method: "POST" })
+    const r = await fetch("/api/listen-history/clear", { method: "POST" })
     if (!r.ok) {
       const data = await r.json()
-      throw new Error(data.error || _("Failed to clear Last.fm history"))
+      throw new Error(data.error || _("Failed to clear the local history"))
     }
-    showToast(_("Last.fm history cleared"), "success")
-    loadLocalLastfmStatus()
+    showToast(_("Local history cleared"), "success")
+    loadLocalHistoryStatus()
   } catch (e) {
-    showToast(e.message || _("Failed to clear Last.fm history"), "error")
+    showToast(e.message || _("Failed to clear the local history"), "error")
   }
 }
 
-export function localLastfmExport() {
-  window.location.href = "/api/lastfm-db/export"
+export function localHistoryExport() {
+  window.location.href = "/api/listen-history/export"
 }
 
-export function showLocalLastfmDataModal() {
-  pendingLocalLastfmImportFile = null
-  const preview = document.getElementById("lastfm-import-preview")
+export function showLocalHistoryDataModal() {
+  pendingLocalHistoryImportFile = null
+  const preview = document.getElementById("history-import-preview")
   if (preview) preview.style.display = "none"
-  const dropzone = document.getElementById("lastfm-import-dropzone")
+  const dropzone = document.getElementById("history-import-dropzone")
   if (dropzone) dropzone.classList.remove("dragover")
-  showModal("localLastfmDataModal")
+  showModal("localHistoryDataModal")
 }
 
-let pendingLocalLastfmImportFile = null
-let _lastfmDropzoneInited = false
+let pendingLocalHistoryImportFile = null
+let _historyDropzoneInited = false
 
-export function initLocalLastfmImportDropzone() {
-  if (_lastfmDropzoneInited) return
-  const dropzone = document.getElementById("lastfm-import-dropzone")
-  const fileInput = document.getElementById("lastfm-import-file-input")
+export function initLocalHistoryImportDropzone() {
+  if (_historyDropzoneInited) return
+  const dropzone = document.getElementById("history-import-dropzone")
+  const fileInput = document.getElementById("history-import-file-input")
   if (!dropzone || !fileInput) return
-  _lastfmDropzoneInited = true
+  _historyDropzoneInited = true
 
   dropzone.addEventListener("click", () => fileInput.click())
   dropzone.addEventListener("dragover", e => {
@@ -826,16 +826,16 @@ export function initLocalLastfmImportDropzone() {
     e.preventDefault()
     dropzone.classList.remove("dragover")
     const file = e.dataTransfer?.files?.[0]
-    if (file) _previewLocalLastfmImportFile(file)
+    if (file) _previewLocalHistoryImportFile(file)
   })
   fileInput.addEventListener("change", () => {
     const file = fileInput.files?.[0]
-    if (file) _previewLocalLastfmImportFile(file)
+    if (file) _previewLocalHistoryImportFile(file)
     fileInput.value = ""
   })
 }
 
-function _previewLocalLastfmImportFile(file) {
+function _previewLocalHistoryImportFile(file) {
   if (!file.name.endsWith(".json")) {
     showToast(_("Please select a JSON file"), "error")
     return
@@ -845,15 +845,15 @@ function _previewLocalLastfmImportFile(file) {
     try {
       const data = JSON.parse(e.target.result)
       const count = Array.isArray(data?.scrobbles) ? data.scrobbles.length : 0
-      pendingLocalLastfmImportFile = file
-      const statsEl = document.getElementById("lastfm-import-stats")
+      pendingLocalHistoryImportFile = file
+      const statsEl = document.getElementById("history-import-stats")
       if (statsEl) {
         statsEl.innerHTML = `
           <p><strong>${escapeHtml(file.name)}</strong></p>
           <p>${_("Tracks")}: <strong>${count}</strong></p>
         `
       }
-      const preview = document.getElementById("lastfm-import-preview")
+      const preview = document.getElementById("history-import-preview")
       if (preview) preview.style.display = ""
     } catch (_err) {
       showToast(_("Invalid JSON file"), "error")
@@ -862,32 +862,32 @@ function _previewLocalLastfmImportFile(file) {
   reader.readAsText(file)
 }
 
-export async function confirmLocalLastfmImportMerge() {
-  await submitLocalLastfmImport("merge")
+export async function confirmLocalHistoryImportMerge() {
+  await submitLocalHistoryImport("merge")
 }
 
-export async function confirmLocalLastfmImportReplace() {
-  await submitLocalLastfmImport("replace")
+export async function confirmLocalHistoryImportReplace() {
+  await submitLocalHistoryImport("replace")
 }
 
-async function submitLocalLastfmImport(mode) {
-  const file = pendingLocalLastfmImportFile
+async function submitLocalHistoryImport(mode) {
+  const file = pendingLocalHistoryImportFile
   if (!file) return
   try {
     const fd = new FormData()
     fd.append("file", file)
     fd.append("mode", mode)
-    const r = await fetch("/api/lastfm-db/import", { method: "POST", body: fd })
+    const r = await fetch("/api/listen-history/import", { method: "POST", body: fd })
     const data = await r.json()
     if (!r.ok) {
       throw new Error(data.error || _("Import failed"))
     }
     showToast(`${_("Imported:")} ${data.imported} ${_("tracks")}`, "success")
-    pendingLocalLastfmImportFile = null
-    const preview = document.getElementById("lastfm-import-preview")
+    pendingLocalHistoryImportFile = null
+    const preview = document.getElementById("history-import-preview")
     if (preview) preview.style.display = "none"
-    closeModal("localLastfmDataModal")
-    loadLocalLastfmStatus()
+    closeModal("localHistoryDataModal")
+    loadLocalHistoryStatus()
   } catch (e) {
     showToast(e.message || _("Import failed"), "error")
   }

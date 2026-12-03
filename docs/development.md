@@ -21,11 +21,12 @@ Prefer [uv](https://docs.astral.sh/uv/)? Use `uv pip install -e ".[dev,web]"` (a
 │   ├── context.py      # RuntimeContext (shared dependencies)
 │   ├── db.py           # Shared SQLite plumbing for the project's stores: one connection per thread, WAL, ``Row`` access, commit or rollback per block
 │   ├── main.py         # Facade for the workflow entry points
+│   ├── migration.py    # Bring an install from 2.x to v3 on start: the ``.env`` names, the source, the history DB file
 │   ├── notify.py       # Apprise-based sync notifications with multi-target support
 │   ├── webhook.py      # Legacy generic webhook notifications for sync events
 │   ├── cache/          # Cache layer (search, playlist, tags)
 │   ├── history/        # Optional SQLite history database for metrics and analytics
-│   ├── lastfm/         # The local history DB and the listen type (the clients are in src/sources)
+│   ├── listens/        # The local history DB and the listen type (the clients are in src/sources)
 │   ├── observability/  # Observability helpers: failure logs, run logs, history DB recording, webhooks
 │   ├── playlist/       # Playlist sync, diffing, weekly snapshots
 │   ├── recency/        # Recency weighting algorithm
@@ -35,7 +36,7 @@ Prefer [uv](https://docs.astral.sh/uv/)? Use `uv pip install -e ".[dev,web]"` (a
 │   ├── tags/           # Tag resolution, filtering, and tag playlist sync
 │   ├── workflows/      # Workflow entry points
 │   └── ytm/            # YouTube Music API wrapper
-├── web/                # Web dashboard for Last.fm → YTM sync
+├── web/                # Web dashboard of scrobble-sync
 │   ├── app.py          # Flask web dashboard application
 │   ├── run_log.py      # Run log utilities for saving last run's mappings
 │   ├── i18n/           # Internationalization helpers - Babel extractors and translation utilities

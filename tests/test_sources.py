@@ -5,7 +5,7 @@ from __future__ import annotations
 import pytest
 
 from src.config import Settings, missing_source_settings, resolve_source
-from src.lastfm import Scrobble
+from src.listens import Scrobble
 from src.sources import LASTFM, LIBREFM, AudioscrobblerClient, ListenBrainzClient, build_source, recent_with_diversity, source_label
 from src.sources.http import Pacer, header_seconds, user_agent
 
@@ -13,7 +13,7 @@ pytestmark = pytest.mark.usefixtures("no_network")
 
 
 @pytest.mark.parametrize(
-    ("raw", "lastfm_user", "key", "lb_user", "expected"),
+    ("raw", "audioscrobbler_user", "key", "lb_user", "expected"),
     [
         ("librefm", "", "", "", "librefm"),
         (" LastFM ", "", "", "", "lastfm"),
@@ -24,21 +24,33 @@ pytestmark = pytest.mark.usefixtures("no_network")
         ("# a comment", "me", "KEY", "", "lastfm"),
     ],
 )
-def test_the_source_is_the_setting_or_what_the_credentials_point_to(raw, lastfm_user, key, lb_user, expected):
-    assert resolve_source(raw, lastfm_user=lastfm_user, lastfm_api_key=key, listenbrainz_user=lb_user) == expected
+def test_the_source_is_the_setting_or_what_the_credentials_point_to(raw, audioscrobbler_user, key, lb_user, expected):
+    assert resolve_source(raw, audioscrobbler_user=audioscrobbler_user, audioscrobbler_api_key=key, listenbrainz_user=lb_user) == expected
 
 
 def test_each_source_names_what_it_misses():
-    assert missing_source_settings("listenbrainz", lastfm_user="me", lastfm_api_key="KEY", listenbrainz_user="") == ["LISTENBRAINZ_USER"]
-    assert missing_source_settings("librefm", lastfm_user="me", lastfm_api_key="", listenbrainz_user="") == []
-    assert missing_source_settings("lastfm", lastfm_user="", lastfm_api_key="", listenbrainz_user="x") == ["LASTFM_USER", "LASTFM_API_KEY"]
+    assert missing_source_settings("listenbrainz", audioscrobbler_user="me", audioscrobbler_api_key="KEY", listenbrainz_user="") == [
+        "LISTENBRAINZ_USER"
+    ]
+    assert missing_source_settings("librefm", audioscrobbler_user="me", audioscrobbler_api_key="", listenbrainz_user="") == []
+    assert missing_source_settings("lastfm", audioscrobbler_user="", audioscrobbler_api_key="", listenbrainz_user="x") == [
+        "AUDIOSCROBBLER_USER",
+        "AUDIOSCROBBLER_API_KEY",
+    ]
 
 
 def test_from_env_reads_listenbrainz_and_checks_the_source(monkeypatch, tmp_path):
     from src import config
 
     monkeypatch.setattr(config, "PROJECT_ROOT", tmp_path)
-    for key in ("SCROBBLE_SOURCE", "LISTENBRAINZ_USER", "LISTENBRAINZ_TOKEN", "LISTENBRAINZ_API_URL", "LASTFM_USER", "LASTFM_API_KEY"):
+    for key in (
+        "SCROBBLE_SOURCE",
+        "LISTENBRAINZ_USER",
+        "LISTENBRAINZ_TOKEN",
+        "LISTENBRAINZ_API_URL",
+        "AUDIOSCROBBLER_USER",
+        "AUDIOSCROBBLER_API_KEY",
+    ):
         monkeypatch.delenv(key, raising=False)
     monkeypatch.setenv("LISTENBRAINZ_USER", "lbme")
     monkeypatch.setenv("LISTENBRAINZ_TOKEN", "secret-token")
@@ -48,19 +60,19 @@ def test_from_env_reads_listenbrainz_and_checks_the_source(monkeypatch, tmp_path
     assert settings.listenbrainz_api_url == "https://koito.example/apis/listenbrainz"
     assert "secret-token" not in repr(settings)
     monkeypatch.setenv("SCROBBLE_SOURCE", "lastfm")
-    with pytest.raises(RuntimeError, match="LASTFM_USER and LASTFM_API_KEY"):
+    with pytest.raises(RuntimeError, match="AUDIOSCROBBLER_USER and AUDIOSCROBBLER_API_KEY"):
         Settings.from_env()
 
 
 def test_the_factory_builds_the_client_of_the_source():
-    lb = build_source(Settings(lastfm_user="", lastfm_api_key="", listenbrainz_user="lbme"))
+    lb = build_source(Settings(audioscrobbler_user="", audioscrobbler_api_key="", listenbrainz_user="lbme"))
     assert isinstance(lb, ListenBrainzClient)
     assert lb.user == "lbme"
-    libre = build_source(Settings(lastfm_user="me", lastfm_api_key="", scrobble_source="librefm"))
+    libre = build_source(Settings(audioscrobbler_user="me", audioscrobbler_api_key="", scrobble_source="librefm"))
     assert isinstance(libre, AudioscrobblerClient)
     assert libre.preset is LIBREFM
     assert libre.capabilities.label == "Libre.fm"
-    last = build_source(Settings(lastfm_user="me", lastfm_api_key="KEY", scrobble_source="lastfm"))
+    last = build_source(Settings(audioscrobbler_user="me", audioscrobbler_api_key="KEY", scrobble_source="lastfm"))
     assert last.preset is LASTFM
     assert [source_label(n) for n in ("listenbrainz", "librefm", "lastfm", "x")] == ["ListenBrainz", "Libre.fm", "Last.fm", "x"]
 
@@ -109,5 +121,5 @@ def test_headers_and_user_agent():
     assert header_seconds({"X-RateLimit-Reset-In": "7"}, "Retry-After", "X-RateLimit-Reset-In") == 7.0
     assert header_seconds({"Retry-After": "soon"}, "Retry-After") is None
     assert header_seconds(None, "Retry-After") is None
-    assert user_agent().startswith("lastfm-to-ytm/")
+    assert user_agent().startswith("scrobble-sync/")
     assert "( https://github.com/" in user_agent()

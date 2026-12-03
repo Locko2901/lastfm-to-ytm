@@ -7,7 +7,7 @@ from typing import Any
 
 from ..config import Settings
 from ..context import RuntimeContext
-from ..lastfm import Scrobble
+from ..listens import Scrobble
 from ..recency import WeightedTrack, collapse_recency_weighted, dedupe_keep_latest
 from ..search import resolve_tracks_to_video_ids
 from ..sources import recent_listens

@@ -1,9 +1,9 @@
-"""Lightweight SQLite store for the user's full Last.fm scrobble history.
+"""Lightweight SQLite store for the user's full listening history.
 
 This is a standalone database (separate from the analytics ``history.db``) that
 aggregates every unique ``(artist, track)`` the user has ever scrobbled, tracking
 a lifetime play count and the first/last time it was played. It powers the
-"use local Last.fm database" mode, where playlist recency/ranking is computed
+"use local history database" mode, where playlist recency/ranking is computed
 from lifetime plays + recency instead of a single recent-tracks fetch.
 """
 
@@ -55,7 +55,7 @@ _META_LAST_SYNC = "last_sync_at"
 
 
 class LocalScrobbleDB(SQLiteStore):
-    """Thread-safe SQLite store of aggregated Last.fm scrobble history."""
+    """Thread-safe SQLite store of the aggregated listening history."""
 
     def __init__(self, db_path: str | Path):
         super().__init__(db_path)
@@ -69,7 +69,7 @@ class LocalScrobbleDB(SQLiteStore):
         if cur.fetchone()[0] == 0:
             cur.execute("INSERT INTO schema_version (version) VALUES (?)", (_SCHEMA_VERSION,))
         conn.commit()
-        log.debug("Local Last.fm DB initialised at %s (schema v%d)", self._db_path, _SCHEMA_VERSION)
+        log.debug("Local history DB initialised at %s (schema v%d)", self._db_path, _SCHEMA_VERSION)
 
     def get_last_scrobble_uts(self) -> int | None:
         """Return the highest scrobble timestamp ingested so far, or None."""
@@ -206,7 +206,7 @@ class LocalScrobbleDB(SQLiteStore):
         with self._cursor() as cur:
             cur.execute("DELETE FROM scrobbles")
             cur.execute("DELETE FROM meta")
-        log.info("Local Last.fm DB cleared at %s", self._db_path)
+        log.info("Local history DB cleared at %s", self._db_path)
 
     def vacuum(self) -> None:
         """Reclaim unused space by running VACUUM."""

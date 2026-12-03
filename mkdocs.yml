@@ -1,7 +1,7 @@
-site_name: Last.fm → YouTube Music
-site_description: Create and maintain YouTube Music playlists from your Last.fm listening history
-repo_url: https://github.com/Locko2901/lastfm-to-ytm
-repo_name: Locko2901/lastfm-to-ytm
+site_name: scrobble-sync
+site_description: Create and maintain YouTube Music playlists from your listening history
+repo_url: https://github.com/Locko2901/scrobble-sync
+repo_name: Locko2901/scrobble-sync
 
 theme:
   name: material
@@ -70,7 +70,7 @@ nav:
       - CLI Install (no Docker): cli-install.md
       - Webhooks: webhooks.md
       - History Database: history.md
-      - Local Last.fm History: local-history.md
+      - Local History: local-history.md
       - Teleporter (Backup): teleporter.md
   - Reference:
       - Configuration: configuration.md

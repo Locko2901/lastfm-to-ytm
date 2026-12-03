@@ -6,7 +6,7 @@ single :class:`DashboardContext`, keeping the ``/`` route thin.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from src.config import (
@@ -25,6 +25,7 @@ from .data import (
     get_overrides_data,
     get_playlist_links,
     get_playlist_mappings,
+    get_scrobble_source,
     get_setup_status,
     get_tag_cache_tracks,
     get_tag_overrides_data,
@@ -36,9 +37,10 @@ from .data import (
     load_custom_playlists_config,
 )
 from .env import parse_env_file
+from .notices import dashboard_notices
 from .state import sync_state
 
-DOCS_URL = "https://locko2901.github.io/lastfm-to-ytm/"
+DOCS_URL = "https://locko2901.github.io/scrobble-sync/"
 
 _FALSY_VALUES = frozenset({"false", "0", "no", "off", "f", "n"})
 
@@ -88,6 +90,7 @@ class DashboardContext:
     history_enabled: bool
     display_tips: bool
     scrobbler_enabled: bool = False
+    notices: dict[str, Any] = field(default_factory=dict)
     docs_url: str = DOCS_URL
 
     @classmethod
@@ -123,6 +126,7 @@ class DashboardContext:
             history_enabled=is_history_enabled(),
             display_tips=_display_tips_enabled(),
             scrobbler_enabled=is_scrobbler_enabled(),
+            notices=dashboard_notices(get_scrobble_source()),
         )
 
     def to_template_context(self) -> dict[str, Any]:
@@ -154,5 +158,6 @@ class DashboardContext:
             "display_tips": self.display_tips,
             "scrobbler_enabled": self.scrobbler_enabled,
             "scrobbler_intervals": SCROBBLER_INTERVALS,
+            "notices": self.notices,
             "docs_url": self.docs_url,
         }

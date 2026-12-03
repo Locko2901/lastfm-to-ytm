@@ -1,11 +1,11 @@
 services:
-  lastfm-web:
-    image: ${YTMT_IMAGE:-lastfm-to-ytm-web:local}
+  scrobble-sync:
+    image: ${YTMT_IMAGE:-scrobble-sync-web:local}
     build:
       context: ..
       dockerfile: devops/Dockerfile
       target: production
-    container_name: lastfm-to-ytm
+    container_name: scrobble-sync
     restart: unless-stopped
     ports:
       - "${YTMT_PORT:-2002}:2002"

@@ -8,7 +8,7 @@ pre-fill a :class:`~src.config.PlaylistFilterSpec`; the same engine evaluates al
 of them, so new playlist ideas usually mean a new preset rather than new code.
 
 Time-based filters (first/last played, lifetime plays) need the user's full
-scrobble history, so they work best with the local Last.fm database enabled.
+scrobble history, so they work best with the local history database enabled.
 When it is disabled the engine falls back to the fetched ``recents`` window and
 degrades gracefully -- a note is logged and long look-back filters may match
 little.
@@ -24,7 +24,7 @@ from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
 from ..config import PlaylistFilterSpec
-from ..lastfm import Scrobble
+from ..listens import Scrobble
 
 if TYPE_CHECKING:
     from ..config import CustomPlaylistConfig, Settings
@@ -106,10 +106,10 @@ def resolve_spec(config: CustomPlaylistConfig, now: float) -> PlaylistFilterSpec
 
 
 def _pool_from_local_db(settings: Settings) -> list[_HistoryRecord]:
-    """Build the candidate pool from the full local Last.fm history DB."""
-    from ..lastfm import LocalScrobbleDB
+    """Build the candidate pool from the full local history DB."""
+    from ..listens import LocalScrobbleDB
 
-    db = LocalScrobbleDB(settings.lastfm_local_db_file)
+    db = LocalScrobbleDB(settings.local_history_db_file)
     try:
         rows = db.get_scoring_rows(min_plays=1)
     finally:
@@ -137,17 +137,17 @@ def _pool_from_recents(recents: list[Scrobble]) -> list[_HistoryRecord]:
 
 def _build_pool(config: CustomPlaylistConfig, recents: list[Scrobble], settings: Settings) -> list[_HistoryRecord]:
     """Assemble the candidate pool, preferring full history when available."""
-    if settings.use_local_lastfm_db:
+    if settings.use_local_history_db:
         records = _pool_from_local_db(settings)
         if records:
             return records
         log.warning(
-            "Filter playlist '%s': local Last.fm DB is empty; falling back to the recent-tracks window",
+            "Filter playlist '%s': local history DB is empty; falling back to the recent-tracks window",
             config.name,
         )
     else:
         log.info(
-            "Filter playlist '%s': local Last.fm DB disabled - time-based filters are limited to the fetched recents window",
+            "Filter playlist '%s': local history DB disabled, so time-based filters are limited to the fetched recents window",
             config.name,
         )
     return _pool_from_recents(recents)
@@ -275,7 +275,7 @@ def generate_template_candidates(
 ) -> list[Scrobble]:
     """Generate ranked candidate tracks for a template ("filter") playlist.
 
-    The pool is drawn from the full local Last.fm history when enabled, otherwise
+    The pool is drawn from the full local history when enabled, otherwise
     aggregated from the fetched ``recents``. Composable filters are applied, the
     survivors ranked and optionally capped per artist. The caller trims the
     result to the playlist's ``limit`` and resolves each track to a video ID.

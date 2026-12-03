@@ -60,7 +60,7 @@ limit_request_line = 4094
 limit_request_fields = 100
 limit_request_field_size = 8190
 
-proc_name = "lastfm-to-ytm"
+proc_name = "scrobble-sync"
 
 _preload_env = os.getenv("GUNICORN_PRELOAD", "").lower()
 preload_app = _preload_env == "true" if _preload_env else _auto_preload
@@ -70,12 +70,14 @@ def on_starting(server):
     """Called just before the master process is initialized."""
     try:
         from src.config import migrate_env_to_runtime, warn_env_incomplete
+        from src.migration import migrate_install
 
         if migrate_env_to_runtime():
             server.log.info("Migrated legacy cache/ paths in .env to runtime/")
+        migrate_install()
         warn_env_incomplete()
     except Exception as e:
-        server.log.warning(f"Could not migrate .env cache/ paths: {e}")
+        server.log.warning(f"Could not migrate .env: {e}")
 
 
 def post_fork(server, worker):  # noqa: ARG001

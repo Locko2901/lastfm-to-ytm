@@ -1,4 +1,4 @@
-r"""Robust HTTP status classification for upstream (YTM / Last.fm) errors.
+r"""Robust HTTP status classification for upstream (YTM / listen source) errors.
 
 ytmusicapi surfaces backend failures as ``YTMusicServerError`` with a message
 formatted like ``"Server returned HTTP 403: Forbidden.\n<detail>"``. The status

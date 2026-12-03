@@ -1,4 +1,4 @@
-from src.lastfm import Scrobble
+from src.listens import Scrobble
 from src.tags.filter import filter_tracks_by_artists, filter_tracks_by_tags
 
 

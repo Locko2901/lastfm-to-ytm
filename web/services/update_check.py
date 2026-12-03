@@ -15,7 +15,7 @@ import requests
 
 logger = logging.getLogger(__name__)
 
-REPO = os.environ.get("YTMT_GITHUB_REPO", "Locko2901/lastfm-to-ytm")
+REPO = os.environ.get("YTMT_GITHUB_REPO", "Locko2901/scrobble-sync")
 CACHE_TTL_SECONDS = 6 * 60 * 60
 HTTP_TIMEOUT = 5
 

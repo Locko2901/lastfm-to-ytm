@@ -223,7 +223,7 @@ def test_scrobbler_settings_section_has_connect_step(page):
     section.wait_for(state="visible")
     assert section.locator('[data-action="scrobblerConnect"]').count() == 1
     assert section.locator("#SCROBBLER_ENABLED").count() == 1
-    assert page.locator('[data-settings-section="credentials"] #LASTFM_API_SECRET').count() == 1
+    assert page.locator('[data-settings-section="credentials"] #AUDIOSCROBBLER_API_SECRET').count() == 1
     page.evaluate("document.querySelector('[data-action=\"showSettingsField\"]').click()")
     page.wait_for_selector('[data-settings-page="general"].active')
 

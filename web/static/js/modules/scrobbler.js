@@ -35,7 +35,7 @@ function reasonText(play, prefs) {
   const reasons = {
     too_short: _("30 seconds or shorter, which does not count as a scrobble"),
     unknown_duration: _("The history gives no track length, so the scrobble threshold cannot be checked"),
-    too_old: _("Older than Last.fm accepts (14 days)"),
+    too_old: _("Older than the source accepts (14 days)"),
     not_music: _("Not music (podcast episode)"),
     no_artist: _("No artist or title in the history"),
     unknown_artist: _("Not a song with a known artist: a user upload whose title does not name one"),
@@ -55,7 +55,7 @@ function reasonText(play, prefs) {
       to: formatDateTime(new Date(detail.realtime.to * 1000), prefs),
     })
   }
-  if (play.reason === "ignored_by_lastfm" && detail.ignored) {
+  if (play.reason === "ignored_by_source" && detail.ignored) {
     return _("Ignored by the server: %(message)s (code %(code)s)", { message: detail.ignored.message || "", code: detail.ignored.code })
   }
   if (play.reason === "listened_too_little") {
@@ -78,11 +78,11 @@ function reasonText(play, prefs) {
 function revivedText(play, prefs) {
   if (!play.revived_at) return ""
   if (play.status === "pending") {
-    return _("Was skipped as too old for Last.fm; %(source)s takes plays of any age, so it waits again and is decided like any other play", {
+    return _("Was skipped as too old for the previous source; %(source)s takes plays of any age, so it waits again like any other play", {
       source: sourceLabel(),
     })
   }
-  return _("Was skipped as too old for Last.fm, then decided again on %(date)s because the new source takes plays of any age", {
+  return _("Was skipped as too old for the previous source, then decided again on %(date)s because the new source takes plays of any age", {
     date: formatDateTime(new Date(play.revived_at * 1000), prefs),
   })
 }
@@ -93,7 +93,7 @@ function dryRunChoiceText(play) {
   }
   if (play.dry_run_choice === "send") return _("From the dry run: you chose to send it when the dry run ended")
   if (play.dry_run_choice === "keep") return _("From the dry run: you chose not to send it when the dry run ended")
-  if (play.dry_run_choice === "too_old") return _("From the dry run: too old for Last.fm when the dry run ended, not sent")
+  if (play.dry_run_choice === "too_old") return _("From the dry run: too old for the source when the dry run ended, not sent")
   return ""
 }
 
@@ -232,8 +232,8 @@ function renderPlay(play, prefs) {
   const revived = revivedText(play, prefs)
   const replay = play.replay ? `<span class="badge badge-muted">${_("played again")}</span>` : ""
   const corrected =
-    play.status === "scrobbled" && play.lastfm_title && (play.lastfm_title !== play.title || play.lastfm_artist !== play.artist)
-      ? `<span class="scrobbler-note">${escapeHtml(_("The server corrected it to %(track)s", { track: `${play.lastfm_artist} - ${play.lastfm_title}` }))}</span>`
+    play.status === "scrobbled" && play.source_title && (play.source_title !== play.title || play.source_artist !== play.artist)
+      ? `<span class="scrobbler-note">${escapeHtml(_("The server corrected it to %(track)s", { track: `${play.source_artist} - ${play.source_title}` }))}</span>`
       : ""
   const link = `https://music.youtube.com/watch?v=${encodeURIComponent(play.video_id)}`
   return `

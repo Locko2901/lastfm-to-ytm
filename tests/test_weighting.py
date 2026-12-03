@@ -3,7 +3,7 @@ from datetime import UTC, datetime
 
 import pytest
 
-from src.lastfm import Scrobble
+from src.listens import Scrobble
 from src.recency.weighting import (
     _compute_play_scores,
     _in_session,

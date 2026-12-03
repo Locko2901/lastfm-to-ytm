@@ -19,7 +19,7 @@ from dotenv import dotenv_values
 
 from src.config import Settings, resolve_source
 from src.scrobbler.detect import SnapshotEntry
-from src.scrobbler.service import ERROR_HISTORY, ERROR_HISTORY_AUTH, ERROR_LASTFM_UNAVAILABLE, PollOutcome
+from src.scrobbler.service import ERROR_HISTORY, ERROR_HISTORY_AUTH, ERROR_SOURCE_UNAVAILABLE, PollOutcome
 from src.scrobbler.store import PENDING, SKIPPED, WOULD_SCROBBLE, NewPlay, ScrobblerStore
 from src.sources import LASTFM
 from src.sources.base import SourceError, TokenPending
@@ -74,15 +74,15 @@ def scrobbler(client, web_paths, monkeypatch, tmp_path):
     from web.services import scrobbler as service
 
     env_file = web_paths["ENV_FILE"]
-    env_file.write_text("LASTFM_USER=me\nLASTFM_API_KEY=KEY\nSCROBBLER_ENABLED=true\n", encoding="utf-8")
+    env_file.write_text("AUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_API_KEY=KEY\nSCROBBLER_ENABLED=true\n", encoding="utf-8")
     db = tmp_path / "scrobbler.db"
 
     def load_settings(**_kwargs):
         values = {k: v or "" for k, v in dotenv_values(env_file).items()}
         source = resolve_source(
             values.get("SCROBBLE_SOURCE"),
-            lastfm_user=values.get("LASTFM_USER", ""),
-            lastfm_api_key=values.get("LASTFM_API_KEY", ""),
+            audioscrobbler_user=values.get("AUDIOSCROBBLER_USER", ""),
+            audioscrobbler_api_key=values.get("AUDIOSCROBBLER_API_KEY", ""),
             listenbrainz_user=values.get("LISTENBRAINZ_USER", ""),
         )
         return Settings(
@@ -90,11 +90,11 @@ def scrobbler(client, web_paths, monkeypatch, tmp_path):
             listenbrainz_user=values.get("LISTENBRAINZ_USER", ""),
             listenbrainz_token=values.get("LISTENBRAINZ_TOKEN", ""),
             listenbrainz_token_user=values.get("LISTENBRAINZ_TOKEN_USER", ""),
-            lastfm_user=values.get("LASTFM_USER", ""),
-            lastfm_api_key=values.get("LASTFM_API_KEY", ""),
-            lastfm_api_secret=values.get("LASTFM_API_SECRET", ""),
-            lastfm_session_key=values.get("LASTFM_SESSION_KEY", ""),
-            lastfm_session_user=values.get("LASTFM_SESSION_USER", ""),
+            audioscrobbler_user=values.get("AUDIOSCROBBLER_USER", ""),
+            audioscrobbler_api_key=values.get("AUDIOSCROBBLER_API_KEY", ""),
+            audioscrobbler_api_secret=values.get("AUDIOSCROBBLER_API_SECRET", ""),
+            audioscrobbler_session_key=values.get("AUDIOSCROBBLER_SESSION_KEY", ""),
+            audioscrobbler_session_user=values.get("AUDIOSCROBBLER_SESSION_USER", ""),
             scrobbler_enabled=values.get("SCROBBLER_ENABLED") == "true",
             scrobbler_dry_run=values.get("SCROBBLER_DRY_RUN", "true") == "true",
             scrobbler_idle_minutes=int(values.get("SCROBBLER_IDLE_MINUTES") or 10),
@@ -178,7 +178,7 @@ def test_plays_reject_bad_paging(scrobbler):
 
 
 def test_poll_now_refuses_when_disabled(scrobbler):
-    scrobbler.env_file.write_text("LASTFM_USER=me\nLASTFM_API_KEY=KEY\nSCROBBLER_ENABLED=false\n", encoding="utf-8")
+    scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_API_KEY=KEY\nSCROBBLER_ENABLED=false\n", encoding="utf-8")
     assert scrobbler.client.post("/api/scrobbler/poll").status_code == 400
 
 
@@ -208,11 +208,11 @@ def test_reset_waits_for_a_running_poll(scrobbler):
 
 def test_setup_saves_the_optional_api_secret_next_to_the_key(scrobbler):
     body = {"source": "lastfm", "username": "me", "api_key": "KEY2", "api_secret": "SHH"}
-    assert scrobbler.client.post("/api/setup/lastfm", json=body).status_code == 200
+    assert scrobbler.client.post("/api/setup/source", json=body).status_code == 200
     values = env_values(scrobbler.env_file)
-    assert (values["SCROBBLE_SOURCE"], values["LASTFM_API_KEY"], values["LASTFM_API_SECRET"]) == ("lastfm", "KEY2", "SHH")
-    scrobbler.client.post("/api/setup/lastfm", json={"source": "lastfm", "username": "me", "api_key": "KEY3"})
-    assert env_values(scrobbler.env_file)["LASTFM_API_SECRET"] == "SHH"
+    assert (values["SCROBBLE_SOURCE"], values["AUDIOSCROBBLER_API_KEY"], values["AUDIOSCROBBLER_API_SECRET"]) == ("lastfm", "KEY2", "SHH")
+    scrobbler.client.post("/api/setup/source", json={"source": "lastfm", "username": "me", "api_key": "KEY3"})
+    assert env_values(scrobbler.env_file)["AUDIOSCROBBLER_API_SECRET"] == "SHH"
 
 
 def test_dry_run_offer_counts_plays_and_records_sending(scrobbler):
@@ -222,7 +222,9 @@ def test_dry_run_offer_counts_plays_and_records_sending(scrobbler):
     add_play(store, "old", WOULD_SCROBBLE, ts=recent - 20 * 86400)
     assert scrobbler.client.get("/api/scrobbler/dry-run-plays").get_json() == {"eligible": 1, "too_old": 1}
     assert scrobbler.client.post("/api/scrobbler/dry-run-plays", json={"send": True}).status_code == 400
-    scrobbler.env_file.write_text("LASTFM_USER=me\nLASTFM_API_KEY=KEY\nSCROBBLER_ENABLED=true\nSCROBBLER_DRY_RUN=false\n", encoding="utf-8")
+    scrobbler.env_file.write_text(
+        "AUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_API_KEY=KEY\nSCROBBLER_ENABLED=true\nSCROBBLER_DRY_RUN=false\n", encoding="utf-8"
+    )
     assert scrobbler.client.post("/api/scrobbler/dry-run-plays", json={"send": True}).get_json() == {"queued": 1, "too_old": 1}
     rows = {r["video_id"]: r for r in store.list_plays()[0]}
     assert (rows["a"]["status"], rows["a"]["dry_run_choice"]) == (PENDING, "send")
@@ -256,7 +258,7 @@ def test_connect_saves_the_secret_and_returns_the_approval_url(scrobbler):
     body = resp.get_json()
     assert body["token"] == "TOKEN"
     assert body["auth_url"].startswith("https://www.last.fm/api/auth/")
-    assert env_values(scrobbler.env_file)["LASTFM_API_SECRET"] == "SHH"
+    assert env_values(scrobbler.env_file)["AUDIOSCROBBLER_API_SECRET"] == "SHH"
 
 
 def test_connect_reports_lastfm_errors(scrobbler):
@@ -270,7 +272,7 @@ def test_finish_waits_while_the_token_is_not_approved(scrobbler):
     scrobbler.fake.pending = True
     resp = scrobbler.client.post("/api/scrobbler/auth/finish", json={"token": "TOKEN"})
     assert resp.status_code == 202
-    assert "LASTFM_SESSION_KEY" not in env_values(scrobbler.env_file)
+    assert "AUDIOSCROBBLER_SESSION_KEY" not in env_values(scrobbler.env_file)
 
 
 def test_finish_stores_the_session_key_in_env(scrobbler):
@@ -278,8 +280,8 @@ def test_finish_stores_the_session_key_in_env(scrobbler):
     resp = scrobbler.client.post("/api/scrobbler/auth/finish", json={"token": "TOKEN"})
     assert resp.get_json() == {"status": "connected", "user": "me", "source_label": "Last.fm"}
     values = env_values(scrobbler.env_file)
-    assert values["LASTFM_SESSION_KEY"] == "SESSIONKEY"
-    assert values["LASTFM_SESSION_USER"] == "me"
+    assert values["AUDIOSCROBBLER_SESSION_KEY"] == "SESSIONKEY"
+    assert values["AUDIOSCROBBLER_SESSION_USER"] == "me"
     assert scrobbler.env_file.stat().st_mode & 0o777 == 0o600
     status = scrobbler.client.get("/api/scrobbler/status").get_json()
     assert status["connected"] is True
@@ -291,7 +293,7 @@ def test_finish_refuses_another_lastfm_account(scrobbler):
     scrobbler.fake.session = ("OTHERKEY", "someone-else")
     resp = scrobbler.client.post("/api/scrobbler/auth/finish", json={"token": "TOKEN"})
     assert resp.status_code == 400
-    assert "LASTFM_SESSION_KEY" not in env_values(scrobbler.env_file)
+    assert "AUDIOSCROBBLER_SESSION_KEY" not in env_values(scrobbler.env_file)
 
 
 def test_finish_needs_a_token(scrobbler):
@@ -303,22 +305,22 @@ def test_disconnect_clears_the_session(scrobbler):
     scrobbler.client.post("/api/scrobbler/auth/finish", json={"token": "TOKEN"})
     scrobbler.client.post("/api/scrobbler/auth/disconnect")
     values = env_values(scrobbler.env_file)
-    assert values["LASTFM_SESSION_KEY"] == ""
-    assert values["LASTFM_API_SECRET"] == "SHH"
+    assert values["AUDIOSCROBBLER_SESSION_KEY"] == ""
+    assert values["AUDIOSCROBBLER_API_SECRET"] == "SHH"
 
 
 def test_settings_never_return_the_session_key(scrobbler):
-    scrobbler.env_file.write_text("LASTFM_USER=me\nLASTFM_SESSION_KEY=SESSIONKEY\nLASTFM_API_SECRET=SHH\n", encoding="utf-8")
+    scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_SESSION_KEY=SESSIONKEY\nAUDIOSCROBBLER_API_SECRET=SHH\n", encoding="utf-8")
     body = scrobbler.client.get("/api/settings").get_json()
-    assert "LASTFM_SESSION_KEY" not in body
-    assert body["LASTFM_API_SECRET"] == "SHH"
+    assert "AUDIOSCROBBLER_SESSION_KEY" not in body
+    assert body["AUDIOSCROBBLER_API_SECRET"] == "SHH"
     assert body["SCROBBLER_ENABLED"] is False
 
 
 def test_missing_dry_run_setting_reads_as_on(scrobbler):
-    scrobbler.env_file.write_text("LASTFM_USER=me\nSCROBBLER_ENABLED=true\n", encoding="utf-8")
+    scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nSCROBBLER_ENABLED=true\n", encoding="utf-8")
     assert scrobbler.client.get("/api/settings").get_json()["SCROBBLER_DRY_RUN"] is True
-    scrobbler.env_file.write_text("LASTFM_USER=me\nSCROBBLER_DRY_RUN=false\n", encoding="utf-8")
+    scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nSCROBBLER_DRY_RUN=false\n", encoding="utf-8")
     assert scrobbler.client.get("/api/settings").get_json()["SCROBBLER_DRY_RUN"] is False
 
 
@@ -347,14 +349,14 @@ def test_poll_intervals_are_validated_when_saved(scrobbler, submitted, accepted)
 
 
 def test_raising_the_fastest_interval_above_the_saved_idle_one_is_refused(scrobbler):
-    scrobbler.env_file.write_text("LASTFM_USER=me\nSCROBBLER_IDLE_MINUTES=5\n", encoding="utf-8")
+    scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nSCROBBLER_IDLE_MINUTES=5\n", encoding="utf-8")
     response = scrobbler.client.post("/api/settings", json={"SCROBBLER_POLL_MINUTES": "10"})
     assert response.status_code == 400
     assert "(10)" in response.get_json()["error"]
 
 
 def test_missing_deferral_setting_reads_as_on_and_saving_it_reschedules(scrobbler):
-    scrobbler.env_file.write_text("LASTFM_USER=me\nSCROBBLER_ENABLED=true\n", encoding="utf-8")
+    scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nSCROBBLER_ENABLED=true\n", encoding="utf-8")
     assert scrobbler.client.get("/api/settings").get_json()["SCROBBLER_DEFER_TO_REALTIME"] is True
     scrobbler.client.post("/api/settings", json={"SCROBBLER_DEFER_TO_REALTIME": False})
     assert env_values(scrobbler.env_file)["SCROBBLER_DEFER_TO_REALTIME"] == "false"
@@ -378,7 +380,7 @@ def test_dashboard_shows_the_tab_only_when_enabled(scrobbler, monkeypatch):
 
     monkeypatch.setattr(data, "_get_settings", scrobbler.load_settings)
     assert "hidden" not in scrobbler_tab(scrobbler.client.get("/").get_data(as_text=True))
-    scrobbler.env_file.write_text("LASTFM_USER=me\nSCROBBLER_ENABLED=false\n", encoding="utf-8")
+    scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nSCROBBLER_ENABLED=false\n", encoding="utf-8")
     assert "hidden" in scrobbler_tab(scrobbler.client.get("/").get_data(as_text=True))
 
 
@@ -415,7 +417,7 @@ def test_poll_now_does_nothing_when_disabled_or_busy(scrobbler):
 
 
 def test_status_creates_no_database_while_disabled(scrobbler):
-    scrobbler.env_file.write_text("LASTFM_USER=me\nLASTFM_API_KEY=KEY\n", encoding="utf-8")
+    scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_API_KEY=KEY\n", encoding="utf-8")
     body = scrobbler.client.get("/api/scrobbler/status").get_json()
     assert body["enabled"] is False
     assert not scrobbler.db.exists()
@@ -425,7 +427,7 @@ def test_scrobbler_job_follows_the_settings(monkeypatch):
     pytest.importorskip("apscheduler")
     from web.services import data, scheduler
 
-    current = {"value": Settings(lastfm_user="me", lastfm_api_key="KEY", scrobbler_enabled=True, scrobbler_poll_minutes=7)}
+    current = {"value": Settings(audioscrobbler_user="me", audioscrobbler_api_key="KEY", scrobbler_enabled=True, scrobbler_poll_minutes=7)}
     asked = []
     monkeypatch.setattr(data, "load_settings", lambda **kwargs: asked.append(kwargs) or current["value"])
     try:
@@ -468,7 +470,9 @@ def test_status_shows_the_pace_and_the_next_due_poll(scrobbler, monkeypatch):
     body = scrobbler.client.get("/api/scrobbler/status").get_json()
     assert (body["pace"], body["pace_seconds"], body["idle_minutes"]) == ("idle", 600, 10)
     assert datetime.fromisoformat(body["next_poll"]).timestamp() == pytest.approx(last + 30 + 5 * 120)
-    scrobbler.env_file.write_text("LASTFM_USER=me\nLASTFM_API_KEY=KEY\nSCROBBLER_ENABLED=true\nSCROBBLER_IDLE_MINUTES=15\n", encoding="utf-8")
+    scrobbler.env_file.write_text(
+        "AUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_API_KEY=KEY\nSCROBBLER_ENABLED=true\nSCROBBLER_IDLE_MINUTES=15\n", encoding="utf-8"
+    )
     body = scrobbler.client.get("/api/scrobbler/status").get_json()
     assert (body["pace"], body["pace_seconds"], body["idle_minutes"]) == ("idle", 900, 15)
     assert datetime.fromisoformat(body["next_poll"]).timestamp() == pytest.approx(last + 30 + 8 * 120)
@@ -493,7 +497,7 @@ def test_auth_routes_report_an_env_file_that_cannot_be_written(scrobbler, monkey
         (ERROR_HISTORY_AUTH, "", True, [{"valid": False, "expired": True}]),
         (ERROR_HISTORY_AUTH, ERROR_HISTORY_AUTH, True, [{"valid": False, "expired": True}]),
         ("", ERROR_HISTORY_AUTH, False, [{"valid": True}]),
-        (ERROR_LASTFM_UNAVAILABLE, ERROR_HISTORY_AUTH, False, [{"valid": True}]),
+        (ERROR_SOURCE_UNAVAILABLE, ERROR_HISTORY_AUTH, False, [{"valid": True}]),
         (ERROR_HISTORY, ERROR_HISTORY_AUTH, True, []),
         ("", "", False, []),
     ],
@@ -536,12 +540,12 @@ def test_an_expired_session_found_by_a_poll_lasts_until_the_auth_file_is_replace
 
 
 def test_setup_defaults_to_listenbrainz_with_a_username_only(scrobbler):
-    assert scrobbler.client.post("/api/setup/lastfm", json={"username": "lbuser"}).status_code == 200
+    assert scrobbler.client.post("/api/setup/source", json={"username": "lbuser"}).status_code == 200
     values = env_values(scrobbler.env_file)
     assert (values["SCROBBLE_SOURCE"], values["LISTENBRAINZ_USER"]) == ("listenbrainz", "lbuser")
-    assert scrobbler.client.post("/api/setup/lastfm", json={"source": "lastfm", "username": "me"}).status_code == 400
-    assert scrobbler.client.post("/api/setup/lastfm", json={"source": "nope", "username": "me"}).status_code == 400
-    assert scrobbler.client.post("/api/setup/lastfm", json={"source": "librefm", "username": "me"}).status_code == 200
+    assert scrobbler.client.post("/api/setup/source", json={"source": "lastfm", "username": "me"}).status_code == 400
+    assert scrobbler.client.post("/api/setup/source", json={"source": "nope", "username": "me"}).status_code == 400
+    assert scrobbler.client.post("/api/setup/source", json={"source": "librefm", "username": "me"}).status_code == 200
 
 
 def use_listenbrainz(scrobbler, extra=""):
@@ -579,17 +583,19 @@ def test_the_token_route_needs_listenbrainz_and_the_web_flow_does_not_take_it(sc
 
 
 def test_disconnect_forgets_the_token_of_listenbrainz(scrobbler):
-    use_listenbrainz(scrobbler, "LISTENBRAINZ_TOKEN=TKN\nLISTENBRAINZ_TOKEN_USER=me\nLASTFM_SESSION_KEY=SK\n")
+    use_listenbrainz(scrobbler, "LISTENBRAINZ_TOKEN=TKN\nLISTENBRAINZ_TOKEN_USER=me\nAUDIOSCROBBLER_SESSION_KEY=SK\n")
     assert scrobbler.client.post("/api/scrobbler/auth/disconnect").status_code == 200
     values = env_values(scrobbler.env_file)
-    assert (values["LISTENBRAINZ_TOKEN"], values["LISTENBRAINZ_TOKEN_USER"], values["LASTFM_SESSION_KEY"]) == ("", "", "SK")
+    assert (values["LISTENBRAINZ_TOKEN"], values["LISTENBRAINZ_TOKEN_USER"], values["AUDIOSCROBBLER_SESSION_KEY"]) == ("", "", "SK")
 
 
 def test_changing_the_source_forgets_the_session_of_the_old_server(scrobbler):
-    scrobbler.env_file.write_text("LASTFM_USER=me\nLASTFM_API_KEY=KEY\nLASTFM_SESSION_KEY=SK\nLASTFM_SESSION_USER=me\n", encoding="utf-8")
+    scrobbler.env_file.write_text(
+        "AUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_API_KEY=KEY\nAUDIOSCROBBLER_SESSION_KEY=SK\nAUDIOSCROBBLER_SESSION_USER=me\n", encoding="utf-8"
+    )
     assert scrobbler.client.post("/api/settings", json={"SCROBBLE_SOURCE": "librefm"}).status_code == 200
     values = env_values(scrobbler.env_file)
-    assert (values["SCROBBLE_SOURCE"], values["LASTFM_SESSION_KEY"], values["LASTFM_SESSION_USER"]) == ("librefm", "", "")
+    assert (values["SCROBBLE_SOURCE"], values["AUDIOSCROBBLER_SESSION_KEY"], values["AUDIOSCROBBLER_SESSION_USER"]) == ("librefm", "", "")
     assert scrobbler.client.post("/api/settings", json={"SCROBBLE_SOURCE": "librefm"}).status_code == 200
     assert scrobbler.client.post("/api/settings", json={"SCROBBLE_SOURCE": "elsewhere"}).status_code == 400
 

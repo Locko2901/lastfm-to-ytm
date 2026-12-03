@@ -127,7 +127,23 @@ def clean_env(monkeypatch):
     in the developer's actual .env and clobber the values set here.
     """
     monkeypatch.setattr(config_mod, "load_dotenv", lambda *_a, **_k: None)
-    prefixes = ("LASTFM_", "PLAYLIST_", "WEEKLY_", "RECENCY_", "TAG_", "HISTORY_", "WEBHOOK_", "CACHE_", "AUTO_", "CUSTOM_PLAYLISTS", "SCROBBLER_")
+    prefixes = (
+        "LASTFM_",
+        "AUDIOSCROBBLER_",
+        "LISTENBRAINZ_",
+        "SOURCE_",
+        "LOCAL_HISTORY_",
+        "PLAYLIST_",
+        "WEEKLY_",
+        "RECENCY_",
+        "TAG_",
+        "HISTORY_",
+        "WEBHOOK_",
+        "CACHE_",
+        "AUTO_",
+        "CUSTOM_PLAYLISTS",
+        "SCROBBLER_",
+    )
     extras = {
         "MAKE_PUBLIC",
         "LIMIT",
@@ -143,19 +159,23 @@ def clean_env(monkeypatch):
         "BACKFILL_PASSES",
         "YTM_AUTH_PATH",
         "TIMEZONE",
+        "SCROBBLE_SOURCE",
+        "FORCE_IPV4",
+        "USE_LOCAL_HISTORY_DB",
+        "USE_LOCAL_LASTFM_DB",
     }
     for key in list(__import__("os").environ):
         if key.startswith(prefixes) or key in extras:
             monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("LASTFM_USER", "alice")
-    monkeypatch.setenv("LASTFM_API_KEY", "secret-key")
+    monkeypatch.setenv("AUDIOSCROBBLER_USER", "alice")
+    monkeypatch.setenv("AUDIOSCROBBLER_API_KEY", "secret-key")
     return monkeypatch
 
 
 def test_from_env_requires_credentials(monkeypatch):
     monkeypatch.setattr(config_mod, "load_dotenv", lambda *_a, **_k: None)
-    monkeypatch.delenv("LASTFM_USER", raising=False)
-    monkeypatch.delenv("LASTFM_API_KEY", raising=False)
+    monkeypatch.delenv("AUDIOSCROBBLER_USER", raising=False)
+    monkeypatch.delenv("AUDIOSCROBBLER_API_KEY", raising=False)
     with pytest.raises(RuntimeError):
         Settings.from_env()
 
@@ -163,7 +183,7 @@ def test_from_env_requires_credentials(monkeypatch):
 @pytest.mark.usefixtures("clean_env")
 def test_from_env_defaults():
     settings = Settings.from_env()
-    assert settings.lastfm_user == "alice"
+    assert settings.audioscrobbler_user == "alice"
     assert settings.limit == 100
     assert settings.deduplicate is True
     assert settings.privacy == "PRIVATE"
@@ -309,20 +329,43 @@ def test_from_env_session_timezone_overrides_general(clean_env):
     assert settings.weekly_timezone == "Europe/Berlin"
 
 
-def test_from_env_local_lastfm_db_defaults(clean_env):
-    clean_env.delenv("USE_LOCAL_LASTFM_DB", raising=False)
+def test_from_env_local_history_db_defaults(clean_env):
+    clean_env.delenv("USE_LOCAL_HISTORY_DB", raising=False)
     settings = Settings.from_env()
-    assert settings.use_local_lastfm_db is False
-    assert settings.lastfm_local_db_file.endswith("lastfm_history.db")
-    assert settings.lastfm_local_db_max_scrobbles == 0
+    assert settings.use_local_history_db is False
+    assert settings.local_history_db_file.endswith("listen_history.db")
+    assert settings.local_history_db_max_scrobbles == 0
 
 
-def test_from_env_local_lastfm_db_enabled(clean_env):
+def test_from_env_local_history_db_enabled(clean_env):
+    clean_env.setenv("USE_LOCAL_HISTORY_DB", "true")
+    clean_env.setenv("LOCAL_HISTORY_DB_MAX_SCROBBLES", "5000")
+    settings = Settings.from_env()
+    assert settings.use_local_history_db is True
+    assert settings.local_history_db_max_scrobbles == 5000
+
+
+def test_from_env_reads_the_2x_names_when_the_new_ones_are_missing(clean_env):
+    """A compose file's ``environment:`` may still carry 2.x names; the new name wins when both are set."""
+    clean_env.delenv("AUDIOSCROBBLER_USER")
+    clean_env.delenv("AUDIOSCROBBLER_API_KEY")
+    clean_env.setenv("LASTFM_USER", "old-user")
+    clean_env.setenv("LASTFM_API_KEY", "old-key")
     clean_env.setenv("USE_LOCAL_LASTFM_DB", "true")
-    clean_env.setenv("LASTFM_LOCAL_DB_MAX_SCROBBLES", "5000")
+    clean_env.setenv("LASTFM_LOCAL_DB_FILE", "/data/lastfm_history.db")
+    clean_env.setenv("LASTFM_MAX_RETRIES", "9")
+    clean_env.setenv("SOURCE_MAX_RETRIES", "2")
     settings = Settings.from_env()
-    assert settings.use_local_lastfm_db is True
-    assert settings.lastfm_local_db_max_scrobbles == 5000
+    assert (settings.audioscrobbler_user, settings.audioscrobbler_api_key) == ("old-user", "old-key")
+    assert settings.scrobble_source == "lastfm"
+    assert settings.use_local_history_db is True
+    assert settings.local_history_db_file == "/data/lastfm_history.db"
+    assert settings.source_max_retries == 2
+
+
+def test_default_playlist_name_names_no_source(clean_env):
+    clean_env.delenv("PLAYLIST_NAME", raising=False)
+    assert Settings.from_env().playlist_name == "Recents (auto)"
 
 
 def test_from_env_max_raw_scrobbles_zero_means_unlimited(clean_env):
@@ -374,8 +417,8 @@ def test_from_env_scrobbler_is_off_and_dry_by_default():
     assert settings.scrobbler_idle_minutes == 10
     assert settings.scrobbler_defer_to_realtime is True
     assert settings.scrobbler_db_file.endswith("scrobbler.db")
-    assert settings.lastfm_api_secret == ""
-    assert settings.lastfm_session_key == ""
+    assert settings.audioscrobbler_api_secret == ""
+    assert settings.audioscrobbler_session_key == ""
 
 
 def test_from_env_scrobbler_settings(clean_env):
@@ -384,16 +427,16 @@ def test_from_env_scrobbler_settings(clean_env):
     clean_env.setenv("SCROBBLER_POLL_MINUTES", "10  # every ten minutes")
     clean_env.setenv("SCROBBLER_IDLE_MINUTES", "15")
     clean_env.setenv("SCROBBLER_DEFER_TO_REALTIME", "false")
-    clean_env.setenv("LASTFM_API_SECRET", "shh")
-    clean_env.setenv("LASTFM_SESSION_KEY", "sk")
-    clean_env.setenv("LASTFM_SESSION_USER", "alice")
+    clean_env.setenv("AUDIOSCROBBLER_API_SECRET", "shh")
+    clean_env.setenv("AUDIOSCROBBLER_SESSION_KEY", "sk")
+    clean_env.setenv("AUDIOSCROBBLER_SESSION_USER", "alice")
     settings = Settings.from_env()
     assert settings.scrobbler_enabled is True
     assert settings.scrobbler_dry_run is False
     assert settings.scrobbler_poll_minutes == 10
     assert settings.scrobbler_idle_minutes == 15
     assert settings.scrobbler_defer_to_realtime is False
-    assert (settings.lastfm_api_secret, settings.lastfm_session_key, settings.lastfm_session_user) == ("shh", "sk", "alice")
+    assert (settings.audioscrobbler_api_secret, settings.audioscrobbler_session_key, settings.audioscrobbler_session_user) == ("shh", "sk", "alice")
     assert "shh" not in repr(settings)
     assert "sk'" not in repr(settings)
 
@@ -836,14 +879,14 @@ def _prep_env_migration(monkeypatch, tmp_path):
 def test_migrate_env_rewrites_legacy_cache_paths(monkeypatch, tmp_path):
     env_file = _prep_env_migration(monkeypatch, tmp_path)
     env_file.write_text(
-        "HISTORY_DB_FILE=cache/history.db\nTAG_CACHE_FILE=cache/.tag_cache.json # tag cache\nLASTFM_USER=alice\n",
+        "HISTORY_DB_FILE=cache/history.db\nTAG_CACHE_FILE=cache/.tag_cache.json # tag cache\nAUDIOSCROBBLER_USER=alice\n",
         encoding="utf-8",
     )
     assert config_mod.migrate_env_to_runtime() is True
     contents = env_file.read_text(encoding="utf-8")
     assert "HISTORY_DB_FILE=runtime/history.db\n" in contents
     assert "TAG_CACHE_FILE=runtime/.tag_cache.json # tag cache\n" in contents
-    assert "LASTFM_USER=alice\n" in contents
+    assert "AUDIOSCROBBLER_USER=alice\n" in contents
 
 
 def test_migrate_env_leaves_custom_paths(monkeypatch, tmp_path):

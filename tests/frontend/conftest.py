@@ -3,7 +3,7 @@
 These tests reuse the Flask fixture server and stubbed API routes from the
 screenshot automation (``tests/screenshots/generate.py``) so the dashboard
 renders with deterministic demo data and never touches real credentials or
-the live Last.fm / YouTube Music APIs.
+the live listen source / YouTube Music APIs.
 
 The whole module is skipped automatically when Playwright (or the web extra)
 is not installed, so the default unit-test run stays dependency-light.

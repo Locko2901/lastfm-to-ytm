@@ -5,7 +5,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
-    from ..lastfm import Scrobble
+    from ..listens import Scrobble
     from ..recency import WeightedTrack
 
 log = logging.getLogger(__name__)
@@ -20,7 +20,7 @@ def filter_tracks_by_tags(
     blacklist: frozenset[str] = frozenset(),
     blacklist_artists: frozenset[str] = frozenset(),
 ) -> list[Scrobble | WeightedTrack]:
-    """Filter tracks by Last.fm tag criteria."""
+    """Filter tracks by tag criteria."""
     result: list[Scrobble | WeightedTrack] = []
 
     for t in tracks:

@@ -24,7 +24,7 @@ from .templates import generate_template_candidates
 if TYPE_CHECKING:
     from ..config import CustomPlaylistConfig, Settings
     from ..context import RuntimeContext
-    from ..lastfm import Scrobble
+    from ..listens import Scrobble
     from ..recency import WeightedTrack
 
 log = logging.getLogger(__name__)
@@ -264,7 +264,7 @@ def sync_custom_playlists(
                 )
             elif config.kind == "filter":
                 log.warning(
-                    "No tracks matched the filter for '%s' - try widening the criteria or enabling the local Last.fm DB, skipping",
+                    "No tracks matched the filter for '%s' : try widening the criteria or enabling the local history DB, skipping",
                     config.name,
                 )
             else:
@@ -475,7 +475,7 @@ def _save_tag_failure(
     hint = None
     error_lower = error_message.lower()
     if "401" in error_message or "unauthorized" in error_lower:
-        hint = "Authentication expired. Try regenerating YouTube Music auth or check your Last.fm API key."
+        hint = "Authentication expired. Try regenerating YouTube Music auth or check your listen source settings."
     elif "403" in error_message or "forbidden" in error_lower:
         hint = "Access denied. You may need to regenerate YouTube Music auth, or you've been rate-limited."
     elif "rate limit" in error_lower:

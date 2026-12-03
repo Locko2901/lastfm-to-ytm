@@ -1,0 +1,38 @@
+{% if notices.unsupported_source %}
+<div id="unsupportedSourceNotice" class="auth-required-banner warning-box standing-notice" data-notice="unsupported-source" data-dismiss-days="30">
+  <div class="auth-banner-content">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+      <line x1="12" y1="9" x2="12" y2="13"></line>
+      <line x1="12" y1="17" x2="12.01" y2="17"></line>
+    </svg>
+    <span>{{ _('Last.fm is unsupported: reading from it needs an API key whose owner pays for Last.fm Pro, and it gets no fixes or help. ListenBrainz is free; switch the listen source in Settings.') }}</span>
+    <button class="btn btn-sm btn-primary" data-action="showSettingsModal">{{ _('Open settings') }}</button>
+    <a class="btn btn-sm btn-secondary" href="{{ docs_url }}migration/" target="_blank" rel="noopener noreferrer">{{ _('How to switch') }}</a>
+    <button class="auth-banner-close" data-action="dismissNotice" title="{{ _('Dismiss') }}"><svg width="18" height="18" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg></button>
+  </div>
+</div>
+{% endif %}
+{% if notices.legacy_image %}
+<div id="legacyImageNotice" class="auth-required-banner warning-box standing-notice" data-notice="legacy-image" data-dismiss-days="1">
+  <div class="auth-banner-content">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+      <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+      <line x1="12" y1="22.08" x2="12" y2="12"></line>
+    </svg>
+    <span>{{ _('This install runs the image under its old name %(image)s, which gets updates only until %(until)s. Switch to %(new_image)s (or %(new_dockerhub_image)s on Docker Hub) to keep getting them.', image=notices.legacy_image.image, until=notices.legacy_image.until, new_image=notices.legacy_image.new_image, new_dockerhub_image=notices.legacy_image.new_dockerhub_image) }}</span>
+    <a class="btn btn-sm btn-primary" href="{{ docs_url }}migration/#the-image-name" target="_blank"
+      rel="noopener noreferrer">{{ _('How to switch') }}</a>
+    <button class="auth-banner-close" data-action="dismissNotice" title="{{ _('Dismiss') }}"><svg width="18" height="18" viewBox="0 0 24 24"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="18" y1="6" x2="6" y2="18"></line>
+        <line x1="6" y1="6" x2="18" y2="18"></line>
+      </svg></button>
+  </div>
+</div>
+{% endif %}

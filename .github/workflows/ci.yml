@@ -172,7 +172,7 @@ jobs:
         run: |
           set -euo pipefail
           body=$(gh release view "$TAG" --json body --jq .body)
-          printf '%s\n\n---\n\n**Updating?** See the [update guide](https://locko2901.github.io/lastfm-to-ytm/docker-reference/#updating).\n' "$body" \
+          printf '%s\n\n---\n\n**Updating?** See the [update guide](https://locko2901.github.io/scrobble-sync/docker-reference/#updating).\n' "$body" \
             | gh release edit "$TAG" --notes-file -
 
   docker-publish:
@@ -185,8 +185,14 @@ jobs:
       packages: write
     env:
       REGISTRY: ghcr.io
-      IMAGE_NAME: ${{ github.repository }}
+      IMAGE_NAME: ${{ github.repository_owner }}/scrobble-sync
       DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+      # The 2.x names get every build too until LEGACY_UNTIL, built with their
+      # name so the dashboard can ask those installs to switch. Keep the date
+      # in step with LEGACY_IMAGE_UNTIL in web/services/notices.py.
+      LEGACY_GHCR_IMAGE: ghcr.io/locko2901/lastfm-to-ytm
+      LEGACY_DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE_LEGACY }}
+      LEGACY_UNTIL: "2027-03-31"
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -226,7 +232,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Log in to Docker Hub
-        if: ${{ vars.DOCKERHUB_IMAGE != '' }}
+        if: ${{ vars.DOCKERHUB_IMAGE != '' || vars.DOCKERHUB_IMAGE_LEGACY != '' }}
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -241,8 +247,8 @@ jobs:
             type=sha,format=short
             type=raw,value=dev
           labels: |
-            org.opencontainers.image.title=lastfm-to-ytm
-            org.opencontainers.image.description=Sync Last.fm listening history to YouTube Music playlists
+            org.opencontainers.image.title=scrobble-sync
+            org.opencontainers.image.description=Sync your listening history to YouTube Music playlists
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.licenses=MIT
 
@@ -256,8 +262,55 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
+          build-args: PUBLISHED_IMAGE=${{ steps.img.outputs.name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
+          provenance: false
+
+      - name: Legacy image names still published?
+        id: legacy
+        run: |
+          if [[ "$(date -u +%F)" > "${LEGACY_UNTIL}" ]]; then
+            echo "The 2.x image names are no longer published (after ${LEGACY_UNTIL})."
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            {
+              echo "publish=true"
+              echo "list<<EOF"
+              echo "${LEGACY_GHCR_IMAGE}"
+              if [ -n "${LEGACY_DOCKERHUB_IMAGE}" ]; then echo "docker.io/${LEGACY_DOCKERHUB_IMAGE}"; fi
+              echo "EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Extract metadata (legacy names)
+        if: ${{ steps.legacy.outputs.publish == 'true' }}
+        id: meta_legacy
+        uses: docker/metadata-action@v6
+        with:
+          images: ${{ steps.legacy.outputs.list }}
+          tags: |
+            type=sha,format=short
+            type=raw,value=dev
+          labels: |
+            org.opencontainers.image.title=scrobble-sync
+            org.opencontainers.image.description=Moved to ghcr.io/locko2901/scrobble-sync; this name gets updates until ${{ env.LEGACY_UNTIL }}
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.licenses=MIT
+
+      - name: Build and push (legacy names)
+        if: ${{ steps.legacy.outputs.publish == 'true' }}
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: devops/Dockerfile
+          target: production
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta_legacy.outputs.tags }}
+          labels: ${{ steps.meta_legacy.outputs.labels }}
+          build-args: PUBLISHED_IMAGE=${{ env.LEGACY_GHCR_IMAGE }}
+          cache-from: type=gha
           provenance: false
 
       - name: Check if Docker Hub description changed
@@ -285,7 +338,7 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ env.DOCKERHUB_IMAGE }}
-          short-description: "Sync Last.fm listening history to YouTube Music playlists"
+          short-description: "Sync your listening history to YouTube Music playlists"
           readme-filepath: ./README.docker.md
 
   docker-publish-release:
@@ -298,8 +351,14 @@ jobs:
       packages: write
     env:
       REGISTRY: ghcr.io
-      IMAGE_NAME: ${{ github.repository }}
+      IMAGE_NAME: ${{ github.repository_owner }}/scrobble-sync
       DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE }}
+      # The 2.x names get every build too until LEGACY_UNTIL, built with their
+      # name so the dashboard can ask those installs to switch. Keep the date
+      # in step with LEGACY_IMAGE_UNTIL in web/services/notices.py.
+      LEGACY_GHCR_IMAGE: ghcr.io/locko2901/lastfm-to-ytm
+      LEGACY_DOCKERHUB_IMAGE: ${{ vars.DOCKERHUB_IMAGE_LEGACY }}
+      LEGACY_UNTIL: "2027-03-31"
     steps:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
@@ -312,7 +371,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Log in to Docker Hub
-        if: ${{ vars.DOCKERHUB_IMAGE != '' }}
+        if: ${{ vars.DOCKERHUB_IMAGE != '' || vars.DOCKERHUB_IMAGE_LEGACY != '' }}
         uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
@@ -348,4 +407,23 @@ jobs:
               --tag "docker.io/${DOCKERHUB_IMAGE}:latest"
             )
           fi
+          docker buildx imagetools create "${tag_args[@]}" "${SRC}"
+
+      - name: Retag the legacy names as release
+        env:
+          SHA: ${{ github.sha }}
+          MAJOR: ${{ needs.release-please.outputs.major }}
+          MINOR: ${{ needs.release-please.outputs.minor }}
+          PATCH: ${{ needs.release-please.outputs.patch }}
+        run: |
+          set -euo pipefail
+          if [[ "$(date -u +%F)" > "${LEGACY_UNTIL}" ]]; then
+            echo "The 2.x image names are no longer published (after ${LEGACY_UNTIL})."
+            exit 0
+          fi
+          SRC="${LEGACY_GHCR_IMAGE}:sha-${SHA:0:7}"
+          tag_args=()
+          for image in "${LEGACY_GHCR_IMAGE}" ${LEGACY_DOCKERHUB_IMAGE:+"docker.io/${LEGACY_DOCKERHUB_IMAGE}"}; do
+            tag_args+=(--tag "${image}:${MAJOR}.${MINOR}.${PATCH}" --tag "${image}:${MAJOR}.${MINOR}" --tag "${image}:${MAJOR}" --tag "${image}:latest")
+          done
           docker buildx imagetools create "${tag_args[@]}" "${SRC}"

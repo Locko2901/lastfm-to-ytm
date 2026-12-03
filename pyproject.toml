@@ -3,9 +3,9 @@ requires = ["setuptools>=61.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "lastfm-to-ytm"
+name = "scrobble-sync"
 version = "2.8.3"
-description = "Sync Last.fm listening history to YouTube Music playlists"
+description = "Sync your listening history to YouTube Music playlists"
 requires-python = ">=3.11"
 dependencies = [
   "apprise==2.0.1",
@@ -22,6 +22,10 @@ docs = ["mkdocs-material==9.8.0"]
 web-docs = ["playwright==1.64.1", "Pillow==13.0.0"]
 
 [project.scripts]
+scrobble-sync = "run:run"
+scrobble-sync-tags = "run_tags:run"
+scrobble-sync-web = "web.app:main"
+# The 2.x command names, kept as aliases through v3.
 lastfm-ytm-sync = "run:run"
 lastfm-ytm-tags = "run_tags:run"
 lastfm-ytm-web = "web.app:main"
@@ -82,12 +86,12 @@ ignore = [
 "run.py" = ["T20"]                 # allow print in entrypoint
 "scripts/*.py" = ["T20"]           # dev-only CLI helpers: allow print
 "scripts/scrobbler_simulation.py" = ["T20", "E402"]
-"src/lastfm/fetch.py" = ["ARG001"] # signature must match socket.getaddrinfo
+"src/listens/fetch.py" = ["ARG001"] # signature must match socket.getaddrinfo
 "tests/screenshots/*.py" = ["T20", "D", "E501"] # dev-only CLI: prints + literal fixture rows
 "tests/test_*.py" = ["D", "PLR2004"]            # tests: no docstrings, allow literal assertions
 "tests/test_webhook.py" = ["D", "PLR2004", "ARG001"] # + stub signatures must match socket.getaddrinfo / requests.post
 "tests/test_notify.py" = ["D", "PLR2004", "ARG002"] # + fake Apprise stub methods keep the real signature
-"tests/test_discovery.py" = ["D", "PLR2004", "ARG001"] # + stub signatures must match the Last.fm fetch helpers
+"tests/test_discovery.py" = ["D", "PLR2004", "ARG001"] # + stub signatures must match the metadata helpers
 "tests/conftest.py" = ["ARG001"] # web fixtures depend on each other for monkeypatch side effects
 "tests/frontend/*.py" = ["D", "PLR2004", "SLF001"] # frontend tests: no docstrings, literal assertions, reuse fixture-server helpers
 

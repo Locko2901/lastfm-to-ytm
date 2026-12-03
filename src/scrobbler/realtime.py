@@ -1,6 +1,6 @@
 """Real-time scrobbler activity: history plays from while another scrobbler was active are left to it.
 
-The evidence is Last.fm's now playing at each poll and the scrobbles that are
+The evidence is the listen source's now playing at each poll and the scrobbles that are
 not the add-on's own; docs/scrobbler.md explains the active periods and their
 edges.
 """

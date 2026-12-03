@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from src.cache.tags import TagCache, TagOverrides
-from src.lastfm import Scrobble
+from src.listens import Scrobble
 from src.sources.metadata import PROVIDER
 from src.tags.resolver import resolve_tags_for_tracks
 

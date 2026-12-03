@@ -97,6 +97,7 @@ import {
   showTrackDetailModal,
   unblacklistTrack,
 } from "./modules/modals.js"
+import { dismissNotice, initNotices } from "./modules/notices.js"
 import { initNotifications } from "./modules/notifications.js"
 import { togglePlaylistGraph } from "./modules/playlistGraph.js"
 import { deleteYtmPlaylist, discoverPlaylists, loadTrackedPlaylists, pruneWeeklies, trackSelectedPlaylists } from "./modules/playlists.js"
@@ -111,11 +112,11 @@ import {
   scrobblerReset,
 } from "./modules/scrobbler.js"
 import {
-  clearLocalLastfm,
+  clearLocalHistory,
   closeSettingsModal,
-  confirmClearLocalLastfm,
-  confirmLocalLastfmImportMerge,
-  confirmLocalLastfmImportReplace,
+  confirmClearLocalHistory,
+  confirmLocalHistoryImportMerge,
+  confirmLocalHistoryImportReplace,
   dismissEnvUpdateBanner,
   dismissReloadBanner,
   dismissRestartBanner,
@@ -123,10 +124,10 @@ import {
   importMissingSettings,
   initSettings,
   loadSettings,
-  localLastfmExport,
+  localHistoryExport,
   restartServer,
   saveSettings,
-  showLocalLastfmDataModal,
+  showLocalHistoryDataModal,
   showSettingsField,
   showSettingsModal,
   testWebhook,
@@ -272,6 +273,7 @@ window.checkFailureLog = checkFailureLog
 window.dismissRestartBanner = dismissRestartBanner
 window.dismissReloadBanner = dismissReloadBanner
 window.dismissEnvUpdateBanner = dismissEnvUpdateBanner
+window.dismissNotice = dismissNotice
 window.importMissingSettings = importMissingSettings
 window.downloadEnvExample = downloadEnvExample
 window.restartServer = restartServer
@@ -326,12 +328,12 @@ window.confirmHistoryImportReplace = confirmHistoryImportReplace
 window.loadHistoryData = loadHistoryData
 window.switchHistoryView = switchHistoryView
 
-window.clearLocalLastfm = clearLocalLastfm
-window.confirmClearLocalLastfm = confirmClearLocalLastfm
-window.localLastfmExport = localLastfmExport
-window.showLocalLastfmDataModal = showLocalLastfmDataModal
-window.confirmLocalLastfmImportMerge = confirmLocalLastfmImportMerge
-window.confirmLocalLastfmImportReplace = confirmLocalLastfmImportReplace
+window.clearLocalHistory = clearLocalHistory
+window.confirmClearLocalHistory = confirmClearLocalHistory
+window.localHistoryExport = localHistoryExport
+window.showLocalHistoryDataModal = showLocalHistoryDataModal
+window.confirmLocalHistoryImportMerge = confirmLocalHistoryImportMerge
+window.confirmLocalHistoryImportReplace = confirmLocalHistoryImportReplace
 
 window.showCacheAdminModal = showCacheAdminModal
 window.reloadCacheAdmin = reloadCacheAdmin
@@ -374,6 +376,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updateLastSyncDisplay()
   updateAutoSyncIndicator()
   initEvents()
+  initNotices()
 
   initNowPlaying()
   initNowPlayingScrollHide()

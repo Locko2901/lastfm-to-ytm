@@ -148,19 +148,21 @@
                       {{ _('Needed for scrobbling and for the first download of your whole history, and it makes track lookups faster. It is stored in .env and never shown here.') }}</span>
                   </div>
                   <div class="form-group" data-show-if="SCROBBLE_SOURCE=librefm|lastfm">
-                    <label for="LASTFM_USER">{{ _('Username') }}</label>
-                    <input type="text" id="LASTFM_USER" name="LASTFM_USER" placeholder="{{ _('Your username') }}" autocomplete="off">
+                    <label for="AUDIOSCROBBLER_USER">{{ _('Username') }}</label>
+                    <input type="text" id="AUDIOSCROBBLER_USER" name="AUDIOSCROBBLER_USER" placeholder="{{ _('Your username') }}" autocomplete="off">
                     <span class="form-hint">{{ _('Your username on the server you picked as the listen source') }}</span>
                   </div>
                   <div class="form-group" data-show-if="SCROBBLE_SOURCE=lastfm">
-                    <label for="LASTFM_API_KEY">{{ _('Last.fm API Key') }}</label>
-                    <input type="text" id="LASTFM_API_KEY" name="LASTFM_API_KEY" placeholder="••••••••" autocomplete="off" data-secret="true">
+                    <label for="AUDIOSCROBBLER_API_KEY">{{ _('Last.fm API Key') }}</label>
+                    <input type="text" id="AUDIOSCROBBLER_API_KEY" name="AUDIOSCROBBLER_API_KEY" placeholder="••••••••" autocomplete="off"
+                      data-secret="true">
                     <span class="form-hint">{{ _('Get yours at') }} <a href="https://www.last.fm/api/account/create"
                         target="_blank">last.fm/api</a></span>
                   </div>
                   <div class="form-group" data-show-if="SCROBBLE_SOURCE=lastfm">
-                    <label for="LASTFM_API_SECRET">{{ _('Last.fm API Secret') }}</label>
-                    <input type="text" id="LASTFM_API_SECRET" name="LASTFM_API_SECRET" placeholder="••••••••" autocomplete="off" data-secret="true">
+                    <label for="AUDIOSCROBBLER_API_SECRET">{{ _('Last.fm API Secret') }}</label>
+                    <input type="text" id="AUDIOSCROBBLER_API_SECRET" name="AUDIOSCROBBLER_API_SECRET" placeholder="••••••••" autocomplete="off"
+                      data-secret="true">
                     <span
                       class="form-hint">{{ _('Only needed for the history scrobbler (Automation). Last.fm shows an API account\'s shared secret only when the account is created; without it, create a new API account and use its key and secret together:') }}
                       <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a></span>
@@ -265,7 +267,7 @@
                   <div class="form-group form-group-checkbox">
                     <label>
                       <input type="checkbox" id="NOW_PLAYING_ENABLED" name="NOW_PLAYING_ENABLED">
-                      <span>{{ _('Show "Now Playing" from Last.fm') }}</span>
+                      <span>{{ _('Show "Now Playing" from the listen source') }}</span>
                     </label>
                     <span class="form-hint">{{ _('Display currently playing track in the header') }}</span>
                   </div>
@@ -294,12 +296,12 @@
                 <div class="settings-grid">
                   <div class="form-group">
                     <label for="PLAYLIST_NAME">{{ _('Playlist Name') }}</label>
-                    <input type="text" id="PLAYLIST_NAME" name="PLAYLIST_NAME" placeholder="{{ _('Last.fm Recents (auto)') }}">
+                    <input type="text" id="PLAYLIST_NAME" name="PLAYLIST_NAME" placeholder="{{ _('Recents (auto)') }}">
                   </div>
                   <div class="form-group">
                     <label for="PLAYLIST_DESCRIPTION">{{ _('Playlist Description') }}</label>
                     <input type="text" id="PLAYLIST_DESCRIPTION" name="PLAYLIST_DESCRIPTION" placeholder="{{ _('Custom description') }}">
-                    <span class="form-hint">{{ _('Leave empty to auto-generate based on Last.fm username and ranking mode') }}</span>
+                    <span class="form-hint">{{ _('Leave empty to auto-generate based on your username and ranking mode') }}</span>
                   </div>
                   <div class="form-group">
                     <label for="LIMIT">{{ _('Track Limit') }}</label>
@@ -402,7 +404,7 @@
                   <div class="form-group">
                     <label for="TAG_MIN_COUNT">{{ _('Minimum Tag Count') }}</label>
                     <input type="number" id="TAG_MIN_COUNT" name="TAG_MIN_COUNT" min="1" placeholder="10">
-                    <span class="form-hint">{{ _('Minimum Last.fm tag vote count to include') }}</span>
+                    <span class="form-hint">{{ _('Minimum share of the top tag\'s votes to include, in percent') }}</span>
                   </div>
                   <div class="form-group">
                     <label for="TAG_SLEEP_BETWEEN">{{ _('Sleep Between Tag Fetches (seconds)') }}</label>
@@ -504,7 +506,7 @@
                       <span>{{ _('Session weighting') }}</span>
                     </label>
                     <span
-                      class="form-hint">{{ _('Give extra weight to plays that happened during your preferred listening hours (e.g. an evening session) over background/late-night scrobbles. Only applies when scoring from the fetched scrobble window, not the local Last.fm DB.') }}</span>
+                      class="form-hint">{{ _('Give extra weight to plays that happened during your preferred listening hours (e.g. an evening session) over background/late-night scrobbles. Only applies when scoring from the fetched scrobble window, not the local history DB.') }}</span>
                   </div>
                   <div class="form-group" data-show-if="USE_RECENCY_WEIGHTING RECENCY_SESSION_WEIGHTING">
                     <label for="RECENCY_SESSION_HOURS">{{ _('Session Hours') }}</label>
@@ -706,7 +708,7 @@
                   <div class="form-group" data-show-if="SCROBBLE_SOURCE=lastfm">
                     <label>{{ _('Last.fm API Secret') }}</label>
                     <button type="button" class="btn btn-secondary" data-action="showSettingsField" data-settings-page="general"
-                      data-field="LASTFM_API_SECRET">{{ _('Set it under General, Credentials') }}</button>
+                      data-field="AUDIOSCROBBLER_API_SECRET">{{ _('Set it under General, Credentials') }}</button>
                     <span
                       class="form-hint">{{ _('Connecting to Last.fm needs the shared secret of your API account. Last.fm shows it only when the account is created; without it, create a new API account and enter its key and secret together under General, Credentials:') }}
                       <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a></span>
@@ -726,7 +728,7 @@
                   <div class="form-group scrobbler-auth" style="grid-column: 1 / -1;" data-show-if="SCROBBLE_SOURCE=librefm|lastfm">
                     <label>{{ _('Scrobbling access') }}</label>
                     <div class="auth-row">
-                      <button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="LASTFM_API_SECRET">
+                      <button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="AUDIOSCROBBLER_API_SECRET">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                           stroke-linejoin="round">
                           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
@@ -862,32 +864,32 @@
                 </p>
 
                 <div class="settings-subsection">
-                  <h4 class="settings-subsection-title">{{ _('Local Last.fm History') }}</h4>
+                  <h4 class="settings-subsection-title">{{ _('Local History') }}</h4>
                   <div class="settings-grid">
                     <div class="form-group form-group-checkbox">
                       <label>
-                        <input type="checkbox" id="USE_LOCAL_LASTFM_DB" name="USE_LOCAL_LASTFM_DB">
-                        <span>{{ _('Use local Last.fm database') }}</span>
+                        <input type="checkbox" id="USE_LOCAL_HISTORY_DB" name="USE_LOCAL_HISTORY_DB">
+                        <span>{{ _('Use local history database') }}</span>
                       </label>
                       <span
-                        class="form-hint">{{ _('Crawl your full Last.fm scrobble history into a local database and rank playlists by lifetime plays + recency. The first sync downloads your entire history (may take a while); later syncs only fetch new scrobbles.') }}</span>
+                        class="form-hint">{{ _('Read your full listening history into a local database and rank playlists by lifetime plays + recency. The first sync downloads your entire history (may take a while); later syncs only fetch new scrobbles.') }}</span>
                     </div>
                   </div>
                   <p class="settings-help" style="color: var(--warning, #b58900);">
                     {{ _('Heads up: enabling this changes how the main playlist is built (lifetime plays instead of recent tracks), so the resulting playlist may look noticeably different.') }}
                   </p>
-                  <div id="localLastfmStatus" class="form-hint" style="margin-top: 0.5rem;"></div>
-                  <div id="localLastfmActions" style="display: none; margin-top: 0.75rem;">
-                    <button type="button" class="btn btn-danger" data-action="clearLocalLastfm">
+                  <div id="localHistoryStatus" class="form-hint" style="margin-top: 0.5rem;"></div>
+                  <div id="localHistoryActions" style="display: none; margin-top: 0.75rem;">
+                    <button type="button" class="btn btn-danger" data-action="clearLocalHistory">
                       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                         stroke-linejoin="round">
                         <polyline points="3 6 5 6 21 6"></polyline>
                         <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
                       </svg>
-                      {{ _('Clear Last.fm History') }}
+                      {{ _('Clear Local History') }}
                     </button>
                     <p class="settings-help" style="margin-top: 0.5rem;">
-                      {{ _('Clearing resets the sync watermark, so the next sync re-crawls your full Last.fm history. Backup and restore from Data Management below.') }}
+                      {{ _('Clearing resets the sync watermark, so the next sync reads your full listening history again. Backup and restore from Data Management below.') }}
                     </p>
                   </div>
                 </div>
@@ -1032,13 +1034,13 @@
                   </button>
                 </div>
 
-                <div id="localLastfmDataMgmtGroup" class="data-mgmt-group" style="display: none;">
+                <div id="localHistoryDataMgmtGroup" class="data-mgmt-group" style="display: none;">
                   <div class="data-mgmt-label">
-                    <strong>{{ _('Local Last.fm History') }}</strong>
+                    <strong>{{ _('Local History') }}</strong>
                     <span
                       class="form-hint">{{ _('Full scrobble history (artist, track, play counts) as a JSON dump (plaintext). Import supports merge or replace.') }}</span>
                   </div>
-                  <button type="button" class="btn btn-secondary" data-action="showLocalLastfmDataModal">
+                  <button type="button" class="btn btn-secondary" data-action="showLocalHistoryDataModal">
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
                       stroke-linejoin="round">
                       <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
@@ -1083,20 +1085,20 @@
                     <input type="number" id="API_MAX_RETRIES" name="API_MAX_RETRIES" min="0" placeholder="3">
                   </div>
                   <div class="form-group">
-                    <label for="LASTFM_MAX_RETRIES">{{ _('Last.fm Max Retries') }}</label>
-                    <input type="number" id="LASTFM_MAX_RETRIES" name="LASTFM_MAX_RETRIES" min="0" placeholder="5">
+                    <label for="SOURCE_MAX_RETRIES">{{ _('Listen Source Max Retries') }}</label>
+                    <input type="number" id="SOURCE_MAX_RETRIES" name="SOURCE_MAX_RETRIES" min="0" placeholder="5">
                   </div>
                   <div class="form-group">
-                    <label for="LASTFM_MAX_CONSECUTIVE_EMPTY">{{ _('Max Consecutive Empty Pages') }}</label>
-                    <input type="number" id="LASTFM_MAX_CONSECUTIVE_EMPTY" name="LASTFM_MAX_CONSECUTIVE_EMPTY" min="1" placeholder="3">
+                    <label for="SOURCE_MAX_CONSECUTIVE_EMPTY">{{ _('Max Consecutive Empty Pages') }}</label>
+                    <input type="number" id="SOURCE_MAX_CONSECUTIVE_EMPTY" name="SOURCE_MAX_CONSECUTIVE_EMPTY" min="1" placeholder="3">
                     <span class="form-hint">{{ _('Stop after N pages with no new tracks') }}</span>
                   </div>
                   <div class="form-group form-group-checkbox">
                     <label>
-                      <input type="checkbox" id="LASTFM_FORCE_IPV4" name="LASTFM_FORCE_IPV4">
-                      <span>{{ _('Force IPv4 for Last.fm') }}</span>
+                      <input type="checkbox" id="FORCE_IPV4" name="FORCE_IPV4">
+                      <span>{{ _('Force IPv4') }}</span>
                     </label>
-                    <span class="form-hint">{{ _('Helps with flaky Last.fm IPv6 connections') }}</span>
+                    <span class="form-hint">{{ _('Helps with flaky IPv6 connections') }}</span>
                   </div>
                 </div>
               </div>

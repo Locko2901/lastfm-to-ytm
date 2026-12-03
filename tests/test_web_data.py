@@ -191,9 +191,9 @@ def test_failure_log_load_and_clear(flask_app, web_paths):
 
 def test_get_playlist_links_main_and_weekly(flask_app, web_paths):
     cache_data = {
-        "Last.fm Recents (auto)": {"id": "MAINID"},
-        "Last.fm Recents week of 2025-01-06": {"id": "WK1"},
-        "Last.fm Recents week of 2025-01-13": {"id": "WK2"},
+        "Recents (auto)": {"id": "MAINID"},
+        "Recents week of 2025-01-06": {"id": "WK1"},
+        "Recents week of 2025-01-13": {"id": "WK2"},
     }
     web_paths["PLAYLIST_CACHE_FILE"].write_text(json.dumps(cache_data))
 
@@ -203,7 +203,7 @@ def test_get_playlist_links_main_and_weekly(flask_app, web_paths):
     assert links["main_url"] == "https://music.youtube.com/playlist?list=MAINID"
     assert links["weekly_enabled"] is True
     assert links["weekly_url"] == "https://music.youtube.com/playlist?list=WK2"
-    assert links["weekly_name"] == "Last.fm Recents week of 2025-01-13"
+    assert links["weekly_name"] == "Recents week of 2025-01-13"
 
 
 def test_get_playlist_links_missing_cache(flask_app):
@@ -224,7 +224,7 @@ def test_get_setup_status_needs_setup_when_no_env(flask_app):
 
 
 def test_get_setup_status_with_user_config_and_browser(flask_app, web_paths):
-    web_paths["ENV_FILE"].write_text("LASTFM_USER=bob\n# a comment\n")
+    web_paths["ENV_FILE"].write_text("AUDIOSCROBBLER_USER=bob\n# a comment\n")
     web_paths["BROWSER_JSON_FILE"].write_text('{"cookie": "long-enough-value"}')
 
     with flask_app.app_context():
@@ -240,7 +240,7 @@ def test_env_has_user_config_ignores_auto_keys(web_paths):
     web_paths["ENV_FILE"].write_text("FLASK_SECRET_KEY=abc123\n")
     assert data._env_has_user_config(web_paths["ENV_FILE"]) is False
 
-    web_paths["ENV_FILE"].write_text("FLASK_SECRET_KEY=abc\nLASTFM_USER=bob\n")
+    web_paths["ENV_FILE"].write_text("FLASK_SECRET_KEY=abc\nAUDIOSCROBBLER_USER=bob\n")
     assert data._env_has_user_config(web_paths["ENV_FILE"]) is True
 
 
@@ -257,7 +257,7 @@ def test_tag_cache_tracks_and_overrides(flask_app, web_paths):
         tag_map = data.get_track_tags_map()
         suggestions = data.get_tag_suggestions()
 
-    assert "rock" in tracks["Rock Song"]["lastfm_tags"]
+    assert "rock" in tracks["Rock Song"]["source_tags"]
     assert tracks["Pop Song"]["has_override"] is True
     assert tracks["Pop Song"]["override_mode"] == "replace"
 
