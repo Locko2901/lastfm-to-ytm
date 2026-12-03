@@ -137,6 +137,7 @@ export function filterTags() {
     if (activeFilter === "has-override") matchesFilter = hasOverride
     else if (activeFilter === "has-tags") matchesFilter = hasTags
     else if (activeFilter === "no-tags") matchesFilter = !hasTags
+    else if (activeFilter === "not-found") matchesFilter = item.dataset.found === "no"
     else if (activeFilter === "track-tags") matchesFilter = tagSource.includes("track")
     else if (activeFilter === "artist-tags") matchesFilter = tagSource.includes("artist")
 
@@ -154,6 +155,7 @@ export function filterTags() {
     "has-override": i => i.dataset.hasoverride === "yes",
     "has-tags": i => i.dataset.hastags === "yes",
     "no-tags": i => i.dataset.hastags !== "yes",
+    "not-found": i => i.dataset.found === "no",
     "track-tags": i => (i.dataset.tagsource || "").includes("track"),
     "artist-tags": i => (i.dataset.tagsource || "").includes("artist"),
   })

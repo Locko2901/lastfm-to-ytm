@@ -7,7 +7,7 @@
       <line x1="7" y1="7" x2="7.01" y2="7"></line>
     </svg>
     <p>
-      {{ _('Genre tags fetched from Last.fm for each track in your listening history. These tags power <strong>Custom Playlists</strong> - define tag rules there to auto-generate playlists.') }}
+      {{ _('Genre tags from MusicBrainz (looked up through ListenBrainz) for each track in your listening history. These tags power <strong>Custom Playlists</strong>: define tag rules there to auto-generate playlists. A track MusicBrainz does not know gets no tags; give it your own with Edit Tags.') }}
     </p>
   </div>
   <div class="filter-bar">
@@ -21,6 +21,8 @@
           class="chip-count">({{ tag_cache_tracks | selectattr('tags') | list | length }})</span></button>
       <button class="filter-chip" data-filter="no-tags" data-panel="tags">{{ _('No Tags') }} <span
           class="chip-count">({{ tag_cache_tracks | rejectattr('tags') | list | length }})</span></button>
+      <button class="filter-chip" data-filter="not-found" data-panel="tags">{{ _('Not Found') }} <span
+          class="chip-count">({{ tag_cache_tracks | rejectattr('found') | list | length }})</span></button>
       <button class="filter-chip" data-filter="track-tags" data-panel="tags">{{ _('Track Tags') }} <span class="chip-count"></span></button>
       <button class="filter-chip" data-filter="artist-tags" data-panel="tags">{{ _('Artist Tags') }} <span class="chip-count"></span></button>
     </div>
@@ -33,7 +35,8 @@
     <div class="track-item tag-item{% if t.has_override %} overridden{% endif %}{% if not t.tags %} no-tags{% endif %}"
       data-artist="{{ t.artist|lower }}" data-title="{{ t.title|lower }}" data-original-artist="{{ t.artist }}" data-original-title="{{ t.title }}"
       data-hasoverride="{{ 'yes' if t.has_override else 'no' }}" data-hastags="{{ 'yes' if t.tags else 'no' }}"
-      data-tags="{{ t.tags|map(attribute='name')|join(',')|lower }}" data-tagsource="{{ _sources|join(',') }}">
+      data-found="{{ 'yes' if t.found else 'no' }}" data-tags="{{ t.tags|map(attribute='name')|join(',')|lower }}"
+      data-tagsource="{{ _sources|join(',') }}">
       <div class="track-info">
         <span class="track-artist">{{ t.artist }}</span>
         <span class="track-title">{{ t.title }}</span>
@@ -55,10 +58,15 @@
         <button type="button" class="tag-pill tag-pill-overflow" data-action="expandTags"
           title="{{ _('Show all tags') }}">+{{ t.tags | length - 5 }}</button>
         {% endif %}
+        {% elif not t.found %}
+        <span class="text-muted"
+          title="{{ _('MusicBrainz has no recording that matches this track. Give it tags with Edit Tags.') }}">{{ _('Not found on MusicBrainz') }}</span>
         {% else %}
         <span class="text-muted">{{ _('No tags found') }}</span>
         {% endif %}
         {% if t.has_override %}<span class="badge badge-override">{{ _('Override') }}</span>{% endif %}
+        {% if t.legacy %}<span class="badge badge-muted"
+          title="{{ _('Tags from before the switch to MusicBrainz tags; the next sync looks this track up again.') }}">{{ _('Old tags') }}</span>{% endif %}
       </div>
 
       <div class="track-actions">
@@ -91,7 +99,7 @@
     </div>
     <h3>{{ _('No Tag Data') }}</h3>
     <p>
-      {{ _('Genre tags are fetched from Last.fm during sync. Run a sync with custom playlists enabled to populate the tag cache.') }}
+      {{ _('Genre tags are looked up on MusicBrainz during sync. Run a sync with custom playlists enabled to populate the tag cache.') }}
     </p>
   </div>
   {% endif %}
