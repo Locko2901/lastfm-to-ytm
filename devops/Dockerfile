@@ -46,7 +46,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends gosu passwd cur
 
 RUN rm /etc/localtime && cp /usr/share/zoneinfo/Etc/UTC /etc/localtime
 
-RUN groupadd -r lastfm && useradd -r -m -d /home/lastfm -g lastfm lastfm
+RUN groupadd -r scrobble && useradd -r -m -d /home/scrobble -g scrobble scrobble
 
 COPY --from=builder /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
@@ -68,7 +68,7 @@ COPY devops/docker-entrypoint.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
 
 RUN mkdir -p /app/runtime /app/config && \
-    chown -R lastfm:lastfm /app
+    chown -R scrobble:scrobble /app
 
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
@@ -78,5 +78,11 @@ ENV PYTHONUNBUFFERED=1 \
 ENTRYPOINT ["docker-entrypoint.sh"]
 
 EXPOSE 2002
+
+# The name this image is published under (CI also pushes it under the 2.x
+# name for a while); the dashboard asks installs on the old name to switch.
+# Late, so the second publish reuses every layer above.
+ARG PUBLISHED_IMAGE=ghcr.io/locko2901/scrobble-sync
+ENV SCROBBLE_SYNC_IMAGE=${PUBLISHED_IMAGE}
 
 CMD ["gunicorn", "--config", "gunicorn.conf.py", "web.app:app"]
