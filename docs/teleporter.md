@@ -22,21 +22,21 @@ The Teleporter lets you export and import your entire configuration as a single 
 
 **Always exported:**
 
-- `.env` - all settings (API keys, playlist config, scheduler settings)
-- `browser.json` - YouTube Music authentication cookies
-- `config/search_overrides.json` - manual search overrides and blacklist
-- `config/tag_overrides.json` - tag overrides
-- `config/custom_playlists.json` - custom playlist definitions (tags & artists)
-- `config/export_formats.json` - your saved [custom export formats](dashboard.md#saving-reusing-formats)
+- `.env`: all settings (API keys, playlist config, scheduler settings)
+- `browser.json`: YouTube Music authentication cookies
+- `config/search_overrides.json`: manual search overrides and blacklist
+- `config/tag_overrides.json`: tag overrides
+- `config/custom_playlists.json`: custom playlist definitions (tags & artists)
+- `config/export_formats.json`: your saved [custom export formats](dashboard.md#saving-reusing-formats)
 
 **Optionally exported:**
 
-- `runtime/.search_cache.json` - cached YouTube Music search results. Avoids re-searching tracks on a new instance.
-- `runtime/.playlist_cache.json` - stores playlist IDs and desired track state. Needed to resume syncing without recreating playlists.
-- `runtime/.tag_cache.json` - cached Last.fm tag lookups. Avoids re-fetching tags for every track.
-- `runtime/.theme_overrides.json` - your dashboard [custom color scheme](dashboard.md#custom-theme) (per base theme).
-- `runtime/history.db` - the [history database](history.md) (track lookups, sync runs, action log). Exported as a JSON dump - not the raw SQLite file - so it can be merged into a target instance instead of overwriting it. On import the dump is always applied in **merge** mode, and the target instance must have `HISTORY_DB_ENABLED=true` or the entry is silently skipped.
-- `runtime/lastfm_history.db` - the [local Last.fm database](local-history.md) (your full scrobble history with lifetime play counts). Exported as a JSON dump and applied in idempotent **merge** mode on import; the target instance must have `USE_LOCAL_LASTFM_DB=true` or the entry is silently skipped.
+- `runtime/.search_cache.json`: cached YouTube Music search results. Avoids re-searching tracks on a new instance.
+- `runtime/.playlist_cache.json`: stores playlist IDs and desired track state. Needed to resume syncing without recreating playlists.
+- `runtime/.tag_cache.json`: cached tag lookups. Avoids looking up tags again for every track.
+- `runtime/.theme_overrides.json`: your dashboard [custom color scheme](dashboard.md#custom-theme) (per base theme).
+- `runtime/history.db`: the [history database](history.md) (track lookups, sync runs, action log). Exported as a JSON dump (not the raw SQLite file) so it can be merged into a target instance instead of overwriting it. On import the dump is always applied in **merge** mode, and the target instance must have `HISTORY_DB_ENABLED=true` or the entry is silently skipped.
+- `runtime/listen_history.db`: the [local history database](local-history.md) (your full listening history with lifetime play counts). Exported as a JSON dump and applied in idempotent **merge** mode on import; the target instance must have `USE_LOCAL_HISTORY_DB=true` or the entry is silently skipped.
 
 ---
 
@@ -68,4 +68,4 @@ Binary format (v1):
         - Detects wrong password, tampered ciphertext, or modified KDF params
     6. Validate and restore each config file atomically (temp file + rename)
 
-The magic bytes (`TPRT`) identify the file format before any crypto work begins. The full header (magic + KDF params) is authenticated via GCM's AAD mechanism - any modification to the version byte or KDF parameters (e.g. downgrading memory cost) causes decryption to fail. The password is never stored; it exists only in memory during key derivation.
+The magic bytes (`TPRT`) identify the file format before any crypto work begins. The full header (magic + KDF params) is authenticated via GCM's AAD mechanism: any modification to the version byte or KDF parameters (e.g. downgrading memory cost) causes decryption to fail. The password is never stored; it exists only in memory during key derivation.

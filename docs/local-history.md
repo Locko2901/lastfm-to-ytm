@@ -1,9 +1,10 @@
-# Local Last.fm History Database
+# Local History Database
 
 By default, the tool builds your main playlist from a **recent** slice of your
-Last.fm scrobbles. The **local Last.fm history database** changes this: it
-crawls your *entire* listening history into a small local SQLite database and
-ranks the playlist by **lifetime play count + recency** instead.
+listening history at your [listen source](sources.md). The **local history
+database** changes this: it reads your *entire* listening history into a small
+local SQLite database and ranks the playlist by **lifetime play count +
+recency** instead.
 
 !!! warning "Playlist behaviour changes"
     Enabling this changes how the main playlist is built. Instead of "what you
@@ -13,18 +14,25 @@ ranks the playlist by **lifetime play count + recency** instead.
 
 ## How it works
 
-1. **First sync (full crawl).** When the local database is empty, the next sync
-   pages through your *complete* Last.fm history and stores, for every unique
-   `(artist, track)`:
-    - a lifetime **play count** (how often it was scrobbled),
+1. **First sync (full read).** When the local database is empty, the next sync
+   reads your *complete* history from the listen source and stores, for every
+   unique `(artist, track)`:
+    - a lifetime **play count** (how often it was played),
     - the **first** and **last** time it was played.
 
-    This can take a while on the first run, depending on how many scrobbles you
-    have. Progress is logged as it ingests.
+    From ListenBrainz this uses its **export**: ListenBrainz prepares a ZIP of
+    all your listens, which needs your **user token** (paste it under
+    **Settings &rarr; General &rarr; Credentials** and **Connect**; see
+    [Listen Sources](sources.md#listenbrainz)). Preparing it can take a few
+    minutes for a large history. A sync waits up to 20 minutes for it, and if it
+    is not ready by then, the next sync picks up the same export. From the other
+    sources the history is read page by page, which is very slow on Libre.fm.
+    Progress is logged as it ingests.
 
-2. **Follow-up syncs (incremental).** Later syncs only fetch scrobbles newer
-   than the last one ingested. Existing tracks get their play counts bumped and
-   their "last played" timestamp updated; brand-new tracks are added.
+2. **Follow-up syncs (incremental).** Later syncs only fetch listens newer
+   than the last one ingested (no token needed). Existing tracks get their play
+   counts bumped and their "last played" timestamp updated; brand-new tracks are
+   added.
 
 3. **Ranking.** Tracks are scored with the same recency formula used elsewhere,
    but the play-count component uses your **lifetime** plays and recency decays
@@ -42,28 +50,28 @@ synced to the playlist.
 
 === "Dashboard"
 
-    Open **Settings &rarr; Local Last.fm History** and tick **Use local Last.fm
+    Open **Settings &rarr; Local History** and tick **Use local history
     database**, then save. The status line shows how many unique tracks and
     plays have been ingested once the first sync completes.
 
 === ".env"
 
     ```bash
-    USE_LOCAL_LASTFM_DB=true
+    USE_LOCAL_HISTORY_DB=true
     # Optional:
-    LASTFM_LOCAL_DB_FILE=cache/lastfm_history.db   # where to store the DB
-    LASTFM_LOCAL_DB_MAX_SCROBBLES=0                # safety cap per crawl (0 = unlimited)
+    LOCAL_HISTORY_DB_FILE=runtime/listen_history.db   # where to store the DB
+    LOCAL_HISTORY_DB_MAX_SCROBBLES=0                  # safety cap per read (0 = unlimited)
     ```
 
-Run a sync afterwards to trigger the first full crawl.
+Run a sync afterwards to trigger the first full read.
 
 ## Settings reference
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `USE_LOCAL_LASTFM_DB` | `false` | Build the main playlist from your full local scrobble history. |
-| `LASTFM_LOCAL_DB_FILE` | `cache/lastfm_history.db` | Path to the local history database file. |
-| `LASTFM_LOCAL_DB_MAX_SCROBBLES` | `0` | Safety cap on scrobbles ingested per crawl (0 = unlimited). Useful to bound the very first crawl. |
+| `USE_LOCAL_HISTORY_DB` | `false` | Build the main playlist from your full local listening history. |
+| `LOCAL_HISTORY_DB_FILE` | `runtime/listen_history.db` | Path to the local history database file. |
+| `LOCAL_HISTORY_DB_MAX_SCROBBLES` | `0` | Safety cap on listens ingested per read (0 = unlimited). Useful to bound the very first read. |
 
 The same `RECENCY_HALF_LIFE_HOURS`, `RECENCY_PLAY_WEIGHT`, and
 `RECENCY_MIN_PLAYS` settings tune the ranking.
@@ -74,27 +82,27 @@ This is a **separate** database from the [History Database](history.md), which
 tracks YouTube Music lookups, sync runs, and actions for analytics.
 
 When **both** are enabled, the History tab's **Total Tracks** stat and the
-**Top Tracks** subtab are sourced from the local Last.fm database - so they
+**Top Tracks** subtab are sourced from the local history database, so they
 reflect your *full listening library* and *lifetime plays* rather than YouTube
 Music lookup frequency. Disable the local database and those views revert to the
 History Database's own data.
 
 ## Managing the database
 
-The local Last.fm database lives alongside the
+The local history database lives alongside the
 [History Database](history.md) under **Settings &rarr; Local Databases**. When the
-setting is enabled, that subsection gains a **Clear Last.fm History** button, and
+setting is enabled, that subsection gains a **Clear Local History** button, and
 a matching entry appears under **Settings &rarr; Data Management**:
 
-- **Clear Last.fm History** - deletes every stored scrobble and resets the sync
-  watermark. The next sync re-crawls your full Last.fm history.
-- **Export** - downloads the entire database as a plaintext JSON dump.
-- **Import** - restores a previously exported dump. **Merge** is idempotent
+- **Clear Local History**: deletes every stored listen and resets the sync
+  watermark. The next sync reads your full history again.
+- **Export**: downloads the entire database as a plaintext JSON dump.
+- **Import**: restores a previously exported dump. **Merge** is idempotent
   (re-importing the same file changes nothing, since play counts take the
   maximum rather than summing); **Replace** wipes the database first.
 
-It can also be bundled into an encrypted [Teleporter](teleporter.md) backup -
-tick **Local Last.fm database** under *Include cache files* when exporting. On
+It can also be bundled into an encrypted [Teleporter](teleporter.md) backup:
+tick **Local history database** under *Include cache files* when exporting. On
 import it is merged idempotently into the target instance (when the local
 database setting is enabled there).
 
@@ -102,8 +110,14 @@ database setting is enabled there).
 
 - The database is lightweight: one aggregated row per unique track, no per-play
   rows. Even very large libraries stay small.
-- It lives under `cache/` and is excluded from version control like the other
-  caches. Back it up via the [Teleporter](teleporter.md) or the Export button
-  above if desired.
+- It lives under `runtime/` and is excluded from version control like the other
+  runtime files. Back it up via the [Teleporter](teleporter.md) or the Export
+  button above if desired.
 - Switching the setting off leaves the database in place; switching it back on
   resumes incrementally from where it left off.
+- Switching the [listen source](sources.md#switching-the-source) keeps what the
+  database holds and continues with the new source's listens after its newest
+  one. Use **Clear Local History** to rebuild it from the new source instead.
+- An install updated from 2.x keeps its database: it is renamed to
+  `listen_history.db` on the first start (see
+  [Migrating from 2.x](migration.md#what-the-update-does)).

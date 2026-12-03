@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Got an idea? Great. This is a hobby project, so I can't promise
-        anything will be built - but well-scoped suggestions that fit the
+        anything will be built, but well-scoped suggestions that fit the
         project are always welcome.
   - type: checkboxes
     id: preflight

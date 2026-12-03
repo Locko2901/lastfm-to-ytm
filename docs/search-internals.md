@@ -11,7 +11,7 @@ All text comparison goes through a normalization pipeline:
 | `normalize_base()` | NFKC casefold + `&` &rarr; `and` + whitespace collapse |
 | `alnum_space()` | Strip non-alphanumeric chars (replaced with spaces) |
 | `tokens()` | Extract normalized token set (both Unicode and ASCII-folded) |
-| `match_key()` | ASCII-folded, alnum-only, whitespace-collapsed - used for `SequenceMatcher` |
+| `match_key()` | ASCII-folded, alnum-only, whitespace-collapsed: used for `SequenceMatcher` |
 
 **Bracket removal** (`remove_bracketed()`): Iteratively strips content within 13 bracket pairs including Unicode variants: `()`, `[]`, `{}`, `（）`, `【】`, `「」`, `『』`, `〈〉`, `《》`, `＜＞`, `‹›`, `⟨⟩`.
 
@@ -25,15 +25,15 @@ All text comparison goes through a normalization pipeline:
 
 Three metrics used for fuzzy matching:
 
-**Jaccard similarity** - token-based set intersection:
+**Jaccard similarity**: token-based set intersection:
 
 $$J(A, B) = \frac{|A \cap B|}{|A \cup B|}$$
 
-**Coverage** - what fraction of a subset appears in a superset:
+**Coverage**: what fraction of a subset appears in a superset:
 
 $$\text{cov}(S, T) = \frac{|S \cap T|}{|S|}$$
 
-**Best similarity** - combined metric used for artist/title comparison:
+**Best similarity**: combined metric used for artist/title comparison:
 
 $$\text{sim}(a, b) = 0.7 \times J(\text{tokens}(a), \text{tokens}(b)) + 0.3 \times \text{SequenceMatcher}(\text{match\_key}(a), \text{match\_key}(b))$$
 
@@ -51,9 +51,9 @@ The weights below sum to `1.0` and apply to the **base score only** (each simila
 
 | Component | Weight | Function |
 |---|---|---|
-| Title similarity | `0.56` | `title_similarity()` - Jaccard + SequenceMatcher on cleaned titles |
-| Artist similarity | `0.32` | `artist_similarity()` - best match across all artist aliases vs candidate artists |
-| Uploader similarity | `0.07` | `uploader_similarity()` - cleaned channel name vs artist aliases |
+| Title similarity | `0.56` | `title_similarity()`: Jaccard + SequenceMatcher on cleaned titles |
+| Artist similarity | `0.32` | `artist_similarity()`: best match across all artist aliases vs candidate artists |
+| Uploader similarity | `0.07` | `uploader_similarity()`: cleaned channel name vs artist aliases |
 | Album similarity | `0.05` | `best_similarity()` on album names (if available) |
 
 ### Minimum Thresholds
@@ -87,7 +87,7 @@ Early rejection if scores are too low:
 
 `build_queries()` (`src/search/queries.py`) generates a comprehensive set of search query variants:
 
-1. Split artist into aliases via `split_artist_aliases()` - handles separators like `,`, `&`, `feat.`, `/`, `x`, `×`, `;`, `and`, `with`, and dashes
+1. Split artist into aliases via `split_artist_aliases()`: handles separators like `,`, `&`, `feat.`, `/`, `x`, `×`, `;`, `and`, `with`, and dashes
 2. Generate title variants: original, with brackets removed, with featured artist clauses stripped, ASCII-folded
 3. For each alias &times; each title variant, produce three query patterns:
     - `"alias - title"` (dash-separated)
@@ -103,9 +103,9 @@ Early rejection if scores are too low:
 
 `find_on_ytm()` (`src/search/executor.py`) uses a two-phase search strategy:
 
-**Phase 1 - Exact query:** Runs `"artist - title"` sequentially through three YouTube Music filters (`songs`, `videos`, `None`). If a result exceeds the early termination threshold, returns immediately.
+**Phase 1, exact query:** Runs `"artist - title"` sequentially through three YouTube Music filters (`songs`, `videos`, `None`). If a result exceeds the early termination threshold, returns immediately.
 
-**Phase 2 - Parallel fallback:** If the exact query didn't produce a good enough match, generates the full query set via `build_queries()` and submits all (query, filter) pairs to a `ThreadPoolExecutor` (default 2 workers). A shared lock protects the best-score state; when any candidate exceeds the early termination threshold, all remaining futures are cancelled.
+**Phase 2, parallel fallback:** If the exact query didn't produce a good enough match, generates the full query set via `build_queries()` and submits all (query, filter) pairs to a `ThreadPoolExecutor` (default 2 workers). A shared lock protects the best-score state; when any candidate exceeds the early termination threshold, all remaining futures are cancelled.
 
 ### Thresholds
 
@@ -120,4 +120,4 @@ Early rejection if scores are too low:
     - **Lower it** (e.g. `0.75`) &rarr; the search stops as soon as a "good enough" candidate appears, saving API calls and time, but it may lock in a worse match (a live version, a user upload) before a better one is found.
     - **Raise it** (e.g. `0.95`) &rarr; the search keeps exploring queries and filters for a near-perfect match, improving accuracy at the cost of more API calls and slower syncs.
 
-    It never affects *which tracks* are in the playlist - only *which YouTube video* each track resolves to.
+    It never affects *which tracks* are in the playlist; only *which YouTube video* each track resolves to.

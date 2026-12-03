@@ -2,7 +2,7 @@
 
 Sometimes the automatic search may fail to find a song or may find the wrong version. You can override specific searches or blacklist tracks entirely.
 
-**Docker**: Use the web dashboard - the Overrides, Blacklist, and Not Found tabs let you manage these with a few clicks.
+**Docker**: Use the web dashboard: the Overrides, Blacklist, and Not Found tabs let you manage these with a few clicks.
 
 **CLI**: Edit `config/search_overrides.json` directly.
 
@@ -20,7 +20,7 @@ cp config/search_overrides.json.example config/search_overrides.json
 
 ## Adding an Override
 
-Find the video ID from a YouTube Music URL - it is the part after `v=` (e.g., `https://music.youtube.com/watch?v=dQw4w9WgXcQ` &rarr; `dQw4w9WgXcQ`):
+Find the video ID from a YouTube Music URL: it is the part after `v=` (e.g., `https://music.youtube.com/watch?v=dQw4w9WgXcQ` &rarr; `dQw4w9WgXcQ`):
 
 ```json
 {

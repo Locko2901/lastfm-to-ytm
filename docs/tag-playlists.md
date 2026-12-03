@@ -2,34 +2,47 @@
 
 Create automatic YouTube Music playlists that fill themselves with matching tracks from your scrobble history. Each custom playlist is one of four **types**:
 
-- **Tag playlists** - include tracks by Last.fm tags/genres. For example, a "Breakcore Mix" playlist that only includes tracks tagged `breakcore` or `drill and bass`, or a "Chill Electronic" playlist that requires both `electronic` and `ambient`.
-- **Artist playlists** - include every found track by one or more specific artists. For example, a "Radiohead & Aphex Twin" playlist that gathers all of those artists' tracks from your history.
-- **Discovery playlists** - surface tracks you have **never** scrobbled, seeded from what you listen to most. For example, a "Discover Weekly" playlist that recommends new songs similar to your top artists or top tracks. See [Discovery Playlists](#discovery-playlists) below.
-- **Template / filter playlists** - build from your own listening history using reusable, composable filters (top tracks in a window, forgotten favorites, seasonal, and more). See [Template / Filter Playlists](#template--filter-playlists) below.
+- **Tag playlists**: include tracks by their tags and genres (from MusicBrainz, see [where tags come from](#where-tags-come-from)). For example, a "Breakcore Mix" playlist that only includes tracks tagged `breakcore` or `drill and bass`, or a "Chill Electronic" playlist that requires both `electronic` and `ambient`.
+- **Artist playlists**: include every found track by one or more specific artists. For example, a "Radiohead & Aphex Twin" playlist that gathers all of those artists' tracks from your history.
+- **Discovery playlists**: surface tracks you have **never** scrobbled, seeded from what you listen to most and recommended by ListenBrainz. For example, a "Discover Weekly" playlist that recommends new songs similar to your top artists or top tracks. See [Discovery Playlists](#discovery-playlists) below.
+- **Template / filter playlists**: build from your own listening history using reusable, composable filters (top tracks in a window, forgotten favorites, seasonal, and more). See [Template / Filter Playlists](#template-filter-playlists) below.
 
 ??? example "Screenshot: Custom Playlists editor"
     ![Custom Playlists](screenshots/custom_playlists.png)
 
 !!! tip "Related"
-    Custom playlists honor the same `_overrides`, `_blacklist`, and `_blacklist_artists` you set up in [Search Overrides](overrides.md), plus **per-playlist** `blacklist`/`blacklist_artists` fields (see [Configuration](#configuration) below). Use tag overrides when Last.fm's tags are wrong; use search overrides when the *matched video* is wrong.
+    Custom playlists honor the same `_overrides`, `_blacklist`, and `_blacklist_artists` you set up in [Search Overrides](overrides.md), plus **per-playlist** `blacklist`/`blacklist_artists` fields (see [Configuration](#configuration) below). Use tag overrides when a track's tags are wrong or missing; use search overrides when the *matched video* is wrong.
+
+## Where tags come from
+
+Tags come from [MusicBrainz](https://musicbrainz.org/), the open music encyclopedia, through ListenBrainz, whatever your [listen source](sources.md) is. MusicBrainz tags are added and voted on by its community; some of them are also official MusicBrainz *genres*.
+
+1. **Which recording.** Each track is matched to its MusicBrainz recording: through ListenBrainz's lookup (50 tracks per request) when your ListenBrainz token is set, otherwise through the MusicBrainz search (one request per second, as MusicBrainz asks). A match only counts when the title, at least one artist and the version agree, by the same rules the [history scrobbler](scrobbler.md#matching) uses, so a live version or a remix never borrows the studio track's tags. Matches are cached for 180 days and misses for 7 days (`runtime/.mbid_cache.json`), so each track is looked up once.
+2. **Which tags.** The recording's tags and those of its release group come first; when the track has none, its artist's tags stand in.
+3. **How many votes.** MusicBrainz tags have few votes each (a handful, where a big service would have thousands), so `TAG_MIN_COUNT` (default `10`) is relative: a tag must have at least that share of the top tag's votes, in percent.
+
+The Track Tags tab shows the result for every track: its tags, *No tags found* when MusicBrainz knows the track but nobody tagged it, or *Not found on MusicBrainz* when it doesn't know the track at all. The **Not Found** chip lists exactly the tracks worth tagging by hand. Niche music is the most likely to be missing: give it tags with [tag overrides](#tag-overrides), or add it (or its tags) on musicbrainz.org so everyone benefits.
+
+!!! note "Tags from 2.x"
+    Tags cached by 2.x came from another service. They show an *Old tags* badge until the track is looked up again, and a playlist never mixes them with MusicBrainz tags. See [Migrating from 2.x](migration.md#5-check-your-tag-and-discovery-playlists).
 
 ## How Tags Are Resolved
 
-Tag playlists use a cache-first approach to find each track's Last.fm tags (artist and discovery playlists skip this step entirely, since they don't match on tags):
+Tag playlists use a cache-first approach to find each track's tags (artist and discovery playlists skip this step entirely, since they don't match on tags):
 
-1. **Tag overrides** - check `config/tag_overrides.json` (user manual fixes). If the override mode is `"replace"`, the override tags are used directly and steps 2-3 are skipped.
-2. **Tag cache** - check `runtime/.tag_cache.json` (90-day TTL, configurable via `TAG_CACHE_TTL_DAYS`)
-3. **Last.fm API** - fetch via `track.getTopTags`, falling back to `artist.getTopTags` if track-level tags are unavailable
+1. **Tag overrides**: check `config/tag_overrides.json` (your manual fixes). If the override mode is `"replace"`, the override tags are used directly and steps 2-3 are skipped.
+2. **Tag cache**: check `runtime/.tag_cache.json` (90-day TTL, configurable via `TAG_CACHE_TTL_DAYS`)
+3. **Lookup**: the recording's tags from ListenBrainz and MusicBrainz, as above, in batches of 100 tracks
 
-After fetching, `"add"` mode tag overrides are merged into the result (this allows supplementing Last.fm's tags without replacing them entirely).
+After the lookup, `"add"` mode tag overrides are merged into the result (this allows supplementing the looked up tags without replacing them entirely).
 
-Tags with fewer votes than `TAG_MIN_COUNT` (default: 10) are filtered out to avoid noise.
+Tags below `TAG_MIN_COUNT` (default: 10 % of the top tag's votes) are filtered out to avoid noise.
 
 !!! info "How `TAG_MIN_COUNT` shapes the playlist"
     This threshold decides how many tags each track is allowed to carry, which in turn decides how many tracks qualify:
 
-    - **Raise it** (e.g. `50`) &rarr; only strong, widely-agreed tags survive, so fewer tracks match your `tags` and the playlist gets **smaller and more precise** (and may struggle to reach `limit`, leaning harder on backfill).
-    - **Lower it** (e.g. `1`) &rarr; niche and noisy tags count too, so **more tracks match** and the playlist grows, at the cost of the occasional off-genre song.
+    - **Raise it** (e.g. `50`) &rarr; only tags close to the top tag survive, so fewer tracks match your `tags` and the playlist gets **smaller and more precise** (and may struggle to reach `limit`, leaning harder on backfill).
+    - **Lower it** (e.g. `1`) &rarr; nearly every tag counts, so **more tracks match** and the playlist grows, at the cost of the occasional off-genre song.
 
 If backfilling is enabled and a playlist has not reached its target track count after filtering, the tool automatically fetches more scrobbles and repeats until the limit is met or no more data is available.
 
@@ -37,42 +50,42 @@ If backfilling is enabled and a playlist has not reached its target track count 
 
 ## Discovery Playlists
 
-Tag and artist playlists are *backward-looking*: they filter tracks you have already scrobbled. **Discovery playlists** do the opposite - they recommend songs you have **never** scrobbled, turning the tool from an archivist into a curator.
+Tag and artist playlists are *backward-looking*: they filter tracks you have already scrobbled. **Discovery playlists** do the opposite: they recommend songs you have **never** scrobbled, turning the tool from an archivist into a curator.
 
 ### How it works
 
-1. **Seed** - a set of seed artists or tracks is collected (whichever you pick via `discovery_seed`). By default seeds are chosen automatically from your **most-played** artists/tracks, but you can also pick the seeds yourself (see [Choosing your own seeds](#choosing-your-own-seeds)).
-2. **Expand** - each seed is expanded through Last.fm's recommendation graph:
-    - `discovery_seed: "artists"` &rarr; finds similar artists (`artist.getSimilar`), then pulls each one's most popular songs (`artist.getTopTracks`).
-    - `discovery_seed: "tracks"` &rarr; finds songs similar to your top tracks directly (`track.getSimilar`).
-3. **Filter** - unless the playlist opts out via `discovery_exclude_scrobbled: false`, any candidate you have **already scrobbled** is dropped (that's not discovery). Anything on the playlist's `blacklist` / `blacklist_artists` is always dropped. Which scrobbles count as "already heard" depends on your history source and the [rediscover window](#the-rediscover-window) - see below.
-4. **Rank** - remaining candidates are ordered by aggregated similarity score, then trimmed to `limit`.
-5. **Match & sync** - the surviving tracks flow through the exact same YouTube Music matching and sync engine as every other playlist.
+1. **Seed**: a set of seed artists or tracks is collected (whichever you pick via `discovery_seed`). By default seeds are chosen automatically from your **most-played** artists/tracks, but you can also pick the seeds yourself (see [Choosing your own seeds](#choosing-your-own-seeds)).
+2. **Expand**: each seed is matched to MusicBrainz and expanded through ListenBrainz's recommendations:
+    - `discovery_seed: "artists"` &rarr; ListenBrainz's artist radio finds similar artists and their popular songs (songs credited to the seed artist itself are left out).
+    - `discovery_seed: "tracks"` &rarr; finds songs similar to your top tracks directly, from ListenBrainz's similar recordings (part of its Labs, an experimental service). When it knows nothing for a seed, the artist radio stands in.
+3. **Filter**: unless the playlist opts out via `discovery_exclude_scrobbled: false`, any candidate you have **already scrobbled** is dropped (that's not discovery). Anything on the playlist's `blacklist` / `blacklist_artists` is always dropped. Which scrobbles count as "already heard" depends on your history source and the [rediscover window](#the-rediscover-window), see below.
+4. **Rank**: remaining candidates are ordered by aggregated similarity score, then trimmed to `limit`.
+5. **Match & sync**: the surviving tracks flow through the exact same YouTube Music matching and sync engine as every other playlist.
 
 ### What happens to a song once you've listened to it?
 
-Discovery playlists are self-rotating. The moment you play one of the recommended songs, it becomes a scrobble in your Last.fm history. On the **next** sync:
+Discovery playlists are self-rotating. The moment you play one of the recommended songs, it becomes a listen in your history. On the **next** sync:
 
 1. That song now appears in your listening history, so it lands in the "already scrobbled" exclusion set.
-2. Being excluded, it is dropped from the candidate pool - it will **not** be re-added to the playlist.
+2. Being excluded, it is dropped from the candidate pool: it will **not** be re-added to the playlist.
 3. Its slot is filled by a fresh, still-unheard recommendation.
 
 Over repeated syncs the playlist naturally churns *away* from songs you've adopted and *toward* things you haven't heard yet. Songs you never played simply stay (as long as they remain top recommendations), while songs you liked and played "graduate" out and can show up in your normal tag/artist playlists.
 
-> The exclusion set is only as complete as your history source. With just the recent-scrobbles window, a song you played long ago (outside that window) can resurface. Turn on the local Last.fm database for full-history exclusion, then optionally use the [rediscover window](#the-rediscover-window) to deliberately let old favourites come back.
+> The exclusion set is only as complete as your history source. With just the recent-scrobbles window, a song you played long ago (outside that window) can resurface. Turn on the local history database for full-history exclusion, then optionally use the [rediscover window](#the-rediscover-window) to deliberately let old favourites come back.
 
 ### Excluding tracks you've already heard
 
 By default every discovery playlist drops candidates you've already scrobbled, so you only ever see new-to-you songs. You can turn this off **per playlist** with `discovery_exclude_scrobbled: false` (or the **Exclude tracks I have already scrobbled** toggle in the editor):
 
-- **On (default)** - only songs you've never played are recommended; the playlist self-rotates as described above.
-- **Off** - songs from your listening history are allowed back into the pool. Useful for a "more like my favourites" playlist that can include tracks you already love, rather than strictly undiscovered ones.
+- **On (default)**: only songs you've never played are recommended; the playlist self-rotates as described above.
+- **Off**: songs from your listening history are allowed back into the pool. Useful for a "more like my favourites" playlist that can include tracks you already love, rather than strictly undiscovered ones.
 
 When the exclusion is on, the [rediscover window](#the-rediscover-window) fine-tunes *how far back* counts as "already heard".
 
 ### Full listening history (local DB)
 
-Like the main playlist, **all** custom playlists - including discovery - use your full lifetime scrobble history when the local Last.fm database is enabled (`USE_LOCAL_LASTFM_DB=true`). This affects seeds and exclusions:
+Like the main playlist, **all** custom playlists, discovery included, use your full lifetime listening history when the local history database is enabled (`USE_LOCAL_HISTORY_DB=true`). This affects seeds and exclusions:
 
 - **Auto seeds** are ranked by *lifetime* play counts instead of just the recent fetch window, so they reflect your all-time favourites.
 - **Exclusions** cover your *entire* scrobble history, so discovery playlists won't recommend anything you've ever played (unless the [rediscover window](#the-rediscover-window) lets it back in).
@@ -86,7 +99,7 @@ When the local DB is off, custom playlists fall back to the recently fetched scr
 - `0` (default) &rarr; **exclude your entire history**. Anything you've ever scrobbled is treated as "already heard" and will not be recommended.
 - `N > 0` &rarr; only tracks played within the **last N days** are treated as "already heard". Songs you last played more than `N` days ago become eligible to be rediscovered.
 
-It applies whether you're using the recently-fetched scrobble window or the full local Last.fm database - though it's most powerful with the local DB, since full history plus real last-played timestamps let it reach much further back. Example: `DISCOVERY_REDISCOVER_DAYS=365` resurfaces anything you haven't played in the past year. (Has no effect on playlists with `discovery_exclude_scrobbled: false`, which already keep everything.)
+It applies whether you're using the recently-fetched window of listens or the full local history database, though it's most powerful with the local DB, since full history plus real last-played timestamps let it reach much further back. Example: `DISCOVERY_REDISCOVER_DAYS=365` resurfaces anything you haven't played in the past year. (Has no effect on playlists with `discovery_exclude_scrobbled: false`, which already keep everything.)
 
 ### Choosing your own seeds
 
@@ -95,30 +108,30 @@ By default, `discovery_seed_auto` is `true` and seeds come from your most-played
 - In the **web dashboard**, turn off **Auto-choose seeds** in the discovery playlist editor and search/select seeds from your listening history.
 - In **`config/custom_playlists.json`**, set `discovery_seed_auto: false` and provide `discovery_seed_artists` (for `discovery_seed: "artists"`) or `discovery_seed_tracks` (for `discovery_seed: "tracks"`).
 
-This lets you build focused playlists like *"Discover from Radiohead"*, *"Discover from my favourite metal tracks"*, etc. - each pinned to seeds you chose. If manual mode is on but no seeds are provided, the playlist falls back to automatic seeds.
+This lets you build focused playlists like *"Discover from Radiohead"*, *"Discover from my favourite metal tracks"*, etc., each pinned to seeds you chose. If manual mode is on but no seeds are provided, the playlist falls back to automatic seeds.
 
-The seed picker's options come from your local Last.fm database when enabled (ranked by plays), otherwise from your resolved search cache.
+The seed picker's options come from your local history database when enabled (ranked by plays), otherwise from your resolved search cache.
 
 ### Which seed should I use?
 
 | `discovery_seed` | Best for | Character |
 |------------------|----------|-----------|
-| `"artists"` (default) | Broad exploration | Pulls popular songs from artists adjacent to your taste - a wider net across new-to-you acts |
-| `"tracks"` | Deep, song-level similarity | Recommends individual songs close to specific favorites - tends to stay closer to your existing sound |
+| `"artists"` (default) | Broad exploration | Pulls popular songs from artists adjacent to your taste: a wider net across new-to-you acts |
+| `"tracks"` | Deep, song-level similarity | Recommends individual songs close to specific favorites; tends to stay closer to your existing sound |
 
 ### Notes & limitations
 
-- Discovery playlists need only a `name` - no `tags` or `artists` are required.
+- Discovery playlists need only a `name`; no `tags` or `artists` are required.
 - **Backfill does not apply.** Candidates are generated with built-in headroom up front, so the scrobble-based backfill loop is skipped (the `backfill` field is ignored).
-- Recommendation quality depends on Last.fm's data for your seeds; very obscure seeds may return few similar results.
-- The "already scrobbled" exclusion is based on your recently fetched scrobbles unless the local Last.fm database is enabled (then it covers your full history). Use `DISCOVERY_REDISCOVER_DAYS` to intentionally let older plays resurface, or `discovery_exclude_scrobbled: false` to disable the exclusion entirely for a playlist.
+- Recommendation quality depends on ListenBrainz's data for your seeds: seeds MusicBrainz doesn't know, or that few people listen to, may return few similar results.
+- The "already scrobbled" exclusion is based on your recently fetched listens unless the local history database is enabled (then it covers your full history). Use `DISCOVERY_REDISCOVER_DAYS` to intentionally let older plays resurface, or `discovery_exclude_scrobbled: false` to disable the exclusion entirely for a playlist.
 
 
 ---
 
 ## Template / Filter Playlists
 
-Filter playlists (`"kind": "filter"`) build a playlist from your **own listening history** using a small set of composable, reusable filters - rather than a hard-coded rule per playlist type. You can pick a ready-made **preset** or drop to **custom** and combine the primitives yourself.
+Filter playlists (`"kind": "filter"`) build a playlist from your **own listening history** using a small set of composable, reusable filters, rather than a hard-coded rule per playlist type. You can pick a ready-made **preset** or drop to **custom** and combine the primitives yourself.
 
 ### Presets
 
@@ -127,7 +140,7 @@ Each preset expands into the same underlying filter engine, so you can start fro
 | Preset | What it selects |
 | --- | --- |
 | `top_tracks_7d` / `top_tracks_30d` / `top_tracks_90d` | Your most-played tracks in the last 7 / 30 / 90 days |
-| `forgotten_favorites` | Genuine favourites you've drifted away from, measured **relative to your own library**: tracks in the top ~25% by play count that you've gone quiet on for longer than most of your collection. This scales naturally - it might mean "played 4 times, silent a month" for a small library or "played 280 times, silent two years" for a huge one. Tiny floors (a track must be replayed at least twice and quiet for at least ~2 weeks) only rule out single-listens and brand-new libraries; they don't set the bar for a normal collection |
+| `forgotten_favorites` | Genuine favourites you've drifted away from, measured **relative to your own library**: tracks in the top ~25% by play count that you've gone quiet on for longer than most of your collection. This scales naturally: it might mean "played 4 times, silent a month" for a small library or "played 280 times, silent two years" for a huge one. Tiny floors (a track must be replayed at least twice and quiet for at least ~2 weeks) only rule out single-listens and brand-new libraries; they don't set the bar for a normal collection |
 | `not_played_6mo` | Tracks you haven't played in ~6 months (182 days), oldest first |
 | `active_artists` | One track per artist you've listened to in the last 30 days, most recent first |
 | `rediscovered_artists` | Long-known artists you've circled back to, measured **relative to your own library** (same dynamic approach as `forgotten_favorites`): tracks you first heard longer ago than most of your collection but have played again within your recent listening cohort. One track per artist, most recently revisited first. Scales from "first heard a year ago, back this month" to "first heard five years ago, back this quarter"; small floors keep it sane (can't rediscover a brand-new track; "recently" is at least ~a month) |
@@ -146,22 +159,22 @@ Set `"filter_template": "custom"` and provide a `filters` object. All fields are
 | `not_played_within_days` | int | *Not* played in the last N days (stale) |
 | `first_played_within_days` | int | First heard within the last N days (new to you) |
 | `first_played_before_days` | int | First heard more than N days ago (long-known) |
-| `months` | list[int] | Keep tracks whose last play falls in these months (1–12) |
+| `months` | list[int] | Keep tracks whose last play falls in these months (1 to 12) |
 | `per_artist_limit` | int | Cap the number of tracks kept per artist (0 = unlimited) |
 | `sort` | string | Ordering: `plays`, `recent`, `stale`, `first_seen`, or `random` |
 
 ### Data source & the local DB
 
-Time-based filters need play history. When the [local Last.fm database](local-history.md) is enabled (`USE_LOCAL_LASTFM_DB=true`), filters run over your **full history** with accurate play counts and first/last-played timestamps. When it's disabled, the engine degrades gracefully and works from the most recently fetched scrobbles only - so windows longer than your fetch depth (and lifetime play counts) will be approximate. Enable the local DB for the best results.
+Time-based filters need play history. When the [local history database](local-history.md) is enabled (`USE_LOCAL_HISTORY_DB=true`), filters run over your **full history** with accurate play counts and first/last-played timestamps. When it's disabled, the engine degrades gracefully and works from the most recently fetched listens only, so windows longer than your fetch depth (and lifetime play counts) will be approximate. Enable the local DB for the best results.
 
 ### Notes & limitations
 
-- Filter playlists need only a `name` (like discovery playlists) - no `tags` or `artists`.
+- Filter playlists need only a `name` (like discovery playlists); no `tags` or `artists`.
 - **Backfill does not apply**; the candidate pool is generated up front.
 - Release-date templates (decade/year and "newly released") are **not yet available** because release-date metadata isn't stored. Everything above is derived from *when you played* a track, not when it was released.
 
 !!! note "Overlap with the main playlist is expected"
-    `forgotten_favorites` (and other high-play filters) can share tracks with your **main playlist**. This is structural, not a bug: the main playlist ranks partly on lifetime play count (`RECENCY_PLAY_WEIGHT`), so with a large `LIMIT` and a play-weighted mix its long tail *is* your all-time favourites - regardless of how recently you played them. Those same heavily-played tracks are exactly what "forgotten favourites" targets, so genuine favourites you've drifted from can legitimately appear in both.
+    `forgotten_favorites` (and other high-play filters) can share tracks with your **main playlist**. This is structural, not a bug: the main playlist ranks partly on lifetime play count (`RECENCY_PLAY_WEIGHT`), so with a large `LIMIT` and a play-weighted mix its long tail *is* your all-time favourites, regardless of how recently you played them. Those same heavily-played tracks are exactly what "forgotten favourites" targets, so genuine favourites you've drifted from can legitimately appear in both.
 
     Filter playlists are scored independently and do **not** exclude tracks already in another playlist. If you want less overlap you can lower `LIMIT`, or lower `RECENCY_PLAY_WEIGHT` so the main playlist leans more on recent listening than lifetime plays, or narrow the filter (e.g. a `custom` spec with a longer `not_played_within_days`). Some overlap is inherent to the definition and can't be fully removed by tuning alone.
 
@@ -252,9 +265,9 @@ cp config/custom_playlists.json.example config/custom_playlists.json
 | `name` | yes | Playlist name on YouTube Music |
 | `kind` | no | `"tags"` (default), `"artists"`, or `"discovery"` |
 | `description` | no | Optional playlist description (empty = auto-generated) |
-| `tags` | tag playlists | Last.fm tags to match against (required when `kind` is `"tags"`) |
+| `tags` | tag playlists | Tags to match against, as MusicBrainz names them (required when `kind` is `"tags"`) |
 | `artists` | artist playlists | Lowercase artist names to include (required when `kind` is `"artists"`) |
-| `discovery_seed` | no | Discovery playlists only: `"artists"` (default) or `"tracks"` - see [Discovery Playlists](#discovery-playlists) |
+| `discovery_seed` | no | Discovery playlists only: `"artists"` (default) or `"tracks"`; see [Discovery Playlists](#discovery-playlists) |
 | `discovery_seed_auto` | no | Discovery playlists only: `true` (default) auto-seeds from your most-played artists/tracks; `false` uses the seeds you provide below |
 | `discovery_seed_artists` | no | Discovery playlists only (when `discovery_seed_auto` is `false` and `discovery_seed` is `"artists"`): list of artist names to seed from |
 | `discovery_seed_tracks` | no | Discovery playlists only (when `discovery_seed_auto` is `false` and `discovery_seed` is `"tracks"`): list of `{ "artist": "...", "track": "..." }` objects to seed from |
@@ -272,17 +285,17 @@ cp config/custom_playlists.json.example config/custom_playlists.json
 |----------|---------|-------------|
 | `CUSTOM_PLAYLISTS_FILE` | `config/custom_playlists.json` | Path to playlist definitions |
 | `TAG_CACHE_TTL_DAYS` | `90` | Days before cached tags expire |
-| `TAG_MIN_COUNT` | `10` | Minimum Last.fm tag count threshold |
+| `TAG_MIN_COUNT` | `10` | Minimum share of the top tag's votes, in percent |
 | `TAG_SLEEP_BETWEEN` | `0.25` | Seconds between tag API calls |
 | `CUSTOM_PLAYLISTS_PRIVACY` | *(main setting)* | Default privacy for custom playlists (`PUBLIC` / `UNLISTED` / `PRIVATE`). Overridable per playlist with the `privacy` field above |
-| `DISCOVERY_REDISCOVER_DAYS` | `0` | Discovery playlists (that exclude already-heard tracks): only exclude tracks played within the last N days (`0` = exclude your entire history). Works with both recent scrobbles and `USE_LOCAL_LASTFM_DB`. Set it in the dashboard under **Settings &rarr; Playlists &rarr; Custom Playlists**. See [The rediscover window](#the-rediscover-window) |
+| `DISCOVERY_REDISCOVER_DAYS` | `0` | Discovery playlists (that exclude already-heard tracks): only exclude tracks played within the last N days (`0` = exclude your entire history). Works with both recent scrobbles and `USE_LOCAL_HISTORY_DB`. Set it in the dashboard under **Settings &rarr; Playlists &rarr; Custom Playlists**. See [The rediscover window](#the-rediscover-window) |
 | `BACKFILL_PASSES` | `3` | Maximum backfill iterations |
 
 ---
 
 ## Tag Overrides
 
-When Last.fm's tag data is wrong or incomplete, you can manually fix it.
+When a track's tags are wrong or missing (for example *Not found on MusicBrainz* in the Track Tags tab), you can fix them by hand.
 
 **Docker**: Use the web dashboard's tag management interface.
 
@@ -304,7 +317,7 @@ cp config/tag_overrides.json.example config/tag_overrides.json
       "title": "Song Title",
       "tags": ["breakcore", "electronic"],
       "mode": "add",
-      "reason": "Last.fm only has 'electronic', adding 'breakcore'"
+      "reason": "MusicBrainz only has 'electronic', adding 'breakcore'"
     }
   }
 }
@@ -314,7 +327,7 @@ cp config/tag_overrides.json.example config/tag_overrides.json
 |-------|-------------|
 | Key | `artist\|title` in **lowercase** |
 | `tags` | List of tag names to apply |
-| `mode` | `"add"` merges with existing Last.fm tags, `"replace"` overwrites them entirely |
+| `mode` | `"add"` merges with the looked up tags, `"replace"` overwrites them entirely |
 | `reason` | Optional note for your reference |
 
 ---
@@ -324,7 +337,7 @@ cp config/tag_overrides.json.example config/tag_overrides.json
 Custom playlists (tag-, artist-, and discovery-based) are synced separately from the main playlist. Use the dedicated entry point:
 
 ```bash
-python run_tags.py  # or: lastfm-ytm-tags
+python run_tags.py  # or: scrobble-sync-tags
 ```
 
 !!! warning
@@ -342,7 +355,7 @@ playlist. To refresh just one (or a handful) without touching the rest, use the
   or more playlists (or none, to sync all) and rebuild exactly those in a single
   run.
 
-Both routes reuse the same engine as a full custom sync - they simply restrict
-it to the chosen playlist names - so backfill, blacklists, and limits all behave
+Both routes reuse the same engine as a full custom sync (they simply restrict
+it to the chosen playlist names), so backfill, blacklists, and limits all behave
 identically. Auto-sync exclusions are ignored for these manual runs: a playlist
 marked **No Auto-sync** is still rebuilt when you sync it explicitly.

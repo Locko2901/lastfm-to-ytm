@@ -14,7 +14,7 @@ Detailed reference for `run-docker.sh`, the prebuilt image, updating, and releas
 | `--no-cache` | | Rebuild without Docker cache (implies `--rebuild`) |
 | `--pull` | `-p` | Use the prebuilt image instead of building locally (`--pull=TAG` to pin a tag) |
 | `--registry=REG` | | Registry to pull from with `--pull`: `ghcr` (default) or `dockerhub` |
-| `--channel=CH` | | One-shot override of the auto-detected channel (`stable` or `dev`) for this run only. Normally not needed - channel is inferred from `--pull` / git state and written to `.channel` in the project root |
+| `--channel=CH` | | One-shot override of the auto-detected channel (`stable` or `dev`) for this run only. Normally not needed; channel is inferred from `--pull` / git state and written to `.channel` in the project root |
 | `--stop` | | Stop the running container |
 | `--logs` | `-l` | Follow container logs |
 | `--status` | | Show container status |
@@ -52,19 +52,19 @@ These are set on the host shell, not in `.env`:
 | `YTMT_PORT` | `2002` | Port to expose the web dashboard |
 | `YTMT_HEALTH_TIMEOUT` | `30` | Seconds to wait for health check |
 | `YTMT_REGISTRY` | `ghcr` | Default registry for `--pull`: `ghcr` or `dockerhub` |
-| `YTMT_IMAGE` | `lastfm-to-ytm-web:local` | Full image reference compose uses (override to pin a prebuilt tag) |
+| `YTMT_IMAGE` | `scrobble-sync-web:local` | Full image reference compose uses (override to pin a prebuilt tag) |
 
 ---
 
 ## Building from source (clone the repo)
 
-Use this if you want to build the image locally, contribute, or modify the source. **Stable requires explicitly checking out a release tag** - a plain `git clone` always lands on `main` and stays on the dev channel (see [Release Channels](channels.md)).
+Use this if you want to build the image locally, contribute, or modify the source. **Stable requires explicitly checking out a release tag**: a plain `git clone` always lands on `main` and stays on the dev channel (see [Release Channels](channels.md)).
 
 === "Stable channel"
 
     ```bash
-    git clone https://github.com/Locko2901/lastfm-to-ytm.git
-    cd lastfm-to-ytm
+    git clone https://github.com/Locko2901/scrobble-sync.git
+    cd scrobble-sync
     git checkout "$(git tag --sort=-v:refname | head -1)"   # latest release tag
     chmod +x run-docker.sh
     ./run-docker.sh    # builds locally; channel auto-detected as stable
@@ -73,22 +73,22 @@ Use this if you want to build the image locally, contribute, or modify the sourc
 === "Dev channel"
 
     ```bash
-    git clone https://github.com/Locko2901/lastfm-to-ytm.git
-    cd lastfm-to-ytm
+    git clone https://github.com/Locko2901/scrobble-sync.git
+    cd scrobble-sync
     chmod +x run-docker.sh
     ./run-docker.sh    # builds locally from main; channel auto-detected as dev
     ```
 
-See available tags on the [releases page](https://github.com/Locko2901/lastfm-to-ytm/releases) or with `git tag --list 'v*' | sort -V`. To pin a specific release instead of the latest tag, replace the `git checkout` line with `git checkout v1.2.0`.
+See available tags on the [releases page](https://github.com/Locko2901/scrobble-sync/releases) or with `git tag --list 'v*' | sort -V`. To pin a specific release instead of the latest tag, replace the `git checkout` line with `git checkout v1.2.0`.
 
 ---
 
 ## Using the prebuilt image
 
-Multi-arch images (`linux/amd64`, `linux/arm64`) are published to GitHub Container Registry on every push to `main` and on every tagged release. The same tags are mirrored to Docker Hub (`docker.io/lockooo/lastfm-to-ytm`).
+Multi-arch images (`linux/amd64`, `linux/arm64`) are published to GitHub Container Registry on every push to `main` and on every tagged release. The same tags are mirrored to Docker Hub (`docker.io/lockooo/scrobble-sync`).
 
 ```bash
-./run-docker.sh --pull              # pulls ghcr.io/locko2901/lastfm-to-ytm:latest
+./run-docker.sh --pull              # pulls ghcr.io/locko2901/scrobble-sync:latest
 ./run-docker.sh --pull=v1.2.0       # pin a specific version
 ./run-docker.sh --pull=main         # always-fresh main branch build
 ```
@@ -96,14 +96,14 @@ Multi-arch images (`linux/amd64`, `linux/arm64`) are published to GitHub Contain
 Both registries carry identical images, so you can pull from whichever you prefer:
 
 ```bash
-docker pull ghcr.io/locko2901/lastfm-to-ytm:latest    # GitHub Container Registry
-docker pull lockooo/lastfm-to-ytm:latest              # Docker Hub mirror
+docker pull ghcr.io/locko2901/scrobble-sync:latest    # GitHub Container Registry
+docker pull lockooo/scrobble-sync:latest              # Docker Hub mirror
 ```
 
 By default `--pull` uses GHCR. To pull from Docker Hub instead, pass `--registry=dockerhub` (or set `YTMT_REGISTRY=dockerhub` once in your environment):
 
 ```bash
-./run-docker.sh --pull --registry=dockerhub          # pulls lockooo/lastfm-to-ytm:latest
+./run-docker.sh --pull --registry=dockerhub          # pulls lockooo/scrobble-sync:latest
 ./run-docker.sh --pull=v1.2.0 --registry=ghcr        # explicit GHCR (the default)
 ```
 
@@ -117,9 +117,9 @@ Available tags:
 | `sha-<short>` | A specific `main` commit | development |
 
 !!! note
-    `latest` only moves when a new release tag is published - it never points at an untagged `main` commit. Use `dev` if you want the bleeding edge.
+    `latest` only moves when a new release tag is published; it never points at an untagged `main` commit. Use `dev` if you want the bleeding edge.
 
-You can also bypass the launcher entirely - pulling and running the image with plain `docker` works fine, as long as you mount `runtime/`, `config/`, `.env`, and `browser.json` the same way [`devops/docker-compose.yml`](https://github.com/Locko2901/lastfm-to-ytm/blob/main/devops/docker-compose.yml) does. Create `.env` and `browser.json` as files first: if they're missing, Docker mounts empty folders in their place and the container won't start. On Portainer, Unraid, or another compose UI, use the [compose template](compose.md), which handles this for you.
+You can also bypass the launcher entirely: pulling and running the image with plain `docker` works fine, as long as you mount `runtime/`, `config/`, `.env`, and `browser.json` the same way [`devops/docker-compose.yml`](https://github.com/Locko2901/scrobble-sync/blob/main/devops/docker-compose.yml) does. Create `.env` and `browser.json` as files first: if they're missing, Docker mounts empty folders in their place and the container won't start. On Portainer, Unraid, or another compose UI, use the [compose template](compose.md), which handles this for you.
 
 ---
 
@@ -127,8 +127,8 @@ You can also bypass the launcher entirely - pulling and running the image with p
 
 The version pill in the dashboard header lights up when a newer build is available. What "newer" means depends on your channel:
 
-- **stable** - a newer release tag has been published (e.g. `v1.0.2` when you're on `v1.0.1`).
-- **dev** - a newer commit has landed on `main` than the one you built / pulled.
+- **stable**: a newer release tag has been published (e.g. `v1.0.2` when you're on `v1.0.1`).
+- **dev**: a newer commit has landed on `main` than the one you built / pulled.
 
 Click the pill to open the GitHub release for the changelog before upgrading. The commands to actually pull the update depend on how you installed:
 
@@ -165,7 +165,7 @@ Click the pill to open the GitHub release for the changelog before upgrading. Th
 
 === "Compose (Portainer / Unraid)"
 
-    Redeploy the stack with a fresh image pull - see [Portainer / Unraid &rarr; Updating](compose.md#updating).
+    Redeploy the stack with a fresh image pull; see [Portainer / Unraid &rarr; Updating](compose.md#updating).
 
 For standalone CLI installs, see [CLI Install &rarr; Updating](cli-install.md#updating).
 
@@ -175,4 +175,4 @@ Docker bind mounts (`runtime/`, `config/`, `.env`, `browser.json`) persist acros
 
 ## Release channels
 
-Which tag/branch you run determines whether you're on the **stable** or **dev** channel. The concept applies to all install paths (Docker and CLI) - see [Release Channels](channels.md) for the full table and how to switch.
+Which tag/branch you run determines whether you're on the **stable** or **dev** channel. The concept applies to all install paths (Docker and CLI); see [Release Channels](channels.md) for the full table and how to switch.
