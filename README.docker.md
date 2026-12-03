@@ -1,5 +1,15 @@
 # Last.fm → YouTube Music
 
+<!-- sync:start notice -->
+> **Notice (December 2026): Last.fm now charges for its API, and this project is moving to ListenBrainz.**
+>
+> Since 1 December 2026, Last.fm answers every read of its API with error 33 ("Pro Required") unless the account that owns the API key has a Last.fm Pro subscription. This app reads your listening history from Last.fm, so the playlist sync, tags, discovery and the history scrobbler get no new data for now. With a key whose owner has Pro, everything keeps working.
+>
+> Sending scrobbles to Last.fm is still free, so any other app that scrobbles your plays (a YouTube Music client, a phone app) keeps working. Plays the built-in history scrobbler has found are kept and wait until they can be sent.
+>
+> I'm building v3: it uses [ListenBrainz](https://listenbrainz.org), a free and open service, as its source, and the project will be renamed to scrobble-sync. My goal is free open source software, so Last.fm will no longer be officially supported. Until v3 is out, expect this app not to work as it should.
+<!-- sync:end -->
+
 <!-- sync:start intro -->
 **A self-hosted music dashboard that turns your Last.fm scrobbles into intelligently curated YouTube Music playlists - and keeps them that way.**
 
