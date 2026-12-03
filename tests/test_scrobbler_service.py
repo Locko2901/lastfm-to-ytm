@@ -1126,7 +1126,7 @@ def test_an_expired_authentication_is_its_own_failure_notified_once(env, sleeps)
     env.clock.advance()
     third = env.poll()
     assert (third.error_kind, third.notify) == (ERROR_HISTORY, True)
-    assert third.error.endswith("HTTP 403 - rate limit or auth expired")
+    assert third.error.endswith("HTTP 403: rate limit or auth expired")
 
 
 def history_page(*sections):

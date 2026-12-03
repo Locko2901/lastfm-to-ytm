@@ -1,7 +1,7 @@
 # Configuration
 
 !!! tip "Just getting started?"
-    The defaults work well out of the box. You only **need** to set your Last.fm credentials and YouTube Music auth - everything else is optional. Docker users can skip this page entirely and configure via the web dashboard.
+    The defaults work well out of the box. You only **need** to set your listen source username and YouTube Music auth; everything else is optional. Docker users can skip this page entirely and configure via the web dashboard.
 
 **Docker**: Use the Settings modal in the web dashboard. All settings are editable from the UI and saved to `.env` automatically.
 
@@ -13,9 +13,9 @@
 
 | Setting | Default | What it does |
 |---|---|---|
-| `LASTFM_USER` | *(required)* | Your Last.fm username |
-| `LASTFM_API_KEY` | *(required)* | Your Last.fm API key |
-| `PLAYLIST_NAME` | `Last.fm Recents (auto)` | Name of the synced playlist |
+| `SCROBBLE_SOURCE` | `listenbrainz` | Where your listening history comes from ([Listen Sources](sources.md)) |
+| `LISTENBRAINZ_USER` | *(required)* | Your ListenBrainz username |
+| `PLAYLIST_NAME` | `Recents (auto)` | Name of the synced playlist |
 | `PLAYLIST_PRIVACY` | `PRIVATE` | `PRIVATE`, `UNLISTED`, or `PUBLIC` |
 | `LIMIT` | `100` | Target number of tracks |
 | `RECENCY_PLAY_WEIGHT` | `0.7` | `0.0` = pure recency &harr; `1.0` = pure play count |
@@ -34,7 +34,7 @@ When you update to a newer version, new settings may be added to `.env.example` 
 
 **Import defaults** regenerates your `.env` from the `.env.example` template:
 
-- Existing values are always preserved - nothing you've set is changed or removed.
+- Existing values are always preserved: nothing you've set is changed or removed.
 - Missing keys are inserted in their correct position with the project's optimized defaults.
 - Inline comments are refreshed to match the current template.
 - Any custom keys not in the template are kept at the bottom under a preserved section.
@@ -51,24 +51,31 @@ Imported defaults take effect after the next restart, so a restart banner follow
 
 These two are the only settings you *have* to configure. Everything else has sensible defaults.
 
-### Last.fm
+### Listen source
 
-- Get an API key at <https://www.last.fm/api/account/create>
-- **Docker**: Enter credentials in the setup wizard or Settings modal
-- **CLI**: Set `LASTFM_API_KEY` and `LASTFM_USER` in `.env`
+- [ListenBrainz](https://listenbrainz.org/) is the default and needs only your username; see [Listen Sources](sources.md) for Libre.fm (experimental) and the unsupported option
+- **Docker**: Pick the source and enter your username in the setup wizard or Settings modal
+- **CLI**: Set `SCROBBLE_SOURCE` and `LISTENBRAINZ_USER` (or `AUDIOSCROBBLER_USER`) in `.env`
 
 ### YouTube Music (ytmusicapi)
 
 - This tool uses browser-based authentication only (no OAuth)
-- **Docker**: Use the built-in auth flow in the web dashboard - no terminal access needed
+- **Docker**: Use the built-in auth flow in the web dashboard; no terminal access needed
 - **CLI**: Follow the [ytmusicapi browser setup guide](https://ytmusicapi.readthedocs.io/en/stable/setup/browser.html) to export `browser.json`
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `LASTFM_USER` | | Your Last.fm username |
-| `LASTFM_API_KEY` | | Last.fm API key |
-| `LASTFM_API_SECRET` | | Shared secret of the same API account, entered next to the API key in **Settings &rarr; General &rarr; Credentials** and in step 1 of the setup wizard. Last.fm shows it only when the API account is created; without it, create a new API account at [last.fm/api/account/create](https://www.last.fm/api/account/create) and use its key and secret together. Only the optional [history scrobbler](scrobbler.md) needs it |
+| `SCROBBLE_SOURCE` | `listenbrainz` | `listenbrainz`, `librefm` (experimental) or `lastfm` ([unsupported](sources.md#lastfm-unsupported)). Empty picks what the credentials point to: the unsupported option when only its user and API key are set, else ListenBrainz |
+| `LISTENBRAINZ_USER` | | Your ListenBrainz username (ListenBrainz) |
+| `LISTENBRAINZ_TOKEN` | | Your ListenBrainz user token, written by **Connect** in the dashboard after ListenBrainz confirmed it. Needed only for the [history scrobbler](scrobbler.md) and the first full read of the [local history database](local-history.md) |
+| `LISTENBRAINZ_TOKEN_USER` | | The account the token belongs to, written together with it |
+| `LISTENBRAINZ_API_URL` | *(api.listenbrainz.org)* | Another server with the ListenBrainz API, e.g. a self-hosted ListenBrainz (`.env` only) |
+| `AUDIOSCROBBLER_USER` | | Your username on the Audioscrobbler server (Libre.fm, or the unsupported option) |
+| `AUDIOSCROBBLER_API_KEY` | | API key, only for the [unsupported option](sources.md#lastfm-unsupported) |
+| `AUDIOSCROBBLER_API_SECRET` | | Shared secret of the same API account, only for the unsupported option's history scrobbler |
 | `YTM_AUTH_PATH` | `browser.json` | Path to ytmusicapi auth file. A relative path is taken from the project directory, for the CLI and the dashboard alike |
+
+Updated from 2.x? The first start renames the old settings for you; see [Migrating from 2.x](migration.md#what-the-update-does) for the list.
 
 !!! info "Anonymous search"
     Anonymous search is supported (`USE_ANON_SEARCH=true`, the default) for finding tracks, but you still need valid YouTube Music auth to create or update playlists.
@@ -87,7 +94,7 @@ These two are the only settings you *have* to configure. Everything else has sen
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `PLAYLIST_NAME` | `Last.fm Recents (auto)` | Name for the synced playlist on YouTube Music |
+| `PLAYLIST_NAME` | `Recents (auto)` | Name for the synced playlist on YouTube Music |
 | `PLAYLIST_DESCRIPTION` | *(auto-generated)* | Custom description (empty = auto-generated) |
 | `PLAYLIST_PRIVACY` | `PRIVATE` | Playlist visibility. One of `PRIVATE`, `UNLISTED`, or `PUBLIC`. Preferred over `MAKE_PUBLIC`. |
 | `MAKE_PUBLIC` | *(unset)* | Deprecated alias for `PLAYLIST_PRIVACY`. Still honoured when `PLAYLIST_PRIVACY` is unset. |
@@ -95,7 +102,7 @@ These two are the only settings you *have* to configure. Everything else has sen
 | `DEDUPLICATE` | `true` | Remove duplicate tracks |
 
 !!! note "Naming heads-up: `MAKE_PUBLIC` is deprecated"
-    Prefer `PLAYLIST_PRIVACY` (`PRIVATE` / `UNLISTED` / `PUBLIC`). The older `MAKE_PUBLIC` variable is still honoured when `PLAYLIST_PRIVACY` is unset, and accepts the same privacy strings. Legacy boolean values (`true` &rarr; `PUBLIC`, `false` &rarr; `PRIVATE`) continue to work for backward compatibility but log a deprecation warning - switch to `PLAYLIST_PRIVACY` to silence it.
+    Prefer `PLAYLIST_PRIVACY` (`PRIVATE` / `UNLISTED` / `PUBLIC`). The older `MAKE_PUBLIC` variable is still honoured when `PLAYLIST_PRIVACY` is unset, and accepts the same privacy strings. Legacy boolean values (`true` &rarr; `PUBLIC`, `false` &rarr; `PRIVATE`) continue to work for backward compatibility but log a deprecation warning; switch to `PLAYLIST_PRIVACY` to silence it.
 
 ### Track Ranking
 
@@ -112,10 +119,10 @@ These two are the only settings you *have* to configure. Everything else has sen
 | `USE_RECENCY_WEIGHTING` | `true` | Rank by play count + recency (`false` = most recent first) |
 | `RECENCY_HALF_LIFE_HOURS` | `48.0` | How fast recency decays (lower = favor newer tracks) |
 | `RECENCY_PLAY_WEIGHT` | `0.7` | Balance: `0.0` = pure recency, `1.0` = pure play count |
-| `RECENCY_MIN_PLAYS` | `1` | Minimum scrobbles within the fetched window for a track to qualify (`1` = no gate). Acts as a hard filter: raise it (e.g. `3`) to keep only songs you've actually revisited, which **shrinks the playlist** and can leave it below `LIMIT` if few tracks clear the bar. |
-| `RECENCY_NORMALIZATION` | `linear` | How play counts convert to a score. `linear` divides by the top track (a single 500-play outlier flattens everything below it). `log` applies `log1p` first to tame outliers so heavy hitters don't dominate. `rank` ignores absolute counts and scores each track by its percentile position - the most balanced spread. |
+| `RECENCY_MIN_PLAYS` | `1` | Minimum listens within the fetched window for a track to qualify (`1` = no gate). Acts as a hard filter: raise it (e.g. `3`) to keep only songs you've actually revisited, which **shrinks the playlist** and can leave it below `LIMIT` if few tracks clear the bar. |
+| `RECENCY_NORMALIZATION` | `linear` | How play counts convert to a score. `linear` divides by the top track (a single 500-play outlier flattens everything below it). `log` applies `log1p` first to tame outliers so heavy hitters don't dominate. `rank` ignores absolute counts and scores each track by its percentile position, the most balanced spread. |
 | `RECENCY_VELOCITY_WEIGHT` | `0.0` | Blend in a *trending* signal based on plays-per-day (how tightly a track's plays cluster in time). `0.0` = off. Raise it to favor tracks you're bingeing right now over ones played the same number of times spread across months. |
-| `RECENCY_SESSION_WEIGHTING` | `false` | Give extra weight to plays made during your preferred listening hours over background/late-night scrobbles. Only applies when scoring from the fetched scrobble window - it's a no-op with `USE_LOCAL_LASTFM_DB` (which keeps no per-scrobble timestamps). |
+| `RECENCY_SESSION_WEIGHTING` | `false` | Give extra weight to plays made during your preferred listening hours over background/late-night listens. Only applies when scoring from the fetched window of listens; it's a no-op with `USE_LOCAL_HISTORY_DB` (which keeps no per-listen timestamps). |
 | `RECENCY_SESSION_HOURS` | `9-23` | Preferred listening window as `START-END` in 24-hour local time. Half-open `[start, end)` and may wrap past midnight (e.g. `22-4`). Used only when session weighting is on. |
 | `RECENCY_SESSION_TIMEZONE` | *(TIMEZONE)* | IANA timezone for the session window (e.g. `America/New_York`). Blank inherits the general `TIMEZONE` (which itself defaults to `UTC`). |
 
@@ -143,10 +150,10 @@ These settings only apply when running the web dashboard.
 | `AUTO_SYNC_START_TIME` | | HH:MM anchor for interval start (e.g., `00:00`) |
 | `AUTO_SYNC_CRON` | `0 */6 * * *` | Cron expression (cron mode) |
 | `AUTO_TAG_SYNC_ENABLED` | `false` | Also sync custom playlists (tags & artists) after each scheduled run |
-| `AUTO_TAG_SYNC_FREQUENCY` | `1` | Run tag sync every N main syncs (`1` = every time). Higher values (e.g. `4`) cut API load but let custom playlists **lag behind** the main one - they only refresh every Nth scheduled run. |
+| `AUTO_TAG_SYNC_FREQUENCY` | `1` | Run tag sync every N main syncs (`1` = every time). Higher values (e.g. `4`) cut API load but let custom playlists **lag behind** the main one: they only refresh every Nth scheduled run. |
 | `USE_24_HOUR_CLOCK` | `true` | Display times in 24-hour format |
 | `DATE_FORMAT` | `auto` | Date display format: `auto` (browser locale), `DMY` (31/12), or `MDY` (12/31) |
-| `NOW_PLAYING_ENABLED` | `true` | Show "Now Playing" from Last.fm in the header |
+| `NOW_PLAYING_ENABLED` | `true` | Show "Now Playing" from the listen source in the header |
 | `NOW_PLAYING_INTERVAL` | `15` | Seconds between Now Playing polls (`5`-`120`) |
 | `DISPLAY_TIPS` | `true` | Show the helper info banners at the top of each dashboard tab |
 
@@ -160,13 +167,13 @@ built-in scheduler, so it needs the web dashboard. See
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `SCROBBLER_ENABLED` | `false` | Poll the YouTube Music history and scrobble new plays |
-| `SCROBBLER_DRY_RUN` | `true` | Record every decision on the Scrobbler tab without sending anything to Last.fm |
+| `SCROBBLER_DRY_RUN` | `true` | Record every decision on the Scrobbler tab without sending anything to the listen source |
 | `SCROBBLER_POLL_MINUTES` | `2` | Fastest interval between polls, in minutes (`1`-`60`), used while the history changes; less often after failed reads ([adaptive polling](scrobbler.md#adaptive-polling)). A shorter interval bounds listening times more tightly, so more decisions are certain; see [what the interval changes](scrobbler.md#what-the-poll-interval-changes) |
 | `SCROBBLER_IDLE_MINUTES` | `10` | Interval after 30 minutes without a change, in whole minutes from `SCROBBLER_POLL_MINUTES` to `60` (`5`, `10` and `15` are compared in [choosing the intervals](scrobbler.md#choosing-the-intervals)) |
 | `SCROBBLER_DEFER_TO_REALTIME` | `true` | Leave the plays from while a real-time scrobbler was active (now playing at a poll, or scrobbling around the play) to it, skips included. Turn off if that scrobbler also scrobbles players other than YouTube Music; see [leaving plays to a real-time scrobbler](scrobbler.md#leaving-plays-to-a-real-time-scrobbler) |
 | `SCROBBLER_DB_FILE` | `runtime/scrobbler.db` | Snapshot, decisions and the ledger of the scrobbler's own scrobbles |
-| `LASTFM_SESSION_KEY` | *(empty)* | Written by **Connect Last.fm** in the dashboard. Grants write access to your Last.fm account |
-| `LASTFM_SESSION_USER` | *(empty)* | The Last.fm account that approved the session, written together with the key |
+| `AUDIOSCROBBLER_SESSION_KEY` | *(empty)* | Libre.fm and the unsupported option: written by **Connect** in the dashboard after you approved it on the server. Grants write access to that account (ListenBrainz uses `LISTENBRAINZ_TOKEN` instead) |
+| `AUDIOSCROBBLER_SESSION_USER` | *(empty)* | The account that approved the session, written together with the key |
 
 ### Webhooks
 
@@ -184,8 +191,8 @@ These are rarely changed. Most users can ignore everything below.
 
 ### Runtime directory
 
-All persistent runtime state - the SQLite history databases plus the search,
-tag, and playlist caches, run logs, and notification queue - lives under
+All persistent runtime state (the SQLite history databases plus the search,
+tag, and playlist caches, run logs, and notification queue) lives under
 `runtime/` in the project root.
 
 !!! info "Renamed from `cache/`"
@@ -197,7 +204,7 @@ tag, and playlist caches, run logs, and notification queue - lives under
     - **On startup**, if a legacy `cache/` directory exists and `runtime/` does
       not, its contents are moved to `runtime/` for you.
     - **The CLI and web entry points** also rewrite the path variables below in
-      your `.env` from `cache/...` to `runtime/...` once - values pointing at a
+      your `.env` from `cache/...` to `runtime/...` once; values pointing at a
       custom location or already at `runtime/` are left untouched.
     - The legacy `CACHE_DIR` environment variable still works as an alias for
       `RUNTIME_DIR`, so existing setups keep working. When the Docker launcher
@@ -228,8 +235,8 @@ explicitly only if you need a file in a non-default location.
 
     | Variable | Default | Description |
     |----------|---------|-------------|
-    | `MAX_RAW_SCROBBLES` | `2000` | Safety **ceiling** on scrobbles fetched (`0` = unlimited). Fetching normally stops earlier - as soon as `LIMIT` unique tracks have been collected - so this cap only bites when your listening is repetitive (many plays across few unique tracks). When it does bite it limits how many plays accumulate per track, which affects play-count ranking and the `RECENCY_MIN_PLAYS` gate (both count plays only within the fetched scrobbles). |
-    | `BACKFILL_PASSES` | `3` | Additional fetch attempts if below `LIMIT` (`0` = disabled). When the first pass resolves fewer than `LIMIT` tracks, backfill pulls in **older** scrobbles to fill the gap - so a sparse recent history yields a playlist padded with less-recent tracks rather than a short one. |
+    | `MAX_RAW_SCROBBLES` | `2000` | Safety **ceiling** on listens fetched (`0` = unlimited). Fetching normally stops earlier, as soon as `LIMIT` unique tracks have been collected, so this cap only bites when your listening is repetitive (many plays across few unique tracks). When it does bite it limits how many plays accumulate per track, which affects play-count ranking and the `RECENCY_MIN_PLAYS` gate (both count plays only within the fetched listens). |
+    | `BACKFILL_PASSES` | `3` | Additional fetch attempts if below `LIMIT` (`0` = disabled). When the first pass resolves fewer than `LIMIT` tracks, backfill pulls in **older** listens to fill the gap, so a sparse recent history yields a playlist padded with less-recent tracks rather than a short one. |
 
 ??? note "Caching"
 
@@ -249,8 +256,8 @@ explicitly only if you need a file in a non-default location.
     | `CUSTOM_PLAYLISTS_PRIVACY` | *(inherit)* | Default privacy for custom playlists: `PRIVATE`/`UNLISTED`/`PUBLIC` (empty = inherit `PLAYLIST_PRIVACY`). Overridable per playlist via the config's `privacy` field |
     | `TAG_CACHE_FILE` | `runtime/.tag_cache.json` | Path to tag cache file |
     | `TAG_CACHE_TTL_DAYS` | `90` | Days before cached tags expire |
-    | `TAG_MIN_COUNT` | `10` | Minimum Last.fm tag vote count to consider valid |
-    | `TAG_SLEEP_BETWEEN` | `0.25` | Delay between tag API calls in seconds |
+    | `TAG_MIN_COUNT` | `10` | Minimum share of the top tag's votes, in percent, for a tag to count (MusicBrainz tags have few votes each, so this is relative). See [where tags come from](tag-playlists.md#where-tags-come-from) |
+    | `TAG_SLEEP_BETWEEN` | `0.25` | No longer used: tag lookups follow ListenBrainz's and MusicBrainz's own rate limits |
     | `TAG_OVERRIDES_FILE` | `config/tag_overrides.json` | Manual tag overrides file |
 
     See [Custom Playlists](tag-playlists.md) for the JSON schema and examples.
@@ -266,25 +273,25 @@ explicitly only if you need a file in a non-default location.
 
     See [History Database](history.md) for what's tracked and the dashboard view.
 
-??? note "Local Last.fm history database"
+??? note "Local history database"
 
     | Variable | Default | Description |
     |----------|---------|-------------|
-    | `USE_LOCAL_LASTFM_DB` | `false` | Build the main playlist from your full local scrobble history (lifetime plays + recency) instead of recent tracks. **Changes playlist behaviour.** |
-    | `LASTFM_LOCAL_DB_FILE` | `runtime/lastfm_history.db` | Path to the local Last.fm history database file |
-    | `LASTFM_LOCAL_DB_MAX_SCROBBLES` | `0` | Safety cap on scrobbles ingested per crawl (`0` = unlimited). More than a safety valve: a non-zero cap **scopes the playlist to a slice of your history** - e.g. `10000` builds rankings from your 10k most recent lifetime scrobbles, so older favourites never enter the pool. |
-    | `DISCOVERY_REDISCOVER_DAYS` | `0` | Discovery playlists only: when a playlist excludes already-heard tracks, only treat tracks played within the last N days as "already heard" (`0` = exclude your entire history). Lets older favourites resurface. Works with recent scrobbles and `USE_LOCAL_LASTFM_DB`. See [Discovery Playlists](tag-playlists.md#the-rediscover-window). |
+    | `USE_LOCAL_HISTORY_DB` | `false` | Build the main playlist from your full local listening history (lifetime plays + recency) instead of recent tracks. **Changes playlist behaviour.** |
+    | `LOCAL_HISTORY_DB_FILE` | `runtime/listen_history.db` | Path to the local history database file |
+    | `LOCAL_HISTORY_DB_MAX_SCROBBLES` | `0` | Safety cap on listens ingested per read (`0` = unlimited). More than a safety valve: a non-zero cap **scopes the playlist to a slice of your history**, e.g. `10000` builds rankings from your 10k most recent lifetime listens, so older favourites never enter the pool. |
+    | `DISCOVERY_REDISCOVER_DAYS` | `0` | Discovery playlists only: when a playlist excludes already-heard tracks, only treat tracks played within the last N days as "already heard" (`0` = exclude your entire history). Lets older favourites resurface. Works with recent listens and `USE_LOCAL_HISTORY_DB`. See [Discovery Playlists](tag-playlists.md#the-rediscover-window). |
 
-    See [Local Last.fm History](local-history.md) for how the full crawl and incremental updates work.
+    See [Local History](local-history.md) for how the full read and incremental updates work.
 
 ??? note "Reliability & retries"
 
     | Variable | Default | Description |
     |----------|---------|-------------|
     | `API_MAX_RETRIES` | `3` | YTM API retry attempts (exponential backoff) |
-    | `LASTFM_MAX_RETRIES` | `5` | Last.fm API retry attempts |
-    | `LASTFM_MAX_CONSECUTIVE_EMPTY` | `3` | Stop after N pages with no new tracks |
-    | `LASTFM_FORCE_IPV4` | `true` | Force IPv4 (helps with flaky Last.fm IPv6) |
+    | `SOURCE_MAX_RETRIES` | `5` | Listen source retry attempts |
+    | `SOURCE_MAX_CONSECUTIVE_EMPTY` | `3` | Stop after N pages with no new tracks |
+    | `FORCE_IPV4` | `true` | Force IPv4 for the listen source (helps with flaky IPv6) |
 
 ??? note "Logging"
 

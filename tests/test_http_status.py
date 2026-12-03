@@ -60,11 +60,11 @@ def test_is_retryable_unknown_message_false():
 
 
 def test_describe_sync_error_401():
-    assert describe_sync_error("Server returned HTTP 401: Unauthorized.") == "HTTP 401 - Unauthorized"
+    assert describe_sync_error("Server returned HTTP 401: Unauthorized.") == "HTTP 401: Unauthorized"
 
 
 def test_describe_sync_error_403():
-    assert describe_sync_error("Server returned HTTP 403: Forbidden.") == "HTTP 403 - rate limit or auth expired"
+    assert describe_sync_error("Server returned HTTP 403: Forbidden.") == "HTTP 403: rate limit or auth expired"
 
 
 def test_describe_sync_error_other_status():

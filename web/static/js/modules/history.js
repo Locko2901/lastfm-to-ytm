@@ -441,7 +441,7 @@ async function loadHistoryNearMisses() {
     const data = await r.json()
 
     if (!data.near_misses.length) {
-      list.innerHTML = `<div class="empty-state"><p class="text-muted">${_("No near-misses from the last sync - every resolved track fit within your LIMIT.")}</p></div>`
+      list.innerHTML = `<div class="empty-state"><p class="text-muted">${_("No near-misses from the last sync: every resolved track fit within your LIMIT.")}</p></div>`
       setPagination("historyNearMissPagination", 0, 0, PAGE_SIZE, () => {})
       return
     }

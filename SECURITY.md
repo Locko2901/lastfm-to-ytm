@@ -44,7 +44,7 @@ considered vulnerabilities.
 - Lack of authentication on the web dashboard.
 - Absence of CSRF protection on dashboard endpoints.
 - Credentials stored in plaintext on the local disk.
-- Operator-supplied outbound URLs (e.g. `WEBHOOK_URL`) reaching an HTTP
+- Outbound URLs you configure yourself (e.g. `WEBHOOK_URL`) reaching an HTTP
   client. This is the feature's purpose; requests are still restricted to
   `http`/`https` and, by default, to public IPs (SSRF guard), with private/LAN
   targets gated behind `WEBHOOK_ALLOW_PRIVATE`.
@@ -59,23 +59,23 @@ support legal action against you. Please avoid privacy violations, data
 destruction, and any disruption to other people's systems while testing, and
 only ever test against your own installation.
 
-## A note from the maintainer
+## A personal note
 
 This is a hobby project maintained by **a single person** in their spare time. I
 do my best to take security seriously, but there is no team, no on-call rotation,
-and no guaranteed response window. Please be patient and kind - fixes happen when
+and no guaranteed response window. Please be patient and kind; fixes happen when
 time allows.
 
 ## Reporting a vulnerability
 
-Please report security issues **privately** — do not open a public GitHub issue
+Please report security issues **privately**; do not open a public GitHub issue
 for an undisclosed vulnerability.
 
 1. Use GitHub's [private vulnerability reporting](https://github.com/Locko2901/scrobble-sync/security/advisories/new)
    ("Report a vulnerability" on the repository's **Security** tab). This is the
    preferred channel.
 2. If GitHub private reporting is unavailable to you, open a minimal public
-   issue asking me to enable a private channel - **without** disclosing any
+   issue asking me to enable a private channel, **without** disclosing any
    vulnerability details.
 3. Include enough detail to reproduce: affected version/commit, configuration,
    steps to trigger, and the impact you observed. A proof of concept or

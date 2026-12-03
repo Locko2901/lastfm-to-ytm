@@ -1206,7 +1206,7 @@ def teleporter_preview() -> ResponseReturnValue:
         return jsonify(summary)
     except ValueError:
         logger.warning("Teleporter preview failed", exc_info=True)
-        return jsonify({"error": _("Could not read file - check your password and try again")}), 400
+        return jsonify({"error": _("Could not read the file: check your password and try again")}), 400
     except Exception as e:
         logger.error(f"Teleporter preview failed: {e}")
         return jsonify({"error": _("Preview failed")}), 500
@@ -1229,7 +1229,7 @@ def teleporter_import() -> ResponseReturnValue:
         return jsonify({"status": "ok", **result})
     except ValueError:
         logger.warning("Teleporter import failed", exc_info=True)
-        return jsonify({"error": _("Could not read file - check your password and try again")}), 400
+        return jsonify({"error": _("Could not read the file: check your password and try again")}), 400
     except Exception as e:
         logger.error(f"Teleporter import failed: {e}")
         return jsonify({"error": _("Import failed")}), 500

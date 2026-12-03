@@ -2,11 +2,11 @@
 
 Every dashboard screenshot in these docs is generated deterministically by a
 Playwright script that drives a Flask subprocess wired to a fixture cache.
-There is no real Last.fm or YouTube Music traffic, no real credentials, and
-no real clock  re-running the script produces byte-identical PNGs.
+There is no real listen source or YouTube Music traffic, no real credentials, and
+no real clock: re-running the script produces byte-identical PNGs.
 
 The whole pipeline is additive: no application code is modified, and the
-generator lives entirely under [`tests/screenshots/`](https://github.com/Locko2901/lastfm-to-ytm/tree/main/tests/screenshots).
+generator lives entirely under [`tests/screenshots/`](https://github.com/Locko2901/scrobble-sync/tree/main/tests/screenshots).
 
 ## Regenerate everything
 
@@ -19,7 +19,7 @@ From the project root, with the venv created:
 That wrapper:
 
 1. Confirms `.venv/bin/python` exists (create one with `pip install -e '.[web,dev,web-docs]'` if missing).
-2. Downloads the Chromium browser (`playwright install chromium`) - a one-time step after installing the `web-docs` extra.
+2. Downloads the Chromium browser (`playwright install chromium`), a one-time step after installing the `web-docs` extra.
 3. Runs `tests/screenshots/generate.py --out docs/screenshots`.
 
 Pass any generator flag through, for example:
@@ -60,7 +60,7 @@ Pass any generator flag through, for example:
    `cache/*.json`, `config/*.json`, and a freshly seeded SQLite history DB
    (regenerated each run via the real `HistoryDB` schema).
 2. **Subprocess server**  `generate.py` spawns
-   [`tests/screenshots/_serve.py`](https://github.com/Locko2901/lastfm-to-ytm/blob/main/tests/screenshots/_serve.py)
+   [`tests/screenshots/_serve.py`](https://github.com/Locko2901/scrobble-sync/blob/main/tests/screenshots/_serve.py)
    with every `CACHE_*_FILE`, `TAG_*_FILE`, `CUSTOM_PLAYLISTS_FILE`, and
    `HISTORY_DB_FILE` env var pointed at the fixtures. These per-file
    overrides are required because the project `.env` may set them with
@@ -74,7 +74,7 @@ Pass any generator flag through, for example:
    even on a developer machine with a live `.env`, and lets the Playlists
    tab render a stable library scan without touching YouTube Music.
 4. **Frozen clock**  an init script monkey-patches `globalThis.Date` and
-   `Date.now()` to a fixed instant (`2026-05-28T10:00:00Z` - an arbitrary
+   `Date.now()` to a fixed instant (`2026-05-28T10:00:00Z`, an arbitrary
    reference chosen so it sits shortly after the fixture timestamps; the
    exact value carries no significance), so relative time labels
    ("45 minutes ago") don't drift between regenerations.
@@ -86,14 +86,14 @@ Pass any generator flag through, for example:
 ## Adding a new capture
 
 1. If it's a **tab**, add `(name, tab_id)` to `_TAB_CAPTURES` in
-   [`generate.py`](https://github.com/Locko2901/lastfm-to-ytm/blob/main/tests/screenshots/generate.py).
+   [`generate.py`](https://github.com/Locko2901/scrobble-sync/blob/main/tests/screenshots/generate.py).
 2. If it's a **modal**, add `(name, js_open_call, visible_selector)` to
    `_MODAL_CAPTURES`.
 3. For anything bespoke (interactive flows, scrolling, fake data injection),
    write a dedicated `capture_<name>(context, base_url, out)` function and
    add it to the `CAPTURES` dict at the bottom.
 4. If the new view needs data not present in
-   [`tests/screenshots/fixtures/`](https://github.com/Locko2901/lastfm-to-ytm/tree/main/tests/screenshots/fixtures),
+   [`tests/screenshots/fixtures/`](https://github.com/Locko2901/scrobble-sync/tree/main/tests/screenshots/fixtures),
    extend the existing JSON / SQL seed  don't add new files unless
    necessary.
 5. If the view talks to a volatile endpoint, add a stub to `ROUTE_STUBS`.

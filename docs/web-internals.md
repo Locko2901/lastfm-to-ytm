@@ -4,13 +4,13 @@
 
 The dashboard is a Flask app with these initialization steps:
 
-1. **Secret key** - `_ensure_secret_key()` reads `FLASK_SECRET_KEY` from env/`.env`; auto-generates via `secrets.token_hex(32)` and persists under an `# AUTO-GENERATED` block if missing
-2. **Babel** - `flask-babel` for i18n; locales auto-discovered from `web/translations/*/LC_MESSAGES/messages.po`
-3. **Locale selection** - priority: `ytm-locale` cookie &rarr; `Accept-Language` header &rarr; `"en"` default
-4. **CSP nonce** - generated per-request via `@app.before_request` using `secrets.token_urlsafe(16)`
-5. **Minified asset detection** - checks for `web/static/dist/app.min.js` + `bundle.min.css` at startup
-6. **JS translations** - `inject_globals()` context processor exports the Babel catalog to templates as `js_translations` dict, and the defaults of the switches the browser reads (`DASHBOARD_SWITCH_DEFAULTS`) as `switch_defaults`, which `base.html` puts on `window.__switchDefaults__`
-7. **Blueprints** - registers `api_bp`, `auth_bp`, `sync_bp`, `actions_bp`, `notifications_bp`, `events_bp`, `scrobbler_bp`
+1. **Secret key**: `_ensure_secret_key()` reads `FLASK_SECRET_KEY` from env/`.env`; auto-generates via `secrets.token_hex(32)` and persists under an `# AUTO-GENERATED` block if missing
+2. **Babel**: `flask-babel` for i18n; locales auto-discovered from `web/translations/*/LC_MESSAGES/messages.po`
+3. **Locale selection**: priority: `ytm-locale` cookie &rarr; `Accept-Language` header &rarr; `"en"` default
+4. **CSP nonce**: generated per-request via `@app.before_request` using `secrets.token_urlsafe(16)`
+5. **Minified asset detection**: checks for `web/static/dist/app.min.js` + `bundle.min.css` at startup
+6. **JS translations**: `inject_globals()` context processor exports the Babel catalog to templates as `js_translations` dict, and the defaults of the switches the browser reads (`DASHBOARD_SWITCH_DEFAULTS`) as `switch_defaults`, which `base.html` puts on `window.__switchDefaults__`
+7. **Blueprints**: registers `api_bp`, `auth_bp`, `sync_bp`, `actions_bp`, `notifications_bp`, `events_bp`, `scrobbler_bp`
 
 ---
 
@@ -36,7 +36,7 @@ A `/manifest.json` route serves a PWA manifest from `web/static/`, making the da
 
 ## Image Proxy
 
-`GET /api/image-proxy` proxies external album art to enable CORS for canvas color extraction in the browser. Domain-allowlisted (`lastfm.freetls.fastly.net`, `lastfm-img2.akamaized.net`, `i.scdn.co`) with an in-memory LRU cache (50 entries, 1-hour TTL, 24-hour browser cache).
+`GET /api/image-proxy` proxies external album art to enable CORS for canvas color extraction in the browser. Domain-allowlisted (`coverartarchive.org` and the `archive.org` hosts it redirects to, for ListenBrainz's now playing; `i.scdn.co`; and the two image hosts of the unsupported Audioscrobbler option) with an in-memory LRU cache (50 entries, 1-hour TTL, 24-hour browser cache).
 
 ---
 
@@ -44,8 +44,8 @@ A `/manifest.json` route serves a PWA manifest from `web/static/`, making the da
 
 Two lightweight probes (`web/routes/api.py`) let Docker, uptime monitors, or orchestrators check the app without touching external APIs:
 
-- **`GET /api/healthz`** - *liveness*. Always returns `200 {"status": "ok"}` if the Flask app is serving. Cheap and side-effect free, safe to poll frequently. This is what the Docker `healthcheck` and `run-docker.sh` startup wait poll.
-- **`GET /api/readyz`** - *readiness*. Verifies local prerequisites and returns `200` when ready, `503` otherwise:
+- **`GET /api/healthz`**: *liveness*. Always returns `200 {"status": "ok"}` if the Flask app is serving. Cheap and side-effect free, safe to poll frequently. This is what the Docker `healthcheck` and `run-docker.sh` startup wait poll.
+- **`GET /api/readyz`**: *readiness*. Verifies local prerequisites and returns `200` when ready, `503` otherwise:
 
   ```json
   {
@@ -94,15 +94,15 @@ A global `sync_state` dict tracks the current run:
 
 **Setup** (`web/routes/auth.py` or `web/routes/api.py`):
 
-- `POST /api/setup/init` - copies `.env.example` &rarr; `.env`
-- `POST /api/setup/lastfm` - saves Last.fm API key and username to `.env`
-- `GET /api/setup/status` - checks whether `.env` exists, has required keys, and `browser.json` is valid
+- `POST /api/setup/init`: copies `.env.example` &rarr; `.env`
+- `POST /api/setup/source`: saves the listen source, the username (and for the unsupported option the API key and secret) to `.env`
+- `GET /api/setup/status`: checks whether `.env` exists, has required keys, and `browser.json` is valid
 
 **Auth** (`web/routes/auth.py`):
 
-- `POST /api/auth/submit` - parses raw browser request headers into `browser.json` format, tries them with one live YTM API call, and only when that works writes `browser.json` and publishes `auth_status` `{"valid": true}`; a signed-out answer (`is_signed_out`) or an unreachable YouTube Music returns the reason and leaves `browser.json` as it was
-- `GET /api/auth/status` - validates `browser.json` exists and contains required cookies (`SAPISID` or `SID`)
-- `GET /api/auth/test` - the same live call against the saved `browser.json`; a signed-out session answers `expired: true`
+- `POST /api/auth/submit`: parses raw browser request headers into `browser.json` format, tries them with one live YTM API call, and only when that works writes `browser.json` and publishes `auth_status` `{"valid": true}`; a signed-out answer (`is_signed_out`) or an unreachable YouTube Music returns the reason and leaves `browser.json` as it was
+- `GET /api/auth/status`: validates `browser.json` exists and contains required cookies (`SAPISID` or `SID`)
+- `GET /api/auth/test`: the same live call against the saved `browser.json`; a signed-out session answers `expired: true`
 
 ---
 
@@ -138,7 +138,7 @@ subprocess, they take a few seconds) behind a lock shared with
 The endpoints live in `web/routes/scrobbler.py` under `/api/scrobbler/`:
 `status`, `plays`, `polls`, `poll`, `reset`, `dry-run-plays` (count, and the answer
 to the offer made when the dry run is turned off), and `auth/start`, `auth/finish`,
-`auth/disconnect` for the Last.fm connection. See
+`auth/disconnect` for an Audioscrobbler server's approval, and `auth/token` for the ListenBrainz token. See
 [History Scrobbler](scrobbler.md).
 
 The scrobbler routes, this job and the history and local scrobble databases get
@@ -187,5 +187,5 @@ CSS variable overrides edited from **Settings &rarr; Display &rarr; Customize co
 
 IPv4-only mode uses two separate mechanisms:
 
-- **Sync engine** (`src/lastfm/fetch.py`): monkey-patches `socket.getaddrinfo` globally to force `AF_INET`
-- **Web dashboard** (`web/services/http.py`): `ipv4_session()` returns a shared `requests.Session` with a thread-safe `IPv4Adapter` (custom `HTTPAdapter` subclass) mounted, used by the now-playing and image-proxy endpoints and by the history scrobbler's Last.fm client
+- **Sync engine** (`src/sources/http.py`, `enable_ipv4_only()`): monkey-patches `socket.getaddrinfo` globally to force `AF_INET`
+- **Web dashboard** (`web/services/http.py`): `ipv4_session()` returns a shared `requests.Session` with a thread-safe `IPv4Adapter` (custom `HTTPAdapter` subclass) mounted, used by the now-playing and image-proxy endpoints and by the history scrobbler's listen source client

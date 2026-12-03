@@ -1,6 +1,6 @@
 # Contributing
 
-Contributions are welcome. The tooling spans four languages (Python, JS, CSS, HTML templates) with a full stack of linters, formatters, type checking, and two test layers - but [`./precommit.sh`](https://github.com/Locko2901/scrobble-sync/blob/main/precommit.sh) wires it all together so you can run everything with one command.
+Contributions are welcome. The tooling spans four languages (Python, JS, CSS, HTML templates) with a full stack of linters, formatters, type checking, and two test layers, but [`./precommit.sh`](https://github.com/Locko2901/scrobble-sync/blob/main/precommit.sh) wires it all together so you can run everything with one command.
 
 ## Reporting issues
 
@@ -24,11 +24,11 @@ uv users: `uv pip install -e ".[dev,web,web-docs]"` (after `uv venv`) works just
 ## Pull requests
 
 - Fork, branch off `main`, open a PR against `main`.
-- Keep PRs focused - one logical change per PR.
+- Keep PRs focused: one logical change per PR.
 - Run [`./precommit.sh`](https://github.com/Locko2901/scrobble-sync/blob/main/precommit.sh) before pushing. It runs Ruff, mypy, Biome, template formatting, both pytest layers (unit + frontend), updates translation catalogs, and regenerates the project structure tree in the docs.
 - Add or update tests for logic changes where practical. See the [Testing docs](https://locko2901.github.io/scrobble-sync/testing/) for what's covered and how the suite is laid out; pure-logic and cache/DB changes should come with unit tests, while API/network glue is still verified manually via `python run.py` or the web dashboard.
 
-## Commit messages - required format
+## Commit messages: required format
 
 This repo uses **[Conventional Commits](https://www.conventionalcommits.org/)**. The release version, git tag, GitHub Release, and changelog are all generated from commit messages by [release-please](https://locko2901.github.io/scrobble-sync/releases/). Non-conforming commits won't break anything but will be excluded from the changelog.
 

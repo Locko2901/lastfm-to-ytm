@@ -57,6 +57,8 @@ nav:
   - Home: index.md
   - Getting Started:
       - Quick Start (Docker): quickstart.md
+      - Listen Sources: sources.md
+      - Migrating from 2.x: migration.md
       - Portainer / Unraid: compose.md
       - Release Channels: channels.md
   - Features:

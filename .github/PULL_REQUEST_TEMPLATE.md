@@ -1,5 +1,5 @@
 <!--
-Thanks for contributing! Keep PRs focused - one logical change per PR.
+Thanks for contributing! Keep PRs focused: one logical change per PR.
 See CONTRIBUTING.md for the full process.
 -->
 
@@ -9,14 +9,14 @@ See CONTRIBUTING.md for the full process.
 
 ## Type of change
 
-<!-- This repo uses Conventional Commits - the PR title/commits drive the release. -->
+<!-- This repo uses Conventional Commits: the PR title/commits drive the release. -->
 
-- [ ] `fix:` - bug fix
-- [ ] `feat:` - new user-facing feature
-- [ ] `docs:` - documentation only
-- [ ] `refactor:` / `perf:` / `style:` - no behaviour change
-- [ ] `test:` / `ci:` / `build:` / `chore:` - tooling/maintenance
-- [ ] `i18n:` - translation catalog updates
+- [ ] `fix:` (bug fix)
+- [ ] `feat:` (new user-facing feature)
+- [ ] `docs:` (documentation only)
+- [ ] `refactor:` / `perf:` / `style:` (no behaviour change)
+- [ ] `test:` / `ci:` / `build:` / `chore:` (tooling/maintenance)
+- [ ] `i18n:` (translation catalog updates)
 - [ ] Breaking change (`feat!:` / `fix!:` or `BREAKING CHANGE:` footer)
 
 ## Checklist

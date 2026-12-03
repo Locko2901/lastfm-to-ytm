@@ -65,7 +65,7 @@
             <option value="lastfm">{{ _('Last.fm (unsupported)') }}</option>
           </select>
           <span class="form-hint"
-            data-setup-source="listenbrainz">{{ _('ListenBrainz is free and open. Bring a Last.fm history over with its own importer (listenbrainz.org/settings/import).') }}</span>
+            data-setup-source="listenbrainz">{{ _('ListenBrainz is free and open. It can import an existing listening history: Connect services in its settings.') }}</span>
           <span class="form-hint"
             data-setup-source="librefm">{{ _('Experimental: Libre.fm often takes 5 to 30 seconds per request, so syncs are slow.') }}</span>
           <span class="form-hint source-unsupported"
@@ -506,9 +506,9 @@
       <div class="form-group form-group-row" id="custompl-filter-group" style="display:none">
         <label for="custompl-filter-template">{{ _('Template') }}</label>
         <select id="custompl-filter-template">
-          <option value="top_tracks_7d">{{ _('Top tracks - last 7 days') }}</option>
-          <option value="top_tracks_30d">{{ _('Top tracks - last 30 days') }}</option>
-          <option value="top_tracks_90d">{{ _('Top tracks - last 90 days') }}</option>
+          <option value="top_tracks_7d">{{ _('Top tracks, last 7 days') }}</option>
+          <option value="top_tracks_30d">{{ _('Top tracks, last 30 days') }}</option>
+          <option value="top_tracks_90d">{{ _('Top tracks, last 90 days') }}</option>
           <option value="forgotten_favorites">{{ _('Forgotten favorites') }}</option>
           <option value="not_played_6mo">{{ _('Not played in 6 months') }}</option>
           <option value="active_artists">{{ _('Recently active artists') }}</option>
@@ -663,7 +663,7 @@
       </button>
     </div>
     <div class="modal-body">
-      <p class="preview-intro">{{ _('This is a dry run - no changes were made to YouTube Music.') }}</p>
+      <p class="preview-intro">{{ _('This is a dry run: no changes were made to YouTube Music.') }}</p>
       <div id="syncPreviewContent"></div>
     </div>
     <div class="modal-footer">

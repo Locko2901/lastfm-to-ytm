@@ -6,7 +6,7 @@ body:
     attributes:
       value: |
         Thanks for taking the time to report this. A clear, reproducible report
-        is worth its weight in gold - it's usually the difference between a fix
+        is worth its weight in gold: it's usually the difference between a fix
         and a "can't reproduce".
 
         Before filing, please skim the

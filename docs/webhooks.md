@@ -30,7 +30,7 @@ APPRISE_EVENTS=all    # "all" = every sync, "error" = failures only
 | `APPRISE_URLS` | *(empty)* | One or more Apprise URLs, separated by spaces or commas. Leave empty to disable. |
 | `APPRISE_EVENTS` | `error` | When to send: `all` (every sync) or `error` (failures only) |
 
-Apprise URLs are operator-configured and intentionally support self-hosted LAN
+Apprise URLs are configured by you and intentionally support self-hosted LAN
 services (ntfy, Gotify, …), so no public-address SSRF check is applied to them.
 
 ### Managing targets in the dashboard
@@ -38,11 +38,11 @@ services (ntfy, Gotify, …), so no public-address SSRF check is applied to them
 Under **Settings &rarr; Notifications (Apprise)** each saved URL appears as a row
 with icon actions:
 
-- **Test** (paper plane) - send a test notification to that one target.
-- **Enable / Disable** - toggle a target without deleting it. Disabled
+- **Test** (paper plane): send a test notification to that one target.
+- **Enable / Disable**: toggle a target without deleting it. Disabled
   targets are greyed out, tagged `(disabled)`, and skipped when syncing (stored
   with a leading `!` in `APPRISE_URLS`).
-- **Delete** (trash) - remove the target.
+- **Delete** (trash): remove the target.
 
 **Double-click a saved URL** to edit it inline; press <kbd>Enter</kbd> to save or
 <kbd>Esc</kbd> to cancel. Use the input row's **Test** button to try a URL
@@ -56,7 +56,7 @@ APPRISE_URLS=ntfy://tk_youraccesstoken@10.10.10.10:8082/your-topic
 ```
 
 This replaces the older pattern of POSTing a generic JSON webhook to ntfy with a
-base64 `?auth=` query string - Apprise sends a native ntfy notification and
+base64 `?auth=` query string: Apprise sends a native ntfy notification and
 handles token auth for you.
 
 ---
@@ -97,9 +97,9 @@ Before sending, the URL is validated: it must be `http`/`https` and, by default,
 must resolve to a **public** IP address. This blocks server-side request forgery
 (SSRF) where a crafted URL could probe internal services.
 
-If your receiver runs on your own network - a self-hosted
+If your receiver runs on your own network (a self-hosted
 [ntfy](https://ntfy.sh/) or [Gotify](https://gotify.net/) instance, a container
-name, `localhost`, `192.168.x.x`, etc. - set `WEBHOOK_ALLOW_PRIVATE=true`
+name, `localhost`, `192.168.x.x`, etc.), set `WEBHOOK_ALLOW_PRIVATE=true`
 (or tick **Allow private/LAN webhook URLs** in **Settings &rarr; Webhooks**).
 Leave it off when pointing at public services like Discord or ntfy.sh.
 
@@ -109,20 +109,20 @@ Leave it off when pointing at public services like Discord or ntfy.sh.
 
 Each webhook payload includes:
 
-- **Status** - `success` or `error`
-- **Sync type** - `main` or `tags`
-- **Timestamp** - ISO 8601 timestamp of the sync
+- **Status**: `success` or `error`
+- **Sync type**: `main` or `tags`
+- **Timestamp**: ISO 8601 timestamp of the sync
 - **Tracks resolved / missed / total**
-- **Duration** - wall-clock sync time in seconds
-- **Cache hits / misses** - with hit rate percentage
-- **API searches** - number of YouTube Music queries made
+- **Duration**: wall-clock sync time in seconds
+- **Cache hits / misses**: with hit rate percentage
+- **API searches**: number of YouTube Music queries made
 - **Playlist link** (on success)
 - **Error details** (on failure, truncated to 500 characters)
 
 ## History scrobbler failures
 
 The optional [history scrobbler](scrobbler.md) reports its failures (history
-unreadable, YouTube Music authentication expired, Last.fm unreachable, session
+unreadable, YouTube Music authentication expired, the listen source unreachable, session
 rejected, refused scrobbles) through
 the same Apprise targets and legacy webhook, as an `error` with sync type
 `scrobbler`. **Resolved** is the number of plays scrobbled in that poll and

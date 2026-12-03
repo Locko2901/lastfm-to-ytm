@@ -35,7 +35,7 @@ export function runSyncDefault() {
 }
 
 export function previewSync() {
-  showToast(_("Previewing sync - no changes will be made..."), "info")
+  showToast(_("Previewing sync, no changes will be made..."), "info")
   runSync("run.py", null, { dryRun: true })
 }
 
@@ -382,7 +382,7 @@ function renderPlaylistPreview(container, data) {
   if (!s.added && !s.removed && !s.reordered) {
     const uptodate = document.createElement("p")
     uptodate.className = "preview-uptodate"
-    uptodate.textContent = _("Playlist is already up to date - no changes needed.")
+    uptodate.textContent = _("Playlist is already up to date, no changes needed.")
     container.appendChild(uptodate)
     return
   }

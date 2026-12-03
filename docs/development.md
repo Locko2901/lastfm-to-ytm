@@ -53,7 +53,7 @@ Prefer [uv](https://docs.astral.sh/uv/)? Use `uv pip install -e ".[dev,web]"` (a
 <!-- END STRUCTURE TREE -->
 
 !!! note "This tree is auto-generated"
-    The structure above is produced by [`scripts/gen_structure.py`](https://github.com/Locko2901/lastfm-to-ytm/blob/main/scripts/gen_structure.py) and refreshed automatically by [`./precommit.sh`](https://github.com/Locko2901/lastfm-to-ytm/blob/main/precommit.sh) - don't edit it by hand (changes between the `STRUCTURE TREE` markers are overwritten). It walks the repo and pulls each entry's description from the **first line of that module/package docstring**, so the way to update a comment is to edit the docstring. Non-Python directories (e.g. `templates/`, `static/`) get their blurb from a small `DIR_DESCRIPTIONS` map in the script. Run `python scripts/gen_structure.py` to regenerate, or `--check` to fail if it's stale.
+    The structure above is produced by [`scripts/gen_structure.py`](https://github.com/Locko2901/scrobble-sync/blob/main/scripts/gen_structure.py) and refreshed automatically by [`./precommit.sh`](https://github.com/Locko2901/scrobble-sync/blob/main/precommit.sh), don't edit it by hand (changes between the `STRUCTURE TREE` markers are overwritten). It walks the repo and pulls each entry's description from the **first line of that module/package docstring**, so the way to update a comment is to edit the docstring. Non-Python directories (e.g. `templates/`, `static/`) get their blurb from a small `DIR_DESCRIPTIONS` map in the script. Run `python scripts/gen_structure.py` to regenerate, or `--check` to fail if it's stale.
 
 ---
 
@@ -79,9 +79,10 @@ Both layers run automatically in CI and via `./precommit.sh`. See the [Testing d
 
 ## Credits
 
-- [ytmusicapi](https://ytmusicapi.readthedocs.io/) - YouTube Music API wrapper
-- Thanks to the Last.fm and YouTube Music communities.
+- [ytmusicapi](https://ytmusicapi.readthedocs.io/): YouTube Music API wrapper
+- [ListenBrainz](https://listenbrainz.org/) and [MusicBrainz](https://musicbrainz.org/), run by the MetaBrainz Foundation: listening history, tags and recommendations
+- Thanks to the ListenBrainz, MusicBrainz and YouTube Music communities.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](https://github.com/Locko2901/lastfm-to-ytm/blob/main/LICENSE) file for details.
+This project is licensed under the MIT License; see the [LICENSE](https://github.com/Locko2901/scrobble-sync/blob/main/LICENSE) file for details.

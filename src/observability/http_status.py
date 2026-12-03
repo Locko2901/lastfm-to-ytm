@@ -52,9 +52,9 @@ def describe_sync_error(error_msg: str) -> str:
     """
     status = extract_http_status(error_msg)
     if status == 401:
-        return "HTTP 401 - Unauthorized"
+        return "HTTP 401: Unauthorized"
     if status == 403:
-        return "HTTP 403 - rate limit or auth expired"
+        return "HTTP 403: rate limit or auth expired"
     if status is not None:
         return f"HTTP {status}"
     if "Expecting value" in error_msg:
