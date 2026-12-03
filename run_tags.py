@@ -5,12 +5,14 @@ import traceback
 
 from src.config import Settings, configure_logging, migrate_env_to_runtime, warn_env_incomplete
 from src.main import run_tags as _run_tags
+from src.migration import migrate_install
 from src.observability import extract_http_status, save_failure_log
 
 
 def run() -> None:
     """Entry point for tag-based custom playlist sync only."""
     migrate_env_to_runtime()
+    migrate_install()
     settings = Settings.from_env()
     configure_logging(settings.log_level)
     warn_env_incomplete()

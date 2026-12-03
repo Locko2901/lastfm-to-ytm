@@ -11,7 +11,7 @@ import time
 from pathlib import Path
 from typing import Any
 
-from src.config import CACHE_DIR, CONFIG_DIR
+from src.config import CACHE_DIR, CONFIG_DIR, RUNTIME_DIR
 
 from .env import BROWSER_JSON_FILE, ENV_FILE
 
@@ -220,6 +220,8 @@ def _write_restored_file(path: Path, content: str) -> None:
 
 
 LEGACY_FILE_KEYS = {"lastfm_db": "listen_history_db"}
+# Where a restored 2.x .env is migrated (its lock and backup go here).
+_MIGRATION_RUNTIME_DIR = RUNTIME_DIR
 
 
 def upgrade_bundle_files(files: dict[str, Any]) -> dict[str, Any]:
@@ -307,6 +309,12 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
         except OSError:
             logger.error("Teleporter: failed to write %s", path)
             skipped.append(key)
+
+    env_path = dict(_CONFIG_FILES).get("env")
+    if "env" in restored and env_path is not None:
+        from src.migration import migrate_install
+
+        migrate_install(env_file=env_path, runtime_dir=_MIGRATION_RUNTIME_DIR)
 
     return {
         "restored": restored,

@@ -27,6 +27,7 @@ def config_files(tmp_path, monkeypatch):
     browser = tmp_path / "browser.json"
     monkeypatch.setattr(teleporter, "_CONFIG_FILES", [("env", env), ("browser_json", browser)])
     monkeypatch.setattr(teleporter, "_CACHE_FILES", {})
+    monkeypatch.setattr(teleporter, "_MIGRATION_RUNTIME_DIR", tmp_path / "runtime")
     env.write_text("AUDIOSCROBBLER_USER=alice\n", encoding="utf-8")
     browser.write_text('{"cookie": "abc"}', encoding="utf-8")
     return env, browser
@@ -72,6 +73,24 @@ def test_restore_skips_file_on_other_write_errors(config_files, monkeypatch):
     assert "browser_json" in result["restored"]
     assert env.read_text(encoding="utf-8") == "AUDIOSCROBBLER_USER=changed\n"
     assert not env.with_name(".env.tmp").exists()
+
+
+def test_a_restored_2x_env_is_migrated(config_files, tmp_path):
+    env, _browser = config_files
+    env.write_text("LASTFM_USER=alice\nLASTFM_API_KEY=made-up\n", encoding="utf-8")
+    blob = teleporter.export_config(_PASSWORD)
+    env.write_text("AUDIOSCROBBLER_USER=changed\n", encoding="utf-8")
+
+    result = teleporter.import_config(blob, _PASSWORD)
+
+    assert "env" in result["restored"]
+    assert env.read_text(encoding="utf-8").splitlines() == [
+        "SCROBBLE_SOURCE=lastfm",
+        "AUDIOSCROBBLER_USER=alice",
+        "AUDIOSCROBBLER_API_KEY=made-up",
+        "PLAYLIST_NAME=Last.fm Recents (auto)",
+    ]
+    assert list((tmp_path / "runtime" / "backups").iterdir())
 
 
 def test_a_2x_bundle_names_the_local_history_db_by_its_old_key():
