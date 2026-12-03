@@ -36,6 +36,13 @@ dotenv.load_dotenv = _noop_load_dotenv  # type: ignore[assignment]
 def main() -> None:
     """Serve the Flask app on the configured port for screenshotting."""
     from web.app import app
+    from web.services import data, env, teleporter
+
+    for module in (env, data, teleporter):
+        if os.environ.get("DEMO_ENV_FILE"):
+            module.ENV_FILE = Path(os.environ["DEMO_ENV_FILE"])  # type: ignore[attr-defined]
+        if os.environ.get("DEMO_BROWSER_JSON"):
+            module.BROWSER_JSON_FILE = Path(os.environ["DEMO_BROWSER_JSON"])  # type: ignore[attr-defined]
 
     port = int(os.environ.get("DEMO_PORT", "2099"))
     app.run(host="127.0.0.1", port=port, debug=False, use_reloader=False, threaded=True)

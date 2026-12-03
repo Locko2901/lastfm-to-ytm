@@ -32,13 +32,16 @@ Architecture
 from __future__ import annotations
 
 import argparse
+import atexit
 import contextlib
 import json
 import os
+import shutil
 import socket
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -177,6 +180,7 @@ ROUTE_STUBS: dict[str, dict] = {
         "valid": True,
     },
     "**/api/auth/validate": {"success": True, "valid": True},
+    "**/api/settings/completeness": {"missing_count": 0, "env_present": True, "example_present": True},
     "**/api/setup/status": {
         "needs_setup": False,
         "has_env": True,
@@ -186,8 +190,8 @@ ROUTE_STUBS: dict[str, dict] = {
     "**/api/playlists/tracked": {"candidates": _TRACKED_PLAYLISTS},
     "**/api/playlists/discover": {"candidates": _DISCOVERED_PLAYLISTS},
     "**/api/settings": {
-        "AUDIOSCROBBLER_USER": "demo_user",
-        "AUDIOSCROBBLER_API_KEY": "demo_api_key_00000000000000000000",
+        "SCROBBLE_SOURCE": "listenbrainz",
+        "LISTENBRAINZ_USER": "demo_user",
         "PLAYLIST_NAME": "Recents (auto)",
         "PLAYLIST_DESCRIPTION": "Auto-synced from my scrobbles",
         "LIMIT": "100",
@@ -442,9 +446,20 @@ def start_server(port: int) -> subprocess.Popen:
     _seed_history_db(HISTORY_DB_PATH)
     cache_dir = FIXTURES / "cache"
     config_dir = FIXTURES / "config"
+    # The dashboard decides "first-time setup" and "YouTube Music auth needed"
+    # from .env and browser.json; give it demo files so the captures never
+    # depend on (or show) the real ones in the project root.
+    demo_dir = Path(tempfile.mkdtemp(prefix="scrobble-sync-demo-"))
+    atexit.register(shutil.rmtree, demo_dir, ignore_errors=True)
+    demo_env = demo_dir / ".env"
+    demo_env.write_text("SCROBBLE_SOURCE=listenbrainz\nLISTENBRAINZ_USER=demo_user\n", encoding="utf-8")
+    demo_browser = demo_dir / "browser.json"
+    demo_browser.write_text('{"cookie": "SAPISID=demo"}\n', encoding="utf-8")
     env = os.environ.copy()
     env.update(
         {
+            "DEMO_ENV_FILE": str(demo_env),
+            "DEMO_BROWSER_JSON": str(demo_browser),
             "CACHE_DIR": str(cache_dir),
             "CONFIG_DIR": str(config_dir),
             "CACHE_SEARCH_FILE": str(cache_dir / ".search_cache.json"),
@@ -457,8 +472,8 @@ def start_server(port: int) -> subprocess.Popen:
             "CACHE_SEARCH_TTL_DAYS": "36500",
             "CACHE_NOTFOUND_TTL_DAYS": "36500",
             "TAG_CACHE_TTL_DAYS": "36500",
-            "AUDIOSCROBBLER_USER": "demo_user",
-            "AUDIOSCROBBLER_API_KEY": "demo_api_key_00000000000000000000",
+            "SCROBBLE_SOURCE": "listenbrainz",
+            "LISTENBRAINZ_USER": "demo_user",
             "PLAYLIST_NAME": "Recents (auto)",
             "WEEKLY_ENABLED": "true",
             "HISTORY_DB_ENABLED": "true",
