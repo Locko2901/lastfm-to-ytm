@@ -51,12 +51,12 @@ def run_tags(settings: Settings, *, dry_run: bool = False) -> None:
     reset_search_statistics()
     reset_playlist_counter()
 
-    if settings.use_local_lastfm_db:
+    if settings.use_local_history_db:
         recents = scrobbles_from_local_history(settings)
         if not recents:
-            log.warning("Local Last.fm DB has no tracks after sync. Exiting.")
+            log.warning("Local history DB has no tracks after sync. Exiting.")
             return
-        log.info("Using %d unique tracks from local Last.fm history for custom playlists", len(recents))
+        log.info("Using %d unique tracks from the local history for custom playlists", len(recents))
     else:
         recents = fetch_scrobbles(settings)
         if not recents:

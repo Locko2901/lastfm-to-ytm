@@ -26,7 +26,7 @@ from urllib.parse import quote, urlsplit
 
 import requests
 
-from ..lastfm.scrobble import Scrobble
+from ..listens.scrobble import Scrobble
 from .base import (
     CONNECT_TOKEN,
     SUPPORTED,

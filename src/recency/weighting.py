@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from ..lastfm import Scrobble
+from ..listens import Scrobble
 
 # Exponential half-life decay base: score halves every ``half_life_hours``.
 _DECAY_BASE = 0.5
@@ -247,7 +247,7 @@ def weight_history_tracks(
     """Score pre-aggregated lifetime scrobble history into ranked tracks.
 
     ``records`` are ``(artist, track, album, plays, first_played_uts,
-    last_played_uts)`` tuples sourced from the local Last.fm database. Unlike
+    last_played_uts)`` tuples sourced from the local history database. Unlike
     :func:`collapse_recency_weighted` (which counts plays within a fetch
     window), this uses the lifetime play count and decays recency from the last
     time the track was played.
@@ -302,7 +302,7 @@ def weight_history_tracks(
 
     max_plays = max((r[3] for r in records), default=1)
     log.info(
-        "Scored %d tracks from local Last.fm history (norm=%s, play_weight=%.2f, vel_weight=%.2f, half_life=%.1fh, max_plays=%d)",
+        "Scored %d tracks from the local history (norm=%s, play_weight=%.2f, vel_weight=%.2f, half_life=%.1fh, max_plays=%d)",
         len(items),
         normalization,
         play_weight,

@@ -14,7 +14,7 @@ class TagCache(JSONCache[Any]):
     """Persistent cache for artist/title -> tag mappings.
 
     Each entry names its ``provider`` (``musicbrainz`` since v3; entries
-    without one hold the Last.fm tags of 2.x) and whether a recording was
+    without one hold the tags of 2.x) and whether a recording was
     ``found`` at all, so "no tags" and "not found" can be told apart.
     """
 
@@ -132,7 +132,7 @@ class TagCache(JSONCache[Any]):
 
 
 class TagOverrides(JSONCache[Any]):
-    """Manual tag overrides for tracks where Last.fm tags are missing or wrong."""
+    """Manual tag overrides for tracks whose looked up tags are missing or wrong."""
 
     def __init__(self, overrides_file: str):
         cache_path = Path(overrides_file)

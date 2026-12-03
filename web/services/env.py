@@ -23,13 +23,13 @@ BOOL_SETTINGS = {
     "USE_RECENCY_WEIGHTING",
     "RECENCY_SESSION_WEIGHTING",
     "WEEKLY_ENABLED",
-    "LASTFM_FORCE_IPV4",
+    "FORCE_IPV4",
     "AUTO_SYNC_ENABLED",
     "AUTO_TAG_SYNC_ENABLED",
     "USE_24_HOUR_CLOCK",
     "NOW_PLAYING_ENABLED",
     "HISTORY_DB_ENABLED",
-    "USE_LOCAL_LASTFM_DB",
+    "USE_LOCAL_HISTORY_DB",
     "DISPLAY_TIPS",
     "WEBHOOK_ALLOW_PRIVATE",
     "SCROBBLER_ENABLED",
@@ -79,9 +79,9 @@ PRIVACY_SETTINGS = {
 ALL_SETTINGS = [
     "SCROBBLE_SOURCE",
     "LISTENBRAINZ_USER",
-    "LASTFM_USER",
-    "LASTFM_API_KEY",
-    "LASTFM_API_SECRET",
+    "AUDIOSCROBBLER_USER",
+    "AUDIOSCROBBLER_API_KEY",
+    "AUDIOSCROBBLER_API_SECRET",
     "PLAYLIST_NAME",
     "PLAYLIST_DESCRIPTION",
     "MAKE_PUBLIC",
@@ -112,9 +112,9 @@ ALL_SETTINGS = [
     "CACHE_SEARCH_TTL_DAYS",
     "CACHE_NOTFOUND_TTL_DAYS",
     "API_MAX_RETRIES",
-    "LASTFM_MAX_RETRIES",
-    "LASTFM_MAX_CONSECUTIVE_EMPTY",
-    "LASTFM_FORCE_IPV4",
+    "SOURCE_MAX_RETRIES",
+    "SOURCE_MAX_CONSECUTIVE_EMPTY",
+    "FORCE_IPV4",
     "LOG_LEVEL",
     "AUTO_SYNC_ENABLED",
     "AUTO_SYNC_TYPE",
@@ -135,7 +135,7 @@ ALL_SETTINGS = [
     "HISTORY_DB_ENABLED",
     "HISTORY_MAX_SIZE_MB",
     "HISTORY_RETENTION_DAYS",
-    "USE_LOCAL_LASTFM_DB",
+    "USE_LOCAL_HISTORY_DB",
     "DISCOVERY_REDISCOVER_DAYS",
     "WEBHOOK_URL",
     "WEBHOOK_EVENTS",
@@ -419,7 +419,7 @@ def download_example_from_github() -> dict[str, object]:
             last_error = f"HTTP {resp.status_code}"
             continue
         text = resp.text
-        if len(text) > 262_144 or "LASTFM_USER" not in text:
+        if len(text) > 262_144 or "AUDIOSCROBBLER_USER" not in text:
             last_error = "unexpected content"
             continue
         try:

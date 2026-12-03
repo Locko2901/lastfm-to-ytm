@@ -162,18 +162,18 @@ def export_config(password: str, *, cache_keys: list[str] | None = None) -> byte
         except Exception as e:
             logger.warning("Teleporter: history_db export failed: %s", e)
 
-    if cache_keys and "lastfm_db" in cache_keys:
+    if cache_keys and "listen_history_db" in cache_keys:
         try:
             from src.config import Settings
-            from src.lastfm import LocalScrobbleDB
+            from src.listens import LocalScrobbleDB
 
             settings = Settings.from_env()
-            if settings.use_local_lastfm_db and Path(settings.lastfm_local_db_file).exists():
-                local_db = LocalScrobbleDB(settings.lastfm_local_db_file)
-                bundle["files"]["lastfm_db"] = json.dumps(local_db.export_to_dict(), ensure_ascii=False)
+            if settings.use_local_history_db and Path(settings.local_history_db_file).exists():
+                local_db = LocalScrobbleDB(settings.local_history_db_file)
+                bundle["files"]["listen_history_db"] = json.dumps(local_db.export_to_dict(), ensure_ascii=False)
                 local_db.close()
         except Exception as e:
-            logger.warning("Teleporter: lastfm_db export failed: %s", e)
+            logger.warning("Teleporter: listen_history_db export failed: %s", e)
 
     plaintext = json.dumps(bundle, ensure_ascii=False).encode("utf-8")
 
@@ -219,6 +219,18 @@ def _write_restored_file(path: Path, content: str) -> None:
         tmp.unlink(missing_ok=True)
 
 
+LEGACY_FILE_KEYS = {"lastfm_db": "listen_history_db"}
+
+
+def upgrade_bundle_files(files: dict[str, Any]) -> dict[str, Any]:
+    """The files of a bundle under today's keys (a 2.x bundle names the local history DB ``lastfm_db``)."""
+    upgraded = dict(files)
+    for old, new in LEGACY_FILE_KEYS.items():
+        if old in upgraded and new not in upgraded:
+            upgraded[new] = upgraded.pop(old)
+    return upgraded
+
+
 def import_config(data: bytes, password: str) -> dict[str, Any]:
     """Decrypt and restore config files. Returns summary dict."""
     plaintext = _decrypt_payload(data, password)
@@ -229,7 +241,7 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
     if version > TELEPORTER_VERSION:
         raise ValueError(f"Unsupported teleporter version {version}")
 
-    files = bundle.get("files", {})
+    files = upgrade_bundle_files(bundle.get("files", {}))
     restored = []
     skipped = []
 
@@ -252,24 +264,24 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
             skipped.append("history_db")
             logger.warning("Teleporter: history_db import failed: %s", e)
 
-    if "lastfm_db" in files:
+    if "listen_history_db" in files:
         try:
             from src.config import Settings
-            from src.lastfm import LocalScrobbleDB
+            from src.listens import LocalScrobbleDB
 
             settings = Settings.from_env()
-            if settings.use_local_lastfm_db:
-                payload = json.loads(files["lastfm_db"])
-                local_db = LocalScrobbleDB(settings.lastfm_local_db_file)
+            if settings.use_local_history_db:
+                payload = json.loads(files["listen_history_db"])
+                local_db = LocalScrobbleDB(settings.local_history_db_file)
                 local_db.import_from_dict(payload, mode="merge")
                 local_db.close()
-                restored.append("lastfm_db")
+                restored.append("listen_history_db")
             else:
-                skipped.append("lastfm_db")
-                logger.warning("Teleporter: lastfm_db skipped (local Last.fm DB not enabled)")
+                skipped.append("listen_history_db")
+                logger.warning("Teleporter: listen_history_db skipped (local history DB not enabled)")
         except Exception as e:
-            skipped.append("lastfm_db")
-            logger.warning("Teleporter: lastfm_db import failed: %s", e)
+            skipped.append("listen_history_db")
+            logger.warning("Teleporter: listen_history_db import failed: %s", e)
 
     all_known_files = list(_CONFIG_FILES) + list(_CACHE_FILES.items())
     for key, path in all_known_files:
@@ -308,7 +320,7 @@ def preview_config(data: bytes, password: str) -> dict[str, Any]:
     plaintext = _decrypt_payload(data, password)
     bundle = json.loads(plaintext.decode("utf-8"))
     meta = bundle.get("_teleporter_meta", {})
-    files = bundle.get("files", {})
+    files = upgrade_bundle_files(bundle.get("files", {}))
 
     file_labels = {
         "env": ".env",
@@ -322,7 +334,7 @@ def preview_config(data: bytes, password: str) -> dict[str, Any]:
         "playlist_cache": "playlist_cache.json",
         "theme_overrides": "theme_overrides.json",
         "history_db": "history.db",
-        "lastfm_db": "lastfm_history.db",
+        "listen_history_db": "listen_history.db",
     }
 
     included = []

@@ -12,7 +12,7 @@ from .executor import find_on_ytm
 if TYPE_CHECKING:
     from ytmusicapi import YTMusic
 
-    from ..lastfm import Scrobble
+    from ..listens import Scrobble
 
 log = logging.getLogger(__name__)
 

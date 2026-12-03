@@ -71,7 +71,7 @@
 
       <div class="track-actions">
         <button class="btn btn-tags btn-sm" data-action="showTagOverrideModal" data-artist="{{ t.artist }}" data-title="{{ t.title }}" data-tab="tags"
-          data-tags="{{ t.tags | map(attribute='name') | join(', ') }}" data-lastfm-tags="{{ t.lastfm_tags | join(', ') if t.lastfm_tags else '' }}"
+          data-tags="{{ t.tags | map(attribute='name') | join(', ') }}" data-source-tags="{{ t.source_tags | join(', ') if t.source_tags else '' }}"
           data-has-override="{{ 'yes' if t.has_override else '' }}">
           {{ _('Edit Tags') }}
         </button>

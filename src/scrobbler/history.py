@@ -57,7 +57,7 @@ class HistoryItem:
 
     @property
     def scrobble_artist(self) -> str:
-        """The primary artist, as sent to Last.fm.
+        """The primary artist, as sent to the listen source.
 
         For an upload it comes from an "Artist - Title" video title, since the
         channel is not the artist; empty when the title has no such form.
@@ -69,7 +69,7 @@ class HistoryItem:
 
     @property
     def scrobble_title(self) -> str:
-        """The title as sent to Last.fm; music videos lose "(Official Video)" noise."""
+        """The title as sent to the listen source; music videos lose "(Official Video)" noise."""
         if self.is_upload:
             parts = split_artist_title(self.title)
             return parts[1] if parts else ""

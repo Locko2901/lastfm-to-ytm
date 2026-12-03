@@ -26,7 +26,7 @@ export function refreshSetupSourceFields() {
 }
 
 function firstSetupInput() {
-  return document.getElementById(setupSource() === "listenbrainz" ? "setup-listenbrainz-user" : "setup-lastfm-user")
+  return document.getElementById(setupSource() === "listenbrainz" ? "setup-listenbrainz-user" : "setup-audioscrobbler-user")
 }
 
 export function showSetupWizard() {
@@ -112,10 +112,10 @@ export async function setupNextStep() {
   if (currentSetupStep === 1) {
     const source = setupSource()
     const userInput = firstSetupInput()
-    const keyInput = document.getElementById("setup-lastfm-key")
+    const keyInput = document.getElementById("setup-audioscrobbler-key")
     const username = userInput.value.trim()
     const apiKey = source === "lastfm" ? keyInput.value.trim() : ""
-    const apiSecret = source === "lastfm" ? document.getElementById("setup-lastfm-secret")?.value.trim() || "" : ""
+    const apiSecret = source === "lastfm" ? document.getElementById("setup-audioscrobbler-secret")?.value.trim() || "" : ""
 
     if (!username || (source === "lastfm" && !apiKey)) {
       showToast(source === "lastfm" ? _("Please enter both username and API key") : _("Please enter your username"), "error")
@@ -132,7 +132,7 @@ export async function setupNextStep() {
     try {
       await fetch("/api/setup/init", { method: "POST" })
 
-      const response = await fetch("/api/setup/lastfm", {
+      const response = await fetch("/api/setup/source", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ source, username, api_key: apiKey, api_secret: apiSecret }),
@@ -273,7 +273,7 @@ export function initSetup() {
   const needsSetup = document.body.dataset.needsSetup === "true"
   const needsAuth = document.body.dataset.needsAuth === "true"
 
-  for (const id of ["setup-listenbrainz-user", "setup-lastfm-user", "setup-lastfm-key"]) {
+  for (const id of ["setup-listenbrainz-user", "setup-audioscrobbler-user", "setup-audioscrobbler-key"]) {
     const input = document.getElementById(id)
     if (input) input.addEventListener("input", () => input.classList.remove("input-error"))
   }

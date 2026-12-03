@@ -14,7 +14,7 @@ from dataclasses import dataclass, field, replace
 from typing import Any
 
 from ..config import SOURCE_LASTFM, Settings
-from ..lastfm.scrobble import Scrobble
+from ..listens.scrobble import Scrobble
 from ..observability.http_status import describe_sync_error, extract_http_status
 from ..sources.base import (
     CONNECT_TOKEN,
@@ -71,7 +71,7 @@ REASON_DUPLICATE = "duplicate"
 REASON_TOO_OLD = "too_old"
 REASON_NOT_MUSIC = "not_music"
 REASON_NO_ARTIST = "no_artist"
-REASON_IGNORED = "ignored_by_lastfm"  # stored value, kept for existing decisions
+REASON_IGNORED = "ignored_by_source"  # stored value, kept for existing decisions
 REASON_ERROR = "error"
 REASON_RECOVERED = "recovered"
 REASON_TOO_MANY_SCROBBLES = "too_many_scrobbles"
@@ -83,8 +83,8 @@ REASON_REALTIME = "realtime_active"
 
 ERROR_HISTORY = "history"
 ERROR_HISTORY_AUTH = "history_auth"
-ERROR_LASTFM_UNAVAILABLE = "lastfm_unavailable"
-ERROR_LASTFM_AUTH = "lastfm_auth"
+ERROR_SOURCE_UNAVAILABLE = "source_unavailable"
+ERROR_SOURCE_AUTH = "source_auth"
 ERROR_NOT_CONNECTED = "not_connected"
 ERROR_ACCOUNT_MISMATCH = "account_mismatch"
 ERROR_SCROBBLE_FAILED = "scrobble_failed"
@@ -501,7 +501,7 @@ class Poller:
             recent, checked, unchecked = self._recent_scrobbles(counted + unplayed, windows)
             playing = read.playing if read is not None else self.source.now_playing()
         except SourceError as e:
-            outcome.fail(ERROR_LASTFM_UNAVAILABLE, f"Could not read recent listens from {self.label}, plays wait for the next poll: {e}")
+            outcome.fail(ERROR_SOURCE_UNAVAILABLE, f"Could not read recent listens from {self.label}, plays wait for the next poll: {e}")
             self._skip_all_as_too_little(unplayed, verdicts, now, dry_run, outcome)
             return
         unplayed_ids = {play.id for play in unplayed}
@@ -661,7 +661,7 @@ class Poller:
             used.add(found)
             match = candidates[found]
             self.store.decide(
-                play.id, SCROBBLED, reason=REASON_RECOVERED, decided_at=now, dry_run=False, lastfm_artist=match.artist, lastfm_title=match.track
+                play.id, SCROBBLED, reason=REASON_RECOVERED, decided_at=now, dry_run=False, source_artist=match.artist, source_title=match.track
             )
             outcome.scrobbled += 1
         return retry
@@ -677,8 +677,8 @@ class Poller:
             return
         for own in self.store.own_scrobbles_since(since):
             keys = [track_key(own.artists, own.title)]
-            if own.lastfm_artist and own.lastfm_title:
-                keys.append(track_key(own.lastfm_artist, own.lastfm_title))
+            if own.source_artist and own.source_title:
+                keys.append(track_key(own.source_artist, own.source_title))
             found = _same_timestamp(own.timestamp, keys, candidates, used)
             if found is not None:
                 used.add(found)
@@ -729,10 +729,10 @@ class Poller:
                 results = self.source.submit(entries)
             except SourceAuthError as e:
                 self._back_to_pending(ids, now)
-                outcome.fail(ERROR_LASTFM_AUTH, f"{self.label} rejected the credentials ({e}); reconnect in Settings")
+                outcome.fail(ERROR_SOURCE_AUTH, f"{self.label} rejected the credentials ({e}); reconnect in Settings")
                 return
             except SourceUnavailable as e:
-                outcome.fail(ERROR_LASTFM_UNAVAILABLE, f"{self.label} did not answer; the next poll checks whether these plays landed: {e}")
+                outcome.fail(ERROR_SOURCE_UNAVAILABLE, f"{self.label} did not answer; the next poll checks whether these plays landed: {e}")
                 return
             except SourceError as e:
                 for play, detail in batch:
@@ -748,8 +748,8 @@ class Poller:
                         detail=detail,
                         decided_at=now,
                         dry_run=False,
-                        lastfm_artist=result.artist,
-                        lastfm_title=result.track,
+                        source_artist=result.artist,
+                        source_title=result.track,
                         listening=_listening(verdicts.get(play.id)),
                     )
                     outcome.scrobbled += 1
@@ -778,14 +778,15 @@ def live_problem(settings: Settings, connect: str, label: str) -> tuple[str, str
                 f"The {label} token belongs to {s.listenbrainz_token_user}, but the username is {s.listenbrainz_user}; use the right token",
             )
         return None
-    if s.scrobble_source == SOURCE_LASTFM and not s.lastfm_api_secret:
+    if s.scrobble_source == SOURCE_LASTFM and not s.audioscrobbler_api_secret:
         return ERROR_NOT_CONNECTED, f"Not connected to {label}: add the API secret and run the Connect step in Settings"
-    if not s.lastfm_session_key:
+    if not s.audioscrobbler_session_key:
         return ERROR_NOT_CONNECTED, f"Not connected to {label}: run the Connect step in Settings"
-    if s.lastfm_session_user and s.lastfm_session_user.casefold() != s.lastfm_user.casefold():
+    if s.audioscrobbler_session_user and s.audioscrobbler_session_user.casefold() != s.audioscrobbler_user.casefold():
         return (
             ERROR_ACCOUNT_MISMATCH,
-            f"The {label} session belongs to {s.lastfm_session_user}, but the username is {s.lastfm_user}; reconnect with the right account",
+            f"The {label} session belongs to {s.audioscrobbler_session_user}, but the username is {s.audioscrobbler_user}; "
+            "reconnect with the right account",
         )
     return None
 

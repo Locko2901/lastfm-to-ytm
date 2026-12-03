@@ -16,7 +16,7 @@ import time
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from ..lastfm import Scrobble
+from ..listens import Scrobble
 
 if TYPE_CHECKING:
     from ..config import CustomPlaylistConfig, Settings

@@ -34,7 +34,7 @@ def save_failure_log(error_message: str, traceback_str: str | None = None, *, sy
     status = extract_http_status(error_message)
     error_lower = error_message.lower()
     if status == 401 or "unauthorized" in error_lower:
-        hint = "Authentication expired. Try regenerating YouTube Music auth or check your Last.fm API key."
+        hint = "Authentication expired. Try regenerating YouTube Music auth or check your listen source settings."
     elif status == 429 or "rate limit" in error_lower:
         hint = "Rate limited by YouTube Music. Wait a few minutes before trying again."
     elif status == 403 or "forbidden" in error_lower:

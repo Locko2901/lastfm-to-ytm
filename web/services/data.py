@@ -12,9 +12,9 @@ from flask import g, has_request_context
 from src.cache.playlist import PlaylistCache
 from src.cache.search import SearchCache, SearchOverrides
 from src.cache.tags import TagCache, TagOverrides
-from src.config import CACHE_DIR, CONFIG_DIR, Settings, load_custom_playlists
+from src.config import CACHE_DIR, CONFIG_DIR, DEFAULT_PLAYLIST_NAME, Settings, load_custom_playlists
 from src.history import HistoryDB
-from src.lastfm import LocalScrobbleDB
+from src.listens import LocalScrobbleDB
 from src.playlist.weekly import _derive_weekly_prefix
 
 from .env import BROWSER_JSON_FILE, ENV_FILE
@@ -246,7 +246,7 @@ def _get_playlist_context() -> dict[str, Any]:
             "weekly_enabled": settings.weekly_enabled,
             "weekly_prefix": getattr(settings, "weekly_playlist_prefix", None) or _derive_weekly_prefix(name),
         }
-    name = "Last.fm Recents (auto)"
+    name = DEFAULT_PLAYLIST_NAME
     return {
         "cache_file": PLAYLIST_CACHE_FILE,
         "name": name,
@@ -746,14 +746,14 @@ def get_tag_cache_tracks() -> list[dict[str, Any]]:
         has_override = override_result is not None
         override_mode = override_result[1] if override_result else None
         override_tags = [t["name"] for t in override_result[0]] if override_result else []
-        lastfm_tags = [t["name"] for t in raw_tags if isinstance(t, dict)]
+        source_tags = [t["name"] for t in raw_tags if isinstance(t, dict)]
         tracks.append(
             {
                 "key": key,
                 "artist": artist,
                 "title": title,
                 "tags": final_tags,
-                "lastfm_tags": lastfm_tags,
+                "source_tags": source_tags,
                 "found": bool(entry.get("found", True)),
                 "legacy": not entry.get("provider"),
                 "has_override": has_override,
@@ -780,7 +780,7 @@ def get_tag_cache_tracks() -> list[dict[str, Any]]:
                 "artist": artist,
                 "title": title,
                 "tags": override_tag_objs,
-                "lastfm_tags": [],
+                "source_tags": [],
                 "found": True,
                 "legacy": False,
                 "has_override": True,
@@ -1195,6 +1195,12 @@ def is_history_enabled() -> bool:
     return bool(settings and settings.history_db_enabled)
 
 
+def get_scrobble_source() -> str | None:
+    """The configured listen source (``SCROBBLE_SOURCE``, resolved), or None without settings."""
+    settings = _get_settings()
+    return settings.scrobble_source if settings else None
+
+
 def is_scrobbler_enabled() -> bool:
     """Check if the history scrobbler is enabled in settings."""
     settings = _get_settings()
@@ -1212,10 +1218,10 @@ def get_local_scrobble_db() -> LocalScrobbleDB | None:
 
     settings = load_settings()
 
-    if not settings or not settings.use_local_lastfm_db:
+    if not settings or not settings.use_local_history_db:
         return None
 
-    _local_scrobble_db = LocalScrobbleDB(settings.lastfm_local_db_file)
+    _local_scrobble_db = LocalScrobbleDB(settings.local_history_db_file)
     return _local_scrobble_db
 
 
@@ -1227,16 +1233,16 @@ def reset_local_scrobble_db() -> None:
     _local_scrobble_db = None
 
 
-def is_local_lastfm_enabled() -> bool:
-    """Check if the local Last.fm history DB is enabled in settings."""
+def is_local_history_enabled() -> bool:
+    """Check if the local history DB is enabled in settings."""
     settings = _get_settings()
-    return bool(settings and settings.use_local_lastfm_db)
+    return bool(settings and settings.use_local_history_db)
 
 
 def get_discovery_seed_options(limit: int = 300) -> dict[str, Any]:
     """Return candidate seed artists/tracks for the discovery manual seed picker.
 
-    Sourced from the local Last.fm history DB when enabled (ranked by play count),
+    Sourced from the local history DB when enabled (ranked by play count),
     otherwise from resolved search-cache entries (alphabetical). Output is capped
     at ``limit`` entries per list.
     """

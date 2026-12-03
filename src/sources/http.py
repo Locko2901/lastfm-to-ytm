@@ -12,8 +12,8 @@ from typing import Any
 
 _PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 _VERSION_RE = re.compile(r"^\s*version\s*=\s*[\"']([^\"']+)[\"']", re.MULTILINE)
-PROJECT_URL = "https://github.com/Locko2901/lastfm-to-ytm"
-CLIENT_NAME = "lastfm-to-ytm"
+PROJECT_URL = "https://github.com/Locko2901/scrobble-sync"
+CLIENT_NAME = "scrobble-sync"
 
 
 def app_version() -> str:

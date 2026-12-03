@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from src.config import SCROBBLER_POLL_MINUTES_DEFAULT, Settings
-from src.lastfm.scrobble import Scrobble
+from src.listens.scrobble import Scrobble
 from src.scrobbler.detect import (
     BASELINE,
     PLAYS,
@@ -89,7 +89,7 @@ class TruePlay:
 
     A play on the ``PC`` device is seen by a real-time scrobbler there: shown
     as now playing while it plays, scrobbled (at its start time) once it
-    reached Last.fm's threshold.
+    reached the scrobble threshold.
     """
 
     track: str
@@ -106,7 +106,7 @@ class TruePlay:
 
     @property
     def scrobble(self) -> bool:
-        """Last.fm's rule on the real listening time."""
+        """The scrobble rule on the real listening time."""
         return self.duration > MIN_TRACK_SECONDS and self.listened >= threshold_seconds(self.duration)
 
     def playing_at(self, t: float) -> bool:
@@ -536,8 +536,8 @@ def track_session(
     settings = Settings(
         scrobble_source=source,
         listenbrainz_user="simulation",
-        lastfm_user="simulation",
-        lastfm_api_key="simulation",
+        audioscrobbler_user="simulation",
+        audioscrobbler_api_key="simulation",
         scrobbler_enabled=True,
         scrobbler_dry_run=True,
         scrobbler_defer_to_realtime=realtime_gap is not None,
@@ -609,7 +609,7 @@ def hidden_under(plays: list[TruePlay], truth: TruePlay) -> list[TruePlay]:
 
 
 def score(plays: list[TruePlay], run: Run) -> Score:
-    """Compare the decisions with Last.fm's rule on the real listening times.
+    """Compare the decisions with the scrobble rule on the real listening times.
 
     A play sent from the phone is right when one of the plays its history row
     stands for was a real scrobble, which it then covers; uncovered real

@@ -13,9 +13,9 @@ body:
     attributes:
       label: Preflight
       options:
-        - label: I searched [existing issues](https://github.com/Locko2901/lastfm-to-ytm/issues) and this isn't already requested.
+        - label: I searched [existing issues](https://github.com/Locko2901/scrobble-sync/issues) and this isn't already requested.
           required: true
-        - label: I checked the [docs](https://locko2901.github.io/lastfm-to-ytm/) and this isn't already possible.
+        - label: I checked the [docs](https://locko2901.github.io/scrobble-sync/) and this isn't already possible.
           required: true
   - type: textarea
     id: problem

@@ -9,7 +9,7 @@ from ..cache.search import SearchCache, SearchOverrides
 from ..cache.tags import TagCache, TagOverrides
 from ..config import Settings
 from ..context import RuntimeContext
-from ..lastfm import LocalScrobbleDB, Scrobble
+from ..listens import LocalScrobbleDB, Scrobble
 from ..sources import build_source, recent_listens, source_label
 from ..sources.http import enable_ipv4_only
 from ..ytm import build_oauth_client
@@ -19,7 +19,7 @@ log = logging.getLogger(__name__)
 
 def build_context(settings: Settings) -> RuntimeContext:
     """Build the shared RuntimeContext (auth, caches, overrides)."""
-    if settings.lastfm_force_ipv4:
+    if settings.force_ipv4:
         enable_ipv4_only()
 
     log.info("Authenticating with YTMusic...")
@@ -55,7 +55,7 @@ def sync_local_history(settings: Settings) -> LocalScrobbleDB:
     can take a while (from ListenBrainz: an export it prepares first).
     Subsequent runs only read listens newer than the stored watermark.
     """
-    db = LocalScrobbleDB(settings.lastfm_local_db_file)
+    db = LocalScrobbleDB(settings.local_history_db_file)
     last_uts = db.get_last_scrobble_uts()
     full = last_uts is None
 
@@ -72,14 +72,14 @@ def sync_local_history(settings: Settings) -> LocalScrobbleDB:
 
     total = 0
     source = build_source(settings)
-    for pages, page in enumerate(source.history(last_uts, max_listens=settings.lastfm_local_db_max_scrobbles), start=1):
+    for pages, page in enumerate(source.history(last_uts, max_listens=settings.local_history_db_max_scrobbles), start=1):
         total += db.ingest_scrobbles(page)
         if full and pages % 25 == 0:
             log.info("  ...ingested %d scrobbles so far (%d pages)", total, pages)
 
     db.mark_synced(full=full)
     log.info(
-        "Local Last.fm DB %s: +%d scrobbles ingested (%d unique tracks total)",
+        "Local history DB %s: +%d listens ingested (%d unique tracks total)",
         "full crawl complete" if full else "updated",
         total,
         db.get_track_count(),
@@ -88,7 +88,7 @@ def sync_local_history(settings: Settings) -> LocalScrobbleDB:
 
 
 def scrobbles_from_local_history(settings: Settings) -> list[Scrobble]:
-    """Sync the local Last.fm DB and return its tracks as ``Scrobble`` objects.
+    """Sync the local history DB and return its tracks as ``Scrobble`` objects.
 
     Rows are ordered most-played first (so play-count ranking is preserved when
     downstream code derives seeds via a ``Counter``) and each track's timestamp

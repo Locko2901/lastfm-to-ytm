@@ -398,7 +398,7 @@ async function loadHistoryTopTracks() {
       return
     }
 
-    const isLocal = data.source === "local_lastfm"
+    const isLocal = data.source === "local_history"
 
     list.innerHTML = data.tracks
       .map((t, i) => {

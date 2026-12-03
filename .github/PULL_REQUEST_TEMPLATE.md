@@ -22,7 +22,7 @@ See CONTRIBUTING.md for the full process.
 ## Checklist
 
 - [ ] My commit messages follow [Conventional Commits](https://www.conventionalcommits.org/).
-- [ ] I ran [`./precommit.sh`](https://github.com/Locko2901/lastfm-to-ytm/blob/main/precommit.sh) and it passed (Ruff, Biome, template formatting, both pytest layers, catalogs, structure tree).
+- [ ] I ran [`./precommit.sh`](https://github.com/Locko2901/scrobble-sync/blob/main/precommit.sh) and it passed (Ruff, Biome, template formatting, both pytest layers, catalogs, structure tree).
 - [ ] I added or updated tests for logic changes where practical.
-- [ ] I updated the [docs](https://locko2901.github.io/lastfm-to-ytm/) if behaviour or configuration changed.
+- [ ] I updated the [docs](https://locko2901.github.io/scrobble-sync/) if behaviour or configuration changed.
 - [ ] No secrets, credentials, or personal data are included in this PR.

@@ -23,7 +23,7 @@ from urllib.parse import urlencode
 
 import requests
 
-from ..lastfm.scrobble import Scrobble
+from ..listens.scrobble import Scrobble
 from .base import (
     CONNECT_WEB,
     EXPERIMENTAL,

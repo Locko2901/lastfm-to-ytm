@@ -120,8 +120,8 @@ def dry_run_plays_choice() -> ResponseReturnValue:
 
 
 def _http_session(settings: Settings) -> requests.Session | None:
-    """The IPv4-only session when ``LASTFM_FORCE_IPV4`` is on."""
-    return ipv4_session() if settings.lastfm_force_ipv4 else None
+    """The IPv4-only session when ``FORCE_IPV4`` is on."""
+    return ipv4_session() if settings.force_ipv4 else None
 
 
 @scrobbler_bp.route("/auth/start", methods=["POST"])
@@ -131,7 +131,7 @@ def auth_start() -> ResponseReturnValue:
     secret = str(data.get("api_secret") or "").strip()
     if secret:
         try:
-            update_env_file({"LASTFM_API_SECRET": secret})
+            update_env_file({"AUDIOSCROBBLER_API_SECRET": secret})
         except OSError as e:
             logger.error(f"Failed to save the API secret: {e}")
             return jsonify({"error": _("Failed to save credentials")}), 500
@@ -141,7 +141,7 @@ def auth_start() -> ResponseReturnValue:
     if settings.scrobble_source == SOURCE_LISTENBRAINZ:
         return jsonify({"error": _("ListenBrainz connects with your user token, not with an approval page.")}), 400
     label = source_label(settings.scrobble_source)
-    if settings.scrobble_source == SOURCE_LASTFM and not settings.lastfm_api_secret:
+    if settings.scrobble_source == SOURCE_LASTFM and not settings.audioscrobbler_api_secret:
         return jsonify({"error": _("Enter the API secret of your Last.fm API account first.")}), 400
     client = build_audioscrobbler(settings, _http_session(settings))
     try:
@@ -163,7 +163,7 @@ def auth_finish() -> ResponseReturnValue:
     if settings is None or settings.scrobble_source == SOURCE_LISTENBRAINZ:
         return jsonify({"error": _("The listen source is not configured")}), 400
     label = source_label(settings.scrobble_source)
-    if settings.scrobble_source == SOURCE_LASTFM and not settings.lastfm_api_secret:
+    if settings.scrobble_source == SOURCE_LASTFM and not settings.audioscrobbler_api_secret:
         return jsonify({"error": _("Enter the API secret of your Last.fm API account first.")}), 400
     try:
         session_key, name = build_audioscrobbler(settings, _http_session(settings)).get_session(token)
@@ -172,22 +172,22 @@ def auth_finish() -> ResponseReturnValue:
     except SourceError as e:
         logger.warning("%s auth.getSession failed: %s", label, e)
         return jsonify({"error": _("%(source)s refused the request: %(error)s", source=label, error=str(e))}), 502
-    if name and name.casefold() != settings.lastfm_user.casefold():
+    if name and name.casefold() != settings.audioscrobbler_user.casefold():
         return jsonify(
             {
                 "error": _(
                     "You approved access as %(name)s, but the username in Settings is %(user)s. Connect again as %(user)s.",
                     name=name,
-                    user=settings.lastfm_user,
+                    user=settings.audioscrobbler_user,
                 )
             }
         ), 400
     try:
-        update_env_file({"LASTFM_SESSION_KEY": session_key, "LASTFM_SESSION_USER": name or settings.lastfm_user})
+        update_env_file({"AUDIOSCROBBLER_SESSION_KEY": session_key, "AUDIOSCROBBLER_SESSION_USER": name or settings.audioscrobbler_user})
     except OSError as e:
         logger.error(f"Failed to save the session key: {e}")
         return jsonify({"error": _("Failed to save credentials")}), 500
-    return jsonify({"status": "connected", "user": name or settings.lastfm_user, "source_label": label})
+    return jsonify({"status": "connected", "user": name or settings.audioscrobbler_user, "source_label": label})
 
 
 @scrobbler_bp.route("/auth/token", methods=["POST"])
@@ -232,7 +232,7 @@ def auth_disconnect() -> ResponseReturnValue:
     if settings is not None and settings.scrobble_source == SOURCE_LISTENBRAINZ:
         updates = {"LISTENBRAINZ_TOKEN": "", "LISTENBRAINZ_TOKEN_USER": ""}
     else:
-        updates = {"LASTFM_SESSION_KEY": "", "LASTFM_SESSION_USER": ""}
+        updates = {"AUDIOSCROBBLER_SESSION_KEY": "", "AUDIOSCROBBLER_SESSION_USER": ""}
     try:
         update_env_file(updates)
     except OSError as e:

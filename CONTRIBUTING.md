@@ -1,15 +1,15 @@
 # Contributing
 
-Contributions are welcome. The tooling spans four languages (Python, JS, CSS, HTML templates) with a full stack of linters, formatters, type checking, and two test layers - but [`./precommit.sh`](https://github.com/Locko2901/lastfm-to-ytm/blob/main/precommit.sh) wires it all together so you can run everything with one command.
+Contributions are welcome. The tooling spans four languages (Python, JS, CSS, HTML templates) with a full stack of linters, formatters, type checking, and two test layers - but [`./precommit.sh`](https://github.com/Locko2901/scrobble-sync/blob/main/precommit.sh) wires it all together so you can run everything with one command.
 
 ## Reporting issues
 
-- Use the [issue tracker](https://github.com/Locko2901/lastfm-to-ytm/issues).
+- Use the [issue tracker](https://github.com/Locko2901/scrobble-sync/issues).
 - Include: what you tried, what happened, what you expected. Logs and `.env` settings (with secrets redacted) help a lot.
 
 ## Development setup
 
-See [Development docs](https://locko2901.github.io/lastfm-to-ytm/development/) for the full setup. Short version:
+See [Development docs](https://locko2901.github.io/scrobble-sync/development/) for the full setup. Short version:
 
 ```bash
 pip install -e ".[dev,web,web-docs]"
@@ -25,12 +25,12 @@ uv users: `uv pip install -e ".[dev,web,web-docs]"` (after `uv venv`) works just
 
 - Fork, branch off `main`, open a PR against `main`.
 - Keep PRs focused - one logical change per PR.
-- Run [`./precommit.sh`](https://github.com/Locko2901/lastfm-to-ytm/blob/main/precommit.sh) before pushing. It runs Ruff, mypy, Biome, template formatting, both pytest layers (unit + frontend), updates translation catalogs, and regenerates the project structure tree in the docs.
-- Add or update tests for logic changes where practical. See the [Testing docs](https://locko2901.github.io/lastfm-to-ytm/testing/) for what's covered and how the suite is laid out; pure-logic and cache/DB changes should come with unit tests, while API/network glue is still verified manually via `python run.py` or the web dashboard.
+- Run [`./precommit.sh`](https://github.com/Locko2901/scrobble-sync/blob/main/precommit.sh) before pushing. It runs Ruff, mypy, Biome, template formatting, both pytest layers (unit + frontend), updates translation catalogs, and regenerates the project structure tree in the docs.
+- Add or update tests for logic changes where practical. See the [Testing docs](https://locko2901.github.io/scrobble-sync/testing/) for what's covered and how the suite is laid out; pure-logic and cache/DB changes should come with unit tests, while API/network glue is still verified manually via `python run.py` or the web dashboard.
 
 ## Commit messages - required format
 
-This repo uses **[Conventional Commits](https://www.conventionalcommits.org/)**. The release version, git tag, GitHub Release, and changelog are all generated from commit messages by [release-please](https://locko2901.github.io/lastfm-to-ytm/releases/). Non-conforming commits won't break anything but will be excluded from the changelog.
+This repo uses **[Conventional Commits](https://www.conventionalcommits.org/)**. The release version, git tag, GitHub Release, and changelog are all generated from commit messages by [release-please](https://locko2901.github.io/scrobble-sync/releases/). Non-conforming commits won't break anything but will be excluded from the changelog.
 
 | Prefix | Use for | Bump (when highest in the batch) |
 |---|---|---|
@@ -48,15 +48,15 @@ This repo uses **[Conventional Commits](https://www.conventionalcommits.org/)**.
 
 Any conventional commit ends up in a Release PR. If a batch contains a `feat:`, the bump is minor; if anything is breaking, major; otherwise patch.
 
-Optional scope in parentheses, e.g. `feat(web): add cache modal`. See [Releases & Changelog](https://locko2901.github.io/lastfm-to-ytm/releases/) for full details on the release pipeline.
+Optional scope in parentheses, e.g. `feat(web): add cache modal`. See [Releases & Changelog](https://locko2901.github.io/scrobble-sync/releases/) for full details on the release pipeline.
 
 ## Code style
 
 - **Python**: Ruff (config in `pyproject.toml`). Line length 150. Static types checked with mypy in `strict` mode (`mypy`).
 - **JS/CSS**: Biome (config in `biome.jsonc`).
 - **HTML templates**: js-beautify via `npm run format:templates`.
-- **Translations**: see [i18n docs](https://locko2901.github.io/lastfm-to-ytm/i18n/). Run `pybabel extract` + `pybabel update` when adding user-facing strings.
+- **Translations**: see [i18n docs](https://locko2901.github.io/scrobble-sync/i18n/). Run `pybabel extract` + `pybabel update` when adding user-facing strings.
 
 ## License
 
-By contributing, you agree your contributions are licensed under the [MIT License](https://github.com/Locko2901/lastfm-to-ytm/blob/main/LICENSE).
+By contributing, you agree your contributions are licensed under the [MIT License](https://github.com/Locko2901/scrobble-sync/blob/main/LICENSE).

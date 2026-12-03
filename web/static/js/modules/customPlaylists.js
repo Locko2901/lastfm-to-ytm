@@ -131,7 +131,7 @@ function renderSeedDropdown(filter) {
     if (!hasHistory) {
       const empty = document.createElement("div")
       empty.className = "tag-input-option"
-      empty.textContent = _("No listening history available yet. Enable the local Last.fm database or run a sync to populate options.")
+      empty.textContent = _("No listening history available yet. Enable the local history database or run a sync to populate options.")
       dropdown.appendChild(empty)
       dropdown.classList.add("open")
       return

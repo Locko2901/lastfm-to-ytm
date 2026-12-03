@@ -13,7 +13,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
-from ..lastfm.scrobble import Scrobble
+from ..listens.scrobble import Scrobble
 
 SUPPORTED = "supported"
 EXPERIMENTAL = "experimental"

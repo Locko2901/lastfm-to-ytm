@@ -4,7 +4,7 @@ import pytest
 from ytmusicapi.exceptions import YTMusicServerError
 
 from src.config import Settings
-from src.lastfm.scrobble import Scrobble
+from src.listens.scrobble import Scrobble
 from src.scrobbler.history import HistoryItem, HistorySignedOut, fetch_history, history_reader
 from src.scrobbler.played import Rules
 from src.scrobbler.service import (
@@ -12,10 +12,10 @@ from src.scrobbler.service import (
     ERROR_DAILY_LIMIT,
     ERROR_HISTORY,
     ERROR_HISTORY_AUTH,
-    ERROR_LASTFM_AUTH,
-    ERROR_LASTFM_UNAVAILABLE,
     ERROR_NOT_CONNECTED,
     ERROR_SCROBBLE_FAILED,
+    ERROR_SOURCE_AUTH,
+    ERROR_SOURCE_UNAVAILABLE,
     MAX_RANGE_SECONDS,
     MAX_SCROBBLE_AGE_SECONDS,
     SIGNED_OUT_MESSAGE,
@@ -41,7 +41,7 @@ POLL = 300
 CONFIRM = 10
 
 
-class FakeLastfm:
+class FakeSource:
     """Stands in for a listen source (the Last.fm preset by default): serves recent listens and records what would be sent."""
 
     def __init__(self, capabilities=LASTFM.capabilities):
@@ -119,11 +119,11 @@ class Clock:
 def settings(**overrides):
     base = {
         "scrobble_source": "lastfm",
-        "lastfm_user": "me",
-        "lastfm_api_key": "KEY",
-        "lastfm_api_secret": "SECRET",
-        "lastfm_session_key": "SK",
-        "lastfm_session_user": "me",
+        "audioscrobbler_user": "me",
+        "audioscrobbler_api_key": "KEY",
+        "audioscrobbler_api_secret": "SECRET",
+        "audioscrobbler_session_key": "SK",
+        "audioscrobbler_session_user": "me",
         "scrobbler_enabled": True,
         "scrobbler_dry_run": True,
         "scrobbler_defer_to_realtime": False,
@@ -143,7 +143,7 @@ def env(tmp_path):
     """
     store = ScrobblerStore(tmp_path / "scrobbler.db")
     history = History("a", "b", "c")
-    lastfm = FakeLastfm()
+    lastfm = FakeSource()
     clock = Clock()
 
     class Env:
@@ -282,16 +282,16 @@ def test_near_miss_is_recorded_but_the_play_is_still_scrobbled(env):
     assert row["detail"]["near_miss"]["reason"] == "version_differs"
 
 
-def test_lastfm_unreachable_keeps_plays_pending_and_notifies_once(env):
+def test_source_unreachable_keeps_plays_pending_and_notifies_once(env):
     env.lastfm.read_error = SourceUnavailable("down")
     outcome = baseline_then(env, "x")
-    assert outcome.error_kind == ERROR_LASTFM_UNAVAILABLE
+    assert outcome.error_kind == ERROR_SOURCE_UNAVAILABLE
     assert outcome.notify
     assert outcome.pending == 1
     assert env.lastfm.batches == []
     env.clock.advance()
     again = env.poll()
-    assert again.error_kind == ERROR_LASTFM_UNAVAILABLE
+    assert again.error_kind == ERROR_SOURCE_UNAVAILABLE
     assert not again.notify
     env.lastfm.read_error = None
     env.clock.advance()
@@ -300,7 +300,7 @@ def test_lastfm_unreachable_keeps_plays_pending_and_notifies_once(env):
     assert recovered.would_scrobble == 1
 
 
-def test_lastfm_unreachable_in_live_mode_sends_nothing(env):
+def test_source_unreachable_in_live_mode_sends_nothing(env):
     env.lastfm.read_error = SourceUnavailable("down")
     baseline_then(env, "x", scrobbler_dry_run=False)
     assert env.lastfm.batches == []
@@ -320,7 +320,7 @@ def test_live_mode_scrobbles_and_keeps_a_ledger(env):
     assert [e.track for e in sent] == ["Song y", "Song x"]
     assert sent[0].timestamp < sent[1].timestamp
     rows = plays(env.store, SCROBBLED)
-    assert {r["lastfm_title"] for r in rows} == {"Song x", "Song y"}
+    assert {r["source_title"] for r in rows} == {"Song x", "Song y"}
     assert [p.title for p in env.store.own_scrobbles_since(0)] == ["Song y", "Song x"]
 
 
@@ -488,7 +488,7 @@ def test_unanswered_batch_is_checked_before_it_is_sent_again(env):
     env.lastfm.send_error = SourceUnavailable("timeout")
     env.clock.advance()
     outcome = env.poll(scrobbler_dry_run=False)
-    assert outcome.error_kind == ERROR_LASTFM_UNAVAILABLE
+    assert outcome.error_kind == ERROR_SOURCE_UNAVAILABLE
     assert plays(env.store)[0]["status"] == SENDING
 
     env.lastfm.send_error = None
@@ -517,7 +517,7 @@ def test_unanswered_batch_that_never_landed_is_sent_again(env):
 def test_revoked_session_puts_plays_back_and_reports_auth(env):
     env.lastfm.send_error = SourceAuthError("Invalid session key", 9)
     outcome = baseline_then(env, "x", scrobbler_dry_run=False)
-    assert outcome.error_kind == ERROR_LASTFM_AUTH
+    assert outcome.error_kind == ERROR_SOURCE_AUTH
     assert plays(env.store)[0]["status"] == PENDING
 
 
@@ -535,7 +535,7 @@ def test_lastfm_ignored_scrobble_is_skipped_with_its_code(env):
     env.lastfm.ignore["Song x"] = 2
     baseline_then(env, "x", scrobbler_dry_run=False)
     row = plays(env.store)[0]
-    assert (row["status"], row["reason"]) == (SKIPPED, "ignored_by_lastfm")
+    assert (row["status"], row["reason"]) == (SKIPPED, "ignored_by_source")
     assert row["detail"]["ignored"]["code"] == 2
 
 
@@ -547,20 +547,20 @@ def test_daily_limit_keeps_the_play_for_later(env):
 
 
 def test_live_mode_without_session_waits_and_says_why(env):
-    outcome = baseline_then(env, "x", scrobbler_dry_run=False, lastfm_session_key="")
+    outcome = baseline_then(env, "x", scrobbler_dry_run=False, audioscrobbler_session_key="")
     assert outcome.error_kind == ERROR_NOT_CONNECTED
     assert plays(env.store)[0]["status"] == PENDING
     assert env.lastfm.reads == 0
 
 
 def test_live_mode_refuses_a_session_of_another_account(env):
-    outcome = baseline_then(env, "x", scrobbler_dry_run=False, lastfm_session_user="someone-else")
+    outcome = baseline_then(env, "x", scrobbler_dry_run=False, audioscrobbler_session_user="someone-else")
     assert outcome.error_kind == ERROR_ACCOUNT_MISMATCH
     assert env.lastfm.batches == []
 
 
 def test_dry_run_needs_no_session(env):
-    outcome = baseline_then(env, "x", lastfm_session_key="", lastfm_api_secret="")
+    outcome = baseline_then(env, "x", audioscrobbler_session_key="", audioscrobbler_api_secret="")
     assert outcome.would_scrobble == 1
 
 
@@ -644,7 +644,7 @@ def test_real_client_end_to_end_with_a_fake_transport(env):
 
 
 def test_settings_repr_hides_secrets():
-    text = repr(dataclasses.replace(settings(), lastfm_api_secret="TOPSECRET", lastfm_session_key="SESSIONKEY"))
+    text = repr(dataclasses.replace(settings(), audioscrobbler_api_secret="TOPSECRET", audioscrobbler_session_key="SESSIONKEY"))
     assert "TOPSECRET" not in text
     assert "SESSIONKEY" not in text
 
@@ -749,7 +749,8 @@ def test_store_adds_new_columns_to_an_older_database(tmp_path):
     conn.close()
     store = ScrobblerStore(path)
     columns = {row[1] for row in sqlite3.connect(path).execute("PRAGMA table_info(plays)")}
-    assert {"listen_lo", "listen_hi", "certainty", "next_window_end", "window_count"} <= columns
+    assert {"listen_lo", "listen_hi", "certainty", "next_window_end", "window_count", "source_artist", "source_title"} <= columns
+    assert "lastfm_artist" not in columns
     assert store.open_plays() == []
 
 
@@ -1269,7 +1270,7 @@ def test_the_daily_limit_only_applies_where_the_source_has_one(env):
     outcome = baseline_then(env, "x", scrobbler_dry_run=False, **LB)
     assert outcome.error_kind != ERROR_DAILY_LIMIT
     (row,) = plays(env.store)
-    assert (row["status"], row["reason"]) == (SKIPPED, "ignored_by_lastfm")
+    assert (row["status"], row["reason"]) == (SKIPPED, "ignored_by_source")
 
 
 def test_no_maximum_age_means_every_dry_run_play_can_still_be_offered():
@@ -1277,18 +1278,45 @@ def test_no_maximum_age_means_every_dry_run_play_can_still_be_offered():
     assert oldest_accepted_timestamp(T0) == T0 - MAX_SCROBBLE_AGE_SECONDS + 3600
 
 
-def test_a_2_8_scrobbler_db_gains_the_revival_column_on_open(tmp_path):
+def _as_2_8_db(path):
+    """A store file in 2.8's shape: schema v2, no revival column, the Last.fm names of 2.x."""
     import sqlite3
 
-    path = tmp_path / "old.db"
     ScrobblerStore(path).close()
     with sqlite3.connect(path) as conn:
         conn.execute("ALTER TABLE plays DROP COLUMN revived_at")
+        conn.execute("ALTER TABLE plays RENAME COLUMN source_artist TO lastfm_artist")
+        conn.execute("ALTER TABLE plays RENAME COLUMN source_title TO lastfm_title")
         conn.execute("UPDATE schema_version SET version = 2")
+
+
+def test_a_2_8_scrobbler_db_gains_the_revival_column_on_open(tmp_path):
+    path = tmp_path / "old.db"
+    _as_2_8_db(path)
     store = ScrobblerStore(path)
     with store._cursor() as cur:
         cur.execute("SELECT version FROM schema_version")
-        assert cur.fetchone()[0] == 3
+        assert cur.fetchone()[0] == 4
         cur.execute("PRAGMA table_info(plays)")
         assert "revived_at" in {row[1] for row in cur.fetchall()}
     store.close()
+
+
+def test_a_2_8_scrobbler_db_keeps_its_plays_under_the_v3_names(tmp_path):
+    import sqlite3
+
+    path = tmp_path / "old.db"
+    _as_2_8_db(path)
+    with sqlite3.connect(path) as conn:
+        common = "(video_id, artist, title, detected_at, window_start, timestamp, earliest, latest, status, reason, lastfm_artist, lastfm_title)"
+        conn.execute(f"INSERT INTO plays {common} VALUES ('v1', 'A', 'T', 1, 1, 1, 1, 1, 'skipped', 'ignored_by_lastfm', '', '')")
+        conn.execute(f"INSERT INTO plays {common} VALUES ('v2', 'B', 'U', 2, 2, 2, 2, 2, 'scrobbled', 'sent', 'B', 'U (Remastered)')")
+        conn.execute("INSERT INTO meta (key, value) VALUES ('error_kind', 'lastfm_unavailable')")
+
+    store = ScrobblerStore(path)
+    rows = {r["video_id"]: r for r in plays(store)}
+    assert rows["v1"]["reason"] == "ignored_by_source"
+    assert (rows["v2"]["source_artist"], rows["v2"]["source_title"]) == ("B", "U (Remastered)")
+    assert store.get_meta("error_kind") == "source_unavailable"
+    store.close()
+    ScrobblerStore(path).close()

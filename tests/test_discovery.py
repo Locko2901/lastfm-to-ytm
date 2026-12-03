@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 
 from src.config import CustomPlaylistConfig
-from src.lastfm import Scrobble
+from src.listens import Scrobble
 from src.tags import discovery
 
 

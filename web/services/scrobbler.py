@@ -52,8 +52,8 @@ def reset_store() -> None:
 
 
 def build_client(settings: Settings) -> ListenSource:
-    """The configured listen source, through the IPv4-only session when ``LASTFM_FORCE_IPV4`` is on."""
-    return build_source(settings, ipv4_session() if settings.lastfm_force_ipv4 else None)
+    """The configured listen source, through the IPv4-only session when ``FORCE_IPV4`` is on."""
+    return build_source(settings, ipv4_session() if settings.force_ipv4 else None)
 
 
 def max_age(settings: Settings) -> int | None:
@@ -196,7 +196,7 @@ def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[
     connect = caps.connect if caps else "web"
     label = source_label(settings.scrobble_source)
     token_flow = connect == "token"
-    connected_as = settings.listenbrainz_token_user if token_flow else settings.lastfm_session_user
+    connected_as = settings.listenbrainz_token_user if token_flow else settings.audioscrobbler_session_user
     problem = live_problem(settings, connect, label)
     status: dict[str, Any] = {
         "configured": True,
@@ -208,8 +208,8 @@ def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[
         "source_status": caps.status if caps else "",
         "connect": connect,
         "max_age_days": None if caps is None or caps.max_age_seconds is None else round(caps.max_age_seconds / 86400),
-        "has_secret": token_flow or settings.scrobble_source != "lastfm" or bool(settings.lastfm_api_secret),
-        "connected": bool(settings.listenbrainz_token if token_flow else settings.lastfm_session_key),
+        "has_secret": token_flow or settings.scrobble_source != "lastfm" or bool(settings.audioscrobbler_api_secret),
+        "connected": bool(settings.listenbrainz_token if token_flow else settings.audioscrobbler_session_key),
         "session_user": connected_as,
         "source_user": settings.source_user,
         "account_mismatch": bool(problem and problem[0] == "account_mismatch"),

@@ -76,7 +76,7 @@ from ..services import (
     get_track_tags_map,
     get_update_status,
     is_history_enabled,
-    is_local_lastfm_enabled,
+    is_local_history_enabled,
     list_tracked_playlists,
     load_custom_playlists_config,
     load_export_formats_config,
@@ -131,7 +131,7 @@ def readyz() -> ResponseReturnValue:
     """Readiness probe: confirm the app can actually do its job.
 
     Checks only local prerequisites (YTM auth present, cache dir writable).
-    External services (Last.fm / YouTube Music) are deliberately NOT probed:
+    External services (listen source / YouTube Music) are deliberately NOT probed:
     they are rate-limited and flaky, and a transient outage should not mark
     the container unhealthy. Returns 503 when any check fails.
     """
@@ -205,8 +205,8 @@ def setup_init() -> ResponseReturnValue:
         return jsonify({"error": _("Failed to create configuration file")}), 500
 
 
-@api_bp.route("/setup/lastfm", methods=["POST"])
-def setup_lastfm() -> ResponseReturnValue:
+@api_bp.route("/setup/source", methods=["POST"])
+def setup_source() -> ResponseReturnValue:
     """Save the listen source and its credentials during setup (the route keeps its 2.x name until the rebrand)."""
     data = request.get_json()
     if not data:
@@ -227,11 +227,11 @@ def setup_lastfm() -> ResponseReturnValue:
     if source == SOURCE_LISTENBRAINZ:
         updates["LISTENBRAINZ_USER"] = username
     else:
-        updates["LASTFM_USER"] = username
+        updates["AUDIOSCROBBLER_USER"] = username
         if api_key:
-            updates["LASTFM_API_KEY"] = api_key
+            updates["AUDIOSCROBBLER_API_KEY"] = api_key
         if api_secret:
-            updates["LASTFM_API_SECRET"] = api_secret
+            updates["AUDIOSCROBBLER_API_SECRET"] = api_secret
     try:
         update_env_file(updates)
         return jsonify({"status": "saved"})
@@ -308,8 +308,8 @@ def settings_get() -> ResponseReturnValue:
             result[key] = value
     result["SCROBBLE_SOURCE"] = resolve_source(
         settings.get("SCROBBLE_SOURCE"),
-        lastfm_user=settings.get("LASTFM_USER", ""),
-        lastfm_api_key=settings.get("LASTFM_API_KEY", ""),
+        audioscrobbler_user=settings.get("AUDIOSCROBBLER_USER", ""),
+        audioscrobbler_api_key=settings.get("AUDIOSCROBBLER_API_KEY", ""),
         listenbrainz_user=settings.get("LISTENBRAINZ_USER", ""),
     )
     return jsonify(result)
@@ -373,20 +373,20 @@ def settings_update() -> ResponseReturnValue:
             env = parse_env_file()
             previous = resolve_source(
                 env.get("SCROBBLE_SOURCE"),
-                lastfm_user=env.get("LASTFM_USER", ""),
-                lastfm_api_key=env.get("LASTFM_API_KEY", ""),
+                audioscrobbler_user=env.get("AUDIOSCROBBLER_USER", ""),
+                audioscrobbler_api_key=env.get("AUDIOSCROBBLER_API_KEY", ""),
                 listenbrainz_user=env.get("LISTENBRAINZ_USER", ""),
             )
             if previous != source:
                 # A session belongs to the server that approved it; a token stays valid for ListenBrainz.
-                updates.update({"LASTFM_SESSION_KEY": "", "LASTFM_SESSION_USER": ""})
+                updates.update({"AUDIOSCROBBLER_SESSION_KEY": "", "AUDIOSCROBBLER_SESSION_USER": ""})
 
         update_env_file(updates)
 
         if "HISTORY_DB_ENABLED" in updates or "HISTORY_DB_FILE" in updates:
             reset_history_db()
 
-        if "USE_LOCAL_LASTFM_DB" in updates or "LASTFM_LOCAL_DB_FILE" in updates:
+        if "USE_LOCAL_HISTORY_DB" in updates or "LOCAL_HISTORY_DB_FILE" in updates:
             reset_local_scrobble_db()
 
         if SCROBBLER_SETTINGS & updates.keys():
@@ -1032,7 +1032,7 @@ def image_proxy() -> ResponseReturnValue:
         resp = ipv4_session().get(
             safe_url,
             timeout=15,
-            headers={"User-Agent": "Mozilla/5.0 (compatible; LastFM-YTM-Sync/1.0)"},
+            headers={"User-Agent": user_agent()},
             allow_redirects=False,
         )
         hops = 0
@@ -1249,7 +1249,7 @@ def history_status() -> ResponseReturnValue:
     stats["near_misses"] = db.get_near_miss_count()
 
     local_db = get_local_scrobble_db()
-    stats["local_lastfm_enabled"] = local_db is not None
+    stats["local_history_enabled"] = local_db is not None
     if local_db is not None:
         local_stats = local_db.get_stats()
         stats["library_tracks"] = local_stats["total_tracks"]
@@ -1339,7 +1339,7 @@ def history_actions() -> ResponseReturnValue:
 def history_top_tracks() -> ResponseReturnValue:
     """Get most frequently found tracks.
 
-    When the local Last.fm DB is enabled, returns the most-played tracks from
+    When the local history DB is enabled, returns the most-played tracks from
     the full scrobble library (lifetime plays) instead of YTM lookup frequency.
     """
     db = get_history_db()
@@ -1365,15 +1365,15 @@ def history_top_tracks() -> ResponseReturnValue:
             }
             for r in rows
         ]
-        return jsonify({"tracks": tracks, "source": "local_lastfm"})
+        return jsonify({"tracks": tracks, "source": "local_history"})
 
     return jsonify({"tracks": db.get_top_tracks(limit), "source": "history"})
 
 
-@api_bp.route("/lastfm-db/status")
-def lastfm_db_status() -> ResponseReturnValue:
-    """Return status/stats for the local Last.fm scrobble history database."""
-    if not is_local_lastfm_enabled():
+@api_bp.route("/listen-history/status")
+def listen_history_db_status() -> ResponseReturnValue:
+    """Return status/stats for the local history database."""
+    if not is_local_history_enabled():
         return jsonify({"enabled": False})
     db = get_local_scrobble_db()
     if not db:
@@ -1383,30 +1383,30 @@ def lastfm_db_status() -> ResponseReturnValue:
     return jsonify(stats)
 
 
-@api_bp.route("/lastfm-db/clear", methods=["POST"])
-def lastfm_db_clear() -> ResponseReturnValue:
-    """Delete all locally stored Last.fm scrobbles (resets the sync watermark)."""
+@api_bp.route("/listen-history/clear", methods=["POST"])
+def listen_history_db_clear() -> ResponseReturnValue:
+    """Delete all locally stored listens (resets the sync watermark)."""
     db = get_local_scrobble_db()
     if not db:
-        return jsonify({"error": _("Local Last.fm database is not enabled")}), 400
+        return jsonify({"error": _("The local history database is not enabled")}), 400
     db.clear()
     db.vacuum()
     return jsonify({"status": "cleared"})
 
 
-@api_bp.route("/lastfm-db/export", methods=["GET"])
-def lastfm_db_export() -> ResponseReturnValue:
-    """Download the local Last.fm scrobble history as a JSON dump."""
+@api_bp.route("/listen-history/export", methods=["GET"])
+def listen_history_db_export() -> ResponseReturnValue:
+    """Download the local listening history as a JSON dump."""
     db = get_local_scrobble_db()
     if not db:
-        return jsonify({"error": _("Local Last.fm database is not enabled")}), 400
+        return jsonify({"error": _("The local history database is not enabled")}), 400
 
     from datetime import UTC, datetime
 
     payload = db.export_to_dict()
     body = json.dumps(payload, ensure_ascii=False, indent=2)
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    filename = f"lastfm-history-{stamp}.json"
+    filename = f"listen-history-{stamp}.json"
     return Response(
         body,
         mimetype="application/json",
@@ -1414,12 +1414,12 @@ def lastfm_db_export() -> ResponseReturnValue:
     )
 
 
-@api_bp.route("/lastfm-db/import", methods=["POST"])
-def lastfm_db_import() -> ResponseReturnValue:
-    """Import a previously exported local Last.fm scrobble dump."""
+@api_bp.route("/listen-history/import", methods=["POST"])
+def listen_history_db_import() -> ResponseReturnValue:
+    """Import a previously exported local history dump."""
     db = get_local_scrobble_db()
     if not db:
-        return jsonify({"error": _("Local Last.fm database is not enabled")}), 400
+        return jsonify({"error": _("The local history database is not enabled")}), 400
 
     file = request.files.get("file")
     if file is None:
@@ -1436,7 +1436,7 @@ def lastfm_db_import() -> ResponseReturnValue:
     try:
         counts = db.import_from_dict(payload, mode=mode)
     except ValueError:
-        logger.warning("Local Last.fm import failed", exc_info=True)
+        logger.warning("Local history import failed", exc_info=True)
         return jsonify({"error": _("Invalid import file")}), 400
 
     return jsonify({"status": "ok", "mode": mode, **counts})

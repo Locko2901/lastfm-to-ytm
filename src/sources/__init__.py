@@ -13,7 +13,7 @@ from typing import TYPE_CHECKING
 
 import requests
 
-from ..lastfm.scrobble import Scrobble
+from ..listens.scrobble import Scrobble
 from .audioscrobbler import LASTFM, LIBREFM, PRESETS, AudioscrobblerClient
 from .audioscrobbler import session_transport as audioscrobbler_transport
 from .base import (
@@ -64,7 +64,7 @@ def build_listenbrainz(settings: Settings, session: requests.Session | None = No
         settings.listenbrainz_user,
         settings.listenbrainz_token if token is None else token,
         api_url=settings.listenbrainz_api_url,
-        max_retries=settings.lastfm_max_retries,
+        max_retries=settings.source_max_retries,
         transport=listenbrainz_transport(session or requests.Session()),
     )
 
@@ -75,11 +75,11 @@ def build_audioscrobbler(settings: Settings, session: requests.Session | None = 
     sender = session if session is not None else requests
     return AudioscrobblerClient(
         preset,
-        settings.lastfm_user,
-        settings.lastfm_api_key,
-        settings.lastfm_api_secret,
-        settings.lastfm_session_key,
-        max_retries=settings.lastfm_max_retries,
+        settings.audioscrobbler_user,
+        settings.audioscrobbler_api_key,
+        settings.audioscrobbler_api_secret,
+        settings.audioscrobbler_session_key,
+        max_retries=settings.source_max_retries,
         transport=audioscrobbler_transport(sender, preset.api_url),
     )
 
@@ -97,7 +97,7 @@ def recent_listens(settings: Settings, target_unique: int, max_raw: int, session
         build_source(settings, session),
         target_unique=target_unique,
         max_raw_limit=max_raw,
-        max_consecutive_empty=settings.lastfm_max_consecutive_empty,
+        max_consecutive_empty=settings.source_max_consecutive_empty,
     )
 
 
@@ -108,7 +108,7 @@ def build_metadata(settings: Settings, session: requests.Session | None = None) 
     lb = ListenBrainzClient(
         settings.listenbrainz_user,
         settings.listenbrainz_token,
-        max_retries=settings.lastfm_max_retries,
+        max_retries=settings.source_max_retries,
         transport=listenbrainz_transport(session or requests.Session()),
     )
     return Metadata(

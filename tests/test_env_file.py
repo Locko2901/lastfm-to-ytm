@@ -20,8 +20,8 @@ def test_parse_missing_file_returns_empty(monkeypatch, tmp_path):
 
 
 def test_parse_basic_pairs(monkeypatch, tmp_path):
-    _point_env_file(monkeypatch, tmp_path, "LASTFM_USER=alice\nLIMIT=50\n")
-    assert parse_env_file() == {"LASTFM_USER": "alice", "LIMIT": "50"}
+    _point_env_file(monkeypatch, tmp_path, "AUDIOSCROBBLER_USER=alice\nLIMIT=50\n")
+    assert parse_env_file() == {"AUDIOSCROBBLER_USER": "alice", "LIMIT": "50"}
 
 
 def test_parse_skips_comments_and_blanks(monkeypatch, tmp_path):
@@ -52,9 +52,9 @@ def test_update_after_comment_right_after_equals_keeps_comment(monkeypatch, tmp_
 
 
 def test_update_existing_key_in_place(monkeypatch, tmp_path):
-    env_file = _point_env_file(monkeypatch, tmp_path, "LIMIT=10\nLASTFM_USER=alice\n")
+    env_file = _point_env_file(monkeypatch, tmp_path, "LIMIT=10\nAUDIOSCROBBLER_USER=alice\n")
     update_env_file({"LIMIT": "99"})
-    assert parse_env_file() == {"LIMIT": "99", "LASTFM_USER": "alice"}
+    assert parse_env_file() == {"LIMIT": "99", "AUDIOSCROBBLER_USER": "alice"}
     assert env_file.read_text(encoding="utf-8").splitlines()[0] == "LIMIT=99"
 
 

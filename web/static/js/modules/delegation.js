@@ -33,12 +33,12 @@ const actionHandlers = {
   confirmClearHistory: () => window.confirmClearHistory(),
   confirmHistoryImportMerge: () => window.confirmHistoryImportMerge(),
   confirmHistoryImportReplace: () => window.confirmHistoryImportReplace(),
-  clearLocalLastfm: () => window.clearLocalLastfm(),
-  confirmClearLocalLastfm: () => window.confirmClearLocalLastfm(),
-  localLastfmExport: () => window.localLastfmExport(),
-  showLocalLastfmDataModal: () => window.showLocalLastfmDataModal(),
-  confirmLocalLastfmImportMerge: () => window.confirmLocalLastfmImportMerge(),
-  confirmLocalLastfmImportReplace: () => window.confirmLocalLastfmImportReplace(),
+  clearLocalHistory: () => window.clearLocalHistory(),
+  confirmClearLocalHistory: () => window.confirmClearLocalHistory(),
+  localHistoryExport: () => window.localHistoryExport(),
+  showLocalHistoryDataModal: () => window.showLocalHistoryDataModal(),
+  confirmLocalHistoryImportMerge: () => window.confirmLocalHistoryImportMerge(),
+  confirmLocalHistoryImportReplace: () => window.confirmLocalHistoryImportReplace(),
   restartServer: () => window.restartServer(),
   dismissRestartBanner: () => window.dismissRestartBanner(),
   dismissReloadBanner: () => window.dismissReloadBanner(),
@@ -105,9 +105,9 @@ const actionHandlers = {
   },
   showTagOverrideModal: el => {
     const { artist, title, tab, tags } = el.dataset
-    const lastfmTags = el.dataset.lastfmTags || ""
+    const sourceTags = el.dataset.sourceTags || ""
     const hasOverride = el.dataset.hasOverride || ""
-    window.showTagOverrideModal(artist, title, tab, tags || "", lastfmTags, hasOverride)
+    window.showTagOverrideModal(artist, title, tab, tags || "", sourceTags, hasOverride)
   },
   removeTagOverride: el => {
     const { artist, title, tab } = el.dataset

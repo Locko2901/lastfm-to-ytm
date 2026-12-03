@@ -76,7 +76,7 @@ def _remap_legacy_path(value: str) -> str:
 
 def _runtime_file(env_name: str, filename: str) -> str:
     """Resolve a runtime file path from an env var, remapping legacy cache/ paths."""
-    return _remap_legacy_path(os.getenv(env_name, str(RUNTIME_DIR / filename)))
+    return _remap_legacy_path(_getenv(env_name) or str(RUNTIME_DIR / filename))
 
 
 SOURCE_LISTENBRAINZ = "listenbrainz"
@@ -87,7 +87,7 @@ DEFAULT_SOURCE = SOURCE_LISTENBRAINZ
 LISTENBRAINZ_DEFAULT_API_URL = "https://api.listenbrainz.org"
 
 
-def resolve_source(raw: str | None, *, lastfm_user: str, lastfm_api_key: str, listenbrainz_user: str) -> str:
+def resolve_source(raw: str | None, *, audioscrobbler_user: str, audioscrobbler_api_key: str, listenbrainz_user: str) -> str:
     """The listen source to use: ``SCROBBLE_SOURCE`` when it names one, else what the credentials point to.
 
     Without the setting, an install that has Last.fm credentials and no
@@ -96,19 +96,48 @@ def resolve_source(raw: str | None, *, lastfm_user: str, lastfm_api_key: str, li
     value = (_strip_inline_comment(raw) or "").strip().lower()
     if value in SOURCE_NAMES:
         return value
-    if lastfm_user and lastfm_api_key and not listenbrainz_user:
+    if audioscrobbler_user and audioscrobbler_api_key and not listenbrainz_user:
         return SOURCE_LASTFM
     return DEFAULT_SOURCE
 
 
-def missing_source_settings(source: str, *, lastfm_user: str, lastfm_api_key: str, listenbrainz_user: str) -> list[str]:
+def missing_source_settings(source: str, *, audioscrobbler_user: str, audioscrobbler_api_key: str, listenbrainz_user: str) -> list[str]:
     """The settings the source needs that are empty."""
     if source == SOURCE_LISTENBRAINZ:
         return [] if listenbrainz_user else ["LISTENBRAINZ_USER"]
-    missing = [] if lastfm_user else ["LASTFM_USER"]
-    if source == SOURCE_LASTFM and not lastfm_api_key:
-        missing.append("LASTFM_API_KEY")
+    missing = [] if audioscrobbler_user else ["AUDIOSCROBBLER_USER"]
+    if source == SOURCE_LASTFM and not audioscrobbler_api_key:
+        missing.append("AUDIOSCROBBLER_API_KEY")
     return missing
+
+
+DEFAULT_PLAYLIST_NAME = "Recents (auto)"
+
+# 2.x setting names and their v3 names. ``src.migration`` rewrites them in
+# .env on start; ``_getenv`` still reads the old name from the environment
+# (a compose file's ``environment:``) when the new one is not set.
+ENV_RENAMES = {
+    "LASTFM_USER": "AUDIOSCROBBLER_USER",
+    "LASTFM_API_KEY": "AUDIOSCROBBLER_API_KEY",
+    "LASTFM_API_SECRET": "AUDIOSCROBBLER_API_SECRET",
+    "LASTFM_SESSION_KEY": "AUDIOSCROBBLER_SESSION_KEY",
+    "LASTFM_SESSION_USER": "AUDIOSCROBBLER_SESSION_USER",
+    "LASTFM_MAX_RETRIES": "SOURCE_MAX_RETRIES",
+    "LASTFM_MAX_CONSECUTIVE_EMPTY": "SOURCE_MAX_CONSECUTIVE_EMPTY",
+    "LASTFM_FORCE_IPV4": "FORCE_IPV4",
+    "USE_LOCAL_LASTFM_DB": "USE_LOCAL_HISTORY_DB",
+    "LASTFM_LOCAL_DB_FILE": "LOCAL_HISTORY_DB_FILE",
+    "LASTFM_LOCAL_DB_MAX_SCROBBLES": "LOCAL_HISTORY_DB_MAX_SCROBBLES",
+}
+_OLD_ENV_NAMES = {new: old for old, new in ENV_RENAMES.items()}
+
+
+def _getenv(name: str) -> str | None:
+    """``os.getenv(name)``, or the value under the setting's 2.x name when only that is set."""
+    value = os.getenv(name)
+    if value is None and name in _OLD_ENV_NAMES:
+        return os.getenv(_OLD_ENV_NAMES[name])
+    return value
 
 
 _RUNTIME_PATH_ENV_KEYS = (
@@ -116,6 +145,7 @@ _RUNTIME_PATH_ENV_KEYS = (
     "CACHE_SEARCH_FILE",
     "TAG_CACHE_FILE",
     "HISTORY_DB_FILE",
+    "LOCAL_HISTORY_DB_FILE",
     "LASTFM_LOCAL_DB_FILE",
 )
 
@@ -411,10 +441,10 @@ def _resolve_main_privacy() -> str:
 class Settings:
     """Application configuration loaded from environment variables."""
 
-    lastfm_user: str
-    lastfm_api_key: str = field(repr=False)  # Exclude from repr
+    audioscrobbler_user: str = ""
+    audioscrobbler_api_key: str = field(default="", repr=False)  # Exclude from repr
     ytm_auth_path: str = str(PROJECT_ROOT / "browser.json")
-    playlist_name: str = "Last.fm Recents (auto)"
+    playlist_name: str = DEFAULT_PLAYLIST_NAME
     playlist_description: str = ""
     privacy: str = "PRIVATE"
     limit: int = 100
@@ -444,9 +474,9 @@ class Settings:
     api_max_retries: int = 3
     search_max_workers: int = 2
     backfill_passes: int = 3
-    lastfm_max_retries: int = 5
-    lastfm_max_consecutive_empty: int = 3
-    lastfm_force_ipv4: bool = True
+    source_max_retries: int = 5
+    source_max_consecutive_empty: int = 3
+    force_ipv4: bool = True
     cache_playlist_file: str = str(RUNTIME_DIR / ".playlist_cache.json")
     cache_search_file: str = str(RUNTIME_DIR / ".search_cache.json")
     cache_overrides_file: str = str(CONFIG_DIR / "search_overrides.json")
@@ -463,18 +493,18 @@ class Settings:
     history_db_file: str = str(RUNTIME_DIR / "history.db")
     history_max_size_mb: float = 0
     history_retention_days: int = 0
-    use_local_lastfm_db: bool = False
-    lastfm_local_db_file: str = str(RUNTIME_DIR / "lastfm_history.db")
-    lastfm_local_db_max_scrobbles: int = 0
+    use_local_history_db: bool = False
+    local_history_db_file: str = str(RUNTIME_DIR / "listen_history.db")
+    local_history_db_max_scrobbles: int = 0
     discovery_rediscover_days: int = 0
     webhook_url: str = ""  # DEPRECATED: legacy generic webhook, use apprise_urls instead
     webhook_events: str = "error"  # DEPRECATED: paired with webhook_url
     webhook_allow_private: bool = False  # DEPRECATED: paired with webhook_url
     apprise_urls: list[str] = field(default_factory=list)
     apprise_events: str = "error"
-    lastfm_api_secret: str = field(default="", repr=False)
-    lastfm_session_key: str = field(default="", repr=False)
-    lastfm_session_user: str = ""
+    audioscrobbler_api_secret: str = field(default="", repr=False)
+    audioscrobbler_session_key: str = field(default="", repr=False)
+    audioscrobbler_session_user: str = ""
     scrobbler_enabled: bool = False
     scrobbler_dry_run: bool = True
     scrobbler_poll_minutes: int = SCROBBLER_POLL_MINUTES_DEFAULT
@@ -496,7 +526,7 @@ class Settings:
     @property
     def source_user(self) -> str:
         """The account the active listen source reads."""
-        return self.listenbrainz_user if self.scrobble_source == SOURCE_LISTENBRAINZ else self.lastfm_user
+        return self.listenbrainz_user if self.scrobble_source == SOURCE_LISTENBRAINZ else self.audioscrobbler_user
 
     @staticmethod
     def from_env() -> "Settings":
@@ -507,20 +537,26 @@ class Settings:
         gunicorn keep os.environ from their initial load otherwise).
         """
         load_dotenv(PROJECT_ROOT / ".env", override=True)
-        lastfm_user = (_strip_inline_comment(os.getenv("LASTFM_USER")) or "").strip()
-        lastfm_api_key = (_strip_inline_comment(os.getenv("LASTFM_API_KEY")) or "").strip()
+        audioscrobbler_user = (_strip_inline_comment(_getenv("AUDIOSCROBBLER_USER")) or "").strip()
+        audioscrobbler_api_key = (_strip_inline_comment(_getenv("AUDIOSCROBBLER_API_KEY")) or "").strip()
         listenbrainz_user = (_strip_inline_comment(os.getenv("LISTENBRAINZ_USER")) or "").strip()
         scrobble_source = resolve_source(
-            os.getenv("SCROBBLE_SOURCE"), lastfm_user=lastfm_user, lastfm_api_key=lastfm_api_key, listenbrainz_user=listenbrainz_user
+            os.getenv("SCROBBLE_SOURCE"),
+            audioscrobbler_user=audioscrobbler_user,
+            audioscrobbler_api_key=audioscrobbler_api_key,
+            listenbrainz_user=listenbrainz_user,
         )
         missing = missing_source_settings(
-            scrobble_source, lastfm_user=lastfm_user, lastfm_api_key=lastfm_api_key, listenbrainz_user=listenbrainz_user
+            scrobble_source,
+            audioscrobbler_user=audioscrobbler_user,
+            audioscrobbler_api_key=audioscrobbler_api_key,
+            listenbrainz_user=listenbrainz_user,
         )
         if missing:
             raise RuntimeError(f"{' and '.join(missing)} must be set in environment or .env for SCROBBLE_SOURCE={scrobble_source}")
 
         ytm_auth_path = _project_path(os.getenv("YTM_AUTH_PATH", str(PROJECT_ROOT / "browser.json")))
-        playlist_name = os.getenv("PLAYLIST_NAME", "Last.fm Recents (auto)")
+        playlist_name = os.getenv("PLAYLIST_NAME", DEFAULT_PLAYLIST_NAME)
         playlist_description = (_strip_inline_comment(os.getenv("PLAYLIST_DESCRIPTION")) or "").strip()
         privacy = _resolve_main_privacy()
 
@@ -571,9 +607,9 @@ class Settings:
         api_max_retries = _str_to_int(os.getenv("API_MAX_RETRIES"), 3)
         search_max_workers = _str_to_int(os.getenv("SEARCH_MAX_WORKERS"), 2)
         backfill_passes = _str_to_int(os.getenv("BACKFILL_PASSES"), 3)
-        lastfm_max_retries = _str_to_int(os.getenv("LASTFM_MAX_RETRIES"), 5)
-        lastfm_max_consecutive_empty = _str_to_int(os.getenv("LASTFM_MAX_CONSECUTIVE_EMPTY"), 3)
-        lastfm_force_ipv4 = _str_to_bool(os.getenv("LASTFM_FORCE_IPV4"), True)
+        source_max_retries = _str_to_int(_getenv("SOURCE_MAX_RETRIES"), 5)
+        source_max_consecutive_empty = _str_to_int(_getenv("SOURCE_MAX_CONSECUTIVE_EMPTY"), 3)
+        force_ipv4 = _str_to_bool(_getenv("FORCE_IPV4"), True)
 
         cache_playlist_file = _runtime_file("CACHE_PLAYLIST_FILE", ".playlist_cache.json")
         cache_search_file = _runtime_file("CACHE_SEARCH_FILE", ".search_cache.json")
@@ -595,9 +631,9 @@ class Settings:
         history_db_file = _runtime_file("HISTORY_DB_FILE", "history.db")
         history_max_size_mb = _str_to_float(os.getenv("HISTORY_MAX_SIZE_MB"), 0)
         history_retention_days = _str_to_int(os.getenv("HISTORY_RETENTION_DAYS"), 0)
-        use_local_lastfm_db = _str_to_bool(os.getenv("USE_LOCAL_LASTFM_DB"), False)
-        lastfm_local_db_file = _runtime_file("LASTFM_LOCAL_DB_FILE", "lastfm_history.db")
-        lastfm_local_db_max_scrobbles = _str_to_int(os.getenv("LASTFM_LOCAL_DB_MAX_SCROBBLES"), 0)
+        use_local_history_db = _str_to_bool(_getenv("USE_LOCAL_HISTORY_DB"), False)
+        local_history_db_file = _runtime_file("LOCAL_HISTORY_DB_FILE", "listen_history.db")
+        local_history_db_max_scrobbles = _str_to_int(_getenv("LOCAL_HISTORY_DB_MAX_SCROBBLES"), 0)
         discovery_rediscover_days = max(_str_to_int(os.getenv("DISCOVERY_REDISCOVER_DAYS"), 0), 0)
         webhook_url = (_strip_inline_comment(os.getenv("WEBHOOK_URL")) or "").strip()
         webhook_events = (_strip_inline_comment(os.getenv("WEBHOOK_EVENTS")) or "error").strip().lower()
@@ -608,9 +644,9 @@ class Settings:
         apprise_events = (_strip_inline_comment(os.getenv("APPRISE_EVENTS")) or "error").strip().lower()
         if apprise_events not in {"all", "error"}:
             apprise_events = "error"
-        lastfm_api_secret = (_strip_inline_comment(os.getenv("LASTFM_API_SECRET")) or "").strip()
-        lastfm_session_key = (_strip_inline_comment(os.getenv("LASTFM_SESSION_KEY")) or "").strip()
-        lastfm_session_user = (_strip_inline_comment(os.getenv("LASTFM_SESSION_USER")) or "").strip()
+        audioscrobbler_api_secret = (_strip_inline_comment(_getenv("AUDIOSCROBBLER_API_SECRET")) or "").strip()
+        audioscrobbler_session_key = (_strip_inline_comment(_getenv("AUDIOSCROBBLER_SESSION_KEY")) or "").strip()
+        audioscrobbler_session_user = (_strip_inline_comment(_getenv("AUDIOSCROBBLER_SESSION_USER")) or "").strip()
         scrobbler_enabled = _str_to_bool(os.getenv("SCROBBLER_ENABLED"), False)
         scrobbler_dry_run = _str_to_bool(os.getenv("SCROBBLER_DRY_RUN"), True)
         scrobbler_poll_minutes = parse_scrobbler_poll_minutes(os.getenv("SCROBBLER_POLL_MINUTES"))
@@ -623,8 +659,8 @@ class Settings:
         mbid_cache_file = _runtime_file("MBID_CACHE_FILE", ".mbid_cache.json")
 
         return Settings(
-            lastfm_user=lastfm_user,
-            lastfm_api_key=lastfm_api_key,
+            audioscrobbler_user=audioscrobbler_user,
+            audioscrobbler_api_key=audioscrobbler_api_key,
             ytm_auth_path=ytm_auth_path,
             playlist_name=playlist_name,
             playlist_description=playlist_description,
@@ -656,9 +692,9 @@ class Settings:
             api_max_retries=api_max_retries,
             search_max_workers=search_max_workers,
             backfill_passes=backfill_passes,
-            lastfm_max_retries=lastfm_max_retries,
-            lastfm_max_consecutive_empty=lastfm_max_consecutive_empty,
-            lastfm_force_ipv4=lastfm_force_ipv4,
+            source_max_retries=source_max_retries,
+            source_max_consecutive_empty=source_max_consecutive_empty,
+            force_ipv4=force_ipv4,
             cache_playlist_file=cache_playlist_file,
             cache_search_file=cache_search_file,
             cache_overrides_file=cache_overrides_file,
@@ -675,18 +711,18 @@ class Settings:
             history_db_file=history_db_file,
             history_max_size_mb=history_max_size_mb,
             history_retention_days=history_retention_days,
-            use_local_lastfm_db=use_local_lastfm_db,
-            lastfm_local_db_file=lastfm_local_db_file,
-            lastfm_local_db_max_scrobbles=lastfm_local_db_max_scrobbles,
+            use_local_history_db=use_local_history_db,
+            local_history_db_file=local_history_db_file,
+            local_history_db_max_scrobbles=local_history_db_max_scrobbles,
             discovery_rediscover_days=discovery_rediscover_days,
             webhook_url=webhook_url,
             webhook_events=webhook_events,
             webhook_allow_private=webhook_allow_private,
             apprise_urls=apprise_urls,
             apprise_events=apprise_events,
-            lastfm_api_secret=lastfm_api_secret,
-            lastfm_session_key=lastfm_session_key,
-            lastfm_session_user=lastfm_session_user,
+            audioscrobbler_api_secret=audioscrobbler_api_secret,
+            audioscrobbler_session_key=audioscrobbler_session_key,
+            audioscrobbler_session_user=audioscrobbler_session_user,
             scrobbler_enabled=scrobbler_enabled,
             scrobbler_dry_run=scrobbler_dry_run,
             scrobbler_poll_minutes=scrobbler_poll_minutes,

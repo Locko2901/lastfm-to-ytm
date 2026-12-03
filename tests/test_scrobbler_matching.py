@@ -20,7 +20,7 @@ def verdict(a_artist, a_title, b_artist, b_title):
 
 
 @pytest.mark.parametrize(
-    ("ytm_title", "lastfm_title"),
+    ("ytm_title", "source_title"),
     [
         ("Bohemian Rhapsody", "Bohemian Rhapsody - Remastered 2011"),
         ("Bohemian Rhapsody (Remastered 2011)", "Bohemian Rhapsody"),
@@ -29,12 +29,12 @@ def verdict(a_artist, a_title, b_artist, b_title):
         ("Bohemian Rhapsody", "Bohemian Rhapsody - Radio Edit"),
     ],
 )
-def test_remasters_and_edits_are_the_same_track(ytm_title, lastfm_title):
-    assert verdict("Queen", ytm_title, "Queen", lastfm_title) == MATCH
+def test_remasters_and_edits_are_the_same_track(ytm_title, source_title):
+    assert verdict("Queen", ytm_title, "Queen", source_title) == MATCH
 
 
 @pytest.mark.parametrize(
-    ("ytm_artists", "ytm_title", "lastfm_artist", "lastfm_title"),
+    ("ytm_artists", "ytm_title", "source_artist", "source_title"),
     [
         (["Daft Punk", "Pharrell Williams"], "Get Lucky", "Daft Punk", "Get Lucky (feat. Pharrell Williams)"),
         (["Daft Punk"], "Get Lucky (feat. Pharrell Williams)", "Daft Punk feat. Pharrell Williams", "Get Lucky"),
@@ -43,8 +43,8 @@ def test_remasters_and_edits_are_the_same_track(ytm_title, lastfm_title):
         (["Pharrell Williams"], "Get Lucky", "Daft Punk feat. Pharrell Williams", "Get Lucky"),
     ],
 )
-def test_featured_artists_do_not_break_a_match(ytm_artists, ytm_title, lastfm_artist, lastfm_title):
-    assert compare(track_key(ytm_artists, ytm_title), track_key(lastfm_artist, lastfm_title)) == MATCH
+def test_featured_artists_do_not_break_a_match(ytm_artists, ytm_title, source_artist, source_title):
+    assert compare(track_key(ytm_artists, ytm_title), track_key(source_artist, source_title)) == MATCH
 
 
 def test_live_version_is_a_near_miss_not_a_match():

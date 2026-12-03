@@ -38,7 +38,7 @@ from .data import (
 from .env import parse_env_file
 from .state import sync_state
 
-DOCS_URL = "https://locko2901.github.io/lastfm-to-ytm/"
+DOCS_URL = "https://locko2901.github.io/scrobble-sync/"
 
 _FALSY_VALUES = frozenset({"false", "0", "no", "off", "f", "n"})
 

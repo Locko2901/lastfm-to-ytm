@@ -111,11 +111,11 @@ import {
   scrobblerReset,
 } from "./modules/scrobbler.js"
 import {
-  clearLocalLastfm,
+  clearLocalHistory,
   closeSettingsModal,
-  confirmClearLocalLastfm,
-  confirmLocalLastfmImportMerge,
-  confirmLocalLastfmImportReplace,
+  confirmClearLocalHistory,
+  confirmLocalHistoryImportMerge,
+  confirmLocalHistoryImportReplace,
   dismissEnvUpdateBanner,
   dismissReloadBanner,
   dismissRestartBanner,
@@ -123,10 +123,10 @@ import {
   importMissingSettings,
   initSettings,
   loadSettings,
-  localLastfmExport,
+  localHistoryExport,
   restartServer,
   saveSettings,
-  showLocalLastfmDataModal,
+  showLocalHistoryDataModal,
   showSettingsField,
   showSettingsModal,
   testWebhook,
@@ -326,12 +326,12 @@ window.confirmHistoryImportReplace = confirmHistoryImportReplace
 window.loadHistoryData = loadHistoryData
 window.switchHistoryView = switchHistoryView
 
-window.clearLocalLastfm = clearLocalLastfm
-window.confirmClearLocalLastfm = confirmClearLocalLastfm
-window.localLastfmExport = localLastfmExport
-window.showLocalLastfmDataModal = showLocalLastfmDataModal
-window.confirmLocalLastfmImportMerge = confirmLocalLastfmImportMerge
-window.confirmLocalLastfmImportReplace = confirmLocalLastfmImportReplace
+window.clearLocalHistory = clearLocalHistory
+window.confirmClearLocalHistory = confirmClearLocalHistory
+window.localHistoryExport = localHistoryExport
+window.showLocalHistoryDataModal = showLocalHistoryDataModal
+window.confirmLocalHistoryImportMerge = confirmLocalHistoryImportMerge
+window.confirmLocalHistoryImportReplace = confirmLocalHistoryImportReplace
 
 window.showCacheAdminModal = showCacheAdminModal
 window.reloadCacheAdmin = reloadCacheAdmin

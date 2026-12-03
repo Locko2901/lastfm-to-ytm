@@ -22,7 +22,7 @@ from .detect import Pending, SnapshotEntry
 
 log = logging.getLogger(__name__)
 
-_SCHEMA_VERSION = 3
+_SCHEMA_VERSION = 4
 _NO_AGE_LIMIT = -(2**62)
 
 _COLUMNS_ADDED_IN_V2 = {
@@ -90,8 +90,8 @@ CREATE TABLE IF NOT EXISTS plays (
     dry_run       INTEGER NOT NULL DEFAULT 1,
     attempts      INTEGER NOT NULL DEFAULT 0,
     decided_at    REAL,
-    lastfm_artist TEXT    NOT NULL DEFAULT '',
-    lastfm_title  TEXT    NOT NULL DEFAULT '',
+    source_artist TEXT    NOT NULL DEFAULT '',
+    source_title  TEXT    NOT NULL DEFAULT '',
     position          INTEGER NOT NULL DEFAULT 0,
     window_count      INTEGER NOT NULL DEFAULT 1,
     shared            TEXT    NOT NULL DEFAULT '[]',
@@ -182,8 +182,8 @@ class PlayRow:
     status: str
     reason: str
     attempts: int
-    lastfm_artist: str
-    lastfm_title: str
+    source_artist: str
+    source_title: str
     position: int = 0
     window_count: int = 1
     shared: tuple[int, ...] = ()
@@ -218,8 +218,8 @@ def _row_to_play(row: sqlite3.Row) -> PlayRow:
         status=row["status"],
         reason=row["reason"],
         attempts=row["attempts"],
-        lastfm_artist=row["lastfm_artist"],
-        lastfm_title=row["lastfm_title"],
+        source_artist=row["source_artist"],
+        source_title=row["source_title"],
         position=row["position"],
         window_count=row["window_count"],
         shared=_int_tuple(row["shared"]),
@@ -273,6 +273,8 @@ class ScrobblerStore(SQLiteStore):
                 self._migrate_v1_to_v2(conn)
             if row[0] < 3:
                 self._migrate_v2_to_v3(conn)
+            if row[0] < 4:
+                self._migrate_v3_to_v4(conn)
         cur.execute("CREATE INDEX IF NOT EXISTS idx_plays_open ON plays(next_window_end)")
         conn.commit()
         log.debug("Scrobbler DB initialized at %s (schema v%d)", self._db_path, _SCHEMA_VERSION)
@@ -460,10 +462,24 @@ class ScrobblerStore(SQLiteStore):
         cur.execute("UPDATE schema_version SET version = 3")
         log.info("Migrated scrobbler DB schema v2 to v3 (plays back from too old)")
 
+    def _migrate_v3_to_v4(self, conn: sqlite3.Connection) -> None:
+        """Migrate schema v3 to v4: the names the source answered move to neutral columns, and 2.x's stored values follow."""
+        cur = conn.cursor()
+        cur.execute("PRAGMA table_info(plays)")
+        columns = {row[1] for row in cur.fetchall()}
+        for old, new in (("lastfm_artist", "source_artist"), ("lastfm_title", "source_title")):
+            if old in columns and new not in columns:
+                cur.execute(f"ALTER TABLE plays RENAME COLUMN {old} TO {new}")
+        cur.execute("UPDATE plays SET reason = 'ignored_by_source' WHERE reason = 'ignored_by_lastfm'")
+        for old, new in (("lastfm_unavailable", "source_unavailable"), ("lastfm_auth", "source_auth")):
+            cur.execute("UPDATE meta SET value = ? WHERE key = 'error_kind' AND value = ?", (new, old))
+        cur.execute("UPDATE schema_version SET version = 4")
+        log.info("Migrated scrobbler DB schema v3 to v4 (neutral names for the source's answers)")
+
     def revive_too_old(self, at: float) -> int:
         """Put live plays skipped only as too old, and never sent, back to waiting; return how many.
 
-        For a source without a maximum age: the plays Last.fm's 14 day limit
+        For a source without a maximum age: the plays a 14 day maximum age
         skipped can still be sent there.
         """
         with self._cursor() as cur:
@@ -513,7 +529,7 @@ class ScrobblerStore(SQLiteStore):
         return result
 
     def own_scrobbles_since(self, since_ts: int) -> list[PlayRow]:
-        """The ledger: plays this scrobbler sent and Last.fm accepted, from ``since_ts`` on."""
+        """The ledger: plays this scrobbler sent and the source accepted, from ``since_ts`` on."""
         with self._cursor() as cur:
             cur.execute("SELECT * FROM plays WHERE status = ? AND timestamp >= ? ORDER BY timestamp", (SCROBBLED, since_ts))
             return [_row_to_play(r) for r in cur.fetchall()]
@@ -527,8 +543,8 @@ class ScrobblerStore(SQLiteStore):
         detail: dict[str, Any] | None = None,
         decided_at: float,
         dry_run: bool,
-        lastfm_artist: str = "",
-        lastfm_title: str = "",
+        source_artist: str = "",
+        source_title: str = "",
         listening: tuple[float, float, float, str, str] | None = None,
     ) -> None:
         """Record a play's decision (or put it back to ``pending``).
@@ -540,9 +556,9 @@ class ScrobblerStore(SQLiteStore):
         with self._cursor() as cur:
             cur.execute(
                 """UPDATE plays SET status = ?, reason = ?, detail = ?, decided_at = ?, dry_run = ?,
-                       lastfm_artist = ?, lastfm_title = ?
+                       source_artist = ?, source_title = ?
                    WHERE id = ?""",
-                (status, reason, json.dumps(detail or {}), decided_at if final else None, int(dry_run), lastfm_artist, lastfm_title, play_id),
+                (status, reason, json.dumps(detail or {}), decided_at if final else None, int(dry_run), source_artist, source_title, play_id),
             )
             if listening is not None:
                 lo, hi, threshold, certainty, basis = listening
@@ -552,7 +568,7 @@ class ScrobblerStore(SQLiteStore):
                 )
 
     def mark_sending(self, play_ids: Sequence[int]) -> None:
-        """Mark plays as handed to Last.fm, before the request goes out."""
+        """Mark plays as handed to the source, before the request goes out."""
         if not play_ids:
             return
         with self._cursor() as cur:
@@ -576,7 +592,7 @@ class ScrobblerStore(SQLiteStore):
     def record_dry_run_choice(self, send: bool, oldest_timestamp: int | None, at: float) -> tuple[int, int]:
         """Record the answer to the offer for every "would scrobble" play not offered yet.
 
-        Sending puts the plays Last.fm still accepts back to pending, so the
+        Sending puts the plays the source still accepts back to pending, so the
         next poll checks and sends them like any other play; older ones are
         marked too old (None: no age limit). Keeping marks them all. Returns ``(queued or kept, too old)``.
         """

@@ -78,12 +78,12 @@ export function showAddBlacklistArtistModal() {
   showModal("addBlacklistArtistModal")
 }
 
-export function showTagOverrideModal(artist, title, redirectTab, existingTags = "", lastfmTags = "", hasOverride = "") {
+export function showTagOverrideModal(artist, title, redirectTab, existingTags = "", sourceTags = "", hasOverride = "") {
   document.getElementById("tag-override-artist").value = artist
   document.getElementById("tag-override-title").value = title
   document.getElementById("tag-override-display").value = `${artist} – ${title}`
   document.getElementById("tag-override-redirect").value = redirectTab
-  document.getElementById("tag-override-lastfm-tags").value = lastfmTags
+  document.getElementById("tag-override-source-tags").value = sourceTags
   setTagInputValue("tag-override-tags", existingTags)
   document.getElementById("tag-override-reason").value = ""
 
@@ -486,9 +486,9 @@ function initTagOverrideForms() {
       return
     }
 
-    const lastfmTagsRaw = document.getElementById("tag-override-lastfm-tags").value
-    const lastfmSet = new Set(
-      lastfmTagsRaw
+    const sourceTagsRaw = document.getElementById("tag-override-source-tags").value
+    const sourceSet = new Set(
+      sourceTagsRaw
         .split(",")
         .map(t => t.trim().toLowerCase())
         .filter(Boolean),
@@ -499,13 +499,13 @@ function initTagOverrideForms() {
         .map(t => t.trim().toLowerCase())
         .filter(Boolean),
     )
-    const allLastfmPresent = [...lastfmSet].every(t => newSet.has(t))
+    const allSourcePresent = [...sourceSet].every(t => newSet.has(t))
     let mode, overrideTags
-    if (lastfmSet.size === 0 || !allLastfmPresent) {
+    if (sourceSet.size === 0 || !allSourcePresent) {
       mode = "replace"
       overrideTags = tags
     } else {
-      const extras = [...newSet].filter(t => !lastfmSet.has(t))
+      const extras = [...newSet].filter(t => !sourceSet.has(t))
       if (extras.length === 0) {
         showToast(_("No tag changes detected"), "info")
         return

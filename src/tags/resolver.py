@@ -8,7 +8,7 @@ from ..sources.metadata import PROVIDER
 
 if TYPE_CHECKING:
     from ..cache.tags import TagCache, TagOverrides
-    from ..lastfm import Scrobble
+    from ..listens import Scrobble
     from ..recency import WeightedTrack
     from ..sources.metadata import Metadata
 
@@ -26,7 +26,7 @@ def resolve_tags_for_tracks(
 ) -> dict[tuple[str, str], list[dict[str, Any]]]:
     """Resolve tags for a list of tracks: the cache first, then ListenBrainz and MusicBrainz in batches.
 
-    Cached tags from another provider (the Last.fm tags of 2.x) count as
+    Cached tags from another provider (the tags of 2.x) count as
     missing, so every track gets tags of one vocabulary. A track whose
     recording was not found is cached with no tags and ``found`` false, which
     the Track Tags tab shows as "not found".
