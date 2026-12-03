@@ -47,7 +47,7 @@ def _ensure_secret_key(env_path: Path) -> str:
     _auto_section = (
         "\n\n"
         "# ============================================================================\n"
-        "# AUTO-GENERATED (managed by the app - do not edit manually)\n"
+        "# AUTO-GENERATED (managed by the app, do not edit manually)\n"
         "# ============================================================================\n"
         f"FLASK_SECRET_KEY={key}\n"
     )

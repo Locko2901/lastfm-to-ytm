@@ -55,7 +55,7 @@ export async function connectAuth() {
       resetConnectButton()
     }
   } catch (_error) {
-    showResult("error", _("Network error - check your connection and try again"))
+    showResult("error", _("Network error: check your connection and try again"))
     showToast(_("Connection failed"), "error")
     resetConnectButton()
   }
@@ -121,17 +121,17 @@ export async function updateAuthStatus() {
 
     if (data.browser_json_exists && data.valid) {
       statusEl.className = "auth-status valid"
-      textEl.textContent = "Configured"
+      textEl.textContent = _("Configured")
     } else if (data.browser_json_exists) {
       statusEl.className = "auth-status invalid"
-      textEl.textContent = "Invalid"
+      textEl.textContent = _("Invalid")
     } else {
       statusEl.className = "auth-status missing"
-      textEl.textContent = "Not configured"
+      textEl.textContent = _("Not configured")
     }
   } catch (_error) {
     statusEl.className = "auth-status invalid"
-    textEl.textContent = "Error"
+    textEl.textContent = _("Error")
   }
 }
 

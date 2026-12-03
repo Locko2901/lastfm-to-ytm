@@ -152,7 +152,7 @@ export async function clearTagCacheEntry(artist, title, buttonEl, tabContext = "
         refreshPanel("tags")
       }
 
-      showToast(_("Tag cache cleared - will re-fetch on next sync"), "success")
+      showToast(_("Tag cache cleared; tags are looked up again on the next sync"), "success")
       refreshStats()
     })
   } catch (_error) {
@@ -216,7 +216,7 @@ export async function clearCacheEntry(artist, title, buttonEl, tabContext = "pla
       }
 
       filterByTab(tabContext)
-      showToast(_("Cache cleared - will retry on next sync"), "success")
+      showToast(_("Cache cleared; the next sync tries again"), "success")
       refreshStats()
     })
   } catch (_error) {

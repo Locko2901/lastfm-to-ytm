@@ -172,6 +172,6 @@ def test() -> ResponseReturnValue:
         return jsonify({"valid": True, "lastLiked": None})
     except Exception as e:
         if is_signed_out(e):
-            return jsonify({"valid": False, "error": _("Auth expired - please regenerate"), "expired": True})
+            return jsonify({"valid": False, "error": _("Auth expired: please regenerate"), "expired": True})
         logger.exception("Auth test failed")
         return jsonify({"valid": False, "error": _("Auth test failed")})
