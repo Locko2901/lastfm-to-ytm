@@ -25,12 +25,13 @@ Prefer [uv](https://docs.astral.sh/uv/)? Use `uv pip install -e ".[dev,web]"` (a
 │   ├── webhook.py      # Legacy generic webhook notifications for sync events
 │   ├── cache/          # Cache layer (search, playlist, tags)
 │   ├── history/        # Optional SQLite history database for metrics and analytics
-│   ├── lastfm/         # Last.fm API client and scrobble fetching
+│   ├── lastfm/         # The local history DB and the listen type (the clients are in src/sources)
 │   ├── observability/  # Observability helpers: failure logs, run logs, history DB recording, webhooks
 │   ├── playlist/       # Playlist sync, diffing, weekly snapshots
 │   ├── recency/        # Recency weighting algorithm
-│   ├── scrobbler/      # Optional Last.fm scrobbler fed by the YouTube Music listening history
+│   ├── scrobbler/      # Optional history scrobbler fed by the YouTube Music listening history
 │   ├── search/         # YouTube Music search, scoring, and matching
+│   ├── sources/        # Listen sources: where the history comes from and where the scrobbler sends to
 │   ├── tags/           # Tag resolution, filtering, and tag playlist sync
 │   ├── workflows/      # Workflow entry points
 │   └── ytm/            # YouTube Music API wrapper

@@ -2,7 +2,7 @@ import { applyCustomTheme, loadCustomTheme, onParentThemeChanged, setCustomEnabl
 import { refreshHistoryPanelState } from "./history.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { offerDryRunPlays, refreshScrobblerAuthStatus } from "./scrobbler.js"
+import { offerDryRunPlays, refreshScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
 import { setTabVisibility } from "./tabs.js"
 import {
   escapeHtml,
@@ -16,6 +16,8 @@ import {
 } from "./utils.js"
 
 const NO_RESTART_SETTINGS = [
+  "SCROBBLE_SOURCE",
+  "LISTENBRAINZ_USER",
   "LASTFM_USER",
   "LASTFM_API_KEY",
   "PLAYLIST_NAME",
@@ -201,6 +203,10 @@ export async function saveSettings(event) {
 
     if (changedSettings.includes("SCROBBLER_ENABLED")) {
       setTabVisibility("scrobbler", settings.SCROBBLER_ENABLED)
+    }
+
+    if (changedSettings.some(key => ["SCROBBLE_SOURCE", "LISTENBRAINZ_USER", "LASTFM_USER"].includes(key))) {
+      refreshScrobblerAuthStatus()
     }
 
     if (changedSettings.includes("DISPLAY_TIPS")) {
@@ -532,6 +538,7 @@ export function initSettings(switchTabFn) {
   initSettingsNav()
   initCollapsibleSections()
   initConditionalSettings()
+  initSourceSelect()
   initHistoryDbToggle()
   initLocalLastfmToggle()
   initLocalLastfmImportDropzone()
@@ -675,6 +682,16 @@ function updateConditionalSettings() {
     const spec = el.getAttribute("data-show-if")
     el.classList.toggle("setting-hidden", !evaluateShowIf(spec))
   }
+}
+
+function initSourceSelect() {
+  const select = document.getElementById("SCROBBLE_SOURCE")
+  if (!select) return
+  select.addEventListener("change", () => {
+    for (const el of document.querySelectorAll("#settingsForm [data-source-name]")) {
+      el.textContent = SOURCE_LABELS[select.value] || select.value
+    }
+  })
 }
 
 function initConditionalSettings() {

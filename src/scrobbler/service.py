@@ -13,19 +13,20 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from ..config import Settings
-from ..lastfm.client import (
-    LastfmAuthError,
-    LastfmClient,
-    LastfmError,
-    LastfmTooManyScrobbles,
-    LastfmUnavailable,
-    NowPlaying,
-    ScrobbleEntry,
-    iter_batches,
-)
+from ..config import SOURCE_LASTFM, Settings
 from ..lastfm.scrobble import Scrobble
 from ..observability.http_status import describe_sync_error, extract_http_status
+from ..sources.base import (
+    CONNECT_TOKEN,
+    ListenSource,
+    NowPlaying,
+    SourceAuthError,
+    SourceError,
+    SourceUnavailable,
+    SubmitEntry,
+    TooManyListens,
+    iter_batches,
+)
 from .dedup import Candidate, find_duplicate, window_seconds
 from .detect import BASELINE, RESET, Pending, SnapshotEntry, Step, confirm_step
 from .history import HistoryItem, HistorySignedOut
@@ -70,7 +71,7 @@ REASON_DUPLICATE = "duplicate"
 REASON_TOO_OLD = "too_old"
 REASON_NOT_MUSIC = "not_music"
 REASON_NO_ARTIST = "no_artist"
-REASON_IGNORED = "ignored_by_lastfm"
+REASON_IGNORED = "ignored_by_lastfm"  # stored value, kept for existing decisions
 REASON_ERROR = "error"
 REASON_RECOVERED = "recovered"
 REASON_TOO_MANY_SCROBBLES = "too_many_scrobbles"
@@ -89,7 +90,6 @@ ERROR_ACCOUNT_MISMATCH = "account_mismatch"
 ERROR_SCROBBLE_FAILED = "scrobble_failed"
 ERROR_DAILY_LIMIT = "daily_limit"
 
-DAILY_LIMIT_CODE = 5
 SIGNED_OUT_MESSAGE = (
     "YouTube Music answered the history read as signed out, and retrying cannot fix that. Reconnect YouTube Music in "
     "Settings, General, copying the request headers from a private browser window so that normal browsing does not "
@@ -133,7 +133,7 @@ class PollOutcome:
 
 @dataclass(frozen=True, slots=True)
 class NowPlayingRead:
-    """Last.fm's now playing track as read once per poll (``playing`` is None when nothing plays)."""
+    """The source's now playing track as read once per poll (``playing`` is None when nothing plays)."""
 
     playing: NowPlaying | None
 
@@ -149,9 +149,11 @@ def last_error_kind(store: ScrobblerStore) -> str:
     return store.get_meta(_META_ERROR_KIND) or ""
 
 
-def oldest_accepted_timestamp(now: float) -> int:
-    """Oldest play timestamp still sent: Last.fm refuses scrobbles older than 14 days (an hour of margin)."""
-    return round(now - MAX_SCROBBLE_AGE_SECONDS + AGE_SAFETY_SECONDS)
+def oldest_accepted_timestamp(now: float, max_age_seconds: int | None = MAX_SCROBBLE_AGE_SECONDS) -> int | None:
+    """Oldest play timestamp still sent: the source's maximum age with an hour of margin (None when it has none)."""
+    if max_age_seconds is None:
+        return None
+    return round(now - max_age_seconds + AGE_SAFETY_SECONDS)
 
 
 def play_range(play: PlayRow, window: int) -> tuple[int, int]:
@@ -247,14 +249,14 @@ def _detection_status(item: HistoryItem) -> tuple[str, str]:
 
 
 class Poller:
-    """Runs polls against a store, a history reader and a Last.fm client; ``detect`` turns each read into a ``detect.Step``."""
+    """Runs polls against a store, a history reader and a listen source; ``detect`` turns each read into a ``detect.Step``."""
 
     def __init__(
         self,
         settings: Settings,
         store: ScrobblerStore,
         read_history: HistoryReader,
-        client: LastfmClient,
+        source: ListenSource,
         *,
         now: Callable[[], float] = time.time,
         rules: Rules = DEFAULT_RULES,
@@ -264,7 +266,9 @@ class Poller:
         self.settings = settings
         self.store = store
         self.read_history = read_history
-        self.client = client
+        self.source = source
+        self.caps = source.capabilities
+        self.label = source.capabilities.label
         self.now = now
         self.rules = rules
         self.realtime_gap = realtime_gap
@@ -366,7 +370,7 @@ class Poller:
         return items
 
     def _watch_realtime(self, now: float, items: Sequence[HistoryItem] | None) -> NowPlayingRead | None:
-        """Read Last.fm's now playing track once and remember whether it is the song on top of the history.
+        """Read the source's now playing track once and remember whether it is the song on top of the history.
 
         Returns None when deferring to real-time scrobblers is off or the read
         failed (the decisions then read it themselves and report a failure).
@@ -375,8 +379,8 @@ class Poller:
         if not self.settings.scrobbler_defer_to_realtime:
             return None
         try:
-            playing = self.client.now_playing(self.settings.lastfm_user)
-        except LastfmError as e:
+            playing = self.source.now_playing()
+        except SourceError as e:
             log.info("Could not read the now playing track: %s", e)
             return None
         if items:
@@ -433,11 +437,21 @@ class Poller:
         outcome.skipped += sum(1 for p in plays if p.status == SKIPPED)
 
     def _decide(self, now: float, outcome: PollOutcome, read: NowPlayingRead | None = None) -> None:
-        """Decide every due play: too old, left to a real-time scrobbler, duplicate, scrobble or would scrobble."""
+        """Decide every due play: too old, left to a real-time scrobbler, duplicate, scrobble or would scrobble.
+
+        With a source that takes plays of any age, plays an earlier source
+        skipped only as too old (and never sent) wait again first.
+        """
         dry_run = self.settings.scrobbler_dry_run
+        max_age = self.caps.max_age_seconds
+        if max_age is None:
+            revived = self.store.revive_too_old(now)
+            if revived:
+                log.info("%d play(s) skipped as too old wait again: %s takes plays of any age", revived, self.label)
+        oldest = oldest_accepted_timestamp(now, max_age)
         due: list[PlayRow] = []
         for play in self.store.open_plays():
-            if play.status == PENDING and play.timestamp < oldest_accepted_timestamp(now):
+            if play.status == PENDING and oldest is not None and play.timestamp < oldest:
                 self.store.decide(play.id, SKIPPED, reason=REASON_TOO_OLD, decided_at=now, dry_run=dry_run)
                 outcome.skipped += 1
             elif is_due(play, now, self.rules):
@@ -450,12 +464,12 @@ class Poller:
             outcome.pending = len(self.store.open_plays())
 
     def _decide_due(self, due: list[PlayRow], now: float, dry_run: bool, outcome: PollOutcome, observed: float, read: NowPlayingRead | None) -> None:
-        """Apply the played rule, leave plays to an active real-time scrobbler, then check the rest against Last.fm and scrobble them.
+        """Apply the played rule, leave plays to an active real-time scrobbler, then check the rest against the source and scrobble them.
 
         Open plays are judged as of ``observed``, the last poll that confirmed
         nothing else had started: a newer row may still wait for confirmation.
         Plays that count wait while scrobbling cannot run (not connected, or
-        Last.fm unreachable); plays that do not count are then skipped by the
+        the source unreachable); plays that do not count are then skipped by the
         played rule alone.
         """
         defer = self.settings.scrobbler_defer_to_realtime
@@ -485,9 +499,9 @@ class Poller:
         windows = {play.id: dedup_window(play, self.rules) for play in counted + unplayed}
         try:
             recent, checked, unchecked = self._recent_scrobbles(counted + unplayed, windows)
-            playing = read.playing if read is not None else self.client.now_playing(self.settings.lastfm_user)
-        except LastfmError as e:
-            outcome.fail(ERROR_LASTFM_UNAVAILABLE, f"Could not read recent scrobbles from Last.fm, plays wait for the next poll: {e}")
+            playing = read.playing if read is not None else self.source.now_playing()
+        except SourceError as e:
+            outcome.fail(ERROR_LASTFM_UNAVAILABLE, f"Could not read recent listens from {self.label}, plays wait for the next poll: {e}")
             self._skip_all_as_too_little(unplayed, verdicts, now, dry_run, outcome)
             return
         unplayed_ids = {play.id for play in unplayed}
@@ -605,19 +619,18 @@ class Poller:
         own window is over a day is read alone and returned as unchecked (with
         the error) when its range holds too many scrobbles.
         """
-        user = self.settings.lastfm_user
         found: dict[tuple[int, str, str], Scrobble] = {}
         checked: list[PlayRow] = []
         unchecked: list[tuple[PlayRow, str]] = []
         normal = [p for p in due if windows[p.id] <= WIDE_WINDOW_SECONDS]
         wide = [p for p in due if windows[p.id] > WIDE_WINDOW_SECONDS]
         for (start, end), plays in group_ranges([(self._scrobble_range(p, windows[p.id]), p) for p in normal], MAX_RANGE_SECONDS):
-            found.update({(s.ts, s.artist, s.track): s for s in self.client.recent_scrobbles(user, start, end)})
+            found.update({(s.ts, s.artist, s.track): s for s in self.source.listens_between(start, end)})
             checked += plays
         for (start, end), plays in group_ranges([(self._scrobble_range(p, windows[p.id]), p) for p in wide], None):
             try:
-                scrobbles = self.client.recent_scrobbles(user, start, end)
-            except LastfmTooManyScrobbles as e:
+                scrobbles = self.source.listens_between(start, end)
+            except TooManyListens as e:
                 unchecked += [(play, str(e)) for play in plays]
                 continue
             found.update({(s.ts, s.artist, s.track): s for s in scrobbles})
@@ -626,23 +639,15 @@ class Poller:
 
     def _live_problem(self) -> tuple[str, str] | None:
         """Why live scrobbling cannot run right now, if it cannot."""
-        s = self.settings
-        if not s.lastfm_api_secret or not s.lastfm_session_key:
-            return ERROR_NOT_CONNECTED, "Not connected to Last.fm: add the API secret and run the Connect Last.fm step"
-        if s.lastfm_session_user and s.lastfm_session_user.casefold() != s.lastfm_user.casefold():
-            return (
-                ERROR_ACCOUNT_MISMATCH,
-                f"The Last.fm session belongs to {s.lastfm_session_user}, but LASTFM_USER is {s.lastfm_user}; reconnect with the right account",
-            )
-        return None
+        return live_problem(self.settings, self.caps.connect, self.label)
 
     def _recover_sending(
         self, sending: list[PlayRow], candidates: list[Candidate], used: set[int], now: float, dry_run: bool, outcome: PollOutcome
     ) -> list[PlayRow]:
-        """Resolve plays sent without an answer: scrobbled when Last.fm has them, else pending again.
+        """Resolve plays sent without an answer: scrobbled when the source has them, else pending again.
 
-        A scrobble at exactly the play's timestamp with the same title or artist
-        is taken as this play (Last.fm may have corrected one of them). Returns
+        A listen at exactly the play's timestamp with the same title or artist
+        is taken as this play (the source may have corrected one of them). Returns
         the plays that went back to pending, to be decided like the others.
         """
         retry: list[PlayRow] = []
@@ -711,29 +716,29 @@ class Poller:
                     break
 
     def _send(self, to_send: list[tuple[PlayRow, dict[str, Any]]], verdicts: dict[int, Verdict], now: float, outcome: PollOutcome) -> None:
-        """Scrobble in batches of 50.
+        """Scrobble in batches of the source's size.
 
-        A batch Last.fm did not answer stays ``sending``: the next poll looks for
-        it among the recent scrobbles before sending it again.
+        A batch the source did not answer stays ``sending``: the next poll looks
+        for it among the recent listens before sending it again.
         """
-        for batch in iter_batches(to_send):
+        for batch in iter_batches(to_send, self.caps.batch_size):
             ids = [play.id for play, _ in batch]
             self.store.mark_sending(ids)
-            entries = [ScrobbleEntry(p.artist, p.title, p.timestamp, p.album, p.duration) for p, _ in batch]
+            entries = [SubmitEntry(p.artist, p.title, p.timestamp, p.album, p.duration) for p, _ in batch]
             try:
-                results = self.client.scrobble_batch(entries)
-            except LastfmAuthError as e:
+                results = self.source.submit(entries)
+            except SourceAuthError as e:
                 self._back_to_pending(ids, now)
-                outcome.fail(ERROR_LASTFM_AUTH, f"Last.fm rejected the session key ({e}); reconnect in Settings")
+                outcome.fail(ERROR_LASTFM_AUTH, f"{self.label} rejected the credentials ({e}); reconnect in Settings")
                 return
-            except LastfmUnavailable as e:
-                outcome.fail(ERROR_LASTFM_UNAVAILABLE, f"Last.fm did not answer; the next poll checks whether these scrobbles landed: {e}")
+            except SourceUnavailable as e:
+                outcome.fail(ERROR_LASTFM_UNAVAILABLE, f"{self.label} did not answer; the next poll checks whether these plays landed: {e}")
                 return
-            except LastfmError as e:
+            except SourceError as e:
                 for play, detail in batch:
                     self.store.decide(play.id, FAILED, reason=REASON_ERROR, detail={**detail, "error": str(e)}, decided_at=now, dry_run=False)
                 outcome.failed += len(batch)
-                outcome.fail(ERROR_SCROBBLE_FAILED, f"Last.fm refused {len(batch)} scrobble(s): {e}")
+                outcome.fail(ERROR_SCROBBLE_FAILED, f"{self.label} refused {len(batch)} play(s): {e}")
                 continue
             for (play, detail), result in zip(batch, results, strict=True):
                 if result.accepted:
@@ -748,9 +753,9 @@ class Poller:
                         listening=_listening(verdicts.get(play.id)),
                     )
                     outcome.scrobbled += 1
-                elif result.ignored_code == DAILY_LIMIT_CODE:
+                elif self.caps.daily_limit_code is not None and result.ignored_code == self.caps.daily_limit_code:
                     self.store.decide(play.id, PENDING, decided_at=now, dry_run=False)
-                    outcome.fail(ERROR_DAILY_LIMIT, "Last.fm's daily scrobble limit is reached; plays will be retried")
+                    outcome.fail(ERROR_DAILY_LIMIT, f"{self.label}'s daily scrobble limit is reached; plays will be retried")
                 else:
                     ignored = {"code": result.ignored_code, "message": result.ignored_message}
                     self.store.decide(play.id, SKIPPED, reason=REASON_IGNORED, detail={**detail, "ignored": ignored}, decided_at=now, dry_run=False)
@@ -759,6 +764,30 @@ class Poller:
     def _back_to_pending(self, ids: list[int], now: float) -> None:
         for play_id in ids:
             self.store.decide(play_id, PENDING, decided_at=now, dry_run=False)
+
+
+def live_problem(settings: Settings, connect: str, label: str) -> tuple[str, str] | None:
+    """Why live scrobbling to the source cannot run with these settings, if it cannot."""
+    s = settings
+    if connect == CONNECT_TOKEN:
+        if not s.listenbrainz_token:
+            return ERROR_NOT_CONNECTED, f"Not connected to {label}: paste your user token in Settings"
+        if s.listenbrainz_token_user and s.listenbrainz_token_user.casefold() != s.listenbrainz_user.casefold():
+            return (
+                ERROR_ACCOUNT_MISMATCH,
+                f"The {label} token belongs to {s.listenbrainz_token_user}, but the username is {s.listenbrainz_user}; use the right token",
+            )
+        return None
+    if s.scrobble_source == SOURCE_LASTFM and not s.lastfm_api_secret:
+        return ERROR_NOT_CONNECTED, f"Not connected to {label}: add the API secret and run the Connect step in Settings"
+    if not s.lastfm_session_key:
+        return ERROR_NOT_CONNECTED, f"Not connected to {label}: run the Connect step in Settings"
+    if s.lastfm_session_user and s.lastfm_session_user.casefold() != s.lastfm_user.casefold():
+        return (
+            ERROR_ACCOUNT_MISMATCH,
+            f"The {label} session belongs to {s.lastfm_session_user}, but the username is {s.lastfm_user}; reconnect with the right account",
+        )
+    return None
 
 
 def _same_timestamp(timestamp: int, keys: list[TrackKey], candidates: list[Candidate], used: set[int]) -> int | None:

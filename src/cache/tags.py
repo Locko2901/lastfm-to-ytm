@@ -11,7 +11,12 @@ log = logging.getLogger(__name__)
 
 
 class TagCache(JSONCache[Any]):
-    """Persistent cache for artist/title -> Last.fm tag mappings."""
+    """Persistent cache for artist/title -> tag mappings.
+
+    Each entry names its ``provider`` (``musicbrainz`` since v3; entries
+    without one hold the Last.fm tags of 2.x) and whether a recording was
+    ``found`` at all, so "no tags" and "not found" can be told apart.
+    """
 
     def __init__(self, cache_file: str, ttl_days: int = 90):
         cache_path = Path(cache_file)
@@ -51,12 +56,12 @@ class TagCache(JSONCache[Any]):
     def _make_key(self, artist: str, title: str) -> str:
         return f"{artist.lower()}|{title.lower()}"
 
-    def get(self, artist: str, title: str) -> list[dict[str, Any]] | None:
-        """Get tags or None if expired."""
+    def get(self, artist: str, title: str, provider: str | None = None) -> list[dict[str, Any]] | None:
+        """Get tags, or None when missing, expired, or from another ``provider`` than the one given."""
         key = self._make_key(artist, title)
         entry = self._cache.get(key)
 
-        if not entry:
+        if not entry or (provider is not None and entry.get("provider", "") != provider):
             self._metrics.record_miss()
             return None
 
@@ -75,15 +80,24 @@ class TagCache(JSONCache[Any]):
         self._metrics.record_hit()
         return list(entry.get("tags", []))
 
-    def set(self, artist: str, title: str, tags: list[dict[str, Any]]) -> None:
-        """Cache tags for a track."""
+    def set(self, artist: str, title: str, tags: list[dict[str, Any]], *, provider: str = "", found: bool = True, save: bool = True) -> None:
+        """Cache tags for a track (``found`` false: no recording matched it); ``save`` false leaves the write to ``flush``."""
         key = self._make_key(artist, title)
-        self._cache[key] = {
+        entry: dict[str, Any] = {
             "artist": artist,
             "title": title,
             "tags": tags,
             "timestamp": datetime.now(UTC).isoformat(),
         }
+        if provider:
+            entry["provider"] = provider
+            entry["found"] = found
+        self._cache[key] = entry
+        if save:
+            self._save()
+
+    def flush(self) -> None:
+        """Write entries set with ``save=False``."""
         self._save()
 
     def items(self) -> list[tuple[str, dict[str, Any]]]:

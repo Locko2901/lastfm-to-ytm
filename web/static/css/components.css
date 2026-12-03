@@ -497,6 +497,10 @@
   margin-top: 0.25rem;
 }
 
+.form-hint.source-unsupported {
+  color: var(--warning);
+}
+
 .form-hint a {
   color: var(--accent);
   text-decoration: none;

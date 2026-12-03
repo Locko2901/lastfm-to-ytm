@@ -9,13 +9,9 @@ from ..cache.search import SearchCache, SearchOverrides
 from ..cache.tags import TagCache, TagOverrides
 from ..config import Settings
 from ..context import RuntimeContext
-from ..lastfm import (
-    LocalScrobbleDB,
-    Scrobble,
-    enable_ipv4_only,
-    fetch_recent_with_diversity,
-    iter_all_scrobbles,
-)
+from ..lastfm import LocalScrobbleDB, Scrobble
+from ..sources import build_source, recent_listens, source_label
+from ..sources.http import enable_ipv4_only
 from ..ytm import build_oauth_client
 
 log = logging.getLogger(__name__)
@@ -48,23 +44,16 @@ def build_context(settings: Settings) -> RuntimeContext:
 
 def fetch_scrobbles(settings: Settings) -> list[Scrobble]:
     """Fetch recent scrobbles."""
-    log.info("Fetching scrobbles for '%s'...", settings.lastfm_user)
-    return fetch_recent_with_diversity(
-        settings.lastfm_user,
-        settings.lastfm_api_key,
-        settings.limit,
-        max_raw_limit=settings.max_raw_scrobbles,
-        max_retries=settings.lastfm_max_retries,
-        max_consecutive_empty=settings.lastfm_max_consecutive_empty,
-    )
+    log.info("Fetching listens of '%s' from %s...", settings.source_user, source_label(settings.scrobble_source))
+    return recent_listens(settings, settings.limit, settings.max_raw_scrobbles)
 
 
 def sync_local_history(settings: Settings) -> LocalScrobbleDB:
-    """Ingest Last.fm scrobbles into the local history DB and return it.
+    """Ingest the source's listens into the local history DB and return it.
 
-    On the first run (empty DB) this crawls the user's *entire* scrobble
-    history, which can take a while. Subsequent runs only fetch scrobbles newer
-    than the stored watermark.
+    On the first run (empty DB) this reads the user's *entire* history, which
+    can take a while (from ListenBrainz: an export it prepares first).
+    Subsequent runs only read listens newer than the stored watermark.
     """
     db = LocalScrobbleDB(settings.lastfm_local_db_file)
     last_uts = db.get_last_scrobble_uts()
@@ -72,27 +61,18 @@ def sync_local_history(settings: Settings) -> LocalScrobbleDB:
 
     if last_uts is None:
         log.warning(
-            "Local Last.fm DB is empty: performing a FULL history crawl for '%s'. "
+            "Local history DB is empty: reading the FULL history of '%s' from %s. "
             "This may take a while on first run, and playlist ordering will switch to "
             "lifetime plays + recency (results may differ from recent-tracks mode).",
-            settings.lastfm_user,
+            settings.source_user,
+            source_label(settings.scrobble_source),
         )
-        from_ts = None
     else:
-        log.info("Updating local Last.fm DB for '%s' (incremental from last sync)...", settings.lastfm_user)
-        from_ts = last_uts + 1
+        log.info("Updating the local history DB for '%s' (incremental from last sync)...", settings.source_user)
 
     total = 0
-    for pages, page in enumerate(
-        iter_all_scrobbles(
-            settings.lastfm_user,
-            settings.lastfm_api_key,
-            from_timestamp=from_ts,
-            max_retries=settings.lastfm_max_retries,
-            max_scrobbles=settings.lastfm_local_db_max_scrobbles,
-        ),
-        start=1,
-    ):
+    source = build_source(settings)
+    for pages, page in enumerate(source.history(last_uts, max_listens=settings.lastfm_local_db_max_scrobbles), start=1):
         total += db.ingest_scrobbles(page)
         if full and pages % 25 == 0:
             log.info("  ...ingested %d scrobbles so far (%d pages)", total, pages)

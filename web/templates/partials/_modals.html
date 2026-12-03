@@ -29,7 +29,7 @@
               <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
           </span>
-          <span class="step-label">{{ _('Last.fm') }}</span>
+          <span class="step-label">{{ _('Listen source') }}</span>
         </div>
         <div class="setup-step" data-step="2">
           <span class="step-number">
@@ -55,26 +55,37 @@
 
       <div class="setup-content" id="setup-step-1">
         <div class="setup-intro">
-          <p>{{ _('Let\'s get you set up! First, enter your Last.fm credentials.') }}</p>
+          <p>{{ _('Let\'s get you set up! First, pick where your listening history comes from.') }}</p>
         </div>
         <div class="form-group">
-          <label for="setup-lastfm-user">{{ _('Last.fm Username') }}</label>
-          <input type="text" id="setup-lastfm-user" placeholder="{{ _('Your Last.fm username') }}" autocomplete="off">
+          <label for="setup-source">{{ _('Listen source') }}</label>
+          <select id="setup-source" data-setup-source-select>
+            <option value="listenbrainz">ListenBrainz</option>
+            <option value="librefm">{{ _('Libre.fm (experimental)') }}</option>
+            <option value="lastfm">{{ _('Last.fm (unsupported)') }}</option>
+          </select>
+          <span class="form-hint"
+            data-setup-source="listenbrainz">{{ _('ListenBrainz is free and open. Bring a Last.fm history over with its own importer (listenbrainz.org/settings/import).') }}</span>
+          <span class="form-hint"
+            data-setup-source="librefm">{{ _('Experimental: Libre.fm often takes 5 to 30 seconds per request, so syncs are slow.') }}</span>
+          <span class="form-hint source-unsupported"
+            data-setup-source="lastfm">{{ _('Unsupported: reading from Last.fm needs an API key whose owner pays for Last.fm Pro. It stays for those who have one, without fixes or help.') }}</span>
         </div>
-        <div class="form-group">
+        <div class="form-group" data-setup-source="listenbrainz">
+          <label for="setup-listenbrainz-user">{{ _('ListenBrainz username') }}</label>
+          <input type="text" id="setup-listenbrainz-user" placeholder="{{ _('Your ListenBrainz username') }}" autocomplete="off">
+        </div>
+        <div class="form-group" data-setup-source="librefm lastfm">
+          <label for="setup-lastfm-user">{{ _('Username') }}</label>
+          <input type="text" id="setup-lastfm-user" placeholder="{{ _('Your username') }}" autocomplete="off">
+        </div>
+        <div class="form-group" data-setup-source="lastfm">
           <label for="setup-lastfm-key">{{ _('Last.fm API Key') }}</label>
           <input type="text" id="setup-lastfm-key" placeholder="{{ _('Your API key') }}" autocomplete="off">
-          <span class="form-hint">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
-              style="vertical-align: middle; margin-right: 4px;">
-              <circle cx="12" cy="12" r="10"></circle>
-              <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
-              <line x1="12" y1="17" x2="12.01" y2="17"></line>
-            </svg>
-            Don't have one? <a href="https://www.last.fm/api/account/create" target="_blank">{{ _('Create an API key') }}</a> {{ _('(it\'s free)') }}
-          </span>
+          <span class="form-hint"><a href="https://www.last.fm/api/account/create" target="_blank"
+              rel="noopener noreferrer">{{ _('Create an API key') }}</a></span>
         </div>
-        <div class="form-group">
+        <div class="form-group" data-setup-source="lastfm">
           <label for="setup-lastfm-secret">{{ _('Last.fm API Secret (optional)') }}</label>
           <input type="text" id="setup-lastfm-secret" placeholder="{{ _('Shared secret of your API account') }}" autocomplete="off">
           <span
@@ -108,16 +119,30 @@
             {{ _('Optional: scrobble what you play in the YouTube Music apps, for example on your phone. You can skip this and do it later in Settings, Automation.') }}
           </p>
         </div>
-        <p class="form-hint">{{ _('Connecting uses the API secret from step 1.') }}</p>
-        <div class="setup-auth-actions auth-row">
-          <button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="setup-lastfm-secret">
-            {{ _('Connect Last.fm') }}
-          </button>
-          <span class="auth-status" data-scrobbler-auth-status>
-            <span class="auth-status-dot"></span>
-            <span class="auth-status-text">{{ _('Checking...') }}</span>
-          </span>
+        <div data-setup-source="listenbrainz">
+          <p class="form-hint">{{ _('Paste your ListenBrainz user token, from') }} <a href="https://listenbrainz.org/settings/" target="_blank"
+              rel="noopener noreferrer">listenbrainz.org/settings</a>.</p>
+          <div class="form-group">
+            <label for="setup-listenbrainz-token">{{ _('ListenBrainz user token') }}</label>
+            <input type="password" id="setup-listenbrainz-token" placeholder="{{ _('Paste your user token') }}" autocomplete="off">
+          </div>
+          <div class="setup-auth-actions auth-row">
+            <button type="button" class="btn btn-secondary" data-action="scrobblerConnectToken"
+              data-token-input="setup-listenbrainz-token">{{ _('Connect') }}</button>
+          </div>
         </div>
+        <div data-setup-source="librefm lastfm">
+          <p class="form-hint" data-setup-source="lastfm">{{ _('Connecting uses the API secret from step 1.') }}</p>
+          <div class="setup-auth-actions auth-row">
+            <button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="setup-lastfm-secret">
+              {{ _('Connect') }} <span data-source-name></span>
+            </button>
+          </div>
+        </div>
+        <span class="auth-status" data-scrobbler-auth-status>
+          <span class="auth-status-dot"></span>
+          <span class="auth-status-text">{{ _('Checking...') }}</span>
+        </span>
         <div class="auth-instructions" data-scrobbler-auth-steps hidden></div>
         <p class="form-hint">
           {{ _('Connecting turns nothing on: enable the history scrobbler in Settings, Automation. It starts in dry run, which shows every decision before anything is sent.') }}

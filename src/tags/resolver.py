@@ -1,72 +1,68 @@
 from __future__ import annotations
 
 import logging
-import time
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
-from ..lastfm import fetch_track_tags
+from ..sources.metadata import PROVIDER
 
 if TYPE_CHECKING:
     from ..cache.tags import TagCache, TagOverrides
     from ..lastfm import Scrobble
     from ..recency import WeightedTrack
+    from ..sources.metadata import Metadata
 
 log = logging.getLogger(__name__)
+
+BATCH_SIZE = 100
 
 
 def resolve_tags_for_tracks(
     tracks: Sequence[Scrobble | WeightedTrack],
     tag_cache: TagCache,
-    api_key: str,
-    min_count: int = 10,
-    sleep_between: float = 0.25,
-    max_retries: int = 3,
+    metadata: Metadata,
     tag_overrides: TagOverrides | None = None,
+    batch_size: int = BATCH_SIZE,
 ) -> dict[tuple[str, str], list[dict[str, Any]]]:
-    """Resolve Last.fm tags for a list of tracks, using cache first."""
+    """Resolve tags for a list of tracks: the cache first, then ListenBrainz and MusicBrainz in batches.
+
+    Cached tags from another provider (the Last.fm tags of 2.x) count as
+    missing, so every track gets tags of one vocabulary. A track whose
+    recording was not found is cached with no tags and ``found`` false, which
+    the Track Tags tab shows as "not found".
+    """
     tag_map: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    total = len(tracks)
-    api_calls = 0
+    todo: list[tuple[tuple[str, str], str, str]] = []
+    queued: set[tuple[str, str]] = set()
 
-    for index, t in enumerate(tracks, start=1):
+    for t in tracks:
         key = (t.artist.lower(), t.track.lower())
-
-        if key in tag_map:
+        if key in tag_map or key in queued:
             continue
-
         if tag_overrides is not None:
             override_result = tag_overrides.get(t.artist, t.track)
-            if override_result is not None:
-                override_tags, mode = override_result
-                if mode == "replace":
-                    tag_map[key] = override_tags
-                    continue
-
-        cached = tag_cache.get(t.artist, t.track)
+            if override_result is not None and override_result[1] == "replace":
+                tag_map[key] = override_result[0]
+                continue
+        cached = tag_cache.get(t.artist, t.track, provider=PROVIDER)
         if cached is not None:
-            tags = cached
-        else:
-            tags = fetch_track_tags(
-                api_key,
-                t.artist,
-                t.track,
-                min_count=min_count,
-                max_retries=max_retries,
-            )
-            tag_cache.set(t.artist, t.track, tags)
-            api_calls += 1
+            tag_map[key] = tag_overrides.apply(t.artist, t.track, cached) if tag_overrides is not None else cached
+            continue
+        queued.add(key)
+        todo.append((key, t.artist, t.track))
 
-            if api_calls % 50 == 0:
-                log.info("Tag progress: %d/%d tracks, %d API calls", index, total, api_calls)
+    fetched = 0
+    for start in range(0, len(todo), max(1, batch_size)):
+        batch = todo[start : start + max(1, batch_size)]
+        found = metadata.tags([(artist, title) for _key, artist, title in batch])
+        for key, artist, title in batch:
+            tags = found.get((artist, title))
+            tag_cache.set(artist, title, tags or [], provider=PROVIDER, found=tags is not None, save=False)
+            resolved = tags or []
+            tag_map[key] = tag_overrides.apply(artist, title, resolved) if tag_overrides is not None else resolved
+        tag_cache.flush()
+        fetched += len(batch)
+        log.info("Tag progress: %d/%d new tracks looked up", fetched, len(todo))
 
-            if sleep_between > 0:
-                time.sleep(sleep_between)
-
-        if tag_overrides is not None:
-            tags = tag_overrides.apply(t.artist, t.track, tags)
-
-        tag_map[key] = tags
-
-    log.info("Resolved tags for %d unique tracks (%d API calls, %d cached)", len(tag_map), api_calls, len(tag_map) - api_calls)
+    log.info("Resolved tags for %d unique tracks (%d looked up, %d cached)", len(tag_map), len(todo), len(tag_map) - len(todo))
     return tag_map

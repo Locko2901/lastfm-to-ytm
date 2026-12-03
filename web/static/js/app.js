@@ -105,6 +105,7 @@ import {
   loadScrobblerData,
   refreshScrobblerAuthStatus,
   scrobblerConnect,
+  scrobblerConnectToken,
   scrobblerDisconnect,
   scrobblerPollNow,
   scrobblerReset,
@@ -351,6 +352,7 @@ window.pruneWeeklies = pruneWeeklies
 window.loadScrobblerData = loadScrobblerData
 window.refreshScrobblerAuthStatus = refreshScrobblerAuthStatus
 window.scrobblerConnect = scrobblerConnect
+window.scrobblerConnectToken = scrobblerConnectToken
 window.scrobblerDisconnect = scrobblerDisconnect
 window.scrobblerPollNow = scrobblerPollNow
 window.scrobblerReset = scrobblerReset

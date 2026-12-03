@@ -1,7 +1,10 @@
 """Simulate listening sessions and score the history scrobbler's decisions against the truth.
 
 Each session runs through the scrobbler's own ``Poller`` and adaptive pacing,
-with fake history and Last.fm. Run it to print the tables, with ``--write`` to
+with a fake history and a fake listen source: Last.fm (by default, for the
+tables in docs/scrobbler.md) or, with ``--source listenbrainz``, ListenBrainz,
+which shows listens and now playing after a delay and keeps a playing now until
+the track's length passed. Run it to print the tables, with ``--write`` to
 update docs/scrobbler.md, or with ``--check`` to fail when they are stale.
 """
 
@@ -18,13 +21,12 @@ from collections.abc import Callable, Sequence
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, cast
+from typing import Any
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
 from src.config import SCROBBLER_POLL_MINUTES_DEFAULT, Settings
-from src.lastfm.client import LastfmClient, NowPlaying
 from src.lastfm.scrobble import Scrobble
 from src.scrobbler.detect import (
     BASELINE,
@@ -54,6 +56,7 @@ from src.scrobbler.played import (
 from src.scrobbler.realtime import REALTIME_GAP_SECONDS
 from src.scrobbler.service import REASON_DUPLICATE, REASON_REALTIME, Poller
 from src.scrobbler.store import SKIPPED, WOULD_SCROBBLE, ScrobblerStore
+from src.sources import LASTFM, LISTENBRAINZ, Capabilities, NowPlaying, SubmitEntry, SubmitOutcome
 
 DOCS = ROOT / "docs" / "scrobbler.md"
 SECTION = "### Simulation results"
@@ -75,6 +78,8 @@ DUPLICATE = "duplicate"
 SCRATCH_DIR = "/dev/shm" if Path("/dev/shm").is_dir() else None
 WORKERS = os.cpu_count() or 1
 GAP_VARIANTS_MINUTES = (2, 5, 10, 15)
+SOURCES = {"lastfm": LASTFM.capabilities, "listenbrainz": LISTENBRAINZ}
+LISTENBRAINZ_DELAY_SECONDS = 30.0
 IDLE_VARIANTS_MINUTES = (5, 10, 15)
 
 
@@ -415,23 +420,63 @@ def trust_every_fetch(snapshot: Sequence[SnapshotEntry] | None, _pending: Pendin
     return Step(accepted=detection.new_items, snapshot=snapshot_of(items), seen_at=now, kind=PLAYS, changed=True, observed_at=now)
 
 
-class SessionLastfm:
-    """Last.fm as a session leaves it: the computer's plays shown as now playing and scrobbled by the real-time scrobbler there."""
+class SessionSource:
+    """The listen source as a session leaves it: the computer's plays shown as now playing and scrobbled by its real-time scrobbler.
 
-    def __init__(self, plays: list[TruePlay], clock: Callable[[], float], now_playing_shown: bool):
+    With ``expiring_now_playing`` (ListenBrainz) a playing now stays until the
+    track's length has passed or the computer's next song replaced it, also
+    when the song was skipped; otherwise (Last.fm) it is shown while the song
+    plays. ``delay`` is how long the source takes to show a listen or a playing
+    now after the computer sent it.
+    """
+
+    user = "simulation"
+
+    def __init__(
+        self,
+        plays: list[TruePlay],
+        clock: Callable[[], float],
+        now_playing_shown: bool,
+        *,
+        capabilities: Capabilities = LASTFM.capabilities,
+        delay: float = 0.0,
+        expiring_now_playing: bool = False,
+    ):
         self.plays, self.clock, self.now_playing_shown = plays, clock, now_playing_shown
+        self.capabilities, self.delay, self.expiring_now_playing = capabilities, delay, expiring_now_playing
 
-    def recent_scrobbles(self, _username: str, from_ts: int, to_ts: int | None = None) -> list[Scrobble]:
-        """The real-time scrobbler's scrobbles between ``from_ts`` and ``to_ts``, newest first."""
-        now = self.clock()
-        end = now if to_ts is None else to_ts
-        found = [Scrobble("Artist", p.track, "", round(p.start)) for p in self.plays if p.scrobbled_by(now) and from_ts <= round(p.start) <= end]
+    def listens_between(self, from_ts: int, to_ts: int) -> list[Scrobble]:
+        """The real-time scrobbler's listens between ``from_ts`` and ``to_ts`` the source shows by now, newest first."""
+        seen = self.clock() - self.delay
+        found = [Scrobble("Artist", p.track, "", round(p.start)) for p in self.plays if p.scrobbled_by(seen) and from_ts <= round(p.start) <= to_ts]
         return sorted(found, key=lambda s: -s.ts)
 
-    def now_playing(self, _username: str) -> NowPlaying | None:
-        """The computer's play playing now, when its scrobbler shows now playing."""
-        playing = next((p for p in self.plays if p.device == PC and p.playing_at(self.clock())), None)
-        return NowPlaying("Artist", playing.track, "") if playing is not None and self.now_playing_shown else None
+    def now_playing(self) -> NowPlaying | None:
+        """The computer's play the source shows as playing now, when its scrobbler shows now playing."""
+        if not self.now_playing_shown:
+            return None
+        seen = self.clock() - self.delay
+        if self.expiring_now_playing:
+            started = [p for p in self.plays if p.device == PC and p.start <= seen]
+            latest = max(started, key=lambda p: p.start, default=None)
+            playing = latest if latest is not None and self.clock() < latest.start + latest.duration else None
+        else:
+            playing = next((p for p in self.plays if p.device == PC and p.playing_at(seen)), None)
+        return NowPlaying("Artist", playing.track, "") if playing is not None else None
+
+    def submit(self, entries: Sequence[SubmitEntry]) -> list[SubmitOutcome]:
+        """The simulation runs in dry run: nothing is ever sent."""
+        raise AssertionError(f"the simulation runs in dry run, yet {len(entries)} play(s) were sent")
+
+
+def session_source(
+    name: str, plays: list[TruePlay], clock: Callable[[], float], now_playing_shown: bool, delay: float | None = None
+) -> SessionSource:
+    """The fake source ``name`` (``lastfm`` or ``listenbrainz``) for a session."""
+    if name == "listenbrainz":
+        wait = LISTENBRAINZ_DELAY_SECONDS if delay is None else delay
+        return SessionSource(plays, clock, now_playing_shown, capabilities=SOURCES[name], delay=wait, expiring_now_playing=True)
+    return SessionSource(plays, clock, now_playing_shown, capabilities=SOURCES[name], delay=delay or 0.0)
 
 
 @dataclass
@@ -461,14 +506,17 @@ def track_session(
     realtime_gap: float | None = REALTIME_GAP_SECONDS,
     now_playing_shown: bool = True,
     idle: float = IDLE_INTERVAL_SECONDS,
+    source: str = "lastfm",
+    delay: float | None = None,
 ) -> Run:
     """Run one session through the scrobbler's own ``Poller``, on the scheduler's ticks and adaptive pacing.
 
     The poller runs in dry run with a temporary store, a fake history reader
-    (the session's history, its flickers and outages) and a fake Last.fm (the
-    real-time scrobbler of the computer). ``realtime_gap`` None turns the
-    deferral to real-time scrobblers off; ``now_playing_shown`` False stands
-    for a real-time scrobbler that only scrobbles.
+    (the session's history, its flickers and outages) and a fake listen
+    source (the real-time scrobbler of the computer, see ``SessionSource``).
+    ``realtime_gap`` None turns the deferral to real-time scrobblers off;
+    ``now_playing_shown`` False stands for a real-time scrobbler that only
+    scrobbles; ``delay`` overrides the source's delay.
     """
     plays = session.plays
     background = background_rows()
@@ -486,6 +534,8 @@ def track_session(
         return fetched, 0
 
     settings = Settings(
+        scrobble_source=source,
+        listenbrainz_user="simulation",
         lastfm_user="simulation",
         lastfm_api_key="simulation",
         scrobbler_enabled=True,
@@ -495,12 +545,12 @@ def track_session(
     polls: list[float] = []
     with tempfile.TemporaryDirectory(dir=SCRATCH_DIR) as scratch:
         store = ScrobblerStore(Path(scratch) / "scrobbler.db")
-        lastfm = SessionLastfm(plays, lambda: clock["t"], now_playing_shown)
+        fake = session_source(source, plays, lambda: clock["t"], now_playing_shown, delay)
         poller = Poller(
             settings,
             store,
             read_history,
-            cast("LastfmClient", lastfm),
+            fake,
             now=lambda: clock["t"],
             rules=rules,
             realtime_gap=realtime_gap if realtime_gap is not None else REALTIME_GAP_SECONDS,
@@ -616,10 +666,20 @@ def simulate(
     idle: float = IDLE_INTERVAL_SECONDS,
     scenarios: tuple[str, ...] | None = None,
     workers: int = 1,
+    source: str = "lastfm",
+    delay: float | None = None,
 ) -> dict[str, dict[int, Score]]:
     """Score every scenario (or the ones named) at every fastest interval with one set of rules, in ``workers`` processes."""
     pairs = [(key, minutes) for key in SCENARIOS if scenarios is None or key in scenarios for minutes in intervals]
-    options = {"rules": rules, "confirm": confirm, "realtime_gap": realtime_gap, "now_playing_shown": now_playing_shown, "idle": idle}
+    options = {
+        "rules": rules,
+        "confirm": confirm,
+        "realtime_gap": realtime_gap,
+        "now_playing_shown": now_playing_shown,
+        "idle": idle,
+        "source": source,
+        "delay": delay,
+    }
     keys, minutes_list = [k for k, _m in pairs], [m for _k, m in pairs]
     if workers > 1:
         with ProcessPoolExecutor(max_workers=workers) as pool:
@@ -694,9 +754,9 @@ def idle_table(variants: dict[int, Score], sessions: int) -> str:
     return "\n".join(lines)
 
 
-def render(sessions: int) -> list[str]:
+def render(sessions: int, source: str = "lastfm", delay: float | None = None) -> list[str]:
     """Every table of the docs block, chosen rules first; the scenarios run in parallel processes."""
-    run = functools.partial(simulate, sessions=sessions, workers=WORKERS)
+    run = functools.partial(simulate, sessions=sessions, workers=WORKERS, source=source, delay=delay)
     chosen = run(DEFAULT_RULES)
     base = totals(chosen)
 
@@ -740,9 +800,9 @@ def render(sessions: int) -> list[str]:
     ]
 
 
-def docs_block(sessions: int) -> str:
+def docs_block(sessions: int, source: str = "lastfm", delay: float | None = None) -> str:
     """The generated block for docs/scrobbler.md."""
-    main, polls, tiebreaks, ends, timings, bursts, confirmation, deferral, idles = render(sessions)
+    main, polls, tiebreaks, ends, timings, bursts, confirmation, deferral, idles = render(sessions, source, delay)
     weight = FALSE_SCROBBLE_WEIGHT
     return "\n".join(
         [
@@ -794,8 +854,10 @@ def main() -> int:
     parser.add_argument("--write", action="store_true", help="update the table in docs/scrobbler.md")
     parser.add_argument("--check", action="store_true", help="fail when docs/scrobbler.md is out of date")
     parser.add_argument("--sessions", type=int, default=SESSIONS_PER_SCENARIO)
+    parser.add_argument("--source", choices=sorted(SOURCES), default="lastfm", help="the fake listen source (the docs use lastfm)")
+    parser.add_argument("--delay", type=float, default=None, help="seconds the source takes to show a listen (listenbrainz: 30)")
     args = parser.parse_args()
-    block = docs_block(args.sessions)
+    block = docs_block(args.sessions, args.source, args.delay)
     if not args.write and not args.check:
         print(block)
         return 0

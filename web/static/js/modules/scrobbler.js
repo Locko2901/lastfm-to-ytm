@@ -11,6 +11,13 @@ let currentFilter = ""
 let currentPage = 0
 let dryRun = true
 let authPollTimer = null
+let sourceStatus = { source: "listenbrainz", source_label: "ListenBrainz", connect: "token" }
+
+export const SOURCE_LABELS = { listenbrainz: "ListenBrainz", librefm: "Libre.fm", lastfm: "Last.fm" }
+
+function sourceLabel() {
+  return sourceStatus.source_label || SOURCE_LABELS[sourceStatus.source] || ""
+}
 
 function statusLabel(status) {
   const labels = {
@@ -26,20 +33,20 @@ function statusLabel(status) {
 
 function reasonText(play, prefs) {
   const reasons = {
-    too_short: _("30 seconds or shorter, which Last.fm does not count"),
-    unknown_duration: _("The history gives no track length, so Last.fm's threshold cannot be checked"),
+    too_short: _("30 seconds or shorter, which does not count as a scrobble"),
+    unknown_duration: _("The history gives no track length, so the scrobble threshold cannot be checked"),
     too_old: _("Older than Last.fm accepts (14 days)"),
     not_music: _("Not music (podcast episode)"),
     no_artist: _("No artist or title in the history"),
     unknown_artist: _("Not a song with a known artist: a user upload whose title does not name one"),
-    recovered: _("Found on Last.fm after a request that got no answer"),
+    recovered: _("Found among the listens after a request that got no answer"),
     too_many_scrobbles: _("Too many scrobbles around its uncertain time to check for duplicates"),
   }
   const detail = play.detail || {}
   if (play.reason === "duplicate" && detail.duplicate_of) {
     const d = detail.duplicate_of
     const what = `${d.artist} - ${d.track}`
-    if (d.now_playing) return _("Already playing on Last.fm: %(track)s", { track: what })
+    if (d.now_playing) return _("Already shown as now playing: %(track)s", { track: what })
     return _("Already scrobbled: %(track)s, %(minutes)s min apart", { track: what, minutes: Math.round(d.distance / 60) })
   }
   if (play.reason === "realtime_active" && detail.realtime) {
@@ -49,23 +56,35 @@ function reasonText(play, prefs) {
     })
   }
   if (play.reason === "ignored_by_lastfm" && detail.ignored) {
-    return _("Ignored by Last.fm: %(message)s (code %(code)s)", { message: detail.ignored.message || "", code: detail.ignored.code })
+    return _("Ignored by the server: %(message)s (code %(code)s)", { message: detail.ignored.message || "", code: detail.ignored.code })
   }
   if (play.reason === "listened_too_little") {
     const needed = formatSeconds(play.listen_threshold)
     if (play.basis === "end_unknown") return _("Not counted: the end-unknown model skips plays whose end the history does not show")
     if (play.basis === "timing_unknown") return _("Not counted: the timing model skips plays whose timing is unknown")
     if (play.certainty === "certain")
-      return _("Listened at most %(hi)s, less than the %(needed)s Last.fm needs", { hi: formatSeconds(play.listen_hi), needed })
-    return _("The bounds leave it open; the tie-break says it stayed under the %(needed)s Last.fm needs", { needed })
+      return _("Listened at most %(hi)s, less than the %(needed)s a scrobble needs", { hi: formatSeconds(play.listen_hi), needed })
+    return _("The bounds leave it open; the tie-break says it stayed under the %(needed)s a scrobble needs", { needed })
   }
-  if (play.status === "failed") return _("Last.fm refused it: %(error)s", { error: detail.error || "" })
+  if (play.status === "failed") return _("The source refused it: %(error)s", { error: detail.error || "" })
   if (play.status === "pending" && play.next_window_end == null) {
     return _("Still the newest play: decided once it has been on top long enough, or when the next play appears")
   }
   if (play.status === "pending") return _("Decided a minute after the next play appeared, so real-time scrobblers can act first")
-  if (play.status === "sending") return _("Sent, waiting to confirm Last.fm received it")
+  if (play.status === "sending") return _("Sent, waiting to confirm the source received it")
   return reasons[play.reason] || ""
+}
+
+function revivedText(play, prefs) {
+  if (!play.revived_at) return ""
+  if (play.status === "pending") {
+    return _("Was skipped as too old for Last.fm; %(source)s takes plays of any age, so it waits again and is decided like any other play", {
+      source: sourceLabel(),
+    })
+  }
+  return _("Was skipped as too old for Last.fm, then decided again on %(date)s because the new source takes plays of any age", {
+    date: formatDateTime(new Date(play.revived_at * 1000), prefs),
+  })
 }
 
 function dryRunChoiceText(play) {
@@ -104,7 +123,7 @@ function basisText(play) {
 function listeningText(play) {
   if (play.basis === "end_unknown" || play.basis === "timing_unknown") return basisText(play)
   if (play.listen_lo == null || play.listen_hi == null || play.listen_threshold == null) return ""
-  return _("Listened between %(lo)s and %(hi)s of %(length)s; Last.fm needs %(needed)s", {
+  return _("Listened between %(lo)s and %(hi)s of %(length)s; a scrobble needs %(needed)s", {
     lo: formatSeconds(play.listen_lo),
     hi: formatSeconds(play.listen_hi),
     length: formatSeconds(play.duration),
@@ -149,14 +168,20 @@ function renderBanner(status) {
   if (!banner) return
   const messages = []
   if (!status.enabled) messages.push(_("The history scrobbler is disabled. Enable it in Settings, Automation."))
+  const source = status.source_label || ""
   if (status.enabled && !status.dry_run && !status.connected) {
-    messages.push(_("Live mode needs Last.fm write access: connect Last.fm in Settings, Automation."))
+    messages.push(
+      status.connect === "token"
+        ? _("Live mode needs your %(source)s user token: connect it in Settings, General, Credentials.", { source })
+        : _("Live mode needs scrobbling access: connect %(source)s in Settings, Automation.", { source }),
+    )
   }
   if (status.account_mismatch) {
     messages.push(
-      _("The Last.fm session belongs to %(session)s, not %(user)s. Reconnect with the right account.", {
+      _("The %(source)s credentials belong to %(session)s, not %(user)s. Connect the right account.", {
+        source,
         session: status.session_user,
-        user: status.lastfm_user,
+        user: status.source_user,
       }),
     )
   }
@@ -204,10 +229,11 @@ function renderPlay(play, prefs) {
   const tiebreak = tiebreakText(play)
   const near = nearMissText(play.detail)
   const fromDryRun = dryRunChoiceText(play)
+  const revived = revivedText(play, prefs)
   const replay = play.replay ? `<span class="badge badge-muted">${_("played again")}</span>` : ""
   const corrected =
     play.status === "scrobbled" && play.lastfm_title && (play.lastfm_title !== play.title || play.lastfm_artist !== play.artist)
-      ? `<span class="scrobbler-note">${escapeHtml(_("Last.fm corrected it to %(track)s", { track: `${play.lastfm_artist} - ${play.lastfm_title}` }))}</span>`
+      ? `<span class="scrobbler-note">${escapeHtml(_("The server corrected it to %(track)s", { track: `${play.lastfm_artist} - ${play.lastfm_title}` }))}</span>`
       : ""
   const link = `https://music.youtube.com/watch?v=${encodeURIComponent(play.video_id)}`
   return `
@@ -227,6 +253,7 @@ function renderPlay(play, prefs) {
         ${tiebreak ? `<span class="scrobbler-note">${escapeHtml(tiebreak)}</span>` : ""}
         ${near ? `<span class="scrobbler-note">${escapeHtml(near)}</span>` : ""}
         ${fromDryRun ? `<span class="scrobbler-note">${escapeHtml(fromDryRun)}</span>` : ""}
+        ${revived ? `<span class="scrobbler-note">${escapeHtml(revived)}</span>` : ""}
         ${corrected}
       </div>
     </div>`
@@ -293,7 +320,7 @@ export async function offerDryRunPlays() {
     return
   }
   if (!offer.eligible) return
-  const recorded = _("The dry run recorded %(count)s play(s) as would scrobble that Last.fm still accepts.", { count: offer.eligible })
+  const recorded = _("The dry run recorded %(count)s play(s) as would scrobble that the source still accepts.", { count: offer.eligible })
   const older = offer.too_old ? _("%(count)s older one(s) would be refused and stay unsent.", { count: offer.too_old }) : ""
   const checked = _("Each one is checked against your recent scrobbles again before it is sent, like any other play.")
   const send = await confirmDialog({
@@ -320,7 +347,7 @@ export async function offerDryRunPlays() {
 
 export async function scrobblerReset() {
   const forget = _("This forgets the history snapshot and every recorded decision, including the ledger of plays already scrobbled.")
-  const after = _("The next poll takes a new snapshot and detects nothing. Scrobbles on Last.fm are not touched.")
+  const after = _("The next poll takes a new snapshot and detects nothing. Scrobbles already sent are not touched.")
   const ok = await confirmDialog({
     title: _("Start over?"),
     message: `${forget} ${after}`,
@@ -339,19 +366,24 @@ export async function scrobblerReset() {
 }
 
 function renderAuthStatus(status) {
+  if (status.source) sourceStatus = status
+  for (const el of document.querySelectorAll("[data-source-name]")) {
+    if (!el.closest("#setupModal")) el.textContent = sourceLabel()
+  }
   for (const el of document.querySelectorAll("[data-scrobbler-auth-status]")) {
     const text = el.querySelector(".auth-status-text")
     el.classList.remove("checking", "valid", "invalid", "missing")
     let label
     if (status.connected && !status.account_mismatch) {
       el.classList.add("valid")
-      label = _("Connected as %(user)s", { user: status.session_user || status.lastfm_user })
+      label = _("Connected as %(user)s", { user: status.session_user || status.source_user })
     } else if (status.account_mismatch) {
       el.classList.add("invalid")
-      label = _("Connected as %(user)s, which is not your Last.fm username", { user: status.session_user })
+      label = _("Connected as %(user)s, which is not the username in Settings", { user: status.session_user })
     } else {
       el.classList.add("missing")
-      label = status.has_secret ? _("Not connected") : _("Not connected: the API secret is missing")
+      if (status.connect === "token") label = _("Not connected: paste your user token")
+      else label = status.has_secret ? _("Not connected") : _("Not connected: the API secret is missing")
     }
     if (text) text.textContent = label
   }
@@ -396,7 +428,7 @@ export async function scrobblerConnect(el) {
     showAuthSteps(
       container,
       `<ol>
-        <li>${escapeHtml(_("Open Last.fm and allow access for this app:"))} <a href="${escapeHtml(data.auth_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(_("Approve on Last.fm"))}</a></li>
+        <li>${escapeHtml(_("Open %(source)s and allow access for this app:", { source: data.source_label }))} <a href="${escapeHtml(data.auth_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(_("Approve on %(source)s", { source: data.source_label }))}</a></li>
         <li>${escapeHtml(_("Come back here: the connection completes by itself once you approved."))}</li>
       </ol>`,
     )
@@ -411,7 +443,7 @@ export async function scrobblerConnect(el) {
 
 function waitForApproval(container, token, attempt) {
   if (attempt >= AUTH_POLL_MAX) {
-    showAuthSteps(container, `<p class="text-muted">${escapeHtml(_("No approval received. Click Connect Last.fm to try again."))}</p>`)
+    showAuthSteps(container, `<p class="text-muted">${escapeHtml(_("No approval received. Click Connect to try again."))}</p>`)
     return
   }
   authPollTimer = setTimeout(async () => {
@@ -430,7 +462,7 @@ function waitForApproval(container, token, attempt) {
         return
       }
       showAuthSteps(container, "")
-      showToast(_("Connected to Last.fm as %(user)s", { user: data.user }), "success")
+      showToast(_("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user }), "success")
       await refreshScrobblerAuthStatus()
     } catch (e) {
       showAuthSteps(container, "")
@@ -439,11 +471,42 @@ function waitForApproval(container, token, attempt) {
   }, AUTH_POLL_MS)
 }
 
+export async function scrobblerConnectToken(el) {
+  const input = el.dataset.tokenInput ? document.getElementById(el.dataset.tokenInput) : null
+  const token = input?.value?.trim() || ""
+  if (!token) {
+    showToast(_("Paste your ListenBrainz user token first."), "error")
+    input?.focus()
+    return
+  }
+  el.disabled = true
+  try {
+    const data = await fetchJson("/api/scrobbler/auth/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ token }),
+    })
+    if (input) input.value = ""
+    showToast(_("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user }), "success")
+    await refreshScrobblerAuthStatus()
+  } catch (e) {
+    showToast(e.message, "error")
+  } finally {
+    el.disabled = false
+  }
+}
+
 export async function scrobblerDisconnect() {
-  const removed = _("The session key is removed from .env and live scrobbling stops.")
-  const revoke = _("To revoke the access completely, also remove the app on Last.fm under Settings, Applications.")
+  const source = sourceLabel()
+  const token = sourceStatus.connect === "token"
+  const removed = token
+    ? _("The token is removed from .env and live scrobbling stops.")
+    : _("The session key is removed from .env and live scrobbling stops.")
+  const revoke = token
+    ? _("To revoke it completely, also reset the token on listenbrainz.org/settings.")
+    : _("To revoke the access completely, also remove the app in your account settings on %(source)s.", { source })
   const ok = await confirmDialog({
-    title: _("Disconnect Last.fm?"),
+    title: _("Disconnect %(source)s?", { source }),
     message: `${removed} ${revoke}`,
     confirmLabel: _("Disconnect"),
   })
@@ -455,7 +518,7 @@ export async function scrobblerDisconnect() {
     return
   }
   stopAuthPolling()
-  showToast(_("Disconnected from Last.fm"), "success")
+  showToast(_("Disconnected from %(source)s", { source }), "success")
   await refreshScrobblerAuthStatus()
 }
 

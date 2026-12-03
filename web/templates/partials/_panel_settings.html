@@ -111,17 +111,54 @@
                 </h3>
                 <div class="settings-grid">
                   <div class="form-group">
-                    <label for="LASTFM_USER">{{ _('Last.fm Username') }}</label>
-                    <input type="text" id="LASTFM_USER" name="LASTFM_USER" placeholder="{{ _('Your Last.fm username') }}" autocomplete="off">
-                    <span class="form-hint">{{ _('Your Last.fm username for scrobble fetching') }}</span>
+                    <label for="SCROBBLE_SOURCE">{{ _('Listen source') }}</label>
+                    <select id="SCROBBLE_SOURCE" name="SCROBBLE_SOURCE" data-source-select>
+                      <option value="listenbrainz">ListenBrainz</option>
+                      <option value="librefm">{{ _('Libre.fm (experimental)') }}</option>
+                      <option value="lastfm">{{ _('Last.fm (unsupported)') }}</option>
+                    </select>
+                    <span class="form-hint"
+                      data-show-if="SCROBBLE_SOURCE=listenbrainz">{{ _('Where your listening history comes from, and where the history scrobbler sends its plays.') }}</span>
+                    <span class="form-hint"
+                      data-show-if="SCROBBLE_SOURCE=librefm">{{ _('Experimental: Libre.fm often takes 5 to 30 seconds per request, so syncs are slow. Tags and similar tracks come from ListenBrainz and MusicBrainz.') }}</span>
+                    <span class="form-hint source-unsupported"
+                      data-show-if="SCROBBLE_SOURCE=lastfm">{{ _('Unsupported: reading from Last.fm needs an API key whose owner pays for Last.fm Pro. It stays for those who have one, without fixes or help. ListenBrainz is free.') }}</span>
                   </div>
-                  <div class="form-group">
+                  <div class="form-group" data-show-if="SCROBBLE_SOURCE=listenbrainz">
+                    <label for="LISTENBRAINZ_USER">{{ _('ListenBrainz username') }}</label>
+                    <input type="text" id="LISTENBRAINZ_USER" name="LISTENBRAINZ_USER" placeholder="{{ _('Your ListenBrainz username') }}"
+                      autocomplete="off">
+                    <span class="form-hint">{{ _('Your listens are public on ListenBrainz, so reading them needs no token.') }}</span>
+                  </div>
+                  <div class="form-group scrobbler-auth" data-show-if="SCROBBLE_SOURCE=listenbrainz">
+                    <label for="listenbrainzTokenInput">{{ _('ListenBrainz user token') }}</label>
+                    <div class="auth-row">
+                      <input type="password" id="listenbrainzTokenInput" placeholder="{{ _('Paste your user token') }}" autocomplete="off">
+                      <button type="button" class="btn btn-secondary" data-action="scrobblerConnectToken"
+                        data-token-input="listenbrainzTokenInput">{{ _('Connect') }}</button>
+                      <button type="button" class="btn btn-secondary" data-action="scrobblerDisconnect" data-scrobbler-disconnect
+                        hidden>{{ _('Disconnect') }}</button>
+                    </div>
+                    <span class="auth-status" data-scrobbler-auth-status>
+                      <span class="auth-status-dot"></span>
+                      <span class="auth-status-text">{{ _('Checking...') }}</span>
+                    </span>
+                    <span class="form-hint">{{ _('Copy it from') }} <a href="https://listenbrainz.org/settings/" target="_blank"
+                        rel="noopener noreferrer">listenbrainz.org/settings</a>.
+                      {{ _('Needed for scrobbling and for the first download of your whole history, and it makes track lookups faster. It is stored in .env and never shown here.') }}</span>
+                  </div>
+                  <div class="form-group" data-show-if="SCROBBLE_SOURCE=librefm|lastfm">
+                    <label for="LASTFM_USER">{{ _('Username') }}</label>
+                    <input type="text" id="LASTFM_USER" name="LASTFM_USER" placeholder="{{ _('Your username') }}" autocomplete="off">
+                    <span class="form-hint">{{ _('Your username on the server you picked as the listen source') }}</span>
+                  </div>
+                  <div class="form-group" data-show-if="SCROBBLE_SOURCE=lastfm">
                     <label for="LASTFM_API_KEY">{{ _('Last.fm API Key') }}</label>
                     <input type="text" id="LASTFM_API_KEY" name="LASTFM_API_KEY" placeholder="••••••••" autocomplete="off" data-secret="true">
                     <span class="form-hint">{{ _('Get yours at') }} <a href="https://www.last.fm/api/account/create"
                         target="_blank">last.fm/api</a></span>
                   </div>
-                  <div class="form-group">
+                  <div class="form-group" data-show-if="SCROBBLE_SOURCE=lastfm">
                     <label for="LASTFM_API_SECRET">{{ _('Last.fm API Secret') }}</label>
                     <input type="text" id="LASTFM_API_SECRET" name="LASTFM_API_SECRET" placeholder="••••••••" autocomplete="off" data-secret="true">
                     <span
@@ -642,8 +679,7 @@
                       <input type="checkbox" id="SCROBBLER_DRY_RUN" name="SCROBBLER_DRY_RUN">
                       <span>{{ _('Dry run') }}</span>
                     </label>
-                    <span
-                      class="form-hint">{{ _('Record every decision without sending anything to Last.fm. Turn off to scrobble for real.') }}</span>
+                    <span class="form-hint">{{ _('Record every decision without sending anything. Turn off to scrobble for real.') }}</span>
                   </div>
                   <div class="form-group form-group-checkbox" data-show-if="SCROBBLER_ENABLED">
                     <label>
@@ -667,7 +703,7 @@
                     <span
                       class="form-hint">{{ _('How often to read the history after 30 minutes without a change (from the fastest interval up to %(max)s). A shorter one finds the first play after a quiet spell more precisely, at more requests a day; failed reads slow polling down further.', max=scrobbler_intervals.max) }}</span>
                   </div>
-                  <div class="form-group">
+                  <div class="form-group" data-show-if="SCROBBLE_SOURCE=lastfm">
                     <label>{{ _('Last.fm API Secret') }}</label>
                     <button type="button" class="btn btn-secondary" data-action="showSettingsField" data-settings-page="general"
                       data-field="LASTFM_API_SECRET">{{ _('Set it under General, Credentials') }}</button>
@@ -675,8 +711,20 @@
                       class="form-hint">{{ _('Connecting to Last.fm needs the shared secret of your API account. Last.fm shows it only when the account is created; without it, create a new API account and enter its key and secret together under General, Credentials:') }}
                       <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a></span>
                   </div>
-                  <div class="form-group scrobbler-auth" style="grid-column: 1 / -1;">
-                    <label>{{ _('Last.fm write access') }}</label>
+                  <div class="form-group scrobbler-auth" style="grid-column: 1 / -1;" data-show-if="SCROBBLE_SOURCE=listenbrainz">
+                    <label>{{ _('Scrobbling access') }}</label>
+                    <div class="auth-row">
+                      <button type="button" class="btn btn-secondary" data-action="showSettingsField" data-settings-page="general"
+                        data-field="listenbrainzTokenInput">{{ _('Connect the token under General, Credentials') }}</button>
+                      <span class="auth-status" data-scrobbler-auth-status>
+                        <span class="auth-status-dot"></span>
+                        <span class="auth-status-text">{{ _('Checking...') }}</span>
+                      </span>
+                    </div>
+                    <span class="form-hint">{{ _('ListenBrainz takes plays with your user token; nothing else needs approving.') }}</span>
+                  </div>
+                  <div class="form-group scrobbler-auth" style="grid-column: 1 / -1;" data-show-if="SCROBBLE_SOURCE=librefm|lastfm">
+                    <label>{{ _('Scrobbling access') }}</label>
                     <div class="auth-row">
                       <button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="LASTFM_API_SECRET">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -684,7 +732,7 @@
                           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
                           <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
                         </svg>
-                        {{ _('Connect Last.fm') }}
+                        {{ _('Connect') }} <span data-source-name></span>
                       </button>
                       <button type="button" class="btn btn-secondary" data-action="scrobblerDisconnect" data-scrobbler-disconnect
                         hidden>{{ _('Disconnect') }}</button>
@@ -695,7 +743,7 @@
                     </div>
                     <div class="auth-instructions" data-scrobbler-auth-steps hidden></div>
                     <span
-                      class="form-hint">{{ _('Scrobbling needs your approval on Last.fm once. The session key is stored in .env like your other credentials and is never shown here.') }}</span>
+                      class="form-hint">{{ _('Scrobbling needs your approval once, on the server\'s own page. The session key is stored in .env like your other credentials and is never shown here.') }}</span>
                   </div>
                 </div>
               </div>

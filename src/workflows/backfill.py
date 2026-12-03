@@ -7,9 +7,10 @@ from typing import Any
 
 from ..config import Settings
 from ..context import RuntimeContext
-from ..lastfm import Scrobble, fetch_recent_with_diversity
+from ..lastfm import Scrobble
 from ..recency import WeightedTrack, collapse_recency_weighted, dedupe_keep_latest
 from ..search import resolve_tracks_to_video_ids
+from ..sources import recent_listens
 
 log = logging.getLogger(__name__)
 
@@ -50,14 +51,7 @@ def run_backfill(
         log.info("Backfill %d: %d/%d tracks, fetching more...", current_pass, len(video_ids), target_count)
 
         additional_limit = len(recents) + shortage * 2
-        more_recents: list[Scrobble] = fetch_recent_with_diversity(
-            settings.lastfm_user,
-            settings.lastfm_api_key,
-            additional_limit,
-            max_raw_limit=settings.max_raw_scrobbles + shortage * 2,
-            max_retries=settings.lastfm_max_retries,
-            max_consecutive_empty=settings.lastfm_max_consecutive_empty,
-        )
+        more_recents: list[Scrobble] = recent_listens(settings, additional_limit, settings.max_raw_scrobbles + shortage * 2)
 
         new_scrobbles = more_recents[len(recents) :]
         if not new_scrobbles:

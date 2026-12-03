@@ -18,8 +18,14 @@ from src.config import (
     SCROBBLER_FASTEST,
     SCROBBLER_POLL_MINUTES_MAX,
     SCROBBLER_POLL_MINUTES_MIN,
+    SOURCE_LASTFM,
+    SOURCE_LISTENBRAINZ,
+    SOURCE_NAMES,
     invalid_scrobbler_interval,
+    resolve_source,
 )
+from src.sources import SourceError, build_source, source_label
+from src.sources.http import user_agent
 
 from ..services import (
     ALL_SETTINGS,
@@ -95,6 +101,7 @@ from ..services import (
     track_playlists_in_cache,
     update_env_file,
 )
+from ..services.data import load_settings
 from ..services.http import ipv4_session
 from ..services.scheduler import (
     configure_scrobbler_job,
@@ -200,26 +207,36 @@ def setup_init() -> ResponseReturnValue:
 
 @api_bp.route("/setup/lastfm", methods=["POST"])
 def setup_lastfm() -> ResponseReturnValue:
-    """Save Last.fm credentials during setup."""
+    """Save the listen source and its credentials during setup (the route keeps its 2.x name until the rebrand)."""
     data = request.get_json()
     if not data:
         return jsonify({"error": _("No data provided")}), 400
 
-    username = data.get("username", "").strip()
-    api_key = data.get("api_key", "").strip()
+    source = str(data.get("source") or SOURCE_LISTENBRAINZ).strip().lower()
+    username = str(data.get("username") or "").strip()
+    api_key = str(data.get("api_key") or "").strip()
     api_secret = str(data.get("api_secret") or "").strip()
-
-    if not username or not api_key:
+    if source not in SOURCE_NAMES:
+        return jsonify({"error": _("Unknown listen source")}), 400
+    if not username:
+        return jsonify({"error": _("Username is required")}), 400
+    if source == SOURCE_LASTFM and not api_key:
         return jsonify({"error": _("Username and API key are required")}), 400
 
-    updates = {"LASTFM_USER": username, "LASTFM_API_KEY": api_key}
-    if api_secret:
-        updates["LASTFM_API_SECRET"] = api_secret
+    updates = {"SCROBBLE_SOURCE": source}
+    if source == SOURCE_LISTENBRAINZ:
+        updates["LISTENBRAINZ_USER"] = username
+    else:
+        updates["LASTFM_USER"] = username
+        if api_key:
+            updates["LASTFM_API_KEY"] = api_key
+        if api_secret:
+            updates["LASTFM_API_SECRET"] = api_secret
     try:
         update_env_file(updates)
         return jsonify({"status": "saved"})
     except OSError as e:
-        logger.error(f"Failed to save Last.fm credentials: {e}")
+        logger.error(f"Failed to save the listen source settings: {e}")
         return jsonify({"error": _("Failed to save credentials")}), 500
 
 
@@ -289,6 +306,12 @@ def settings_get() -> ResponseReturnValue:
                 result[key] = value
         else:
             result[key] = value
+    result["SCROBBLE_SOURCE"] = resolve_source(
+        settings.get("SCROBBLE_SOURCE"),
+        lastfm_user=settings.get("LASTFM_USER", ""),
+        lastfm_api_key=settings.get("LASTFM_API_KEY", ""),
+        listenbrainz_user=settings.get("LISTENBRAINZ_USER", ""),
+    )
     return jsonify(result)
 
 
@@ -341,6 +364,22 @@ def settings_update() -> ResponseReturnValue:
             interval_error = _scrobbler_interval_error(updates)
             if interval_error:
                 return jsonify({"error": interval_error}), 400
+
+        if "SCROBBLE_SOURCE" in updates:
+            source = updates["SCROBBLE_SOURCE"].strip().lower()
+            if source not in SOURCE_NAMES:
+                return jsonify({"error": _("Unknown listen source")}), 400
+            updates["SCROBBLE_SOURCE"] = source
+            env = parse_env_file()
+            previous = resolve_source(
+                env.get("SCROBBLE_SOURCE"),
+                lastfm_user=env.get("LASTFM_USER", ""),
+                lastfm_api_key=env.get("LASTFM_API_KEY", ""),
+                listenbrainz_user=env.get("LISTENBRAINZ_USER", ""),
+            )
+            if previous != source:
+                # A session belongs to the server that approved it; a token stays valid for ListenBrainz.
+                updates.update({"LASTFM_SESSION_KEY": "", "LASTFM_SESSION_USER": ""})
 
         update_env_file(updates)
 
@@ -914,84 +953,22 @@ def track_detail() -> ResponseReturnValue:
 
 @api_bp.route("/now-playing")
 def now_playing() -> ResponseReturnValue:
-    """Get currently playing track from Last.fm."""
-    settings = parse_env_file()
-    username = settings.get("LASTFM_USER", "").strip()
-    api_key = settings.get("LASTFM_API_KEY", "").strip()
-
-    if not username or not api_key:
-        return jsonify({"playing": False, "error": _("Last.fm credentials not configured")})
-
+    """Get the currently playing track from the listen source."""
+    settings = load_settings()
+    if settings is None:
+        return jsonify({"playing": False, "error": _("The listen source is not configured")})
+    label = source_label(settings.scrobble_source)
     try:
-        resp = ipv4_session().get(
-            "https://ws.audioscrobbler.com/2.0/",
-            params={
-                "method": "user.getrecenttracks",
-                "user": username,
-                "api_key": api_key,
-                "format": "json",
-                "limit": "1",
-            },
-            timeout=10,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-
-        tracks = data.get("recenttracks", {}).get("track", [])
-        if isinstance(tracks, dict):
-            tracks = [tracks]
-
-        if not tracks:
-            return jsonify({"playing": False})
-
-        track = tracks[0]
-        is_playing = track.get("@attr", {}).get("nowplaying") == "true"
-
-        if not is_playing:
-            return jsonify({"playing": False})
-
-        artist = ""
-        a = track.get("artist")
-        if isinstance(a, dict):
-            artist = a.get("#text") or ""
-        elif isinstance(a, str):
-            artist = a or ""
-
-        album = ""
-        alb = track.get("album")
-        if isinstance(alb, dict):
-            album = alb.get("#text") or ""
-        elif isinstance(alb, str):
-            album = alb
-
-        image_url = ""
-        images = track.get("image", [])
-        for preferred_size in ["large", "extralarge", "medium", "small"]:
-            for img in images:
-                if isinstance(img, dict) and img.get("size") == preferred_size:
-                    url = img.get("#text", "")
-                    if url and not url.endswith("2a96cbd8b46e442fc41c2b86b821562f.png"):
-                        image_url = url
-                        break
-            if image_url:
-                break
-
-        return jsonify(
-            {
-                "playing": True,
-                "track": track.get("name", ""),
-                "artist": artist.strip(),
-                "album": album.strip(),
-                "image": image_url,
-            }
-        )
-
-    except requests.exceptions.RequestException as e:
+        playing = build_source(settings, ipv4_session()).now_playing()
+    except SourceError as e:
         logger.warning(f"Failed to fetch now playing: {e}")
-        return jsonify({"playing": False, "error": _("Failed to fetch from Last.fm")})
+        return jsonify({"playing": False, "error": _("Failed to fetch from %(source)s", source=label)})
     except Exception as e:
         logger.error(f"Error in now-playing endpoint: {e}")
         return jsonify({"playing": False, "error": _("Internal error")})
+    if playing is None:
+        return jsonify({"playing": False})
+    return jsonify({"playing": True, "track": playing.track, "artist": playing.artist, "album": playing.album, "image": playing.image})
 
 
 _image_cache: dict[str, dict[str, Any]] = {}
@@ -1004,8 +981,10 @@ _ALLOWED_IMAGE_DOMAINS = frozenset(
         "lastfm.freetls.fastly.net",
         "lastfm-img2.akamaized.net",
         "i.scdn.co",
+        "coverartarchive.org",
     }
 )
+_COVER_ART_REDIRECT_SUFFIX = ".archive.org"
 
 
 @api_bp.route("/image-proxy")
@@ -1056,6 +1035,13 @@ def image_proxy() -> ResponseReturnValue:
             headers={"User-Agent": "Mozilla/5.0 (compatible; LastFM-YTM-Sync/1.0)"},
             allow_redirects=False,
         )
+        hops = 0
+        while resp.is_redirect and host == "coverartarchive.org" and hops < 3:
+            target = urlparse(resp.headers.get("Location", ""))
+            if target.scheme != "https" or not (target.hostname or "").endswith(_COVER_ART_REDIRECT_SUFFIX):
+                break
+            hops += 1
+            resp = ipv4_session().get(urlunparse(target), timeout=15, headers={"User-Agent": user_agent()}, allow_redirects=False)
         resp.raise_for_status()
 
         content_type = resp.headers.get("Content-Type", "image/jpeg")

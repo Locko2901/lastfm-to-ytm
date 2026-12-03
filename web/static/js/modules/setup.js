@@ -2,7 +2,7 @@ import { checkAuthStatus } from "./auth.js"
 import { onEvent } from "./events.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { refreshScrobblerAuthStatus } from "./scrobbler.js"
+import { refreshScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
 import { escapeHtml, formatDateTime, formatRelativeTime, getDateTimePrefs, insertBanner, removeBanner, showToast } from "./utils.js"
 
 let currentSetupStep = 1
@@ -11,15 +11,31 @@ const YTM_AUTH_STEP = 2
 const SCROBBLER_STEP = 3
 let authEventUnsub = null
 
+function setupSource() {
+  return document.getElementById("setup-source")?.value || "listenbrainz"
+}
+
+export function refreshSetupSourceFields() {
+  const source = setupSource()
+  for (const el of document.querySelectorAll("#setupModal [data-setup-source]")) {
+    el.style.display = el.dataset.setupSource.split(/\s+/).includes(source) ? "" : "none"
+  }
+  for (const el of document.querySelectorAll("#setupModal [data-source-name]")) {
+    el.textContent = SOURCE_LABELS[source] || source
+  }
+}
+
+function firstSetupInput() {
+  return document.getElementById(setupSource() === "listenbrainz" ? "setup-listenbrainz-user" : "setup-lastfm-user")
+}
+
 export function showSetupWizard() {
   currentSetupStep = 1
+  refreshSetupSourceFields()
   updateSetupUI()
   showModal("setupModal")
 
-  setTimeout(() => {
-    const firstInput = document.getElementById("setup-lastfm-user")
-    if (firstInput) firstInput.focus()
-  }, 100)
+  setTimeout(() => firstSetupInput()?.focus(), 100)
 }
 
 export function closeSetupWizard() {
@@ -94,19 +110,22 @@ export async function setupNextStep() {
   const nextBtn = document.getElementById("setup-next-btn")
 
   if (currentSetupStep === 1) {
-    const username = document.getElementById("setup-lastfm-user").value.trim()
-    const apiKey = document.getElementById("setup-lastfm-key").value.trim()
-    const apiSecret = document.getElementById("setup-lastfm-secret")?.value.trim() || ""
+    const source = setupSource()
+    const userInput = firstSetupInput()
+    const keyInput = document.getElementById("setup-lastfm-key")
+    const username = userInput.value.trim()
+    const apiKey = source === "lastfm" ? keyInput.value.trim() : ""
+    const apiSecret = source === "lastfm" ? document.getElementById("setup-lastfm-secret")?.value.trim() || "" : ""
 
-    if (!username || !apiKey) {
-      showToast(_("Please enter both username and API key"), "error")
-      if (!username) document.getElementById("setup-lastfm-user").classList.add("input-error")
-      if (!apiKey) document.getElementById("setup-lastfm-key").classList.add("input-error")
+    if (!username || (source === "lastfm" && !apiKey)) {
+      showToast(source === "lastfm" ? _("Please enter both username and API key") : _("Please enter your username"), "error")
+      if (!username) userInput.classList.add("input-error")
+      if (source === "lastfm" && !apiKey) keyInput.classList.add("input-error")
       return
     }
 
-    document.getElementById("setup-lastfm-user").classList.remove("input-error")
-    document.getElementById("setup-lastfm-key").classList.remove("input-error")
+    userInput.classList.remove("input-error")
+    keyInput.classList.remove("input-error")
 
     nextBtn.disabled = true
     nextBtn.textContent = _("Saving...")
@@ -116,13 +135,13 @@ export async function setupNextStep() {
       const response = await fetch("/api/setup/lastfm", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username, api_key: apiKey, api_secret: apiSecret }),
+        body: JSON.stringify({ source, username, api_key: apiKey, api_secret: apiSecret }),
       })
       if (!response.ok) {
         const data = await response.json()
         throw new Error(data.error)
       }
-      showToast(_("Last.fm credentials saved!"), "success")
+      showToast(_("Listen source saved!"), "success")
       currentSetupStep++
       updateSetupUI()
     } catch (error) {
@@ -254,15 +273,12 @@ export function initSetup() {
   const needsSetup = document.body.dataset.needsSetup === "true"
   const needsAuth = document.body.dataset.needsAuth === "true"
 
-  const setupUserInput = document.getElementById("setup-lastfm-user")
-  const setupKeyInput = document.getElementById("setup-lastfm-key")
-
-  if (setupUserInput) {
-    setupUserInput.addEventListener("input", () => setupUserInput.classList.remove("input-error"))
+  for (const id of ["setup-listenbrainz-user", "setup-lastfm-user", "setup-lastfm-key"]) {
+    const input = document.getElementById(id)
+    if (input) input.addEventListener("input", () => input.classList.remove("input-error"))
   }
-  if (setupKeyInput) {
-    setupKeyInput.addEventListener("input", () => setupKeyInput.classList.remove("input-error"))
-  }
+  const sourceSelect = document.getElementById("setup-source")
+  if (sourceSelect) sourceSelect.addEventListener("change", refreshSetupSourceFields)
 
   if (needsSetup) {
     showSetupWizard()

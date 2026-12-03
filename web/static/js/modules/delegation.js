@@ -60,6 +60,7 @@ const actionHandlers = {
   switchHistoryView: el => window.switchHistoryView(el.dataset.historyViewTab || "tracks", el.dataset.historyViewFilter || "all"),
   showSettingsField: el => window.showSettingsField(el.dataset.settingsPage, el.dataset.field),
   scrobblerConnect: el => window.scrobblerConnect(el),
+  scrobblerConnectToken: el => window.scrobblerConnectToken(el),
   scrobblerDisconnect: () => window.scrobblerDisconnect(),
   scrobblerPollNow: () => window.scrobblerPollNow(),
   scrobblerReset: () => window.scrobblerReset(),
