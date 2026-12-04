@@ -16,6 +16,7 @@ from src.config import CACHE_DIR, CONFIG_DIR, DEFAULT_PLAYLIST_NAME, Settings, l
 from src.history import HistoryDB
 from src.listens import LocalScrobbleDB
 from src.playlist.weekly import _derive_weekly_prefix
+from src.sources.metadata import MbidCache
 
 from .env import BROWSER_JSON_FILE, ENV_FILE
 
@@ -26,6 +27,7 @@ OVERRIDES_FILE = CONFIG_DIR / "search_overrides.json"
 SEARCH_CACHE_FILE = CACHE_DIR / ".search_cache.json"
 PLAYLIST_CACHE_FILE = CACHE_DIR / ".playlist_cache.json"
 TAG_CACHE_FILE = CACHE_DIR / ".tag_cache.json"
+MBID_CACHE_FILE = CACHE_DIR / ".mbid_cache.json"
 TAG_OVERRIDES_FILE = CONFIG_DIR / "tag_overrides.json"
 CUSTOM_PLAYLISTS_FILE = CONFIG_DIR / "custom_playlists.json"
 EXPORT_FORMATS_FILE = CONFIG_DIR / "export_formats.json"
@@ -735,9 +737,11 @@ def get_tag_stats() -> dict[str, Any]:
 
 
 def get_tag_cache_tracks() -> list[dict[str, Any]]:
-    """Get tag cache tracks with override annotations."""
+    """Get tag cache tracks with override annotations, and where to tag the ones without tags on MusicBrainz."""
     cache = load_tag_cache()
     overrides = load_tag_overrides()
+    settings = _get_settings()
+    mbids = MbidCache(settings.mbid_cache_file if settings else str(MBID_CACHE_FILE))
     tracks = []
     seen_keys: set[str] = set()
 
@@ -761,6 +765,7 @@ def get_tag_cache_tracks() -> list[dict[str, Any]]:
                 "tags": final_tags,
                 "source_tags": source_tags,
                 "found": bool(entry.get("found", True)),
+                "mb_links": {} if final_tags else mbids.tag_links(artist, title),
                 "legacy": not entry.get("provider"),
                 "has_override": has_override,
                 "override_mode": override_mode,

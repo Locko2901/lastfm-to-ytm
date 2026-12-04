@@ -24,6 +24,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlencode
 
 import requests
 
@@ -37,7 +38,8 @@ from .listenbrainz import LABS_URL, ListenBrainzClient
 
 log = logging.getLogger(__name__)
 
-MUSICBRAINZ_URL = "https://musicbrainz.org/ws/2"
+MUSICBRAINZ_SITE = "https://musicbrainz.org"
+MUSICBRAINZ_URL = f"{MUSICBRAINZ_SITE}/ws/2"
 MUSICBRAINZ_INTERVAL_SECONDS = 1.1
 SEARCH_LIMIT = 15
 MIN_ARTIST_SCORE = 90
@@ -272,6 +274,29 @@ class MbidCache(JSONCache[Any]):
     def save(self) -> None:
         """Write the cache."""
         self._save()
+
+    def tag_links(self, artist: str, title: str) -> dict[str, str]:
+        """Where to tag a track on musicbrainz.org, from what this cache knows (no lookup).
+
+        ``artist``: the artist's tags page (one artist tag reaches all of its
+        tracks); ``track``: the recording's tags page; ``search``: a search for
+        the artist, when the cache knows neither.
+        """
+        found, rec = self.lookup("recording", artist, title)
+        if found and rec.get("mbid"):
+            artist_mbid = next((str(a) for a in rec.get("artists") or [] if a), "")
+        else:
+            rec = {}
+            known, entry = self.lookup("artist", artist)
+            artist_mbid = str(entry.get("mbid") or "") if known else ""
+        links: dict[str, str] = {}
+        if artist_mbid:
+            links["artist"] = f"{MUSICBRAINZ_SITE}/artist/{artist_mbid}/tags"
+        if rec:
+            links["track"] = f"{MUSICBRAINZ_SITE}/recording/{rec['mbid']}/tags"
+        if not links:
+            links["search"] = f"{MUSICBRAINZ_SITE}/search?{urlencode({'query': artist, 'type': 'artist', 'method': 'indexed'})}"
+        return links
 
 
 def select_tags(groups: Iterable[Iterable[Mapping[str, Any]]], source: str, min_share: float) -> list[dict[str, Any]]:

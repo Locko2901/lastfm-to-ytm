@@ -201,6 +201,22 @@ def test_misses_and_artists_from_before_the_lookup_version_are_searched_again(tm
     assert cache.lookup("recording", "A", "Old miss") == (True, cache._cache["recording:a|old miss"])
 
 
+def test_tag_links_go_where_the_cache_knows_the_track_or_its_artist(tmp_path):
+    cache = MbidCache(str(tmp_path / "mbid.json"))
+    cache.store("recording", ["Known", "Song"], "rec1", ["art1", "art2"])
+    cache.store("recording", ["Lost", "Song"], None)
+    cache.store("artist", ["Lost"], "art9")
+    cache.store("recording", ["Nobody Knows", "Song"], None)
+    cache.store("artist", ["Nobody Knows"], None)
+    assert cache.tag_links("known", "SONG") == {
+        "artist": "https://musicbrainz.org/artist/art1/tags",
+        "track": "https://musicbrainz.org/recording/rec1/tags",
+    }
+    assert cache.tag_links("Lost", "Song") == {"artist": "https://musicbrainz.org/artist/art9/tags"}
+    assert cache.tag_links("Nobody Knows", "Song") == {"search": "https://musicbrainz.org/search?query=Nobody+Knows&type=artist&method=indexed"}
+    assert cache.tag_links("Never Looked Up", "Song") == {"search": "https://musicbrainz.org/search?query=Never+Looked+Up&type=artist&method=indexed"}
+
+
 class FakeLB:
     def __init__(self, token="TOKEN"):
         self.token = token

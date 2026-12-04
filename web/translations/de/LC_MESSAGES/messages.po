@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 12:46+0100\n"
+"POT-Creation-Date: 2026-12-04 13:38+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -1363,7 +1363,7 @@ msgstr "Erneuter Versuch ausstehend"
 #: web/templates/partials/_panel_playlist.html:95
 #: web/templates/partials/_panel_tags.html:49
 #: web/templates/partials/_panel_tags.html:55
-#: web/templates/partials/_panel_tags.html:67
+#: web/templates/partials/_panel_tags.html:75
 msgid "Override"
 msgstr "Override"
 
@@ -3103,6 +3103,7 @@ msgstr "Track sperren"
 #: web/templates/partials/_modals.html:177
 #: web/templates/partials/_modals.html:314
 #: web/templates/partials/_modals.html:393
+#: web/templates/partials/_panel_tags.html:68
 msgid "Track"
 msgstr "Track"
 
@@ -3126,6 +3127,7 @@ msgstr "Warum diesen Track sperren?"
 #: web/templates/partials/_modals.html:279
 #: web/templates/partials/_modals.html:350
 #: web/templates/partials/_modals.html:1402
+#: web/templates/partials/_panel_tags.html:68
 msgid "Artist"
 msgstr "Künstler"
 
@@ -5830,6 +5832,26 @@ msgid "No tags found"
 msgstr "Keine Tags gefunden"
 
 #: web/templates/partials/_panel_tags.html:69
+msgid "One artist tag reaches all of this artist's tracks"
+msgstr "Ein Künstler-Tag gilt für alle Tracks dieses Künstlers"
+
+#: web/templates/partials/_panel_tags.html:69
+msgid "Tags for this recording only"
+msgstr "Tags nur für diese Aufnahme"
+
+#: web/templates/partials/_panel_tags.html:70
+msgid "MusicBrainz doesn't know this artist by this name yet"
+msgstr "MusicBrainz kennt diesen Künstler unter diesem Namen noch nicht"
+
+#: web/templates/partials/_panel_tags.html:71
+msgid "Find on MusicBrainz:"
+msgstr "Auf MusicBrainz suchen:"
+
+#: web/templates/partials/_panel_tags.html:71
+msgid "Tag on MusicBrainz:"
+msgstr "Auf MusicBrainz taggen:"
+
+#: web/templates/partials/_panel_tags.html:77
 msgid ""
 "Tags from before the switch to MusicBrainz tags; the next sync looks this"
 " track up again."
@@ -5837,23 +5859,23 @@ msgstr ""
 "Tags von vor dem Wechsel zu MusicBrainz-Tags; die nächste "
 "Synchronisierung schlägt diesen Track erneut nach."
 
-#: web/templates/partials/_panel_tags.html:69
+#: web/templates/partials/_panel_tags.html:77
 msgid "Old tags"
 msgstr "Alte Tags"
 
-#: web/templates/partials/_panel_tags.html:76
+#: web/templates/partials/_panel_tags.html:84
 msgid "Edit Tags"
 msgstr "Tags bearbeiten"
 
-#: web/templates/partials/_panel_tags.html:79
+#: web/templates/partials/_panel_tags.html:87
 msgid "Clear from tag cache & re-fetch on next sync"
 msgstr "Aus Tag-Cache löschen und bei nächster Synchronisierung erneut abrufen"
 
-#: web/templates/partials/_panel_tags.html:100
+#: web/templates/partials/_panel_tags.html:108
 msgid "No Tag Data"
 msgstr "Keine Tag-Daten"
 
-#: web/templates/partials/_panel_tags.html:102
+#: web/templates/partials/_panel_tags.html:110
 msgid ""
 "Genre tags are looked up on MusicBrainz during sync. Run a sync with "
 "custom playlists enabled to populate the tag cache."
