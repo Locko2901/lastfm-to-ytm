@@ -11,6 +11,8 @@ RE_ARTIST_SPLIT = re.compile(
     r"\s+(?:x|\+)\s+|\s*(?:,|&|×|\/|;|\band\b|\bwith\b|\bvs\b\.?|\bfeat(?:\.|uring)?\b|\bft\.?\b)\s*",
     flags=re.IGNORECASE,
 )
+# The en and em dash in RE_DASH match dashes in titles from YouTube Music and the listen
+# sources: data, not our text. tests/test_no_dashes.py allows them on this one line.
 RE_DASH = re.compile(r"\s*[-–—]\s*")
 RE_TOPIC_SUFFIX = re.compile(RE_DASH.pattern + r"topic\b", flags=re.IGNORECASE)
 

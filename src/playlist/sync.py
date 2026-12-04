@@ -95,6 +95,8 @@ def _are_same_song(ytm: YTMusic, vid1: str, vid2: str) -> bool:
             for artist in artists:
                 if normalized.startswith(artist + " - "):
                     normalized = normalized[len(artist) + 3 :]
+                # YouTube titles also separate artist and title with an en dash: data, not our
+                # text. tests/test_no_dashes.py allows it on the next line.
                 if normalized.startswith(artist + " – "):
                     normalized = normalized[len(artist) + 3 :]
             for suffix in [

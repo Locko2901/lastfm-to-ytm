@@ -194,7 +194,7 @@ def test_shared_set_text_shows_a_placeholder_for_missing_values(page):
           return [missing, el.textContent]
         }"""
     )
-    assert texts == ["\u2013", "0"]
+    assert texts == ["n/a", "0"]
 
 
 @pytest.mark.parametrize("variant", ["success", "danger"])

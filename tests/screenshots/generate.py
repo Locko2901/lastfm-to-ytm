@@ -689,7 +689,7 @@ def capture_history(context, base_url: str, out: Path) -> None:
     with contextlib.suppress(Exception):
         page.wait_for_function(
             "() => { const el = document.getElementById('histStatTracks');"
-            " return el && el.textContent.trim() && el.textContent.trim() !== '\u2013'; }",
+            " return el && el.textContent.trim() && el.textContent.trim() !== '\u2026'; }",
             timeout=4_000,
         )
     page.wait_for_timeout(300)

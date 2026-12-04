@@ -750,7 +750,7 @@ export async function fetchJson(url, opts = {}, { withStatus = false } = {}) {
 
 export function setText(id, val) {
   const el = document.getElementById(id)
-  if (el) el.textContent = val ?? "\u2013"
+  if (el) el.textContent = val ?? _("n/a")
 }
 
 export function setPagination(containerId, total, currentPage, pageSize, onPageChange) {
