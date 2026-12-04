@@ -443,9 +443,9 @@ class SessionSource:
     otherwise (Last.fm) it is shown while the song plays. ``delay`` is how
     long the source takes to store a listen after the computer sent it (at the
     scrobble threshold), and each listen says when it was stored. With
-    ``renamed`` that share of the computer's songs is sent under other names
-    than the history shows (an upload named by its channel), so neither its
-    playing now nor its listen matches the history.
+    ``renamed`` that share of the computer's songs is sent the way a desktop
+    scrobbler names an upload: the channel as the artist and "Artist - Title"
+    as the title.
     """
 
     user = "simulation"
@@ -585,7 +585,8 @@ def track_session(
     ``realtime_gap`` None turns the deferral to real-time scrobblers off;
     ``now_playing_shown`` False stands for a real-time scrobbler that only
     scrobbles, ``now_playing_length`` False for one whose playing now has no
-    length, ``renamed`` for one that names some songs differently; ``delay`` overrides the source's delay, ``wait_for_source`` False
+    length, ``renamed`` for one that names some songs like uploads;
+    ``delay`` overrides the source's delay, ``wait_for_source`` False
     decides as before plays could wait for the source, and ``tail`` is how
     long the polls go on after the session. A session with a computer starts
     with the store knowing its real-time scrobbler from the day before, as an
@@ -819,7 +820,7 @@ def comparison_table(title: str, variants: dict[str, dict[int, Score]], chosen: 
 NOW_PLAYING_VARIANTS: dict[str, dict[str, Any]] = {
     "with its length": {"now_playing_shown": True, "now_playing_length": True},
     "without a length": {"now_playing_shown": True, "now_playing_length": False},
-    "with its length, a fifth of the songs under other names": {"now_playing_shown": True, "renamed": 0.2},
+    "with its length, a fifth of the songs named like uploads": {"now_playing_shown": True, "renamed": 0.2},
     "not sent": {"now_playing_shown": False},
 }
 

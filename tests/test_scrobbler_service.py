@@ -1407,17 +1407,43 @@ def test_polls_that_saw_nothing_playing_rule_a_now_playing_scrobbler_out(env):
 def test_a_now_playing_of_another_name_is_a_sign_of_another_scrobbler(env):
     t = _late_listenbrainz(env, seen_before="now playing")
     t.play("p1")
-    env.lastfm.playing = NowPlaying("Channel", "Artist - Song p1", "")
-    t.scrobbled_on_pc("p1", 30, stored=110 + HOUR, artist="Channel", title="Artist - Song p1")
+    env.lastfm.playing = NowPlaying("Channel", "Untitled upload 1", "")
+    t.scrobbled_on_pc("p1", 30, stored=110 + HOUR, artist="Channel", title="Untitled upload 1")
     t.poll_until(240)
     t.play("p2")
-    env.lastfm.playing = NowPlaying("Channel", "Artist - Song p2", "")
+    env.lastfm.playing = NowPlaying("Channel", "Untitled upload 2", "")
     t.poll_until(420)
     t.stop()
     t.poll_until(900)
     assert t.row("p1")["status"] == PENDING
     t.poll_until(HOUR + 300)
     assert t.decisions()["p1"] == LEFT
+
+
+def test_an_upload_named_after_its_channel_is_the_song_on_top(env):
+    t = _late_listenbrainz(env, seen_before="now playing")
+    t.play("p1")
+    env.lastfm.playing = NowPlaying("top40music", "Artist - Song p1", "")
+    t.poll_until(240)
+    t.play("p2")
+    env.lastfm.playing = NowPlaying("top40music", "Artist - Song p2 (Official Video)", "")
+    t.poll_until(420)
+    t.stop()
+    t.poll_until(900)
+    assert t.decisions() == {"p1": LEFT, "p2": LEFT}
+    assert all(on_top for _at, on_top, _other in env.store.sightings_between(T0 + 60, T0 + 400))
+
+
+def test_a_listen_named_like_an_upload_covers_the_play(env):
+    t = Timeline(env, scrobbler_defer_to_realtime=False)
+    t.play("x")
+    t.scrobbled_on_pc("x", 30, artist="top40music", title="Artist - Song x")
+    t.poll_until(240)
+    t.play("y")
+    t.poll_until(900)
+    x = t.row("x")
+    assert (x["status"], x["reason"]) == (SKIPPED, "duplicate")
+    assert x["detail"]["duplicate_of"]["artist"] == "top40music"
 
 
 def test_after_the_longest_wait_a_play_is_decided_anyway_and_says_so(env):
