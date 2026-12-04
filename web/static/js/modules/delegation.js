@@ -8,6 +8,7 @@ const actionHandlers = {
   previewSync: () => window.previewSync(),
   runSyncFromPreview: () => window.runSyncFromPreview(),
   stopSync: () => window.stopSync(),
+  reattachSync: () => window.reattachSync(),
   showAddBlacklistModal: () => window.showAddBlacklistModal(),
   showAddBlacklistArtistModal: () => window.showAddBlacklistArtistModal(),
   showAddOverrideModal: () => window.showAddOverrideModal(),

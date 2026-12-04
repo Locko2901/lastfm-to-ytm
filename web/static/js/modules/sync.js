@@ -11,6 +11,17 @@ let scrollHandler = null
 let lastPreviewScript = "run.py"
 let lastPreviewPlaylists = null
 let suppressNextDataBanner = false
+// Stream errors since the last message: a stream that keeps failing at once stops being reattached.
+let streamErrors = 0
+
+const REATTACH_TRIES = 5
+const REATTACH_DELAY_MS = 2000
+const MAX_STREAM_ERRORS = 3
+
+function setReattachButton(visible) {
+  const btn = document.getElementById("reattachSyncBtn")
+  if (btn) btn.style.display = visible ? "" : "none"
+}
 
 export function toggleSyncDrawer() {
   const drawer = document.getElementById("syncDrawer")
@@ -84,6 +95,7 @@ function attachSyncStream() {
   syncEventSource = new EventSource("/sync_output")
 
   syncEventSource.onmessage = event => {
+    streamErrors = 0
     const data = JSON.parse(event.data)
 
     if (data.line !== undefined) {
@@ -138,12 +150,67 @@ function attachSyncStream() {
   syncEventSource.onerror = () => {
     syncEventSource.close()
     syncEventSource = null
-    manualSyncInProgress = false
-    indicator.className = "sync-indicator error"
-    statusText.textContent = _("Connection lost")
-    runBtn.style.display = ""
-    stopBtn.style.display = "none"
+    streamErrors += 1
+    if (streamErrors > MAX_STREAM_ERRORS) {
+      showConnectionLost()
+      return
+    }
+    reattachAfterError(REATTACH_TRIES)
   }
+}
+
+function showConnectionLost() {
+  manualSyncInProgress = false
+  const indicator = document.getElementById("syncIndicator")
+  const statusText = document.getElementById("syncStatusText")
+  if (indicator) indicator.className = "sync-indicator error"
+  if (statusText) statusText.textContent = _("Connection lost")
+  document.getElementById("runSyncBtn").style.display = ""
+  document.getElementById("stopSyncBtn").style.display = "none"
+  setReattachButton(true)
+}
+
+/**
+ * The stream broke, but the run goes on on the server (a proxy cut it, the network blinked): attach again,
+ * and the stream replays the run's output, or its end when it finished meanwhile. Only when the server
+ * can't be reached, or knows no run any more, the console says the connection is lost.
+ */
+async function reattachAfterError(tries) {
+  const statusText = document.getElementById("syncStatusText")
+  if (statusText) statusText.textContent = _("Reconnecting...")
+  let status = null
+  try {
+    const res = await fetch("/api/status", { cache: "no-store" })
+    if (res.ok) status = await res.json()
+  } catch (_e) {}
+  if (status?.running || status?.started_at) {
+    resumeSyncConsole()
+    return true
+  }
+  if (!status && tries > 1) {
+    await new Promise(resolve => setTimeout(resolve, REATTACH_DELAY_MS))
+    return reattachAfterError(tries - 1)
+  }
+  showConnectionLost()
+  return false
+}
+
+function resumeSyncConsole() {
+  const output = document.getElementById("syncOutput")
+  if (output) output.innerHTML = ""
+  document.getElementById("syncIndicator").className = "sync-indicator running"
+  document.getElementById("syncStatusText").textContent = previewMode ? _("Previewing...") : _("Running...")
+  document.getElementById("runSyncBtn").style.display = "none"
+  document.getElementById("stopSyncBtn").style.display = ""
+  setReattachButton(false)
+  manualSyncInProgress = true
+  attachSyncStream()
+}
+
+/** The console's Reconnect button, after the connection was lost. */
+export async function reattachSync() {
+  streamErrors = 0
+  if (!(await reattachAfterError(1))) showToast(_("Could not reconnect to the sync. Reload the page to see its result."), "error")
 }
 
 export async function reattachRunningSync() {
@@ -222,6 +289,8 @@ export async function runSync(script = "run.py", playlists = null, options = {})
   statusText.textContent = preview ? _("Previewing...") : _("Running...")
   runBtn.style.display = "none"
   stopBtn.style.display = ""
+  setReattachButton(false)
+  streamErrors = 0
 
   try {
     const body = { script }
@@ -431,6 +500,7 @@ export async function stopSync() {
   statusText.textContent = _("Stopped")
   document.getElementById("runSyncBtn").style.display = ""
   document.getElementById("stopSyncBtn").style.display = "none"
+  setReattachButton(false)
 
   showToast(_("Sync stopped"), "error")
 }

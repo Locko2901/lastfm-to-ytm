@@ -119,6 +119,11 @@ class MusicBrainzSearch:
                 else:
                     raise SourceError(f"MusicBrainz answered HTTP {status}", status)
             if attempt < self.max_retries:
+                # Said at INFO so a slow lookup doesn't look stuck in the sync console.
+                if problem.startswith("HTTP"):
+                    log.info("MusicBrainz is busy (%s), waiting %s s", problem, f"{wait:g}")
+                else:
+                    log.info("MusicBrainz did not answer (%s), waiting %s s", problem, f"{wait:g}")
                 self._sleep(wait)
         raise SourceError(f"MusicBrainz search failed after {self.max_retries} attempts: {problem}")
 
@@ -235,8 +240,11 @@ class Metadata:
         self.labs = labs or ListenBrainzClient("", api_url=LABS_URL)
         self.min_share = min_share
 
-    def recordings(self, tracks: Sequence[tuple[str, str]]) -> dict[tuple[str, str], Recording | None]:
-        """The recording of every ``(artist, title)``, None when none matches; cached ones first, then lookups."""
+    def recordings(self, tracks: Sequence[tuple[str, str]], progress: Callable[[], None] | None = None) -> dict[tuple[str, str], Recording | None]:
+        """The recording of every ``(artist, title)``, None when none matches; cached ones first, then lookups.
+
+        ``progress`` is called once for every track looked up (not for cached ones).
+        """
         result: dict[tuple[str, str], Recording | None] = {}
         todo: list[tuple[str, str]] = []
         for artist, title in tracks:
@@ -260,9 +268,13 @@ class Metadata:
                         rec = self.mb.recording(*key)
                     except SourceError as e:
                         log.info("MusicBrainz search failed for %s, %s: %s", key[0], key[1], e)
+                        if progress is not None:
+                            progress()
                         continue
                 result[key] = rec
                 self.cache.store("recording", key, rec.mbid if rec else None, rec.artist_mbids if rec else ())
+                if progress is not None:
+                    progress()
         finally:
             self.cache.save()
         return result
@@ -282,9 +294,14 @@ class Metadata:
                     found[(artist, title)] = Recording(mbid, tuple(str(a) for a in res.get("artist_mbids") or []))
         return found
 
-    def tags(self, tracks: Sequence[tuple[str, str]]) -> dict[tuple[str, str], list[dict[str, Any]] | None]:
-        """Tags of every track: a list (empty when the recording has none), or None when no recording matched."""
-        recs = self.recordings(tracks)
+    def tags(
+        self, tracks: Sequence[tuple[str, str]], progress: Callable[[], None] | None = None
+    ) -> dict[tuple[str, str], list[dict[str, Any]] | None]:
+        """Tags of every track: a list (empty when the recording has none), or None when no recording matched.
+
+        ``progress`` is called once for every recording looked up (see ``recordings``).
+        """
+        recs = self.recordings(tracks, progress)
         mbids = sorted({r.mbid for r in recs.values() if r is not None})
         meta = self.lb.recording_metadata(mbids, inc="tag") if mbids else {}
         out: dict[tuple[str, str], list[dict[str, Any]] | None] = {}
