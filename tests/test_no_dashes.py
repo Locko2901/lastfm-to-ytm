@@ -16,7 +16,6 @@ SKIPPED_DIRS = {"__pycache__", "node_modules"}
 # File: how many lines in it may hold a dash.
 ALLOWED = {
     "src/search/normalization.py": 1,  # RE_DASH
-    "src/playlist/sync.py": 1,  # "Artist", en dash, "Title" in YouTube titles
 }
 
 

@@ -206,11 +206,15 @@ def strip_video_noise(text: str) -> str:
     return " ".join(cleaned.split())
 
 
-def clean_video_title(title: str, artist: str) -> str:
-    """Tidy a music-video title for scrobbling: drop an "Artist - " prefix and "(Official Video)"-style brackets."""
+def clean_video_title(title: str, artists: str | Sequence[str]) -> str:
+    """Tidy a video title: drop an "Artist - " prefix naming one of ``artists`` and "(Official Video)"-style brackets.
+
+    The scrobbler sends music videos under this title, and the playlist sync
+    compares two videos by it when YouTube puts one in place of another.
+    """
     text = (title or "").strip()
     named = split_artist_title(text)
-    if named is not None and artist_keys(named[0]) & artist_keys(artist):
+    if named is not None and artist_keys(named[0]) & artist_keys(artists):
         return named[1]
     return strip_video_noise(text) or text
 
