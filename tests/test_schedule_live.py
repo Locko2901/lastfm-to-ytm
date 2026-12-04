@@ -97,3 +97,16 @@ def test_a_schedule_change_during_a_sync_neither_stops_it_nor_starts_another(cli
     finally:
         with sync_lock:
             sync_state["running"], sync_state["process"] = False, None
+
+
+def test_the_configure_route_applies_through_the_same_path_and_checks(client, web_paths):
+    web_paths["ENV_FILE"].write_text("", encoding="utf-8")
+    resp = client.post("/api/scheduler/configure", json={"enabled": True, "schedule_type": "interval", "interval_hours": 3})
+    assert resp.status_code == 200
+    assert 2.9 < hours_ahead(job().next_run_time) <= 3.0
+    assert "AUTO_SYNC_INTERVAL_HOURS=3.0" in web_paths["ENV_FILE"].read_text(encoding="utf-8")
+    bad = client.post("/api/scheduler/configure", json={"enabled": True, "start_time": "noon"})
+    assert bad.status_code == 400
+    assert "HH:MM" in bad.get_json()["error"]
+    cron = client.post("/api/scheduler/configure", json={"enabled": True, "schedule_type": "cron", "cron_expression": "not cron"})
+    assert cron.status_code == 400

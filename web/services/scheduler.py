@@ -411,13 +411,6 @@ def init_scheduler_from_env() -> None:
             cfg["interval_hours"],
             cfg["start_time"],
         )
-        start_scheduler(
-            enabled=True,
-            schedule_type=cfg["schedule_type"],
-            interval_hours=cfg["interval_hours"],
-            start_time=cfg["start_time"],
-            cron_expression=cfg["cron_expression"],
-            tag_sync_enabled=cfg["tag_sync_enabled"],
-        )
+        apply_saved_schedule()
     else:
         logger.info("Scheduler disabled in settings")

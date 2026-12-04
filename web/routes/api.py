@@ -111,7 +111,6 @@ from ..services.scheduler import (
     apply_saved_schedule,
     configure_scrobbler_job,
     get_scheduler_status,
-    start_scheduler,
 )
 from ..services.teleporter import export_config, import_config, preview_config
 from ..services.theme import load_theme_overrides, save_theme_overrides
@@ -303,6 +302,34 @@ def _scrobbler_interval_error(updates: dict[str, str]) -> str | None:
     )
 
 
+def _schedule_error(schedule: dict[str, str], *, strict_start_time: bool) -> str | None:
+    """Why a schedule (its ``AUTO_SYNC_*`` values) can't be used, or None.
+
+    A start time that isn't HH:MM is an error only when ``strict_start_time`` (Settings lets an empty or
+    partial one through).
+    """
+    enabled = schedule.get("AUTO_SYNC_ENABLED", "false").lower() in ("true", "1")
+    cron = schedule.get("AUTO_SYNC_CRON", "")
+    if enabled and schedule.get("AUTO_SYNC_TYPE") == "cron" and cron:
+        try:
+            from apscheduler.triggers.cron import CronTrigger
+
+            CronTrigger.from_crontab(cron)
+        except (ValueError, TypeError) as e:
+            return str(_("Invalid cron expression: %(error)s", error=str(e)))
+        except ImportError:
+            pass
+    start_time = schedule.get("AUTO_SYNC_START_TIME", "")
+    if start_time:
+        try:
+            hour, minute = map(int, start_time.split(":"))
+        except (ValueError, AttributeError):
+            return str(_("Invalid start time format. Use HH:MM.")) if strict_start_time else None
+        if not (0 <= hour <= 23 and 0 <= minute <= 59):
+            return str(_("Invalid start time: hour must be 0-23, minute 0-59"))
+    return None
+
+
 @api_bp.route("/settings")
 def settings_get() -> ResponseReturnValue:
     """Get current settings from .env file; a missing switch reads as its ``Settings`` default."""
@@ -358,27 +385,9 @@ def settings_update() -> ResponseReturnValue:
 
         # A save sends only what changed: the rest of the schedule is what .env holds.
         saved = parse_env_file()
-        cron_val = updates.get("AUTO_SYNC_CRON", saved.get("AUTO_SYNC_CRON", ""))
-        sync_type = updates.get("AUTO_SYNC_TYPE", saved.get("AUTO_SYNC_TYPE", ""))
-        sync_enabled = updates.get("AUTO_SYNC_ENABLED", saved.get("AUTO_SYNC_ENABLED", "false")).lower() in ("true", "1")
-        if sync_enabled and sync_type == "cron" and cron_val:
-            try:
-                from apscheduler.triggers.cron import CronTrigger
-
-                CronTrigger.from_crontab(cron_val)
-            except (ValueError, TypeError) as e:
-                return jsonify({"error": _("Invalid cron expression: %(error)s", error=str(e))}), 400
-            except ImportError:
-                pass
-
-        start_time_val = updates.get("AUTO_SYNC_START_TIME", "")
-        if start_time_val:
-            try:
-                hour, minute = map(int, start_time_val.split(":"))
-                if not (0 <= hour <= 23 and 0 <= minute <= 59):
-                    return jsonify({"error": _("Invalid start time: hour must be 0-23, minute 0-59")}), 400
-            except (ValueError, AttributeError):
-                pass  # Non-strict: empty or partial values are allowed in general settings
+        schedule_error = _schedule_error({key: updates.get(key, saved.get(key, "")) for key in SYNC_SCHEDULE_SETTINGS}, strict_start_time=False)
+        if schedule_error:
+            return jsonify({"error": schedule_error}), 400
 
         if {"SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES"} & updates.keys():
             interval_error = _scrobbler_interval_error(updates)
@@ -1114,52 +1123,26 @@ def scheduler_configure() -> ResponseReturnValue:
         if not data:
             return jsonify({"error": _("No data provided")}), 400
 
-        enabled = data.get("enabled", False)
-        schedule_type = data.get("schedule_type", "interval")
-        interval_hours = float(data.get("interval_hours", 6))
-        start_time = data.get("start_time", "")
-        cron_expression = data.get("cron_expression", "0 */6 * * *")
-        tag_sync_enabled = data.get("tag_sync_enabled", False)
-        tag_sync_frequency = max(1, int(data.get("tag_sync_frequency", 1)))
-
-        if schedule_type == "cron" and enabled:
-            try:
-                from apscheduler.triggers.cron import CronTrigger
-
-                CronTrigger.from_crontab(cron_expression)
-            except (ValueError, TypeError) as e:
-                return jsonify({"error": _("Invalid cron expression: %(error)s", error=str(e))}), 400
-            except ImportError:
-                pass
-
-        if start_time:
-            try:
-                hour, minute = map(int, start_time.split(":"))
-                if not (0 <= hour <= 23 and 0 <= minute <= 59):
-                    return jsonify({"error": _("Invalid start time: hour must be 0-23, minute 0-59")}), 400
-            except (ValueError, AttributeError):
-                return jsonify({"error": _("Invalid start time format. Use HH:MM.")}), 400
+        schedule = {
+            "AUTO_SYNC_ENABLED": "true" if data.get("enabled", False) else "false",
+            "AUTO_SYNC_TYPE": data.get("schedule_type", "interval"),
+            "AUTO_SYNC_INTERVAL_HOURS": str(float(data.get("interval_hours", 6))),
+            "AUTO_SYNC_START_TIME": data.get("start_time", ""),
+            "AUTO_SYNC_CRON": data.get("cron_expression", "0 */6 * * *"),
+        }
+        schedule_error = _schedule_error(schedule, strict_start_time=True)
+        if schedule_error:
+            return jsonify({"error": schedule_error}), 400
 
         update_env_file(
             {
-                "AUTO_SYNC_ENABLED": "true" if enabled else "false",
-                "AUTO_SYNC_TYPE": schedule_type,
-                "AUTO_SYNC_INTERVAL_HOURS": str(interval_hours),
-                "AUTO_SYNC_START_TIME": start_time,
-                "AUTO_SYNC_CRON": cron_expression,
-                "AUTO_TAG_SYNC_ENABLED": "true" if tag_sync_enabled else "false",
-                "AUTO_TAG_SYNC_FREQUENCY": str(tag_sync_frequency),
+                **schedule,
+                "AUTO_TAG_SYNC_ENABLED": "true" if data.get("tag_sync_enabled", False) else "false",
+                "AUTO_TAG_SYNC_FREQUENCY": str(max(1, int(data.get("tag_sync_frequency", 1)))),
             }
         )
 
-        success = start_scheduler(
-            enabled=enabled,
-            schedule_type=schedule_type,
-            interval_hours=interval_hours,
-            start_time=start_time,
-            cron_expression=cron_expression,
-            tag_sync_enabled=tag_sync_enabled,
-        )
+        success = apply_saved_schedule()
 
         if success:
             return jsonify({"status": "configured", **get_scheduler_status()})
