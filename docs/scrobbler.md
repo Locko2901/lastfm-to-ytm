@@ -453,11 +453,11 @@ Waiting for the source while it is behind (the mixed-device scenario at the defa
 | without a length | 5 min later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.8%, 8 min, 10 min |
 | without a length | 1 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.8%, 66 min, 78 min |
 | without a length | 3 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.8%, 188 min, 198 min |
-| with its length, a fifth of the songs under other names | at once | 5.9% / 2.0% / 40.0% | 5.9% / 2.0% / 40.0% | 16.4%, 4 min, 4 min |
-| with its length, a fifth of the songs under other names | 30 s later | 5.9% / 2.0% / 40.0% | 5.9% / 2.0% / 40.0% | 16.4%, 4 min, 6 min |
-| with its length, a fifth of the songs under other names | 5 min later | 13.6% / 2.0% / 40.0% | 5.9% / 2.0% / 40.0% | 20.4%, 8 min, 10 min |
-| with its length, a fifth of the songs under other names | 1 h later | 19.6% / 2.0% / 40.0% | 5.9% / 2.0% / 40.0% | 24.2%, 64 min, 72 min |
-| with its length, a fifth of the songs under other names | 3 h later | 19.6% / 2.0% / 40.0% | 5.9% / 2.0% / 40.0% | 24.2%, 186 min, 192 min |
+| with its length, a fifth of the songs named like uploads | at once | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.1%, 4 min, 4 min |
+| with its length, a fifth of the songs named like uploads | 30 s later | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.1%, 4 min, 6 min |
+| with its length, a fifth of the songs named like uploads | 5 min later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 8 min, 10 min |
+| with its length, a fifth of the songs named like uploads | 1 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 66 min, 77 min |
+| with its length, a fifth of the songs named like uploads | 3 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 188 min, 198 min |
 | not sent | at once | 7.9% / 2.2% / 40.0% | 7.7% / 2.2% / 40.0% | 46.8%, 4 min, 24 min |
 | not sent | 30 s later | 7.9% / 2.0% / 40.0% | 7.7% / 2.2% / 40.0% | 47.0%, 4 min, 24 min |
 | not sent | 5 min later | 37.5% / 2.0% / 40.0% | 7.7% / 2.2% / 40.0% | 69.1%, 8 min, 26 min |
@@ -622,10 +622,11 @@ then:
 
 - **A real-time scrobbler that sends no now playing.** Its activity only shows
   through its listens, which come late.
-- **A now playing under other names than the history shows**, for example an
-  upload that a desktop scrobbler names after the channel ("Channel", "Artist -
-  Title"). The polls cannot tell it is the song on top, so only its listens show
-  that it was active.
+- **A now playing under names the [matching](#matching) cannot tie to the
+  history**, for example a song a desktop scrobbler sends under a retitled or
+  translated name (an upload named after its channel, "Channel", "Artist -
+  Title", is matched). The polls cannot tell it is the song on top, so only its
+  listens show that it was active.
 - **Gaps in the polls**: a now playing that came and went between two polls far
   apart, or at a poll that could not read it.
 
@@ -710,10 +711,10 @@ second.
 The last table of the [simulation results](#simulation-results) shows the
 effect on the mixed-device scenario. With a real-time scrobbler whose now
 playing matches the history, a late source costs little, since the polls see it
-at once. Without now playing, or with a fifth of the songs under other names, a
-source 5 minutes to 3 hours late doubles many of the computer's plays. Waiting
-brings the false scrobbles back to what a source on time gives, at the cost of
-the waits shown.
+at once; songs it names like uploads match too (the row with a fifth of them).
+Without now playing, a source 5 minutes to 3 hours late doubles many of the
+computer's plays. Waiting brings the false scrobbles back to what a source on
+time gives, at the cost of the waits shown.
 
 ### The window
 
@@ -777,6 +778,9 @@ Artist and title matching builds on the [search normalisation](search-internals.
 | *Song (Remix)*, *(Acoustic)*, *(Instrumental)*, *(Sped Up)*, ... | *Song* | **not** a duplicate: another version, near miss |
 | Johnny Cash, *Hurt* | Nine Inch Nails, *Hurt* | **not** a duplicate: another artist, near miss |
 | Oasis, *Live Forever* | Oasis, *Live Forever - Remastered* | duplicate ("live" in the title itself is not a version) |
+| Alides Hidding, *Hollywood Seven* | top40music, *Alides Hidding - Hollywood Seven* | duplicate (an upload named after its channel: the title names the artist and the title in full) |
+| Johnny Cash, *Hurt* | Some Channel, *Nine Inch Nails - Hurt* | **not** a duplicate: the title names another artist, near miss |
+| Queen, *Bohemian Rhapsody* | Some Channel, *Queen - Bohemian Rhapsody (Remix)* | **not** a duplicate: another version, near miss |
 
 Version words only count inside brackets or a dash suffix ("- Live at
 Wembley"), so a song called *Live Forever* stays itself. Credits with several
@@ -793,6 +797,19 @@ and title from an "Artist - Title" video title instead ("Real Artist - Song
 (Lyrics)" becomes Real Artist, *Song*), and matches duplicates on that artist.
 An upload whose title names no artist is skipped as *not a song with a known
 artist*.
+
+Real-time scrobblers often send an upload the other way: the channel as the
+artist and the whole video title as the title (the YouTube Music desktop app's
+scrobbler sends *top40music*, *Alides Hidding - Hollywood Seven*). So when the
+names differ, a title of the form "Artist - Title" also counts as that artist
+and title, on either side: for the duplicate check, for the now playing the
+polls compare with the song on top, and when both sides are uploads of
+different channels. The artist is only set aside when the title names the other
+side's artist and title in full: the part before the dash must share an artist
+with it, the rest must be the same title, and version words must agree. A
+title that only starts with an artist's name ("Queen Bohemian Rhapsody"), that
+puts the artist after the title ("Song - Artist"), or that has no dash (a
+lyrics video titled "ARTIST SONG Lyrics") is not read that way.
 
 ### Long outages
 

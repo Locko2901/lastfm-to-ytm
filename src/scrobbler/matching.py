@@ -4,14 +4,16 @@ Builds on the search normalisation helpers (``src/search``). Two plays are the
 same track when an artist overlaps and the core titles are equal; the album is
 ignored. Remaster, edit and "official video" qualifiers are dropped, while
 version qualifiers such as "live" or "remix" must agree, so a live recording
-is never taken for the studio one.
+is never taken for the studio one. A title of the form "Artist - Title" also
+stands for that artist and title: that is how a desktop scrobbler names a
+video upload, with the uploading channel as the artist.
 """
 
 from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import lru_cache
 
 from ..search.normalization import (
@@ -87,17 +89,23 @@ MATCH = "match"
 VERSION_DIFFERS = "version_differs"
 TITLE_DIFFERS = "title_differs"
 ARTIST_DIFFERS = "artist_differs"
+_CLOSEST_FIRST = (MATCH, VERSION_DIFFERS, ARTIST_DIFFERS, TITLE_DIFFERS)
 
 RE_LEADING_THE = re.compile(r"^the\s+")
 
 
 @dataclass(frozen=True, slots=True)
 class TrackKey:
-    """Normalised identity of a track for duplicate checks."""
+    """Normalised identity of a track for duplicate checks.
+
+    ``credited`` is the key of the artist and title that an "Artist - Title"
+    title names (None for other titles).
+    """
 
     artists: frozenset[str]
     title: str
     versions: frozenset[str]
+    credited: TrackKey | None = None
 
 
 def _compact(key: str) -> str:
@@ -142,6 +150,13 @@ def track_key(artists: str | Sequence[str], title: str) -> TrackKey:
 @lru_cache(maxsize=4096)
 def _track_key(artists: tuple[str, ...], title: str) -> TrackKey:
     """Cached body of ``track_key``: a poll compares the same scrobbles against several plays."""
+    key = _names_key(artists, title)
+    named = split_artist_title(title)
+    return key if named is None else replace(key, credited=_names_key((named[0],), named[1]))
+
+
+def _names_key(artists: tuple[str, ...], title: str) -> TrackKey:
+    """The key of these artists and this title, without reading an artist out of the title."""
     akeys = artist_keys(artists)
     artist_tokens: set[str] = set()
     for name in artists:
@@ -152,7 +167,22 @@ def _track_key(artists: tuple[str, ...], title: str) -> TrackKey:
 
 
 def compare(a: TrackKey, b: TrackKey) -> str:
-    """Compare two keys: ``match``, or why they differ (title first, then artist, then version)."""
+    """Compare two keys: ``match``, or why they differ (title first, then artist, then version).
+
+    When the names differ by title or artist, an "Artist - Title" title on
+    either side (or both) is compared in their place, so the artist is only
+    ignored when a title carries the other side's artist and title in full.
+    The closest verdict wins.
+    """
+    verdict = _compare_names(a, b)
+    if verdict not in (TITLE_DIFFERS, ARTIST_DIFFERS):
+        return verdict
+    pairs = [(x, y) for x in (a, a.credited) for y in (b, b.credited) if x is not None and y is not None]
+    return min((_compare_names(x, y) for x, y in pairs), key=_CLOSEST_FIRST.index)
+
+
+def _compare_names(a: TrackKey, b: TrackKey) -> str:
+    """Compare the names of two keys as they stand."""
     if not a.title or a.title != b.title:
         return TITLE_DIFFERS
     if not a.artists & b.artists:
