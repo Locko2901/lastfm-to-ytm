@@ -9,6 +9,11 @@ match only counts when the app's own duplicate rule says it is the same track
 (same title, a shared artist, the same version). Found and missing recordings
 are cached, so each track is looked up once (a miss again after a week).
 
+When MusicBrainz sheds load (it answers 503 to everyone), the searches stop
+for the rest of the run after ``SEARCHES_FAILED_IN_A_ROW`` searches in a
+row failed every try. Nothing is cached for the tracks a failed search left, so
+the next run looks them up again.
+
 Tags come from ListenBrainz's copy of the MusicBrainz tags: the recording's
 and its release group's, and its artist's as well. A track with no recording
 takes its artist's tags when MusicBrainz knows the artist. Their counts are
@@ -45,6 +50,8 @@ SEARCH_LIMIT = 15
 MIN_ARTIST_SCORE = 90
 FOUND_TTL_DAYS = 180
 MISSING_TTL_DAYS = 7
+SEARCHES_FAILED_IN_A_ROW = 3
+"""Searches in a row that failed every try (MusicBrainz busy, or no answer) before the searches stop for the run."""
 SIMILAR_RECORDINGS_ALGORITHM = "session_based_days_7500_session_300_contribution_5_threshold_15_limit_50_skip_30_top_n_listeners_1000"
 
 TRACK = "track"
@@ -72,6 +79,10 @@ class TrackTags:
 
     found: bool
     tags: list[dict[str, Any]]
+
+
+class SearchesStopped(SourceError):
+    """MusicBrainz is shedding searches, or not answering them: none are sent for the rest of the run."""
 
 
 def _lucene(text: str) -> str:
@@ -153,25 +164,43 @@ class MusicBrainzSearch:
         self._pacer = pacer or pacer_for("musicbrainz.org", MUSICBRAINZ_INTERVAL_SECONDS)
         self._sleep = sleep
         self.max_retries = max(1, max_retries)
+        self.stopped = ""
+        """Why the searches stopped for the run, "" while they go on (see ``_get``)."""
+        self._failed_in_a_row = 0
 
     def _get(self, entity: str, query: str) -> dict[str, Any]:
+        """One search, tried again while MusicBrainz is busy (429, 5xx) or does not answer, at most ``max_retries`` times.
+
+        This is the one place that decides MusicBrainz is shedding searches:
+        after ``SEARCHES_FAILED_IN_A_ROW`` searches in a row failed every try,
+        the searches stop for the rest of the run (``stopped`` says why), and
+        every later one raises ``SearchesStopped`` without a request. Any
+        answer, or a search a retry gets through, starts the count again. The
+        last answer only picks the words: one naming a rate limit zone
+        (``X-RateLimit-Zone`` ``search`` or ``global``) is MusicBrainz shedding.
+        """
+        if self.stopped:
+            raise SearchesStopped(self.stopped)
         params = {"query": query, "limit": str(SEARCH_LIMIT), "fmt": "json"}
-        problem = ""
+        problem, shed = "", False
         for attempt in range(1, self.max_retries + 1):
             self._pacer.wait()
             try:
                 status, payload, headers = self._transport(f"{MUSICBRAINZ_URL}/{entity}", params)
             except requests.RequestException as e:
-                problem = f"network error: {e}"
+                problem, shed = f"network error: {e}", False
                 wait = 5.0 * attempt
             else:
                 if status == 200 and isinstance(payload, dict):
+                    self._failed_in_a_row = 0
                     return payload
                 if status in (429, 503) or status >= 500:
                     problem = f"HTTP {status}"
+                    shed = bool((headers or {}).get("X-RateLimit-Zone"))
                     wait = header_seconds(headers, "Retry-After") or 5.0 * attempt
                     self._pacer.hold(wait)
                 else:
+                    self._failed_in_a_row = 0
                     raise SourceError(f"MusicBrainz answered HTTP {status}", status)
             if attempt < self.max_retries:
                 # Said at INFO so a slow lookup doesn't look stuck in the sync console.
@@ -180,6 +209,11 @@ class MusicBrainzSearch:
                 else:
                     log.info("MusicBrainz did not answer (%s), waiting %s s", problem, f"{wait:g}")
                 self._sleep(wait)
+        self._failed_in_a_row += 1
+        if self._failed_in_a_row >= SEARCHES_FAILED_IN_A_ROW:
+            self.stopped = "MusicBrainz is shedding searches" if shed else "MusicBrainz is not answering searches"
+            log.warning("%s (%d in a row failed all %d tries): no more searches this run", self.stopped, self._failed_in_a_row, self.max_retries)
+            raise SearchesStopped(self.stopped)
         raise SourceError(f"MusicBrainz search failed after {self.max_retries} attempts: {problem}")
 
     def recording(self, artist: str, title: str) -> Recording | None:
@@ -317,6 +351,12 @@ def select_tags(groups: Iterable[Iterable[Mapping[str, Any]]], source: str, min_
     return sorted(kept, key=lambda t: (-int(t["count"]), str(t["name"])))
 
 
+def _search_failed(what: str, error: SourceError) -> None:
+    """Say that one search failed (the track is left for the next run); stopped searches were said once, when they stopped."""
+    if not isinstance(error, SearchesStopped):
+        log.info("MusicBrainz search failed for %s: %s", what, error)
+
+
 def tags_of(metadata: Mapping[str, Any], min_share: float) -> list[dict[str, Any]]:
     """Tags of a recording's or an artist's metadata: the recording's and its release group's, then the artist's ones the track has not.
 
@@ -350,23 +390,25 @@ class Metadata:
     def recordings(self, tracks: Sequence[tuple[str, str]], progress: Callable[[], None] | None = None) -> dict[tuple[str, str], Recording | None]:
         """The recording of every ``(artist, title)``, None when none matches; cached ones first, then lookups.
 
-        ``progress`` is called once for every track looked up (not for cached ones).
+        A track whose search failed (MusicBrainz busy, or its searches stopped
+        for the run) is left out, with nothing cached, so the next run looks it
+        up again. ``progress`` is called once for every track looked up (not
+        for cached or left ones).
         """
         result: dict[tuple[str, str], Recording | None] = {}
-        todo: list[tuple[str, str]] = []
+        todo: dict[tuple[str, str], None] = {}  # in order, each track once
         for artist, title in tracks:
             key = (artist, title)
-            if key in result:
+            if key in result or key in todo:
                 continue
             known, entry = self.cache.lookup("recording", artist, title)
             if known:
                 result[key] = Recording(entry["mbid"], tuple(entry.get("artists") or ())) if entry.get("mbid") else None
             else:
-                result[key] = None
-                todo.append(key)
+                todo[key] = None
         if not todo:
             return result
-        found = self._lookup_listenbrainz(todo) if self.lb.token else {}
+        found = self._lookup_listenbrainz(list(todo)) if self.lb.token else {}
         try:
             for key in todo:
                 rec = found.get(key)
@@ -374,9 +416,7 @@ class Metadata:
                     try:
                         rec = self.mb.recording(*key)
                     except SourceError as e:
-                        log.info("MusicBrainz search failed for %s, %s: %s", key[0], key[1], e)
-                        if progress is not None:
-                            progress()
+                        _search_failed(f"{key[0]}, {key[1]}", e)
                         continue
                 result[key] = rec
                 self.cache.store("recording", key, rec.mbid if rec else None, rec.artist_mbids if rec else ())
@@ -404,33 +444,45 @@ class Metadata:
     def tags(self, tracks: Sequence[tuple[str, str]], progress: Callable[[], None] | None = None) -> dict[tuple[str, str], TrackTags]:
         """Tags of every track (an empty list when MusicBrainz has none); a track with no recording takes its artist's.
 
-        ``progress`` is called once for every recording looked up (see ``recordings``).
+        Tracks a failed search left are not in the answer (see ``recordings``),
+        nor are tracks with no recording whose artist search failed: the next
+        run looks both up again. ``progress`` is called once for every
+        recording looked up.
         """
         recs = self.recordings(tracks, progress)
         meta = self.lb.metadata("recording", sorted({r.mbid for r in recs.values() if r is not None}), inc="tag")
         unknown = sorted({artist for (artist, _title), rec in recs.items() if rec is None})
         if unknown:
             log.info("Looking up the artists of tracks MusicBrainz doesn't know (%d)", len(unknown))
-        artist_mbids = {name: self.artist_mbid(name) for name in unknown}
+        artist_mbids: dict[str, str | None] = {}
+        for name in unknown:
+            try:
+                artist_mbids[name] = self._artist_mbid(name)
+            except SourceError as e:
+                _search_failed(f"the artist {name}", e)
         artist_meta = self.lb.metadata("artist", sorted({m for m in artist_mbids.values() if m}), inc="tag")
         out: dict[tuple[str, str], TrackTags] = {}
         for key, rec in recs.items():
             if rec is not None:
                 out[key] = TrackTags(True, tags_of(meta.get(rec.mbid) or {}, self.min_share))
-            else:
-                out[key] = TrackTags(False, tags_of(artist_meta.get(artist_mbids.get(key[0]) or "") or {}, self.min_share))
+            elif key[0] in artist_mbids:
+                out[key] = TrackTags(False, tags_of(artist_meta.get(artist_mbids[key[0]] or "") or {}, self.min_share))
         return out
 
     def artist_mbid(self, name: str) -> str | None:
-        """The MBID of an artist by name (cached)."""
+        """The MBID of an artist by name (cached); None when MusicBrainz doesn't know it or the search failed."""
+        try:
+            return self._artist_mbid(name)
+        except SourceError as e:
+            _search_failed(f"the artist {name}", e)
+            return None
+
+    def _artist_mbid(self, name: str) -> str | None:
+        """``artist_mbid``, but a failed search raises ``SourceError`` (and caches nothing)."""
         known, entry = self.cache.lookup("artist", name)
         if known:
             return str(entry.get("mbid") or "") or None
-        try:
-            mbid = self.mb.artist(name)
-        except SourceError as e:
-            log.info("MusicBrainz artist search failed for %s: %s", name, e)
-            return None
+        mbid = self.mb.artist(name)
         self.cache.store("artist", [name], mbid)
         self.cache.save()
         return mbid

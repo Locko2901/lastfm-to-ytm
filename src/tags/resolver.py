@@ -6,7 +6,7 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
 
 from ..cache import track_id
-from ..sources.metadata import LOOKUP_VERSION, PROVIDER, TrackTags, current_entry
+from ..sources.metadata import LOOKUP_VERSION, PROVIDER, current_entry
 
 if TYPE_CHECKING:
     from ..cache.tags import TagCache, TagOverrides
@@ -38,6 +38,13 @@ class _Progress:
             log.info("Tag progress: %d/%d new tracks looked up", done, self.total)
             self.logged, self.logged_at = done, self.clock()
 
+    def finish(self, done: int, left: int) -> None:
+        """The last line; with tracks left, it ends with how many (the count never reaches the total then)."""
+        if left:
+            log.info("Tag progress: %d/%d new tracks looked up, %d left for the next run", done, self.total, left)
+        else:
+            self.update(done, force=True)
+
 
 def resolve_tags_for_tracks(
     tracks: Sequence[Scrobble | WeightedTrack],
@@ -54,6 +61,11 @@ def resolve_tags_for_tracks(
     vocabulary and rule. A track whose recording was not found is cached with
     ``found`` false and its artist's tags (the Track Tags tab says "not found"
     when it has none), and looked up again after ``MISSING_TTL_DAYS``.
+
+    A track the lookup left (its MusicBrainz search failed, or MusicBrainz
+    shed the searches and they stopped for the run) is not cached, so the next
+    run looks it up again; this run uses the MusicBrainz tags its cache entry
+    already has (of an older version; 2.x's tags are never mixed in).
     """
     tag_map: dict[tuple[str, str], list[dict[str, Any]]] = {}
     todo: list[tuple[tuple[str, str], str, str]] = []
@@ -75,7 +87,7 @@ def resolve_tags_for_tracks(
         queued.add(key)
         todo.append((key, t.artist, t.track))
 
-    fetched = 0
+    fetched = left = 0
     progress = _Progress(len(todo), clock)
     for start in range(0, len(todo), max(1, batch_size)):
         batch = todo[start : start + max(1, batch_size)]
@@ -88,12 +100,20 @@ def resolve_tags_for_tracks(
 
         found = metadata.tags([(artist, title) for _key, artist, title in batch], progress=step)
         for key, artist, title in batch:
-            result = found.get((artist, title)) or TrackTags(False, [])
-            tag_cache.set(artist, title, result.tags, provider=PROVIDER, found=result.found, version=LOOKUP_VERSION, save=False)
-            tag_map[key] = tag_overrides.apply(artist, title, result.tags) if tag_overrides is not None else result.tags
+            result = found.get((artist, title))
+            if result is None:
+                left += 1
+                entry = tag_cache.get_entry(artist, title) or {}
+                tags = list(entry.get("tags") or []) if entry.get("provider") == PROVIDER else []
+            else:
+                fetched += 1
+                tag_cache.set(artist, title, result.tags, provider=PROVIDER, found=result.found, version=LOOKUP_VERSION, save=False)
+                tags = result.tags
+            tag_map[key] = tag_overrides.apply(artist, title, tags) if tag_overrides is not None else tags
         tag_cache.flush()
-        fetched += len(batch)
-        progress.update(fetched, force=fetched == len(todo))
+        progress.update(fetched)
+    if todo:
+        progress.finish(fetched, left)
 
-    log.info("Resolved tags for %d unique tracks (%d looked up, %d cached)", len(tag_map), len(todo), len(tag_map) - len(todo))
+    log.info("Resolved tags for %d unique tracks (%d looked up, %d left, %d cached)", len(tag_map), fetched, left, len(tag_map) - len(todo))
     return tag_map
