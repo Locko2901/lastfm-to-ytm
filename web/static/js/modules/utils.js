@@ -778,10 +778,17 @@ export function setPagination(containerId, total, currentPage, pageSize, onPageC
   }
 }
 
+/**
+ * Text made safe to put into HTML: in an element's text and in a quoted attribute (double or single
+ * quotes). The app's one escaping helper. Null and undefined become empty.
+ */
 export function escapeHtml(text) {
-  const div = document.createElement("div")
-  div.textContent = text
-  return div.innerHTML
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
 }
 
 export async function withButtonLoading(btn, loadingText, fn) {

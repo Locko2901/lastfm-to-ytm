@@ -1,4 +1,5 @@
 import { _ } from "./i18n.js"
+import { escapeHtml } from "./utils.js"
 
 const sources = new Map()
 
@@ -211,13 +212,13 @@ function renderDropdown(state, query) {
   let html = ""
 
   for (const tag of filtered) {
-    const esc = tag.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;")
-    html += `<div class="tag-input-option" data-tag="${esc}">${esc}</div>`
+    const safeTag = escapeHtml(tag)
+    html += `<div class="tag-input-option" data-tag="${safeTag}">${safeTag}</div>`
   }
 
   if (showCustom) {
-    const esc = query.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;")
-    html += `<div class="tag-input-option tag-input-option-custom" data-tag="${esc}">${_("Add")} "<strong>${esc}</strong>"</div>`
+    const safeQuery = escapeHtml(query)
+    html += `<div class="tag-input-option tag-input-option-custom" data-tag="${safeQuery}">${_("Add")} "<strong>${safeQuery}</strong>"</div>`
   }
 
   dropdown.innerHTML = html

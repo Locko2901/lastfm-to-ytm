@@ -1,6 +1,6 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { formatDateTime, getDateTimePrefs, getDateTimePrefsSync, refreshPanel, setPagination, setText, showToast } from "./utils.js"
+import { escapeHtml, formatDateTime, getDateTimePrefs, getDateTimePrefsSync, refreshPanel, setPagination, setText, showToast } from "./utils.js"
 
 let currentSubtab = "tracks"
 let trackPage = 0
@@ -244,20 +244,20 @@ async function loadHistoryTracks() {
     list.innerHTML = data.tracks
       .map(
         t => `
-      <div class="track-item" data-artist="${escAttr(t.artist.toLowerCase())}" data-title="${escAttr(t.title.toLowerCase())}" data-original-artist="${escAttr(t.artist)}" data-original-title="${escAttr(t.title)}">
+      <div class="track-item" data-artist="${escapeHtml(t.artist.toLowerCase())}" data-title="${escapeHtml(t.title.toLowerCase())}" data-original-artist="${escapeHtml(t.artist)}" data-original-title="${escapeHtml(t.title)}">
         <div class="track-info">
-          <span class="track-artist">${esc(t.artist)}</span>
-          <span class="track-title">${esc(t.title)}</span>
+          <span class="track-artist">${escapeHtml(t.artist)}</span>
+          <span class="track-title">${escapeHtml(t.title)}</span>
         </div>
         <div class="track-ytm">
           ${
             t.video_id
-              ? `<a href="https://music.youtube.com/watch?v=${esc(t.video_id)}" target="_blank" rel="noopener">${esc(t.yt_title || t.title)}</a>`
+              ? `<a href="https://music.youtube.com/watch?v=${escapeHtml(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
               : `<span class="text-muted">${_("Not found")}</span>`
           }
           <span class="track-ytm-id">
-            ${t.video_id ? esc(t.video_id) : ""}
-            <span class="badge badge-${sourceBadge(t.source)}">${esc(t.source)}</span>
+            ${t.video_id ? escapeHtml(t.video_id) : ""}
+            <span class="badge badge-${sourceBadge(t.source)}">${escapeHtml(t.source)}</span>
             <span class="badge badge-muted">${_("seen")} ${t.times_found}×</span>
             ${t.times_missed ? `<span class="badge badge-danger">${_("missed")} ${t.times_missed}×</span>` : ""}
           </span>
@@ -305,11 +305,11 @@ async function loadHistorySyncs() {
         <div class="track-item" data-action="showHistorySyncModal" data-sync-id="${s.id}" style="cursor: pointer;">
           <div class="track-info">
             <span class="track-artist">${date}</span>
-            <span class="track-title">${esc(s.sync_type)} · ${esc(s.trigger)}</span>
+            <span class="track-title">${escapeHtml(s.sync_type)} · ${escapeHtml(s.trigger)}</span>
           </div>
           <div class="track-ytm">
             <span>
-              <span class="badge badge-${statusBadge}">${esc(s.status)}</span>
+              <span class="badge badge-${statusBadge}">${escapeHtml(s.status)}</span>
               <span class="badge badge-muted">${duration}</span>
             </span>
             <span class="track-ytm-id">
@@ -353,22 +353,22 @@ async function loadHistoryActions() {
     list.innerHTML = data.actions
       .map(a => {
         const date = formatShortDate(a.timestamp, prefs)
-        const trackInfo = a.artist ? `${esc(a.artist)} · ${esc(a.title || "")}` : ""
+        const trackInfo = a.artist ? `${escapeHtml(a.artist)} · ${escapeHtml(a.title || "")}` : ""
         const trackAttrs =
           a.artist && a.title
-            ? ` data-artist="${escAttr(a.artist.toLowerCase())}" data-title="${escAttr(a.title.toLowerCase())}" data-original-artist="${escAttr(a.artist)}" data-original-title="${escAttr(a.title)}"`
+            ? ` data-artist="${escapeHtml(a.artist.toLowerCase())}" data-title="${escapeHtml(a.title.toLowerCase())}" data-original-artist="${escapeHtml(a.artist)}" data-original-title="${escapeHtml(a.title)}"`
             : ""
         return `
         <div class="track-item"${trackAttrs}>
           <div class="track-info">
             <span class="track-artist">${date}</span>
-            <span class="track-title">${esc(actionLabel(a.action_type))}</span>
+            <span class="track-title">${escapeHtml(actionLabel(a.action_type))}</span>
           </div>
           <div class="track-ytm">
             <span>${trackInfo}</span>
             <span class="track-ytm-id">
-              ${a.detail ? esc(a.detail) : ""}
-              <span class="badge badge-muted">${esc(a.source)}</span>
+              ${a.detail ? escapeHtml(a.detail) : ""}
+              <span class="badge badge-muted">${escapeHtml(a.source)}</span>
             </span>
           </div>
         </div>`
@@ -405,15 +405,15 @@ async function loadHistoryTopTracks() {
         let ytmMarkup = ""
         if (!isLocal) {
           ytmMarkup = t.video_id
-            ? `<a href="https://music.youtube.com/watch?v=${esc(t.video_id)}" target="_blank" rel="noopener">${esc(t.yt_title || t.title)}</a>`
+            ? `<a href="https://music.youtube.com/watch?v=${escapeHtml(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
             : `<span class="text-muted">${_("Not found")}</span>`
         }
         const countBadge = isLocal ? `${t.plays}\u00d7 ${_("played")}` : `${_("seen")} ${t.times_found}\u00d7`
         return `
-      <div class="track-item" data-artist="${escAttr(t.artist.toLowerCase())}" data-title="${escAttr(t.title.toLowerCase())}" data-original-artist="${escAttr(t.artist)}" data-original-title="${escAttr(t.title)}">
+      <div class="track-item" data-artist="${escapeHtml(t.artist.toLowerCase())}" data-title="${escapeHtml(t.title.toLowerCase())}" data-original-artist="${escapeHtml(t.artist)}" data-original-title="${escapeHtml(t.title)}">
         <div class="track-info">
-          <span class="track-artist"><span class="badge badge-muted">#${i + 1}</span> ${esc(t.artist)}</span>
-          <span class="track-title">${esc(t.title)}</span>
+          <span class="track-artist"><span class="badge badge-muted">#${i + 1}</span> ${escapeHtml(t.artist)}</span>
+          <span class="track-title">${escapeHtml(t.title)}</span>
         </div>
         <div class="track-ytm">
           ${ytmMarkup}
@@ -451,15 +451,15 @@ async function loadHistoryNearMisses() {
         const scoreBadge = t.score != null ? `<span class="badge badge-muted">${_("score")} ${t.score.toFixed(3)}</span>` : ""
         const playsBadge = t.plays != null ? `<span class="badge badge-muted">${t.plays}\u00d7 ${_("played")}</span>` : ""
         return `
-      <div class="track-item" data-artist="${escAttr(t.artist.toLowerCase())}" data-title="${escAttr(t.title.toLowerCase())}" data-original-artist="${escAttr(t.artist)}" data-original-title="${escAttr(t.title)}">
+      <div class="track-item" data-artist="${escapeHtml(t.artist.toLowerCase())}" data-title="${escapeHtml(t.title.toLowerCase())}" data-original-artist="${escapeHtml(t.artist)}" data-original-title="${escapeHtml(t.title)}">
         <div class="track-info">
-          <span class="track-artist"><span class="badge badge-warning">#${t.rank}</span> ${esc(t.artist)}</span>
-          <span class="track-title">${esc(t.title)}</span>
+          <span class="track-artist"><span class="badge badge-warning">#${t.rank}</span> ${escapeHtml(t.artist)}</span>
+          <span class="track-title">${escapeHtml(t.title)}</span>
         </div>
         <div class="track-ytm">
           ${
             t.video_id
-              ? `<a href="https://music.youtube.com/watch?v=${esc(t.video_id)}" target="_blank" rel="noopener">${esc(t.yt_title || t.title)}</a>`
+              ? `<a href="https://music.youtube.com/watch?v=${escapeHtml(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
               : `<span class="text-muted">${_("Not found")}</span>`
           }
           <span class="track-ytm-id">
@@ -740,7 +740,7 @@ function renderTrendCanvas(container, trend) {
 
       const na = _("n/a")
       tooltip.innerHTML = `
-        <div class="trend-tip-date">${esc(formatTrendTipDate(d.date))}</div>
+        <div class="trend-tip-date">${escapeHtml(formatTrendTipDate(d.date))}</div>
         <div class="trend-tip-row"><span style="color:${colSuccess}">${_("Success")}</span> ${d.success}</div>
         <div class="trend-tip-row"><span style="color:${colError}">${_("Error")}</span> ${d.error}</div>
         <div class="trend-tip-row"><span style="color:${colCache}">${_("Cache Rate")}</span> ${d.avg_cache_rate == null ? na : `${d.avg_cache_rate}%`}</div>
@@ -1040,7 +1040,7 @@ function _previewHistoryImportFile(file) {
       const statsEl = document.getElementById("history-import-stats")
       if (statsEl) {
         statsEl.innerHTML = `
-          <p><strong>${esc(file.name)}</strong></p>
+          <p><strong>${escapeHtml(file.name)}</strong></p>
           <p>${_("Tracks")}: <strong>${tCount}</strong> &middot; ${_("Syncs")}: <strong>${sCount}</strong> &middot; ${_("Actions")}: <strong>${aCount}</strong></p>
         `
       }
@@ -1082,17 +1082,6 @@ async function submitHistoryImport(mode) {
   } catch (e) {
     showToast(e.message || _("Import failed"), "error")
   }
-}
-
-function esc(str) {
-  if (!str) return ""
-  const d = document.createElement("div")
-  d.textContent = str
-  return d.innerHTML
-}
-
-function escAttr(str) {
-  return esc(str).replaceAll('"', "&quot;")
 }
 
 function sourceBadge(source) {
