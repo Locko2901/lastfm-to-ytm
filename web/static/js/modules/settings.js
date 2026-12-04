@@ -1,19 +1,12 @@
+import { confirmDialog } from "./confirm.js"
 import { applyCustomTheme, loadCustomTheme, onParentThemeChanged, setCustomEnabled } from "./customTheme.js"
 import { refreshHistoryPanelState } from "./history.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { offerDryRunPlays, refreshScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
+import { refreshNotices } from "./notices.js"
+import { loadScrobblerData, offerDryRunPlays, refreshScrobblerAuthStatus, rerenderScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
 import { setTabVisibility } from "./tabs.js"
-import {
-  escapeHtml,
-  formatDateTime,
-  getDateTimePrefs,
-  insertBanner,
-  invalidateSettingsCache,
-  removeBanner,
-  showToast,
-  updateAutoSyncIndicator,
-} from "./utils.js"
+import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, insertBanner, invalidateSettingsCache, removeBanner, showToast } from "./utils.js"
 
 const NO_RESTART_SETTINGS = [
   "SCROBBLE_SOURCE",
@@ -120,6 +113,7 @@ export async function loadSettings() {
     }
 
     if (window._updateConditionalSettings) window._updateConditionalSettings()
+    showFormSource()
     const themeSelect = document.getElementById("theme-select")
     if (themeSelect) {
       themeSelect.value = localStorage.getItem("ytm-theme") || "dark"
@@ -157,7 +151,9 @@ export async function saveSettings(event) {
   if (reportFirstInvalidField(form)) return
   const settings = readFormSettings(form)
 
+  // Only what changed since the dialog opened, or since the last save, is sent.
   const changedSettings = []
+  let payload = settings
   if (window._originalSettings) {
     const norm = (val, isCheckbox) => {
       if (isCheckbox) return val ? "true" : "false"
@@ -170,13 +166,18 @@ export async function saveSettings(event) {
         changedSettings.push(key)
       }
     }
+    if (changedSettings.length === 0) {
+      showToast(_("No changes to save"), "info")
+      return
+    }
+    payload = Object.fromEntries(changedSettings.map(key => [key, settings[key]]))
   }
 
   try {
     const response = await fetch("/api/settings", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(settings),
+      body: JSON.stringify(payload),
     })
 
     if (!response.ok) {
@@ -205,16 +206,18 @@ export async function saveSettings(event) {
       setTabVisibility("scrobbler", settings.SCROBBLER_ENABLED)
     }
 
-    if (changedSettings.some(key => ["SCROBBLE_SOURCE", "LISTENBRAINZ_USER", "AUDIOSCROBBLER_USER"].includes(key))) {
-      refreshScrobblerAuthStatus()
-    }
+    // The page behind the open dialog follows what was saved.
+    if (settings.SCROBBLE_SOURCE) document.body.dataset.listenSource = settings.SCROBBLE_SOURCE
+    refreshScrobblerAuthStatus()
+    if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
+    refreshNotices()
 
     if (changedSettings.includes("DISPLAY_TIPS")) {
       document.body.classList.toggle("tips-hidden", !settings.DISPLAY_TIPS)
     }
 
+    // Save keeps the dialog open, on the same page and scroll position: only Close and the X close it.
     showToast(_("Settings saved successfully!"), "success")
-    closeModal("settingsModal")
 
     const requiresRestart = changedSettings.some(s => !NO_RESTART_SETTINGS.includes(s))
     if (requiresRestart) {
@@ -421,49 +424,82 @@ export async function testWebhook() {
   }
 }
 
-export async function restartServer() {
-  const btn = document.querySelector("#restartBanner .btn-primary")
-  if (btn) {
-    btn.disabled = true
-    btn.textContent = _("Restarting...")
-  }
+const RESTART_POLL_MS = 1000
+const RESTART_WAIT_MS = 90_000
 
-  try {
-    await fetch("/api/restart", { method: "POST" })
-    showToast(_("Server restarting..."), "info")
-    pollForRestart()
-  } catch (_error) {
-    showToast(_("Failed to restart server"), "error")
-    if (btn) {
-      btn.disabled = false
-      btn.textContent = _("Restart Now")
-    }
-  }
+/** What the restart would cut short right now: a sync, a scrobbler poll. */
+async function runningWork() {
+  const [sync, scrobbler] = await Promise.all([fetchJson("/api/status").catch(() => ({})), fetchJson("/api/scrobbler/status").catch(() => ({}))])
+  return { sync: Boolean(sync.running), poll: Boolean(scrobbler.polling) }
 }
 
-function pollForRestart() {
-  let attempts = 0
-  const maxAttempts = 30
+function setRestarting(btn, on) {
+  if (btn) {
+    if (on) btn.dataset.label = btn.textContent
+    btn.disabled = on
+    btn.textContent = on ? _("Restarting...") : btn.dataset.label || _("Restart Now")
+  }
+  const state = btn?.closest(".form-group, .auth-banner-content")?.querySelector("[data-restart-state]")
+  if (state) state.hidden = !on
+  document.body.classList.toggle("server-restarting", on)
+}
 
+/**
+ * Restart the server (the banner's Restart Now and Settings, Advanced): ask first, naming a sync or a
+ * scrobbler poll that is running, then show the restart until a new server process answers and reload.
+ */
+export async function restartServer(el) {
+  const btn = el instanceof HTMLElement ? el : document.querySelector("#restartBanner .btn-primary")
+  const work = await runningWork()
+  const message = [_("The server restarts and this page reloads by itself once it answers again, usually within seconds.")]
+  if (work.sync) message.push(_("A sync is running right now. If the server restarts before it ends, the sync may not finish cleanly."))
+  if (work.poll) message.push(_("A scrobbler poll is running right now. If the server restarts before it ends, the poll may not finish cleanly."))
+  const ok = await confirmDialog({
+    title: _("Restart the server?"),
+    message: message.join(" "),
+    confirmLabel: _("Restart"),
+    danger: work.sync || work.poll,
+    focusCancel: work.sync || work.poll,
+  })
+  if (!ok) return
+
+  setRestarting(btn, true)
+  let data
+  try {
+    const response = await fetch("/api/restart", { method: "POST" })
+    data = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(data.error || _("Failed to restart server"))
+  } catch (error) {
+    showToast(error.message || _("Failed to restart server"), "error")
+    setRestarting(btn, false)
+    return
+  }
+  showToast(_("Server restarting..."), "info")
+  waitForRestart(data.instance, btn)
+}
+
+/** Reload once a server process other than ``oldInstance`` answers (the old one may still finish its requests). */
+function waitForRestart(oldInstance, btn) {
+  const deadline = Date.now() + RESTART_WAIT_MS
   const poll = async () => {
-    attempts++
     try {
-      const response = await fetch("/api/status", { method: "GET" })
+      const response = await fetch("/api/healthz", { cache: "no-store" })
       if (response.ok) {
-        updateAutoSyncIndicator()
-        window.location.reload()
-        return
+        const data = await response.json().catch(() => ({}))
+        if (!oldInstance || (data.instance && data.instance !== oldInstance)) {
+          window.location.reload()
+          return
+        }
       }
     } catch (_e) {}
-
-    if (attempts < maxAttempts) {
-      setTimeout(poll, 500)
+    if (Date.now() < deadline) {
+      setTimeout(poll, RESTART_POLL_MS)
     } else {
+      setRestarting(btn, false)
       showToast(_("Server may have restarted. Please refresh manually."), "warning")
     }
   }
-
-  setTimeout(poll, 1000)
+  setTimeout(poll, RESTART_POLL_MS)
 }
 
 const THEME_STORAGE_KEY = "ytm-theme"
@@ -684,14 +720,23 @@ function updateConditionalSettings() {
   }
 }
 
+/** The source names and the connection status in Settings follow the source picked in the form, before any save. */
+function showFormSource() {
+  const select = document.getElementById("SCROBBLE_SOURCE")
+  if (!select) return
+  for (const el of document.querySelectorAll("#settingsForm [data-source-name]")) {
+    el.textContent = SOURCE_LABELS[select.value] || select.value
+  }
+  rerenderScrobblerAuthStatus()
+}
+
 function initSourceSelect() {
   const select = document.getElementById("SCROBBLE_SOURCE")
   if (!select) return
-  select.addEventListener("change", () => {
-    for (const el of document.querySelectorAll("#settingsForm [data-source-name]")) {
-      el.textContent = SOURCE_LABELS[select.value] || select.value
-    }
-  })
+  select.addEventListener("change", showFormSource)
+  for (const id of ["LISTENBRAINZ_USER", "AUDIOSCROBBLER_USER", "AUDIOSCROBBLER_API_SECRET"]) {
+    document.getElementById(id)?.addEventListener("input", rerenderScrobblerAuthStatus)
+  }
 }
 
 function initConditionalSettings() {

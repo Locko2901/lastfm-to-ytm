@@ -555,12 +555,13 @@ def use_listenbrainz(scrobbler, extra=""):
 def test_a_valid_token_is_stored_with_its_account(scrobbler):
     use_listenbrainz(scrobbler)
     resp = scrobbler.client.post("/api/scrobbler/auth/token", json={"token": "TKN"})
-    assert resp.get_json() == {"status": "connected", "user": "me", "source_label": "ListenBrainz"}
+    assert resp.get_json() == {"status": "connected", "user": "me", "source_label": "ListenBrainz", "filled_user": False}
     values = env_values(scrobbler.env_file)
     assert (values["LISTENBRAINZ_TOKEN"], values["LISTENBRAINZ_TOKEN_USER"]) == ("TKN", "me")
     assert scrobbler.fake.tokens == ["TKN"]
     body = scrobbler.client.get("/api/scrobbler/status").get_json()
     assert (body["connect"], body["connected"], body["session_user"]) == ("token", True, "me")
+    assert body["connections"]["listenbrainz"] == {"connected": True, "user": "me"}
     assert "TKN" not in str(body)
 
 
@@ -576,10 +577,94 @@ def test_an_invalid_token_or_one_of_another_account_is_refused(scrobbler):
     assert scrobbler.client.post("/api/scrobbler/auth/token", json={}).status_code == 400
 
 
-def test_the_token_route_needs_listenbrainz_and_the_web_flow_does_not_take_it(scrobbler):
+def test_the_token_connects_from_the_form_before_the_source_or_username_is_saved(scrobbler):
+    # A Last.fm install: the form shows ListenBrainz with an empty username, nothing saved yet.
+    resp = scrobbler.client.post("/api/scrobbler/auth/token", json={"token": "TKN", "user": ""})
+    assert resp.get_json() == {"status": "connected", "user": "me", "source_label": "ListenBrainz", "filled_user": True}
+    values = env_values(scrobbler.env_file)
+    assert (values["LISTENBRAINZ_TOKEN"], values["LISTENBRAINZ_TOKEN_USER"]) == ("TKN", "me")
+    assert "SCROBBLE_SOURCE" not in values and "LISTENBRAINZ_USER" not in values
+
+
+def test_the_token_of_another_account_than_the_form_names_is_refused(scrobbler):
+    resp = scrobbler.client.post("/api/scrobbler/auth/token", json={"token": "TKN", "user": "someone_else"})
+    assert resp.status_code == 400
+    assert "someone_else" in resp.get_json()["error"]
+    assert "LISTENBRAINZ_TOKEN" not in env_values(scrobbler.env_file)
+    # Without a username in the request, the saved one counts.
+    use_listenbrainz(scrobbler)
+    scrobbler.fake.token_user = "someone"
     assert scrobbler.client.post("/api/scrobbler/auth/token", json={"token": "TKN"}).status_code == 400
+
+
+def test_a_token_is_checked_at_the_address_in_env_when_no_settings_are_saved(scrobbler, monkeypatch):
+    from web.routes import scrobbler as routes
+
+    scrobbler.env_file.write_text("LISTENBRAINZ_API_URL=http://127.0.0.1:9/lb/\n", encoding="utf-8")
+    monkeypatch.setattr(routes, "load_settings", lambda **_kw: None)
+    built = []
+
+    def client(user, token="", *, api_url, **_kwargs):
+        built.append((user, token, api_url))
+        return scrobbler.fake
+
+    monkeypatch.setattr(routes, "ListenBrainzClient", client)
+    resp = scrobbler.client.post("/api/scrobbler/auth/token", json={"token": "TKN", "user": ""})
+    assert resp.get_json()["filled_user"] is True
+    assert built == [("", "", "http://127.0.0.1:9/lb")]
+
+
+def test_the_web_flow_connects_only_the_saved_source(scrobbler):
+    resp = scrobbler.client.post("/api/scrobbler/auth/start", json={"source": "librefm"})
+    assert resp.status_code == 400
+    assert "Libre.fm" in resp.get_json()["error"]
     use_listenbrainz(scrobbler)
     assert scrobbler.client.post("/api/scrobbler/auth/start", json={}).status_code == 400
+
+
+def test_connections_name_only_each_sources_own_credentials(scrobbler, monkeypatch):
+    from web.services import scrobbler as service
+
+    scrobbler.env_file.write_text(
+        "SCROBBLE_SOURCE=lastfm\nAUDIOSCROBBLER_USER=lastfm_user\nAUDIOSCROBBLER_API_KEY=KEY\n"
+        "AUDIOSCROBBLER_SESSION_KEY=SK\nAUDIOSCROBBLER_SESSION_USER=lastfm_user\n",
+        encoding="utf-8",
+    )
+    body = scrobbler.client.get("/api/scrobbler/status").get_json()
+    assert body["connections"] == {
+        "listenbrainz": {"connected": False, "user": ""},
+        "librefm": {"connected": False, "user": ""},
+        "lastfm": {"connected": True, "user": "lastfm_user"},
+    }
+    assert "SK" not in str(body["connections"])
+    # Without saved settings they come from .env.
+    monkeypatch.setattr(service, "load_settings", lambda **_kw: None)
+    from web.routes import scrobbler as routes
+
+    monkeypatch.setattr(routes, "load_settings", lambda **_kw: None)
+    with scrobbler.env_file.open("a", encoding="utf-8") as f:
+        f.write("LISTENBRAINZ_TOKEN=TKN\nLISTENBRAINZ_TOKEN_USER=lb_user\n")
+    body = scrobbler.client.get("/api/scrobbler/status").get_json()
+    assert body["configured"] is False
+    assert body["connections"]["listenbrainz"] == {"connected": True, "user": "lb_user"}
+    assert body["connections"]["lastfm"] == {"connected": True, "user": "lastfm_user"}
+    assert "TKN" not in str(body)
+
+
+def test_disconnect_forgets_only_the_source_the_form_shows(scrobbler):
+    scrobbler.env_file.write_text(
+        "SCROBBLE_SOURCE=lastfm\nAUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_API_KEY=KEY\nAUDIOSCROBBLER_SESSION_KEY=SK\n"
+        "AUDIOSCROBBLER_SESSION_USER=me\nLISTENBRAINZ_TOKEN=TKN\nLISTENBRAINZ_TOKEN_USER=me\n",
+        encoding="utf-8",
+    )
+    assert scrobbler.client.post("/api/scrobbler/auth/disconnect", json={"source": "listenbrainz"}).status_code == 200
+    values = env_values(scrobbler.env_file)
+    assert (values["LISTENBRAINZ_TOKEN"], values["AUDIOSCROBBLER_SESSION_KEY"]) == ("", "SK")
+    # Libre.fm holds no session here: the Last.fm one stays.
+    assert scrobbler.client.post("/api/scrobbler/auth/disconnect", json={"source": "librefm"}).status_code == 200
+    assert env_values(scrobbler.env_file)["AUDIOSCROBBLER_SESSION_KEY"] == "SK"
+    assert scrobbler.client.post("/api/scrobbler/auth/disconnect", json={"source": "lastfm"}).status_code == 200
+    assert env_values(scrobbler.env_file)["AUDIOSCROBBLER_SESSION_KEY"] == ""
 
 
 def test_disconnect_forgets_the_token_of_listenbrainz(scrobbler):

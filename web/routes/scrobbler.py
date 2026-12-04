@@ -10,13 +10,14 @@ from flask import Blueprint, jsonify, request
 from flask.typing import ResponseReturnValue
 from flask_babel import gettext as _
 
-from src.config import SOURCE_LASTFM, SOURCE_LISTENBRAINZ, Settings
+from src.config import LISTENBRAINZ_DEFAULT_API_URL, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, Settings
 from src.scrobbler.store import ALL_STATUSES, FAILED, OPEN_STATUSES, SCROBBLED, SKIPPED, WOULD_SCROBBLE
 from src.sources import SourceError, TokenPending, build_audioscrobbler, build_listenbrainz, source_label
+from src.sources.listenbrainz import ListenBrainzClient, session_transport
 
 from ..services import scrobbler as service
 from ..services.data import load_settings
-from ..services.env import update_env_file
+from ..services.env import parse_env_file, update_env_file
 from ..services.http import ipv4_session
 from ..services.scheduler import scrobbler_next_poll
 
@@ -124,11 +125,26 @@ def _http_session(settings: Settings) -> requests.Session | None:
     return ipv4_session() if settings.force_ipv4 else None
 
 
+def _token_checker(settings: Settings | None) -> ListenBrainzClient:
+    """A ListenBrainz client to check tokens with, also before any username is saved (address from ``.env``)."""
+    if settings is not None:
+        return build_listenbrainz(settings, _http_session(settings), token="")
+    api_url = parse_env_file().get("LISTENBRAINZ_API_URL", "").strip().rstrip("/") or LISTENBRAINZ_DEFAULT_API_URL
+    return ListenBrainzClient("", api_url=api_url, transport=session_transport(requests.Session()))
+
+
 @scrobbler_bp.route("/auth/start", methods=["POST"])
 def auth_start() -> ResponseReturnValue:
     """Start the web approval (Libre.fm, Last.fm): save the API secret if given, fetch a token, return the approval URL."""
     data = request.get_json(silent=True) or {}
     secret = str(data.get("api_secret") or "").strip()
+    wanted = str(data.get("source") or "").strip().lower()
+    if wanted in SOURCE_NAMES and wanted != SOURCE_LISTENBRAINZ:
+        saved = load_settings(fresh=True)
+        if saved is None or saved.scrobble_source != wanted:
+            label = source_label(wanted)
+            message = _("Save %(source)s as the listen source first, then connect: the approval is for the saved source.", source=label)
+            return jsonify({"error": message}), 400
     if secret:
         try:
             update_env_file({"AUDIOSCROBBLER_API_SECRET": secret})
@@ -192,28 +208,33 @@ def auth_finish() -> ResponseReturnValue:
 
 @scrobbler_bp.route("/auth/token", methods=["POST"])
 def auth_token() -> ResponseReturnValue:
-    """Check a ListenBrainz user token and store it, with the account it belongs to."""
+    """Check a ListenBrainz user token and store it, with the account it belongs to.
+
+    Nothing has to be saved first: ``user`` is the username in the form (the
+    saved one when it is not sent). An empty username takes the token's
+    account, which the form then fills in; another account is refused.
+    """
     data = request.get_json(silent=True) or {}
     token = str(data.get("token") or "").strip()
     if not token:
         return jsonify({"error": _("Paste your ListenBrainz user token first.")}), 400
     settings = load_settings(fresh=True)
-    if settings is None or settings.scrobble_source != SOURCE_LISTENBRAINZ:
-        return jsonify({"error": _("Choose ListenBrainz as the listen source and save your username first.")}), 400
+    saved_user = settings.listenbrainz_user if settings is not None else ""
+    user = data["user"].strip() if isinstance(data.get("user"), str) else saved_user
     try:
-        name = build_listenbrainz(settings, _http_session(settings), token="").validate_token(token)
+        name = _token_checker(settings).validate_token(token)
     except SourceError as e:
         logger.warning("ListenBrainz validate-token failed: %s", e)
         return jsonify({"error": _("%(source)s refused the request: %(error)s", source="ListenBrainz", error=str(e))}), 502
     if not name:
         return jsonify({"error": _("ListenBrainz says this token is not valid. Copy it again from listenbrainz.org/settings.")}), 400
-    if settings.listenbrainz_user and name.casefold() != settings.listenbrainz_user.casefold():
+    if user and name.casefold() != user.casefold():
         return jsonify(
             {
                 "error": _(
                     "This token belongs to %(name)s, but the username in Settings is %(user)s. Use the token of %(user)s.",
                     name=name,
-                    user=settings.listenbrainz_user,
+                    user=user,
                 )
             }
         ), 400
@@ -222,15 +243,22 @@ def auth_token() -> ResponseReturnValue:
     except OSError as e:
         logger.error(f"Failed to save the ListenBrainz token: {e}")
         return jsonify({"error": _("Failed to save credentials")}), 500
-    return jsonify({"status": "connected", "user": name, "source_label": "ListenBrainz"})
+    return jsonify({"status": "connected", "user": name, "source_label": "ListenBrainz", "filled_user": not user})
 
 
 @scrobbler_bp.route("/auth/disconnect", methods=["POST"])
 def auth_disconnect() -> ResponseReturnValue:
-    """Forget the session key or the token of the configured source."""
+    """Forget the token (``source`` ListenBrainz) or the session key, of the saved source when no ``source`` is sent."""
+    data = request.get_json(silent=True) or {}
+    wanted = str(data.get("source") or "").strip().lower()
     settings = load_settings()
-    if settings is not None and settings.scrobble_source == SOURCE_LISTENBRAINZ:
+    if wanted not in SOURCE_NAMES:
+        wanted = settings.scrobble_source if settings is not None else ""
+    if wanted == SOURCE_LISTENBRAINZ:
         updates = {"LISTENBRAINZ_TOKEN": "", "LISTENBRAINZ_TOKEN_USER": ""}
+    elif settings is not None and wanted != settings.scrobble_source:
+        # The stored session belongs to the saved source: the one asked about has none.
+        return jsonify({"status": "disconnected"})
     else:
         updates = {"AUDIOSCROBBLER_SESSION_KEY": "", "AUDIOSCROBBLER_SESSION_USER": ""}
     try:

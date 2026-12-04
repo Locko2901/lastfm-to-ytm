@@ -35,10 +35,13 @@ export function trackPageAtSource(source, artist, title) {
 }
 
 export function showModal(id) {
-  scrollPosition = window.scrollY
+  // A dialog over another one (a confirm over Settings) keeps the page where the first one fixed it.
+  if (!document.body.classList.contains("modal-open")) {
+    scrollPosition = window.scrollY
+    document.body.style.top = `-${scrollPosition}px`
+  }
   document.getElementById(id)?.classList.add("active")
   document.body.classList.add("modal-open")
-  document.body.style.top = `-${scrollPosition}px`
 }
 
 export function closeModal(id) {
@@ -564,6 +567,8 @@ export function initModals(closeAuthModalFn) {
   for (const modal of document.querySelectorAll(".modal-overlay")) {
     modal.addEventListener("click", e => {
       if (e.target === modal) {
+        // Settings closes only with Close or the X, so a stray click beside it keeps unsaved changes.
+        if (modal.id === "settingsModal") return
         if (modal.id === "authModal") {
           closeAuthModalFn()
           return

@@ -39,7 +39,7 @@ const actionHandlers = {
   showLocalHistoryDataModal: () => window.showLocalHistoryDataModal(),
   confirmLocalHistoryImportMerge: () => window.confirmLocalHistoryImportMerge(),
   confirmLocalHistoryImportReplace: () => window.confirmLocalHistoryImportReplace(),
-  restartServer: () => window.restartServer(),
+  restartServer: el => window.restartServer(el),
   dismissRestartBanner: () => window.dismissRestartBanner(),
   dismissReloadBanner: () => window.dismissReloadBanner(),
   dismissEnvUpdateBanner: () => window.dismissEnvUpdateBanner(),
@@ -62,7 +62,7 @@ const actionHandlers = {
   showSettingsField: el => window.showSettingsField(el.dataset.settingsPage, el.dataset.field),
   scrobblerConnect: el => window.scrobblerConnect(el),
   scrobblerConnectToken: el => window.scrobblerConnectToken(el),
-  scrobblerDisconnect: () => window.scrobblerDisconnect(),
+  scrobblerDisconnect: el => window.scrobblerDisconnect(el),
   scrobblerPollNow: () => window.scrobblerPollNow(),
   scrobblerReset: () => window.scrobblerReset(),
 

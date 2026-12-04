@@ -39,7 +39,19 @@ def test_mappings_endpoint_empty(client):
 def test_healthz_returns_ok(client):
     resp = client.get("/api/healthz")
     assert resp.status_code == 200
-    assert resp.get_json() == {"status": "ok"}
+    body = resp.get_json()
+    assert body["status"] == "ok"
+    assert body["instance"] == client.get("/api/healthz").get_json()["instance"]
+
+
+def test_healthz_instance_changes_with_the_server_process(client, monkeypatch):
+    from web.routes import api
+
+    first = client.get("/api/healthz").get_json()["instance"]
+    monkeypatch.setattr(api.os, "getpid", lambda: 999_999)
+    second = client.get("/api/healthz").get_json()["instance"]
+    assert second != first
+    assert second.startswith("999999-")
 
 
 def test_readyz_ready_when_prereqs_present(client, monkeypatch, tmp_path):
@@ -499,6 +511,23 @@ def test_settings_post_invalid_cron_returns_400(client):
     )
     assert resp.status_code == 400
     assert "error" in resp.get_json()
+
+
+def test_settings_post_checks_a_changed_cron_against_the_saved_schedule(client, web_paths):
+    # A save sends only what changed: the schedule's other values come from .env.
+    web_paths["ENV_FILE"].write_text("AUTO_SYNC_ENABLED=true\nAUTO_SYNC_TYPE=cron\nAUTO_SYNC_CRON=0 * * * *\n", encoding="utf-8")
+    resp = client.post("/api/settings", json={"AUTO_SYNC_CRON": "not a cron expr"})
+    assert resp.status_code == 400
+    assert "AUTO_SYNC_CRON=0 * * * *" in web_paths["ENV_FILE"].read_text()
+
+
+def test_notices_panel_follows_the_saved_source(client, monkeypatch):
+    from web.routes import api
+
+    monkeypatch.setattr(api, "get_scrobble_source", lambda: "lastfm")
+    assert 'id="unsupportedSourceNotice"' in client.get("/api/panel/notices").get_data(as_text=True)
+    monkeypatch.setattr(api, "get_scrobble_source", lambda: "listenbrainz")
+    assert 'id="unsupportedSourceNotice"' not in client.get("/api/panel/notices").get_data(as_text=True)
 
 
 def test_settings_post_invalid_start_time_returns_400(client):

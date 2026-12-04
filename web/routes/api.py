@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import secrets
 import threading
 from typing import Any, cast
 
@@ -101,8 +102,10 @@ from ..services import (
     track_playlists_in_cache,
     update_env_file,
 )
-from ..services.data import load_settings
+from ..services.dashboard import DOCS_URL
+from ..services.data import get_scrobble_source, load_settings
 from ..services.http import ipv4_session
+from ..services.notices import dashboard_notices
 from ..services.scheduler import (
     configure_scrobbler_job,
     get_scheduler_status,
@@ -122,8 +125,21 @@ def healthz() -> ResponseReturnValue:
 
     Intentionally cheap and side-effect free so it can be polled often by
     Docker/orchestrators without touching external APIs or heavy state.
+    ``instance`` changes when the server process is replaced, so the dashboard
+    can tell when a restart has happened.
     """
-    return jsonify({"status": "ok"}), 200
+    return jsonify({"status": "ok", "instance": instance_id()}), 200
+
+
+_instance: dict[str, Any] = {"pid": None, "id": ""}
+
+
+def instance_id() -> str:
+    """An id for this server process, new in every worker (also one forked from a preloaded app)."""
+    pid = os.getpid()
+    if _instance["pid"] != pid:
+        _instance.update(pid=pid, id=f"{pid}-{secrets.token_hex(4)}")
+    return str(_instance["id"])
 
 
 @api_bp.route("/readyz")
@@ -338,9 +354,11 @@ def settings_update() -> ResponseReturnValue:
             else:
                 updates[key] = str(value) if value is not None else ""
 
-        cron_val = updates.get("AUTO_SYNC_CRON") or data.get("AUTO_SYNC_CRON", "")
-        sync_type = updates.get("AUTO_SYNC_TYPE") or data.get("AUTO_SYNC_TYPE", "")
-        sync_enabled = updates.get("AUTO_SYNC_ENABLED", "false").lower() in ("true", "1")
+        # A save sends only what changed: the rest of the schedule is what .env holds.
+        saved = parse_env_file()
+        cron_val = updates.get("AUTO_SYNC_CRON", saved.get("AUTO_SYNC_CRON", ""))
+        sync_type = updates.get("AUTO_SYNC_TYPE", saved.get("AUTO_SYNC_TYPE", ""))
+        sync_enabled = updates.get("AUTO_SYNC_ENABLED", saved.get("AUTO_SYNC_ENABLED", "false")).lower() in ("true", "1")
         if sync_enabled and sync_type == "cron" and cron_val:
             try:
                 from apscheduler.triggers.cron import CronTrigger
@@ -564,6 +582,8 @@ def panel_html(panel_name: str) -> ResponseReturnValue:
             tag_cache_tracks=tag_cache_tracks,
             tag_overrides=tag_overrides_data,
         )
+    if panel_name == "notices":
+        return render_template("partials/_notices.html", notices=dashboard_notices(get_scrobble_source()), docs_url=DOCS_URL)
     if panel_name == "custompl":
         custom_playlists = load_custom_playlists_config()
         return render_template("partials/_panel_custompl.html", custom_playlists=custom_playlists)
@@ -818,7 +838,7 @@ def restart_server() -> ResponseReturnValue:
             jsonify(
                 {
                     "status": "unsupported",
-                    "error": "Server is not running under Gunicorn or the Werkzeug reloader; restart manually.",
+                    "error": _("This server can't restart itself: it runs without Gunicorn or the reloader. Restart it by hand."),
                 }
             ),
             409,
@@ -837,7 +857,7 @@ def restart_server() -> ResponseReturnValue:
             os._exit(3)
 
     threading.Thread(target=delayed_restart, daemon=True).start()
-    return jsonify({"status": "restarting", "mode": "gunicorn" if gunicorn_master_pid else "werkzeug"})
+    return jsonify({"status": "restarting", "mode": "gunicorn" if gunicorn_master_pid else "werkzeug", "instance": instance_id()})
 
 
 @api_bp.route("/scheduler/status")

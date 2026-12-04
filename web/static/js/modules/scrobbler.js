@@ -12,6 +12,7 @@ let currentPage = 0
 let dryRun = true
 let authPollTimer = null
 let sourceStatus = { source: "listenbrainz", source_label: "ListenBrainz", connect: "token" }
+let lastAuthStatus = null
 
 export const SOURCE_LABELS = { listenbrainz: "ListenBrainz", librefm: "Libre.fm", lastfm: "Last.fm" }
 
@@ -365,31 +366,53 @@ export async function scrobblerReset() {
   await loadScrobblerData()
 }
 
+function fieldValue(id) {
+  return document.getElementById(id)?.value?.trim() || ""
+}
+
+/** The source an element is about: in Settings the one picked in the form (saved or not), elsewhere the saved one. */
+function sourceFor(el) {
+  if (el?.closest("#settingsForm")) return fieldValue("SCROBBLE_SOURCE") || sourceStatus.source
+  return sourceStatus.source
+}
+
+/** The connection the status shows for ``source``: only that source's own token or session, checked against the username next to it. */
+function authView(status, source, inForm) {
+  const conn = status.connections?.[source] || { connected: false, user: "" }
+  const user = inForm ? fieldValue(source === "listenbrainz" ? "LISTENBRAINZ_USER" : "AUDIOSCROBBLER_USER") : status.source_user || ""
+  if (conn.connected) {
+    if (conn.user && user && conn.user.toLowerCase() !== user.toLowerCase()) {
+      return { state: "invalid", connected: true, label: _("Connected as %(user)s, which is not the username in Settings", { user: conn.user }) }
+    }
+    return { state: "valid", connected: true, label: _("Connected as %(user)s", { user: conn.user || user }) }
+  }
+  if (source === "listenbrainz") return { state: "missing", connected: false, label: _("Not connected: paste your user token") }
+  const hasSecret = source !== "lastfm" || (inForm ? Boolean(fieldValue("AUDIOSCROBBLER_API_SECRET")) : status.has_secret)
+  return { state: "missing", connected: false, label: hasSecret ? _("Not connected") : _("Not connected: the API secret is missing") }
+}
+
 function renderAuthStatus(status) {
   if (status.source) sourceStatus = status
+  if (status.connections) lastAuthStatus = status
   for (const el of document.querySelectorAll("[data-source-name]")) {
-    if (!el.closest("#setupModal")) el.textContent = sourceLabel()
+    if (!el.closest("#setupModal, #settingsForm")) el.textContent = sourceLabel()
   }
+  if (!lastAuthStatus) return
   for (const el of document.querySelectorAll("[data-scrobbler-auth-status]")) {
-    const text = el.querySelector(".auth-status-text")
+    const view = authView(lastAuthStatus, sourceFor(el), Boolean(el.closest("#settingsForm")))
     el.classList.remove("checking", "valid", "invalid", "missing")
-    let label
-    if (status.connected && !status.account_mismatch) {
-      el.classList.add("valid")
-      label = _("Connected as %(user)s", { user: status.session_user || status.source_user })
-    } else if (status.account_mismatch) {
-      el.classList.add("invalid")
-      label = _("Connected as %(user)s, which is not the username in Settings", { user: status.session_user })
-    } else {
-      el.classList.add("missing")
-      if (status.connect === "token") label = _("Not connected: paste your user token")
-      else label = status.has_secret ? _("Not connected") : _("Not connected: the API secret is missing")
-    }
-    if (text) text.textContent = label
+    el.classList.add(view.state)
+    const text = el.querySelector(".auth-status-text")
+    if (text) text.textContent = view.label
   }
   for (const btn of document.querySelectorAll("[data-scrobbler-disconnect]")) {
-    btn.hidden = !status.connected
+    btn.hidden = !authView(lastAuthStatus, sourceFor(btn), Boolean(btn.closest("#settingsForm"))).connected
   }
+}
+
+/** Show the status again for what the Settings form holds now (the source picked, the usernames), without asking the server. */
+export function rerenderScrobblerAuthStatus() {
+  if (lastAuthStatus) renderAuthStatus(lastAuthStatus)
 }
 
 export async function refreshScrobblerAuthStatus() {
@@ -422,7 +445,7 @@ export async function scrobblerConnect(el) {
     const data = await fetchJson("/api/scrobbler/auth/start", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ api_secret: secret }),
+      body: JSON.stringify({ api_secret: secret, source: sourceFor(el) }),
     })
     refreshScrobblerAuthStatus()
     showAuthSteps(
@@ -479,15 +502,25 @@ export async function scrobblerConnectToken(el) {
     input?.focus()
     return
   }
+  const userInput = el.dataset.userInput ? document.getElementById(el.dataset.userInput) : null
   el.disabled = true
   try {
     const data = await fetchJson("/api/scrobbler/auth/token", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token }),
+      body: JSON.stringify(userInput ? { token, user: userInput.value.trim() } : { token }),
     })
     if (input) input.value = ""
-    showToast(_("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user }), "success")
+    // Show the new connection at once; the status from the server below confirms it.
+    if (lastAuthStatus?.connections) lastAuthStatus.connections.listenbrainz = { connected: true, user: data.user }
+    if (userInput && data.filled_user) {
+      userInput.value = data.user
+      userInput.dispatchEvent(new Event("input", { bubbles: true }))
+    }
+    const inForm = Boolean(el.closest("#settingsForm"))
+    const unsaved = inForm && (data.filled_user || sourceFor(el) !== sourceStatus.source)
+    const connected = _("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user })
+    showToast(unsaved ? `${connected}. ${_("Save the settings to use this listen source and username.")}` : connected, "success")
     await refreshScrobblerAuthStatus()
   } catch (e) {
     showToast(e.message, "error")
@@ -496,9 +529,10 @@ export async function scrobblerConnectToken(el) {
   }
 }
 
-export async function scrobblerDisconnect() {
-  const source = sourceLabel()
-  const token = sourceStatus.connect === "token"
+export async function scrobblerDisconnect(el) {
+  const sourceName = sourceFor(el)
+  const source = SOURCE_LABELS[sourceName] || sourceLabel()
+  const token = sourceName === "listenbrainz"
   const removed = token
     ? _("The token is removed from .env and live scrobbling stops.")
     : _("The session key is removed from .env and live scrobbling stops.")
@@ -512,7 +546,11 @@ export async function scrobblerDisconnect() {
   })
   if (!ok) return
   try {
-    await fetchJson("/api/scrobbler/auth/disconnect", { method: "POST" })
+    await fetchJson("/api/scrobbler/auth/disconnect", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ source: sourceName }),
+    })
   } catch (e) {
     showToast(_("Could not disconnect: %(error)s", { error: e.message }), "error")
     return
