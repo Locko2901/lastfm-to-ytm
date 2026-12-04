@@ -2,14 +2,17 @@
 
 A track is found by its MusicBrainz recording: through ListenBrainz's mapper
 when a ListenBrainz token is set (50 tracks per request), else through the
-MusicBrainz search (one request per second, as MusicBrainz asks). A match only
-counts when the app's own duplicate rule says it is the same track (same
-title, a shared artist, the same version). Found and missing recordings are
-cached, so each track is looked up once.
+MusicBrainz search (one request per second, as MusicBrainz asks); when that
+finds nothing, a second search asks for the title the duplicate rule compares
+(no "feat.", brackets or leading artist name) by the first credited artist. A
+match only counts when the app's own duplicate rule says it is the same track
+(same title, a shared artist, the same version). Found and missing recordings
+are cached, so each track is looked up once (a miss again after a week).
 
 Tags come from ListenBrainz's copy of the MusicBrainz tags: the recording's
-and its release group's first, the artist's when the track has none. Their
-counts are votes, so the minimum is a share of the top tag's votes.
+and its release group's, and its artist's as well. A track with no recording
+takes its artist's tags when MusicBrainz knows the artist. Their counts are
+votes, so the minimum is a share of the top tag's votes.
 """
 
 from __future__ import annotations
@@ -21,18 +24,22 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from typing import Any
+from urllib.parse import urlencode
 
 import requests
 
 from ..cache import JSONCache
 from ..scrobbler.matching import MATCH, artist_keys, compare, track_key
+from ..search.normalization import RE_ARTIST_SPLIT, match_key, strip_feat_clauses, tokens
+from ..search.queries import title_core
 from .base import SourceError
 from .http import Pacer, header_seconds, pacer_for, user_agent
 from .listenbrainz import LABS_URL, ListenBrainzClient
 
 log = logging.getLogger(__name__)
 
-MUSICBRAINZ_URL = "https://musicbrainz.org/ws/2"
+MUSICBRAINZ_SITE = "https://musicbrainz.org"
+MUSICBRAINZ_URL = f"{MUSICBRAINZ_SITE}/ws/2"
 MUSICBRAINZ_INTERVAL_SECONDS = 1.1
 SEARCH_LIMIT = 15
 MIN_ARTIST_SCORE = 90
@@ -43,6 +50,10 @@ SIMILAR_RECORDINGS_ALGORITHM = "session_based_days_7500_session_300_contribution
 TRACK = "track"
 ARTIST = "artist"
 PROVIDER = "musicbrainz"
+LOOKUP_VERSION = 2
+"""How tracks are looked up and their tags picked: 2 adds the cleaned second search and the artist's tags
+(merged with the track's, and for tracks with no recording). Misses and tag cache entries of an older
+version are looked up again."""
 
 _LUCENE_SPECIAL = re.compile(r'([+\-!(){}\[\]^"~*?:\\/]|&&|\|\|)')
 
@@ -55,8 +66,56 @@ class Recording:
     artist_mbids: tuple[str, ...] = ()
 
 
+@dataclass(frozen=True, slots=True)
+class TrackTags:
+    """The tags of one track, and whether a recording matched it (``found`` false: its artist's tags, if any)."""
+
+    found: bool
+    tags: list[dict[str, Any]]
+
+
 def _lucene(text: str) -> str:
     return _LUCENE_SPECIAL.sub(r"\\\1", text)
+
+
+def _younger_than(stamp: Any, days: int) -> bool:
+    """Whether the ISO time ``stamp`` is less than ``days`` old (False when it is not a time)."""
+    try:
+        at = datetime.fromisoformat(str(stamp))
+    except ValueError:
+        return False
+    return datetime.now(UTC) - at < timedelta(days=days)
+
+
+def _version(entry: Mapping[str, Any]) -> int:
+    """The ``LOOKUP_VERSION`` a cache entry was made with (1 for entries from before versions)."""
+    try:
+        return int(entry.get("version") or 1)
+    except (TypeError, ValueError):
+        return 1
+
+
+def current_entry(entry: Mapping[str, Any]) -> bool:
+    """Whether a tag cache entry stands as it is.
+
+    It must hold MusicBrainz's tags of the current ``LOOKUP_VERSION`` and, for
+    a track with no recording, be younger than ``MISSING_TTL_DAYS``.
+    """
+    if entry.get("provider") != PROVIDER or _version(entry) < LOOKUP_VERSION:
+        return False
+    return bool(entry.get("found", True)) or _younger_than(entry.get("timestamp"), MISSING_TTL_DAYS)
+
+
+def cleaned_query(artist: str, title: str) -> tuple[str, str] | None:
+    """The first credited artist and the title the duplicate rule compares, for the second search.
+
+    None when that would ask the same as the first search.
+    """
+    first = next((p.strip() for p in RE_ARTIST_SPLIT.split(artist) if p.strip()), artist)
+    clean = title_core(title, tokens(strip_feat_clauses(artist))) or title
+    if match_key(first) == match_key(artist) and match_key(clean) == match_key(title):
+        return None
+    return first, clean
 
 
 def same_track(artist: str, title: str, other_artists: Sequence[str], other_title: str) -> bool:
@@ -128,10 +187,27 @@ class MusicBrainzSearch:
         raise SourceError(f"MusicBrainz search failed after {self.max_retries} attempts: {problem}")
 
     def recording(self, artist: str, title: str) -> Recording | None:
-        """The best recording of ``title`` by ``artist`` that is the same track, preferring the one on most releases."""
+        """The best recording of ``title`` by ``artist`` that is the same track, preferring the one on most releases.
+
+        When the search finds none, a second one asks for the cleaned title by
+        the first credited artist (see ``cleaned_query``); the same-track rule
+        still decides against the names as given.
+        """
+        found = self._pick(self._recordings(artist, title), artist, title)
+        query = cleaned_query(artist, title) if found is None else None
+        if query is not None:
+            found = self._pick(self._recordings(*query), artist, title)
+        return found
+
+    def _recordings(self, artist: str, title: str) -> list[dict[str, Any]]:
         data = self._get("recording", f'recording:"{_lucene(title)}" AND artist:"{_lucene(artist)}"')
-        best: tuple[int, int, dict[str, Any]] | None = None
-        for rec in data.get("recordings") or []:
+        return [r for r in data.get("recordings") or [] if isinstance(r, dict)]
+
+    @staticmethod
+    def _pick(recordings: Iterable[Mapping[str, Any]], artist: str, title: str) -> Recording | None:
+        """The recording that is the same track as ``title`` by ``artist`` and on most releases, or None."""
+        best: tuple[int, int, Mapping[str, Any]] | None = None
+        for rec in recordings:
             credits = [c for c in rec.get("artist-credit") or [] if isinstance(c, dict)]
             names = [str(c.get("name") or "") for c in credits] + [str((c.get("artist") or {}).get("name") or "") for c in credits]
             if not same_track(artist, title, [n for n in names if n], str(rec.get("title") or "")):
@@ -146,20 +222,27 @@ class MusicBrainzSearch:
         return Recording(mbid=str(rec["id"]), artist_mbids=tuple(a for a in artists if a))
 
     def artist(self, name: str) -> str | None:
-        """The MBID of the artist called ``name`` (the best scored exact name), or None."""
+        """The MBID of the artist called ``name`` (the best scored exact name or alias, score 90 or more), or None.
+
+        Exact means the same artist keys: "Ren" is not "Ren & Stimpy", whose name only contains it.
+        """
         data = self._get("artist", f'artist:"{_lucene(name)}"')
         wanted = artist_keys(name)
         for found in data.get("artists") or []:
             if int(found.get("score") or 0) < MIN_ARTIST_SCORE:
                 continue
             names = [str(found.get("name") or "")] + [str(a.get("name") or "") for a in found.get("aliases") or [] if isinstance(a, dict)]
-            if any(artist_keys(n) & wanted == wanted for n in names if n):
+            if any(artist_keys(n) == wanted for n in names if n):
                 return str(found["id"])
         return None
 
 
 class MbidCache(JSONCache[Any]):
-    """Which MusicBrainz recording (or artist) a name was matched to, and which names had none (for a week)."""
+    """Which MusicBrainz recording (or artist) a name was matched to, and which names had none (for a week).
+
+    Entries of an older ``LOOKUP_VERSION`` are searched again once: recording
+    misses (the second search is new) and artists (the exact name rule is).
+    """
 
     def __init__(self, cache_file: str):
         super().__init__(cache_file)
@@ -169,28 +252,51 @@ class MbidCache(JSONCache[Any]):
     def _key(kind: str, *parts: str) -> str:
         return f"{kind}:" + "|".join(p.strip().lower() for p in parts)
 
-    def _fresh(self, entry: Mapping[str, Any]) -> bool:
-        try:
-            at = datetime.fromisoformat(str(entry.get("at")))
-        except ValueError:
+    @staticmethod
+    def _fresh(kind: str, entry: Mapping[str, Any]) -> bool:
+        found = bool(entry.get("mbid"))
+        if (kind == "artist" or not found) and _version(entry) < LOOKUP_VERSION:
             return False
-        days = FOUND_TTL_DAYS if entry.get("mbid") else MISSING_TTL_DAYS
-        return datetime.now(UTC) - at < timedelta(days=days)
+        return _younger_than(entry.get("at"), FOUND_TTL_DAYS if found else MISSING_TTL_DAYS)
 
     def lookup(self, kind: str, *parts: str) -> tuple[bool, dict[str, Any]]:
         """``(known, entry)``: known is False when the name was never looked up or its entry expired."""
         entry = self._cache.get(self._key(kind, *parts))
-        if not isinstance(entry, dict) or not self._fresh(entry):
+        if not isinstance(entry, dict) or not self._fresh(kind, entry):
             return False, {}
         return True, entry
 
     def store(self, kind: str, parts: Sequence[str], mbid: str | None, artists: Sequence[str] = ()) -> None:
         """Remember a match (or that there was none); call ``save`` to write."""
-        self._cache[self._key(kind, *parts)] = {"mbid": mbid or "", "artists": list(artists), "at": datetime.now(UTC).isoformat()}
+        entry = {"mbid": mbid or "", "artists": list(artists), "at": datetime.now(UTC).isoformat(), "version": LOOKUP_VERSION}
+        self._cache[self._key(kind, *parts)] = entry
 
     def save(self) -> None:
         """Write the cache."""
         self._save()
+
+    def tag_links(self, artist: str, title: str) -> dict[str, str]:
+        """Where to tag a track on musicbrainz.org, from what this cache knows (no lookup).
+
+        ``artist``: the artist's tags page (one artist tag reaches all of its
+        tracks); ``track``: the recording's tags page; ``search``: a search for
+        the artist, when the cache knows neither.
+        """
+        found, rec = self.lookup("recording", artist, title)
+        if found and rec.get("mbid"):
+            artist_mbid = next((str(a) for a in rec.get("artists") or [] if a), "")
+        else:
+            rec = {}
+            known, entry = self.lookup("artist", artist)
+            artist_mbid = str(entry.get("mbid") or "") if known else ""
+        links: dict[str, str] = {}
+        if artist_mbid:
+            links["artist"] = f"{MUSICBRAINZ_SITE}/artist/{artist_mbid}/tags"
+        if rec:
+            links["track"] = f"{MUSICBRAINZ_SITE}/recording/{rec['mbid']}/tags"
+        if not links:
+            links["search"] = f"{MUSICBRAINZ_SITE}/search?{urlencode({'query': artist, 'type': 'artist', 'method': 'indexed'})}"
+        return links
 
 
 def select_tags(groups: Iterable[Iterable[Mapping[str, Any]]], source: str, min_share: float) -> list[dict[str, Any]]:
@@ -216,10 +322,15 @@ def select_tags(groups: Iterable[Iterable[Mapping[str, Any]]], source: str, min_
 
 
 def tags_of(metadata: Mapping[str, Any], min_share: float) -> list[dict[str, Any]]:
-    """Tags of one recording's metadata: its own and its release group's, else its artist's."""
+    """Tags of a recording's or an artist's metadata: the recording's and its release group's, then the artist's ones the track has not.
+
+    The minimum share applies to each level on its own, so an artist tag counts
+    however many votes the track's own tags have.
+    """
     tag = metadata.get("tag") or {}
     track = select_tags([tag.get("recording") or [], tag.get("release_group") or []], TRACK, min_share)
-    return track or select_tags([tag.get("artist") or []], ARTIST, min_share)
+    names = {t["name"] for t in track}
+    return track + [t for t in select_tags([tag.get("artist") or []], ARTIST, min_share) if t["name"] not in names]
 
 
 class Metadata:
@@ -294,19 +405,24 @@ class Metadata:
                     found[(artist, title)] = Recording(mbid, tuple(str(a) for a in res.get("artist_mbids") or []))
         return found
 
-    def tags(
-        self, tracks: Sequence[tuple[str, str]], progress: Callable[[], None] | None = None
-    ) -> dict[tuple[str, str], list[dict[str, Any]] | None]:
-        """Tags of every track: a list (empty when the recording has none), or None when no recording matched.
+    def tags(self, tracks: Sequence[tuple[str, str]], progress: Callable[[], None] | None = None) -> dict[tuple[str, str], TrackTags]:
+        """Tags of every track (an empty list when MusicBrainz has none); a track with no recording takes its artist's.
 
         ``progress`` is called once for every recording looked up (see ``recordings``).
         """
         recs = self.recordings(tracks, progress)
-        mbids = sorted({r.mbid for r in recs.values() if r is not None})
-        meta = self.lb.recording_metadata(mbids, inc="tag") if mbids else {}
-        out: dict[tuple[str, str], list[dict[str, Any]] | None] = {}
+        meta = self.lb.metadata("recording", sorted({r.mbid for r in recs.values() if r is not None}), inc="tag")
+        unknown = sorted({artist for (artist, _title), rec in recs.items() if rec is None})
+        if unknown:
+            log.info("Looking up the artists of tracks MusicBrainz doesn't know (%d)", len(unknown))
+        artist_mbids = {name: self.artist_mbid(name) for name in unknown}
+        artist_meta = self.lb.metadata("artist", sorted({m for m in artist_mbids.values() if m}), inc="tag")
+        out: dict[tuple[str, str], TrackTags] = {}
         for key, rec in recs.items():
-            out[key] = None if rec is None else tags_of(meta.get(rec.mbid) or {}, self.min_share)
+            if rec is not None:
+                out[key] = TrackTags(True, tags_of(meta.get(rec.mbid) or {}, self.min_share))
+            else:
+                out[key] = TrackTags(False, tags_of(artist_meta.get(artist_mbids.get(key[0]) or "") or {}, self.min_share))
         return out
 
     def artist_mbid(self, name: str) -> str | None:
@@ -369,7 +485,7 @@ class Metadata:
             score = 1.0 / (1 + 0.15 * rank)
             rank += 1
             picks += [(score, str(r.get("recording_mbid") or "")) for r in recordings[:tracks_per_artist] if isinstance(r, dict)]
-        meta = self.lb.recording_metadata([m for _s, m in picks if m], inc="artist")
+        meta = self.lb.metadata("recording", [m for _s, m in picks if m], inc="artist")
         out = []
         for score, rec_mbid in picks:
             info = meta.get(rec_mbid) or {}

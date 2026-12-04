@@ -129,7 +129,7 @@ Tags and recommendations now come from ListenBrainz and MusicBrainz for every so
 
 - **Tags are MusicBrainz's community tags** for the recording, its release and its artist. The vocabulary differs from Last.fm's: more genre names, fewer personal or chart tags. A tag playlist's members can change noticeably, especially for niche music.
 - **Votes are counted differently.** MusicBrainz tags have few votes each, so `TAG_MIN_COUNT` now means *at least this share of the top tag's votes, in percent* (default 10).
-- **Tracks MusicBrainz doesn't know** show *Not found on MusicBrainz* in the Track Tags tab, and the **Not Found** chip lists them. Give them tags with **Edit Tags** ([tag overrides](tag-playlists.md#tag-overrides)), or add the music or its tags on [musicbrainz.org](https://musicbrainz.org/) so everyone benefits.
+- **Tracks MusicBrainz doesn't know** get their artist's tags when MusicBrainz knows the artist, else they show *Not found on MusicBrainz* in the Track Tags tab; the **Not Found** chip lists them all. Give them tags with **Edit Tags** ([tag overrides](tag-playlists.md#tag-overrides)), or add the music or its tags on [musicbrainz.org](https://musicbrainz.org/) so everyone benefits.
 - **Tags from 2.x** in the cache carry an *Old tags* badge until the track is looked up again; they are never mixed with the new ones in a playlist.
 - **Discovery playlists** use ListenBrainz's similar recordings and artist radio, so their suggestions change too.
 

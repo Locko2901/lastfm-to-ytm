@@ -462,6 +462,40 @@ def test_tag_overrides_and_suggestions_endpoints(client, web_paths):
     assert "rock" in resp.get_json()["tags"]
 
 
+def test_the_tags_panel_links_tracks_without_tags_to_musicbrainz(client, web_paths):
+    from src.sources.metadata import LOOKUP_VERSION, PROVIDER, MbidCache
+
+    tc = TagCache(str(web_paths["TAG_CACHE_FILE"]))
+    tc.set("Known", "Bare", [], provider=PROVIDER, found=True, version=LOOKUP_VERSION)
+    tc.set("Lost", "Song", [], provider=PROVIDER, found=False, version=LOOKUP_VERSION)
+    tc.set("Nobody Knows", "Song", [], provider=PROVIDER, found=False, version=LOOKUP_VERSION)
+    tc.set("Tagged", "Song", [{"name": "pop", "count": 2, "source": "artist"}], provider=PROVIDER, found=False, version=LOOKUP_VERSION)
+    mbids = MbidCache(str(web_paths["MBID_CACHE_FILE"]))
+    mbids.store("recording", ["Known", "Bare"], "rec1", ["art1"])
+    mbids.store("artist", ["Lost"], "art9")
+    mbids.store("artist", ["Tagged"], "art5")
+    mbids.save()
+
+    html = client.get("/api/panel/tags").get_data(as_text=True)
+
+    def row(artist):
+        start = html.index(f'data-original-artist="{artist}"')
+        return html[start : html.index('class="track-actions"', start)]
+
+    known = row("Known")
+    assert 'href="https://musicbrainz.org/artist/art1/tags"' in known
+    assert 'href="https://musicbrainz.org/recording/rec1/tags"' in known
+    assert 'target="_blank" rel="noopener"' in known
+    assert "No tags found" in known
+    lost = row("Lost")
+    assert 'href="https://musicbrainz.org/artist/art9/tags"' in lost
+    assert "recording/" not in lost
+    assert "Not found on MusicBrainz" in lost
+    nobody = row("Nobody Knows")
+    assert 'href="https://musicbrainz.org/search?query=Nobody+Knows&amp;type=artist&amp;method=indexed"' in nobody
+    assert "musicbrainz.org" not in row("Tagged")
+
+
 def test_custom_playlists_get_empty(client):
     resp = client.get("/api/custom-playlists")
     assert resp.get_json() == {"playlists": []}

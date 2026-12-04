@@ -64,6 +64,14 @@
         {% else %}
         <span class="text-muted">{{ _('No tags found') }}</span>
         {% endif %}
+        {% if t.mb_links %}
+        {% set _mb_text = {'artist': _('Artist'), 'track': _('Track'), 'search': _('Artist')} %}
+        {% set _mb_title = {'artist': _("One artist tag reaches all of this artist's tracks"), 'track': _('Tags for this recording only'),
+        'search': _("MusicBrainz doesn't know this artist by this name yet")} %}
+        <span class="form-hint">{{ _('Find on MusicBrainz:') if t.mb_links.search else _('Tag on MusicBrainz:') }}
+          {% for kind, url in t.mb_links.items() %}{% if not loop.first %} · {% endif %}<a href="{{ url }}" target="_blank" rel="noopener"
+            title="{{ _mb_title[kind] }}">{{ _mb_text[kind] }}</a>{% endfor %}</span>
+        {% endif %}
         {% if t.has_override %}<span class="badge badge-override">{{ _('Override') }}</span>{% endif %}
         {% if t.legacy %}<span class="badge badge-muted"
           title="{{ _('Tags from before the switch to MusicBrainz tags; the next sync looks this track up again.') }}">{{ _('Old tags') }}</span>{% endif %}

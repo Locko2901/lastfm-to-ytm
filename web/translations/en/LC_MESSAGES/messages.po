@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 12:46+0100\n"
+"POT-Creation-Date: 2026-12-04 13:38+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -1310,7 +1310,7 @@ msgstr ""
 #: web/templates/partials/_panel_playlist.html:95
 #: web/templates/partials/_panel_tags.html:49
 #: web/templates/partials/_panel_tags.html:55
-#: web/templates/partials/_panel_tags.html:67
+#: web/templates/partials/_panel_tags.html:75
 msgid "Override"
 msgstr ""
 
@@ -2917,6 +2917,7 @@ msgstr ""
 #: web/templates/partials/_modals.html:177
 #: web/templates/partials/_modals.html:314
 #: web/templates/partials/_modals.html:393
+#: web/templates/partials/_panel_tags.html:68
 msgid "Track"
 msgstr ""
 
@@ -2940,6 +2941,7 @@ msgstr ""
 #: web/templates/partials/_modals.html:279
 #: web/templates/partials/_modals.html:350
 #: web/templates/partials/_modals.html:1402
+#: web/templates/partials/_panel_tags.html:68
 msgid "Artist"
 msgstr ""
 
@@ -5381,28 +5383,48 @@ msgid "No tags found"
 msgstr ""
 
 #: web/templates/partials/_panel_tags.html:69
+msgid "One artist tag reaches all of this artist's tracks"
+msgstr ""
+
+#: web/templates/partials/_panel_tags.html:69
+msgid "Tags for this recording only"
+msgstr ""
+
+#: web/templates/partials/_panel_tags.html:70
+msgid "MusicBrainz doesn't know this artist by this name yet"
+msgstr ""
+
+#: web/templates/partials/_panel_tags.html:71
+msgid "Find on MusicBrainz:"
+msgstr ""
+
+#: web/templates/partials/_panel_tags.html:71
+msgid "Tag on MusicBrainz:"
+msgstr ""
+
+#: web/templates/partials/_panel_tags.html:77
 msgid ""
 "Tags from before the switch to MusicBrainz tags; the next sync looks this"
 " track up again."
 msgstr ""
 
-#: web/templates/partials/_panel_tags.html:69
+#: web/templates/partials/_panel_tags.html:77
 msgid "Old tags"
 msgstr ""
 
-#: web/templates/partials/_panel_tags.html:76
+#: web/templates/partials/_panel_tags.html:84
 msgid "Edit Tags"
 msgstr ""
 
-#: web/templates/partials/_panel_tags.html:79
+#: web/templates/partials/_panel_tags.html:87
 msgid "Clear from tag cache & re-fetch on next sync"
 msgstr ""
 
-#: web/templates/partials/_panel_tags.html:100
+#: web/templates/partials/_panel_tags.html:108
 msgid "No Tag Data"
 msgstr ""
 
-#: web/templates/partials/_panel_tags.html:102
+#: web/templates/partials/_panel_tags.html:110
 msgid ""
 "Genre tags are looked up on MusicBrainz during sync. Run a sync with "
 "custom playlists enabled to populate the tag cache."

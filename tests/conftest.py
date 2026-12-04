@@ -60,6 +60,7 @@ def web_paths(monkeypatch, tmp_path):
         "SEARCH_CACHE_FILE": tmp_path / ".search_cache.json",
         "PLAYLIST_CACHE_FILE": tmp_path / ".playlist_cache.json",
         "TAG_CACHE_FILE": tmp_path / ".tag_cache.json",
+        "MBID_CACHE_FILE": tmp_path / ".mbid_cache.json",
         "TAG_OVERRIDES_FILE": tmp_path / "tag_overrides.json",
         "RUN_LOG_FILE": tmp_path / ".last_run_log.json",
         "FAILURE_LOG_FILE": tmp_path / ".last_failure.json",

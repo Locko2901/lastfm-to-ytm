@@ -374,16 +374,23 @@ class ListenBrainzClient:
                 by_index[result["index"]] = result
         return [by_index.get(i, {}) for i in range(min(len(items), LOOKUP_BATCH_SIZE))]
 
-    def recording_metadata(self, mbids: Sequence[str], inc: str = "tag artist") -> dict[str, Any]:
-        """Names, artists and tags of recordings by MBID (no token needed), keyed by MBID."""
+    def metadata(self, entity: str, mbids: Sequence[str], inc: str = "tag artist") -> dict[str, Any]:
+        """Names, artists and tags of recordings or artists (``entity`` "recording" or "artist") by MBID, keyed by MBID.
+
+        No token needed. ListenBrainz answers recordings keyed by MBID and
+        artists as a list; both come back keyed by MBID.
+        """
         found: dict[str, Any] = {}
         for i in range(0, len(mbids), METADATA_BATCH_SIZE):
             chunk = [m for m in mbids[i : i + METADATA_BATCH_SIZE] if m]
             if not chunk:
                 continue
-            resp = self._request("GET", "/1/metadata/recording/", params={"recording_mbids": ",".join(chunk), "inc": inc})
+            resp = self._request("GET", f"/1/metadata/{entity}/", params={f"{entity}_mbids": ",".join(chunk), "inc": inc})
             if isinstance(resp.payload, dict):
                 found.update(resp.payload)
+            elif isinstance(resp.payload, list):
+                key = f"{entity}_mbid"
+                found.update({str(item[key]): item for item in resp.payload if isinstance(item, dict) and item.get(key)})
         return found
 
     def radio_artist(self, artist_mbid: str, *, similar_artists: int, recordings_per_artist: int) -> dict[str, list[dict[str, Any]]]:

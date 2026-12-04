@@ -1,7 +1,7 @@
 import pytest
 
 from src.search.normalization import tokens
-from src.search.queries import build_queries, candidate_artists, clean_title_for_match, split_artist_aliases
+from src.search.queries import build_queries, candidate_artists, clean_title_for_match, split_artist_aliases, title_core
 
 
 def test_split_artist_aliases_single_artist():
@@ -27,6 +27,12 @@ def test_split_artist_aliases_empty_returns_blank():
 
 def test_clean_title_for_match_removes_bracketed():
     assert clean_title_for_match("Halo (Live)", set()) == "halo"
+
+
+def test_title_core_keeps_the_punctuation_that_clean_title_for_match_drops():
+    artist_tokens = {"artist"}
+    assert title_core("Artist - I Don't Care (feat. Guest) [Live]", artist_tokens) == "i don't care"
+    assert clean_title_for_match("Artist - I Don't Care (feat. Guest) [Live]", artist_tokens) == "i don t care"
 
 
 def test_clean_title_for_match_drops_leading_artist():
