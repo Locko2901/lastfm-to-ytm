@@ -8,6 +8,7 @@ reduced one and check that every simulated poll is a run of the real poller.
 import importlib
 import itertools
 import random
+import statistics
 import sys
 from pathlib import Path
 
@@ -167,22 +168,61 @@ def test_the_computer_s_scrobbler_shows_its_plays_and_scrobbles_them_once_they_c
     assert sim.session_source("lastfm", plays, lambda: 150.0, now_playing_shown=False).now_playing() is None
 
 
-def test_listenbrainz_shows_listens_late_and_keeps_a_skipped_song_playing_until_its_length_passed(sim):
+def test_listenbrainz_shows_playing_now_at_once_and_stores_listens_late(sim):
     plays = [sim.TruePlay("pc", 300, 100, 60, device=sim.PC), sim.TruePlay("pc2", 300, 160, 300, device=sim.PC)]
-    clock = {"t": 120.0}
+    clock = {"t": 100.0}
     lb = sim.session_source("listenbrainz", plays, lambda: clock["t"], now_playing_shown=True, delay=30.0)
     assert lb.capabilities.max_age_seconds is None
-    assert lb.now_playing() is None
-    clock["t"] = 140.0
+    assert lb.capabilities.reports_stored_at
     assert lb.now_playing().track == "pc"
-    clock["t"] = 185.0
+    clock["t"] = 159.0
     assert lb.now_playing().track == "pc"
-    clock["t"] = 195.0
+    clock["t"] = 160.0
     assert lb.now_playing().track == "pc2"
-    clock["t"] = 160 + 150 + 10.0
+    clock["t"] = 160 + 300 - 1.0
+    assert lb.now_playing().track == "pc2"
+    clock["t"] = 160 + 300.0
+    assert lb.now_playing() is None
+    clock["t"] = 160 + 150 + 29.0
     assert lb.listens_between(0, 1000) == []
-    clock["t"] = 160 + 150 + 31.0
-    assert [s.track for s in lb.listens_between(0, 1000)] == ["pc2"]
+    clock["t"] = 160 + 150 + 30.0
+    (listen,) = lb.listens_between(0, 1000)
+    assert (listen.track, listen.ts, listen.stored_at) == ("pc2", 160, 160 + 150 + 30)
+
+
+def test_a_playing_now_without_a_length_lasts_ten_minutes_and_names_can_differ(sim):
+    plays = [sim.TruePlay("pc", 300, 100, 300, device=sim.PC)]
+    clock = {"t": 100 + 400.0}
+    endless = sim.session_source("listenbrainz", plays, lambda: clock["t"], now_playing_shown=True, now_playing_length=False)
+    assert endless.now_playing().track == "pc"
+    clock["t"] = 100 + sim.PLAYING_NOW_MAX_SECONDS
+    assert endless.now_playing() is None
+    clock["t"] = 150.0
+    renamed = sim.session_source("listenbrainz", plays, lambda: clock["t"], now_playing_shown=True, renamed=1.0)
+    assert renamed.now_playing() == sim.NowPlaying("Channel", "Artist - pc", "")
+    before = sim.session_source("listenbrainz", plays, lambda: clock["t"], now_playing_shown=True, wait_for_source=False)
+    assert not before.capabilities.reports_stored_at
+
+
+def test_waiting_for_a_late_source_brings_back_the_decisions_of_one_on_time(sim):
+    options = {"sessions": 4, "intervals": (2,), "scenarios": ("mixed",), "now_playing_shown": False, "tail": sim.LAG_TAIL_SECONDS}
+    on_time = sim.simulate(DEFAULT_RULES, delay=0.0, **options)["mixed"][2]
+    late = sim.simulate(DEFAULT_RULES, delay=3600.0, wait_for_source=False, **options)["mixed"][2]
+    waiting = sim.simulate(DEFAULT_RULES, delay=3600.0, **options)["mixed"][2]
+    assert late.false > on_time.false
+    assert (waiting.false, waiting.missed) == (on_time.false, on_time.missed)
+    assert statistics.median(waiting.waits) >= 3600
+    assert max(waiting.waits) <= sim.MAX_WAIT_SECONDS
+    assert waiting.still_waiting == 0
+
+
+@pytest.mark.parametrize("scenario", ["shuffle_20", "outage", "offline"])
+def test_phone_only_sessions_never_wait_for_the_source(sim, scenario):
+    options = {"sessions": 3, "intervals": (2,), "scenarios": (scenario,), "delay": 3600.0}
+    waiting = sim.simulate(DEFAULT_RULES, **options)[scenario][2]
+    before = sim.simulate(DEFAULT_RULES, wait_for_source=False, **options)[scenario][2]
+    assert waiting == before
+    assert waiting.waits == []
 
 
 def test_a_listenbrainz_run_is_a_dry_run_of_the_real_poller(sim):

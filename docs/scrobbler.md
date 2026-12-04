@@ -80,6 +80,7 @@ according to the polls, and the decision:
 | **Skipped**, *Already playing* | It is the source's now playing track |
 | **Skipped**, other reasons | 30 s or shorter, no track length, a podcast episode, too many scrobbles around it to check (see [long outages](#long-outages)), older than the source accepts, or ignored by the server (with its code); the last two only happen with [sources that have such rules](#the-sources-rules) |
 | **Waiting** | Detected, not decided yet (see [when a play is decided](#when-a-play-is-decided)) |
+| **Waiting**, *Waiting for ListenBrainz to catch up (about N min behind)* | It would be scrobbled, but ListenBrainz may not show yet a listen another scrobbler sent for it (see [waiting while the source is behind](#waiting-while-the-source-is-behind)). Once decided, the play says how long it waited |
 | **Failed** | The source refused the request; the error is shown |
 
 Every decided play shows its listening bounds ("listened between 0:40 and 3:10
@@ -332,12 +333,13 @@ with known listening times and runs each through the scrobbler's own poller, in
 dry run with a temporary database: on the scheduler's ticks with the adaptive
 pacing above (from an idle hour before each session to two hours after it),
 with a fake history that returns what each poll would read and a fake
-ListenBrainz (a listen or a now playing sent by another scrobbler shows up 30
-seconds later, and a now playing stays until the song's length has passed or the
-next song replaced it, as on ListenBrainz). Detection, confirmation, the played
-rule, the deferral to a real-time scrobbler and the duplicate check are the
-service's own, so the tables follow any change to them; every decision is
-compared with the scrobble rule applied to the real listening times.
+ListenBrainz (a now playing sent by another scrobbler shows at once and stays
+until the song's length has passed or the next song replaced it, as on
+ListenBrainz; a listen is stored 30 seconds after it was sent, and says when).
+Detection, confirmation, the played rule, the deferral to a real-time
+scrobbler, the duplicate check and [waiting for the source](#waiting-while-the-source-is-behind)
+are the service's own, so the tables follow any change to them; every decision
+is compared with the scrobble rule applied to the real listening times.
 
 Each scenario is 40 sessions. Skipped tracks are skipped after a time drawn half
 from the first 30 seconds and half from anywhere in the track; pauses last 1 to
@@ -350,9 +352,11 @@ scenario returns, on 15% of the fetches, a list with a row moved up, a row
 missing, or the previous list. In the mixed-device scenario the sessions take
 turns between the phone and a computer whose real-time scrobbler shows each song
 as now playing while it plays and scrobbles those that reach the threshold, on
-the fake ListenBrainz the poller reads; there the missed scrobbles only count the
-phone's, and sending one of the computer's plays is always a false scrobble (a
-second scrobble of a real one, or one that should not exist). Immediate repeats
+the fake ListenBrainz the poller reads, and the scrobbler knows that real-time
+scrobbler from the day before, as an install that has run for a while does;
+there the missed scrobbles only count the phone's, and sending one of the
+computer's plays is always a false scrobble (a second scrobble of a real one, or
+one that should not exist). Immediate repeats
 are invisible in the history, so they show up as missed scrobbles. False
 scrobbles weigh most: they end up on a public profile. The tables are generated
 by the script (`--write` updates this section, `--check` fails when it is out of
@@ -377,8 +381,8 @@ Each cell: **false scrobbles** (share of sent scrobbles that should not exist) /
 | Offline stretch in a session, synced at the next online play | 5.2% / 43.5% / 55.6% | 6.1% / 42.1% / 28.6% | 8.7% / 51.8% / 0.3% | 10.3% / 52.1% / 0.0% |
 | History unreadable for two hours | 10.3% / 1.5% / 41.5% | 8.4% / 20.5% / 26.7% | 12.8% / 9.9% / 0.3% | 12.4% / 26.7% / 0.0% |
 | Inconsistent lists on 15% of the fetches | 3.2% / 2.4% / 71.0% | 5.1% / 9.1% / 36.2% | 6.4% / 20.5% / 1.3% | 8.7% / 20.2% / 0.0% |
-| Phone and a computer with a real-time scrobbler, taking turns | 5.1% / 1.0% / 79.8% | 7.0% / 2.2% / 40.0% | 10.4% / 19.1% / 1.3% | 12.6% / 32.9% / 0.0% |
-| **All scenarios** | **4.4% / 14.4% / 66.6%** | **5.3% / 17.0% / 34.8%** | **7.7% / 27.8% / 2.7%** | **9.4% / 31.7% / 1.0%** |
+| Phone and a computer with a real-time scrobbler, taking turns | 3.7% / 1.0% / 79.8% | 5.7% / 2.2% / 40.0% | 10.4% / 19.1% / 1.3% | 12.6% / 32.9% / 0.0% |
+| **All scenarios** | **4.3% / 14.4% / 66.6%** | **5.2% / 17.0% / 34.8%** | **7.7% / 27.8% / 2.7%** | **9.4% / 31.7% / 1.0%** |
 
 Polls per simulated session with adaptive pacing (each session runs from an idle hour before it to two hours after it): fastest 1 min: 114; fastest 2 min: 64; fastest 5 min: 35; fastest 10 min: 25.
 
@@ -386,54 +390,79 @@ Variants compared over all scenarios (false / missed, and the cost: 3 per false 
 
 | Tie-break | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
-| `midpoint` | 5.9% / 3.9% (cost 2051) | 8.3% / 6.4% (cost 2967) | 19.8% / 3.4% (cost 7011) | 20.4% / 5.9% (cost 7337) |
-| `shared_midpoint` | 5.0% / 13.9% (cost 2568) | 6.7% / 15.7% (cost 3166) | 14.6% / 15.3% (cost 5484) | 15.6% / 18.5% (cost 5982) |
-| `probability_50` (chosen) | 4.4% / 14.4% (cost 2451) | 5.3% / 17.0% (cost 2887) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
-| `probability_75` | 3.4% / 15.3% (cost 2285) | 3.4% / 26.8% (cost 3223) | 5.5% / 39.1% (cost 4642) | 7.4% / 61.3% (cost 6611) |
-| `certain_only` | 3.0% / 22.7% (cost 2794) | 3.9% / 54.1% (cost 5575) | 14.8% / 85.6% (cost 8687) | 16.8% / 88.7% (cost 8946) |
+| `midpoint` | 5.8% / 3.9% (cost 2030) | 8.2% / 6.4% (cost 2949) | 19.8% / 3.4% (cost 7011) | 20.4% / 5.9% (cost 7337) |
+| `shared_midpoint` | 4.9% / 13.9% (cost 2547) | 6.6% / 15.7% (cost 3148) | 14.6% / 15.3% (cost 5484) | 15.6% / 18.5% (cost 5982) |
+| `probability_50` (chosen) | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `probability_75` | 3.4% / 15.3% (cost 2273) | 3.4% / 26.8% (cost 3214) | 5.5% / 39.1% (cost 4642) | 7.4% / 61.3% (cost 6611) |
+| `certain_only` | 2.9% / 22.7% (cost 2782) | 3.9% / 54.1% (cost 5572) | 14.8% / 85.6% (cost 8687) | 16.8% / 88.7% (cost 8946) |
 
 | End unknown | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
-| `count` (chosen) | 4.4% / 14.4% (cost 2451) | 5.3% / 17.0% (cost 2887) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
-| `skip` | 3.0% / 22.4% (cost 2783) | 4.2% / 24.8% (cost 3248) | 6.5% / 34.8% (cost 4507) | 8.6% / 37.4% (cost 5162) |
-| `pause_window` | 3.3% / 19.0% (cost 2569) | 4.3% / 21.4% (cost 2985) | 6.6% / 32.3% (cost 4352) | 8.6% / 36.2% (cost 5080) |
+| `count` (chosen) | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `skip` | 3.0% / 22.4% (cost 2777) | 4.2% / 24.8% (cost 3236) | 6.5% / 34.8% (cost 4507) | 8.6% / 37.4% (cost 5162) |
+| `pause_window` | 3.3% / 19.0% (cost 2557) | 4.2% / 21.4% (cost 2973) | 6.6% / 32.3% (cost 4352) | 8.6% / 36.2% (cost 5080) |
 
 | Timing unknown | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
-| `count` (chosen) | 4.4% / 14.4% (cost 2451) | 5.3% / 17.0% (cost 2887) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
-| `skip` | 3.7% / 17.9% (cost 2562) | 4.9% / 19.4% (cost 2981) | 6.9% / 31.7% (cost 4377) | 8.6% / 36.1% (cost 5080) |
+| `count` (chosen) | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `skip` | 3.6% / 17.9% (cost 2544) | 4.9% / 19.4% (cost 2966) | 6.9% / 31.7% (cost 4377) | 8.6% / 36.1% (cost 5080) |
 
 | Burst: seconds per play | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
-| `3 s` | 4.4% / 14.4% (cost 2451) | 5.3% / 17.0% (cost 2887) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
-| `5 s` (chosen) | 4.4% / 14.4% (cost 2451) | 5.3% / 17.0% (cost 2887) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
-| `10 s` | 5.4% / 13.2% (cost 2620) | 5.4% / 17.0% (cost 2923) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
-| `20 s` | 9.3% / 13.2% (cost 3745) | 7.3% / 15.4% (cost 3310) | 7.9% / 27.8% (cost 4318) | 9.4% / 31.7% (cost 4968) |
+| `3 s` | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `5 s` (chosen) | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `10 s` | 5.3% / 13.2% (cost 2602) | 5.4% / 17.0% (cost 2908) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `20 s` | 9.3% / 13.2% (cost 3727) | 7.3% / 15.4% (cost 3295) | 7.9% / 27.8% (cost 4318) | 9.4% / 31.7% (cost 4968) |
 
 | New rows | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
-| `confirmed by the next poll` (chosen) | 4.4% / 14.4% (cost 2451) | 5.3% / 17.0% (cost 2887) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
-| `every fetch trusted` | 32.7% / 15.4% (cost 12944) | 6.5% / 17.7% (cost 3263) | 8.3% / 28.3% (cost 4493) | 9.7% / 31.8% (cost 5038) |
+| `confirmed by the next poll` (chosen) | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `every fetch trusted` | 32.7% / 15.4% (cost 12926) | 6.4% / 17.7% (cost 3248) | 8.3% / 28.3% (cost 4493) | 9.7% / 31.8% (cost 5038) |
 
 | Real-time deferral (mixed devices) | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
 | `off` | 6.0% / 1.0% (cost 79) | 9.6% / 2.2% (cost 119) | 19.0% / 17.6% (cost 250) | 21.2% / 21.7% (cost 274) |
-| `gap 2 min` | 5.1% / 1.0% (cost 67) | 7.0% / 2.2% (cost 86) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
-| `gap 5 min` | 5.1% / 1.0% (cost 67) | 7.0% / 2.2% (cost 86) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
-| `gap 10 min` (chosen) | 5.1% / 1.0% (cost 67) | 7.0% / 2.2% (cost 86) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
-| `gap 15 min` | 5.1% / 1.0% (cost 67) | 7.0% / 2.2% (cost 86) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
-| `gap 2 min, no now playing` | 6.2% / 1.0% (cost 82) | 8.4% / 2.0% (cost 103) | 12.7% / 19.1% (cost 180) | 12.6% / 32.9% (cost 199) |
-| `gap 5 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.9% / 2.0% (cost 97) | 12.7% / 19.1% (cost 180) | 12.6% / 32.9% (cost 199) |
-| `gap 10 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.9% / 2.0% (cost 97) | 12.7% / 19.1% (cost 180) | 12.6% / 32.9% (cost 199) |
-| `gap 15 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.9% / 2.0% (cost 97) | 12.9% / 20.0% (cost 183) | 12.6% / 32.9% (cost 199) |
+| `gap 2 min` | 3.7% / 1.0% (cost 49) | 5.7% / 2.2% (cost 71) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
+| `gap 5 min` | 3.7% / 1.0% (cost 49) | 5.7% / 2.2% (cost 71) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
+| `gap 10 min` (chosen) | 3.7% / 1.0% (cost 49) | 5.7% / 2.2% (cost 71) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
+| `gap 15 min` | 3.7% / 1.0% (cost 49) | 5.7% / 2.2% (cost 71) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
+| `gap 2 min, no now playing` | 6.2% / 1.0% (cost 82) | 8.4% / 2.2% (cost 104) | 12.7% / 19.1% (cost 180) | 12.6% / 32.9% (cost 199) |
+| `gap 5 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.7% / 2.2% (cost 95) | 12.7% / 19.1% (cost 180) | 12.6% / 32.9% (cost 199) |
+| `gap 10 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.7% / 2.2% (cost 95) | 12.7% / 19.1% (cost 180) | 12.6% / 32.9% (cost 199) |
+| `gap 15 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.7% / 2.2% (cost 95) | 12.9% / 20.0% (cost 183) | 12.6% / 32.9% (cost 199) |
 
 The idle interval (all scenarios, at the default fastest interval; the polls include an idle hour before and two hours after each session):
 
 | Idle interval (fastest 2 min) | False / missed / certain | Polls per session |
 |---|---|---|
 | 5 min | 4.6% / 16.7% / 34.9% | 74 |
-| 10 min (default) | 5.3% / 17.0% / 34.8% | 64 |
-| 15 min | 5.9% / 17.2% / 31.8% | 56 |
+| 10 min (default) | 5.2% / 17.0% / 34.8% | 64 |
+| 15 min | 5.8% / 17.2% / 31.8% | 56 |
+
+Waiting for the source while it is behind (the mixed-device scenario at the default fastest interval of 2 minutes, polled until 7 hours after each session). Each row shows how the computer's real-time scrobbler sends playing now and how late ListenBrainz stores its listens; *before* decides as if the source could not be waited for. The waits count from when a play would have been sent:
+
+| Playing now | Listens stored | Before: false / missed / certain | Waiting: false / missed / certain | Plays that waited: share, median, 95th percentile |
+|---|---|---|---|---|
+| with its length | at once | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.1%, 4 min, 4 min |
+| with its length | 30 s later | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.1%, 4 min, 6 min |
+| with its length | 5 min later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 8 min, 10 min |
+| with its length | 1 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 66 min, 77 min |
+| with its length | 3 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 188 min, 198 min |
+| without a length | at once | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.7%, 4 min, 4 min |
+| without a length | 30 s later | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.7%, 4 min, 6 min |
+| without a length | 5 min later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.8%, 8 min, 10 min |
+| without a length | 1 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.8%, 66 min, 78 min |
+| without a length | 3 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.8%, 188 min, 198 min |
+| with its length, a fifth of the songs under other names | at once | 5.9% / 2.0% / 40.0% | 5.9% / 2.0% / 40.0% | 16.4%, 4 min, 4 min |
+| with its length, a fifth of the songs under other names | 30 s later | 5.9% / 2.0% / 40.0% | 5.9% / 2.0% / 40.0% | 16.4%, 4 min, 6 min |
+| with its length, a fifth of the songs under other names | 5 min later | 13.6% / 2.0% / 40.0% | 5.9% / 2.0% / 40.0% | 20.4%, 8 min, 10 min |
+| with its length, a fifth of the songs under other names | 1 h later | 19.6% / 2.0% / 40.0% | 5.9% / 2.0% / 40.0% | 24.2%, 64 min, 72 min |
+| with its length, a fifth of the songs under other names | 3 h later | 19.6% / 2.0% / 40.0% | 5.9% / 2.0% / 40.0% | 24.2%, 186 min, 192 min |
+| not sent | at once | 7.9% / 2.2% / 40.0% | 7.7% / 2.2% / 40.0% | 46.8%, 4 min, 24 min |
+| not sent | 30 s later | 7.9% / 2.0% / 40.0% | 7.7% / 2.2% / 40.0% | 47.0%, 4 min, 24 min |
+| not sent | 5 min later | 37.5% / 2.0% / 40.0% | 7.7% / 2.2% / 40.0% | 69.1%, 8 min, 26 min |
+| not sent | 1 h later | 50.6% / 2.0% / 40.0% | 7.7% / 2.2% / 40.0% | 87.6%, 64 min, 80 min |
+| not sent | 3 h later | 50.6% / 2.0% / 40.0% | 7.7% / 2.2% / 40.0% | 87.6%, 184 min, 204 min |
 
 ### Choosing the intervals
 
@@ -512,7 +541,9 @@ Each poll goes through the waiting plays in this order:
    scrobbler was active is [left to it](#leaving-plays-to-a-real-time-scrobbler);
 4. a play the played rule did not count is skipped;
 5. a play a recent scrobble or the now playing track covers is a duplicate;
-6. the rest are scrobbled in batches of 50 (or recorded as *would scrobble* in
+6. a play another scrobbler may still cover [waits](#waiting-while-the-source-is-behind)
+   while the source is behind;
+7. the rest are scrobbled in batches of 50 (or recorded as *would scrobble* in
    the dry run).
 
 ### Leaving plays to a real-time scrobbler
@@ -536,8 +567,9 @@ be judged from the history, and counted whenever the bounds or a model allow it.
   is not YouTube Music), it was idle at that time. Some real-time scrobblers
   never send now playing, so a poll that saw nothing only counts as idle once
   the real-time scrobbler was seen showing the song on top (in the last 30
-  days). ListenBrainz keeps a now playing until the song's length has passed or
-  the next song replaced it, also after a skip, so it can show a song a little
+  days). ListenBrainz keeps a now playing until the song's length has passed (10
+  minutes when the scrobbler sends no length) or the next song replaced it, also
+  after a skip, so it can show a song a little
   longer than it played; that only stretches an active period a bit.
 - **Scrobbles that are not the scrobbler's own.** Each recent scrobble marks the
   start of a track on the other device. The [ledger](#the-ledger) tells the
@@ -578,6 +610,110 @@ service), turn the setting off: plays on the phone while that player scrobbles
 would otherwise be left to it. When the source cannot be read, plays the played
 rule counts wait as usual, and plays it does not count are skipped by the
 played rule alone.
+
+### Waiting while the source is behind
+
+ListenBrainz shows a now playing at once, but it stores a finished listen
+through a queue, and only then does the listen show among your listens. That
+queue can run minutes to hours behind (about an hour in early December 2026).
+Meanwhile the scrobbler would decide without the listens your real-time
+scrobblers sent, and scrobble some of their plays a second time. What it misses
+then:
+
+- **A real-time scrobbler that sends no now playing.** Its activity only shows
+  through its listens, which come late.
+- **A now playing under other names than the history shows**, for example an
+  upload that a desktop scrobbler names after the channel ("Channel", "Artist -
+  Title"). The polls cannot tell it is the song on top, so only its listens show
+  that it was active.
+- **Gaps in the polls**: a now playing that came and went between two polls far
+  apart, or at a poll that could not read it.
+
+A real-time scrobbler whose now playing matches the history needs no wait: the
+polls see it at once, and its plays are [left to it](#leaving-plays-to-a-real-time-scrobbler).
+
+**Which plays wait.** Only a play about to be scrobbled (or recorded as *would
+scrobble* in the dry run): a play left to a real-time scrobbler, a duplicate, or
+one the played rule skips cannot be doubled. It waits when all of these hold:
+
+1. the source says when it stored each listen. ListenBrainz does; the
+   Audioscrobbler servers do not, nor may another server with the ListenBrainz
+   API (`LISTENBRAINZ_API_URL`), and with them nothing ever waits;
+2. another scrobbler was seen in the last 30 days: a now playing of any track at
+   a poll, or a listen the scrobbler did not send. Without one nothing can
+   double a play;
+3. the polls do not rule another scrobbler out. They do when a scrobbler that
+   sends now playing is known, every poll from the start of the play's range
+   (its duplicate window plus 5 minutes, or 10.5 minutes before its start
+   window, whichever starts earlier) until now saw nothing playing at all, no
+   two of them (nor the first one and the start of the range) are more than 10.5
+   minutes apart, and no listen of another scrobbler lies in that range. A now
+   playing of any other track, a poll that could not read it, and a longer gap
+   all count as a sign of another scrobbler. With
+   `SCROBBLER_DEFER_TO_REALTIME` off the polls do not read now playing, so they
+   never rule one out;
+4. the source has not caught up: it has not yet stored everything sent until
+   the play fell due or until it could have ended (the poll that found it plus
+   its length), whichever is later, plus 2 minutes. A listen another scrobbler
+   sent for the play was sent by then; that is never later than the end of its
+   duplicate window, which for a play of [unknown timing](#timing-unknown) lies
+   a day ahead although it was played before it showed up.
+
+Then it waits, and each poll decides it again with what the source has stored
+meanwhile: left to the real-time scrobbler, a duplicate, skipped, or once the
+source has caught up, scrobbled. The decision says how long it waited.
+
+**How far behind the source is.** ListenBrainz says for each listen when it
+stored it (`inserted_at`), and it stores listens in the order they arrive. So a
+stored listen vouches for every listen sent before it:
+
+- the scrobbler's own scrobbles work as probes: once one is stored, everything
+  sent before the poll that sent it is stored too;
+- another scrobbler's listen was sent at its listen time or later, so it vouches
+  for everything sent before that time (less 30 seconds for the other device's
+  clock).
+
+The latest of these times is the **proof**. Each stored listen also bounds how
+far behind the source was when it stored it: the time it was stored minus the
+time it was certainly sent after (exact for the scrobbler's own; for another
+scrobbler's at most the time between its listen time and its sending, which
+can be the length of the song). The **lag** is the smallest of these bounds
+among the listens stored in the half hour up to the newest one, so that an
+import or an offline cache that sends old listens does not pass for a slow
+queue. The source has stored everything up to the proof, or up to now minus the
+last lag, whichever is later.
+
+When nobody else listens, no new listens arrive, and that is no sign of a
+queue: the last measured lag stays as it was, and a waiting play is decided once
+that much time has passed. Before any listen with a stored time was read, only
+the proof counts. While plays wait, each poll reads the listens from their
+range up to now, so the newest listens move the proof and the lag. The Scrobbler
+tab shows the last lag on a waiting play ("about N min behind"), or no number
+before there is one.
+
+**The longest wait is 6 hours**, counted from when the play would first have
+been scrobbled. Then it is decided anyway, as if the source had caught up, and
+its decision says so ("Decided after the longest wait (360 min), although
+ListenBrainz had not caught up"); a listen ListenBrainz stores later can then
+double it. Six hours cover the delays seen so far with room to spare, and keep
+plays from piling up during a longer outage of the source. It is not a setting.
+
+**What it costs.** Nothing while no other scrobbler is around, or while the polls
+rule one out. While plays wait, each poll makes one listens request for all of
+them that lie within a day of each other (more only when they hold over 1,000
+listens), at the poll's own pace, which waiting does not change: 30 requests an
+hour at the fastest interval of 2 minutes, 6 an hour at the idle interval of 10
+minutes, at most 180 for a play that waits the whole 6 hours at the fast pace.
+ListenBrainz allows 30 requests per 10 seconds, and the client keeps to one per
+second.
+
+The last table of the [simulation results](#simulation-results) shows the
+effect on the mixed-device scenario. With a real-time scrobbler whose now
+playing matches the history, a late source costs little, since the polls see it
+at once. Without now playing, or with a fifth of the songs under other names, a
+source 5 minutes to 3 hours late doubles many of the computer's plays. Waiting
+brings the false scrobbles back to what a source on time gives, at the cost of
+the waits shown.
 
 ### The window
 
@@ -693,6 +829,7 @@ oldest first in batches of up to 50. Where they differ:
 | Daily limit | (none) | The unsupported option's ignored code 5: plays go back to waiting and are retried by later polls |
 | Rejected credentials | A refused token: plays go back to waiting and the failure is reported; connect again in Settings | An invalid session (error 9): the same |
 | Other errors | The batch is recorded as failed with the error | The same |
+| When a listen was stored | Given with each listen, so plays can [wait](#waiting-while-the-source-is-behind) while it is behind | Not given: plays never wait |
 
 ## Failures and notifications
 
@@ -725,8 +862,9 @@ does not notify on every poll. The notification is a sync failure with sync type
 ## Data and privacy
 
 - `runtime/scrobbler.db` (SQLite) holds the last history snapshot, the poll log
-  and whether a real-time scrobbler was playing at each poll (kept 30 days), and
-  every detected play with its decision (kept 90 days). Like the other
+  and whether a real-time scrobbler was playing (the song on top, or another
+  track) at each poll (kept 30 days), how far behind the source was last seen,
+  and every detected play with its decision (kept 90 days). Like the other
   databases it is a record of your listening.
 - The ListenBrainz token, or the session key (and API secret) of an
   Audioscrobbler server, live in `.env` like your other credentials and are
@@ -759,3 +897,7 @@ does not notify on every poll. The notification is a sync failure with sync type
   only. A phone play whose start window also holds the start of activity on the
   computer (a device switch between two polls) is left to the real-time
   scrobbler.
+- A source that falls behind only shows it once listens come out of its queue
+  late (or the scrobbler's own scrobbles do). Until then the
+  [wait](#waiting-while-the-source-is-behind) goes by the lag measured last, so
+  the first plays after the source fell behind can still be doubled.

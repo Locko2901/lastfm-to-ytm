@@ -68,12 +68,31 @@ function reasonText(play, prefs) {
     return _("The bounds leave it open; the tie-break says it stayed under the %(needed)s a scrobble needs", { needed })
   }
   if (play.status === "failed") return _("The source refused it: %(error)s", { error: detail.error || "" })
+  if (play.status === "pending" && play.reason === "source_lag") return sourceLagText(detail.source_lag)
   if (play.status === "pending" && play.next_window_end == null) {
     return _("Still the newest play: decided once it has been on top long enough, or when the next play appears")
   }
   if (play.status === "pending") return _("Decided a minute after the next play appeared, so real-time scrobblers can act first")
   if (play.status === "sending") return _("Sent, waiting to confirm the source received it")
   return reasons[play.reason] || ""
+}
+
+function wholeMinutes(seconds) {
+  return Math.max(1, Math.round(seconds / 60))
+}
+
+function sourceLagText(note) {
+  const source = sourceLabel()
+  if (note?.behind == null) return _("Waiting for %(source)s to catch up", { source })
+  return _("Waiting for %(source)s to catch up (about %(minutes)s min behind)", { source, minutes: wholeMinutes(note.behind) })
+}
+
+function waitedText(play) {
+  const note = play.detail?.source_lag
+  if (play.status === "pending" || note?.waited == null) return ""
+  const values = { source: sourceLabel(), minutes: wholeMinutes(note.waited) }
+  if (note.capped) return _("Decided after the longest wait (%(minutes)s min), although %(source)s had not caught up", values)
+  return _("Decided after waiting %(minutes)s min for %(source)s to catch up", values)
 }
 
 function revivedText(play, prefs) {
@@ -231,6 +250,7 @@ function renderPlay(play, prefs) {
   const near = nearMissText(play.detail)
   const fromDryRun = dryRunChoiceText(play)
   const revived = revivedText(play, prefs)
+  const waited = waitedText(play)
   const replay = play.replay ? `<span class="badge badge-muted">${_("played again")}</span>` : ""
   const corrected =
     play.status === "scrobbled" && play.source_title && (play.source_title !== play.title || play.source_artist !== play.artist)
@@ -255,6 +275,7 @@ function renderPlay(play, prefs) {
         ${near ? `<span class="scrobbler-note">${escapeHtml(near)}</span>` : ""}
         ${fromDryRun ? `<span class="scrobbler-note">${escapeHtml(fromDryRun)}</span>` : ""}
         ${revived ? `<span class="scrobbler-note">${escapeHtml(revived)}</span>` : ""}
+        ${waited ? `<span class="scrobbler-note">${escapeHtml(waited)}</span>` : ""}
         ${corrected}
       </div>
     </div>`
