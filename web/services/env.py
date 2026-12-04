@@ -38,6 +38,15 @@ BOOL_SETTINGS = {
     "SCROBBLER_DEFER_TO_REALTIME",
 }
 
+# The automated sync's schedule: a save puts the running scheduler on it (``apply_saved_schedule``).
+SYNC_SCHEDULE_SETTINGS = {
+    "AUTO_SYNC_ENABLED",
+    "AUTO_SYNC_TYPE",
+    "AUTO_SYNC_INTERVAL_HOURS",
+    "AUTO_SYNC_START_TIME",
+    "AUTO_SYNC_CRON",
+}
+
 SCROBBLER_SETTINGS = {
     "SCROBBLER_ENABLED",
     "SCROBBLER_DRY_RUN",
@@ -93,9 +102,9 @@ PRIVACY_SETTINGS = {
 # Why a saved change waits for a restart: what a running process took from .env at its start and
 # keeps. FRESH: every consumer reads the setting again, so a save applies with no restart. The syncs
 # run as subprocesses that start with ``Settings.from_env()``, and the server reads .env again per
-# request and per scheduler job (the scrobbler's job and the history databases are rebuilt on a save).
+# request and per scheduler job; a save rebuilds the scrobbler's job, the automated sync's job and the
+# history databases. No setting waits for a restart today; one that will gets its reason here.
 FRESH = ""
-SCHEDULE_AT_START = "the automated sync's schedule is set up when the server starts, and a save doesn't change it"
 
 # Every setting the dashboard can save, with why a change waits for a restart. The server answers a
 # save with the ones that wait (``restart_needed``) and the Settings page shows its restart banner
@@ -141,11 +150,11 @@ SETTINGS_RESTART: dict[str, str] = {
     "SOURCE_MAX_CONSECUTIVE_EMPTY": FRESH,
     "FORCE_IPV4": FRESH,
     "LOG_LEVEL": FRESH,
-    "AUTO_SYNC_ENABLED": SCHEDULE_AT_START,
-    "AUTO_SYNC_TYPE": SCHEDULE_AT_START,
-    "AUTO_SYNC_INTERVAL_HOURS": SCHEDULE_AT_START,
-    "AUTO_SYNC_START_TIME": SCHEDULE_AT_START,
-    "AUTO_SYNC_CRON": SCHEDULE_AT_START,
+    "AUTO_SYNC_ENABLED": FRESH,
+    "AUTO_SYNC_TYPE": FRESH,
+    "AUTO_SYNC_INTERVAL_HOURS": FRESH,
+    "AUTO_SYNC_START_TIME": FRESH,
+    "AUTO_SYNC_CRON": FRESH,
     "AUTO_TAG_SYNC_ENABLED": FRESH,
     "AUTO_TAG_SYNC_FREQUENCY": FRESH,
     "USE_24_HOUR_CLOCK": FRESH,

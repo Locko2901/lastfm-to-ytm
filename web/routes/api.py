@@ -104,10 +104,11 @@ from ..services import (
 )
 from ..services.dashboard import DOCS_URL
 from ..services.data import get_scrobble_source, load_settings
-from ..services.env import restart_needed
+from ..services.env import SYNC_SCHEDULE_SETTINGS, restart_needed
 from ..services.http import ipv4_session
 from ..services.notices import dashboard_notices
 from ..services.scheduler import (
+    apply_saved_schedule,
     configure_scrobbler_job,
     get_scheduler_status,
     start_scheduler,
@@ -413,6 +414,12 @@ def settings_update() -> ResponseReturnValue:
                 configure_scrobbler_job()
             except Exception:
                 logger.exception("Failed to reconfigure the history scrobbler")
+
+        if SYNC_SCHEDULE_SETTINGS & updates.keys():
+            try:
+                apply_saved_schedule()
+            except Exception:
+                logger.exception("Failed to apply the saved sync schedule")
 
         try:
             from ..services import events as _events

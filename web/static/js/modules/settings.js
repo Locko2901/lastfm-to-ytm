@@ -7,7 +7,17 @@ import { refreshNotices } from "./notices.js"
 import { loadScrobblerData, offerDryRunPlays, refreshScrobblerAuthStatus, rerenderScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
 import { setTabVisibility } from "./tabs.js"
 import { bindTips, enhanceTips, hideTip } from "./tips.js"
-import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, insertBanner, invalidateSettingsCache, removeBanner, showToast } from "./utils.js"
+import {
+  escapeHtml,
+  fetchJson,
+  formatDateTime,
+  getDateTimePrefs,
+  insertBanner,
+  invalidateSettingsCache,
+  removeBanner,
+  showToast,
+  updateAutoSyncIndicator,
+} from "./utils.js"
 
 const UI_RELOAD_SETTINGS = ["USE_24_HOUR_CLOCK", "DATE_FORMAT"]
 
@@ -147,6 +157,9 @@ export async function saveSettings(event) {
     refreshScrobblerAuthStatus()
     if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
     refreshNotices()
+    // A saved schedule applies at once: the header's indicator and the next run follow it.
+    updateAutoSyncIndicator()
+    loadSchedulerStatus()
 
     if (changedSettings.includes("DISPLAY_TIPS")) {
       document.body.classList.toggle("tips-hidden", !settings.DISPLAY_TIPS)

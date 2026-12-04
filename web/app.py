@@ -173,11 +173,14 @@ def main() -> None:
     migrate_install()
     warn_env_incomplete()
     logger.info("Starting web dashboard at http://127.0.0.1:2002")
-    try:
-        init_scheduler_from_env()
-    except Exception as e:
-        logger.warning(f"Could not initialize scheduler: {e}")
     debug = os.getenv("FLASK_DEBUG", "").strip().lower() in ("1", "true", "yes", "on")
+    # With the reloader this runs in its watcher too: only the process that serves runs the scheduler,
+    # so the one that saves a schedule is the one that holds it.
+    if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        try:
+            init_scheduler_from_env()
+        except Exception as e:
+            logger.warning(f"Could not initialize scheduler: {e}")
     app.run(debug=debug, port=2002, threaded=True)
 
 
