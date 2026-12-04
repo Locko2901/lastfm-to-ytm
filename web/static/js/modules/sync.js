@@ -225,13 +225,26 @@ export async function reattachRunningSync() {
 
   if (!status.running) return
 
-  const output = document.getElementById("syncOutput")
-  const indicator = document.getElementById("syncIndicator")
-  const statusText = document.getElementById("syncStatusText")
-  const runBtn = document.getElementById("runSyncBtn")
-  const stopBtn = document.getElementById("stopSyncBtn")
-  if (!output || !indicator || !statusText || !runBtn || !stopBtn) return
+  const els = consoleElements()
+  if (Object.values(els).some(el => !el)) return
 
+  startConsole(els, _("Running..."))
+  attachSyncStream()
+}
+
+/** The sync console's output, state and buttons. */
+function consoleElements() {
+  return {
+    output: document.getElementById("syncOutput"),
+    indicator: document.getElementById("syncIndicator"),
+    statusText: document.getElementById("syncStatusText"),
+    runBtn: document.getElementById("runSyncBtn"),
+    stopBtn: document.getElementById("stopSyncBtn"),
+  }
+}
+
+/** Open the drawer on an empty console that keeps to its newest line, with ``label`` as the running state. */
+function startConsole({ output, indicator, statusText, runBtn, stopBtn }, label) {
   openSyncDrawer()
   manualSyncInProgress = true
   userScrolledAway = false
@@ -248,11 +261,9 @@ export async function reattachRunningSync() {
 
   output.innerHTML = ""
   indicator.className = "sync-indicator running"
-  statusText.textContent = _("Running...")
+  statusText.textContent = label
   runBtn.style.display = "none"
   stopBtn.style.display = ""
-
-  attachSyncStream()
 }
 
 export async function runSync(script = "run.py", playlists = null, options = {}) {
@@ -262,33 +273,10 @@ export async function runSync(script = "run.py", playlists = null, options = {})
     lastPreviewScript = script
     lastPreviewPlaylists = playlists
   }
-  const output = document.getElementById("syncOutput")
-  const indicator = document.getElementById("syncIndicator")
-  const statusText = document.getElementById("syncStatusText")
-  const runBtn = document.getElementById("runSyncBtn")
-  const stopBtn = document.getElementById("stopSyncBtn")
+  const els = consoleElements()
+  const { indicator, statusText, runBtn, stopBtn } = els
 
-  openSyncDrawer()
-
-  manualSyncInProgress = true
-  userScrolledAway = false
-
-  if (scrollHandler) {
-    output.removeEventListener("scroll", scrollHandler)
-  }
-
-  scrollHandler = () => {
-    const threshold = 50
-    const isAtBottom = output.scrollHeight - output.scrollTop - output.clientHeight < threshold
-    userScrolledAway = !isAtBottom
-  }
-  output.addEventListener("scroll", scrollHandler)
-
-  output.innerHTML = ""
-  indicator.className = "sync-indicator running"
-  statusText.textContent = preview ? _("Previewing...") : _("Running...")
-  runBtn.style.display = "none"
-  stopBtn.style.display = ""
+  startConsole(els, preview ? _("Previewing...") : _("Running..."))
   setReattachButton(false)
   streamErrors = 0
 

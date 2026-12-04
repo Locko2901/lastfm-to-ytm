@@ -1,4 +1,4 @@
-import { confirmDialog } from "./confirm.js"
+import { confirmAction } from "./confirm.js"
 import { _ } from "./i18n.js"
 import { escapeHtml, fetchJson, showToast } from "./utils.js"
 
@@ -10,10 +10,6 @@ const CATEGORY_LABELS = {
 }
 
 const state = { candidates: [], selected: new Set(), discovered: false, scanning: false }
-
-function confirmAction(message) {
-  return confirmDialog({ message })
-}
 
 function trackedCardHtml(p) {
   const cat = escapeHtml(_(CATEGORY_LABELS[p.category] || "Unknown"))

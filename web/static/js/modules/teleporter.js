@@ -1,6 +1,6 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { showToast, withButtonLoading } from "./utils.js"
+import { bindFileDropzone, showToast, withButtonLoading } from "./utils.js"
 
 let _pendingFile = null
 
@@ -144,23 +144,7 @@ export function initTeleporter() {
   const fileInput = document.getElementById("teleporter-file-input")
   if (!dropzone || !fileInput) return
 
-  dropzone.addEventListener("click", () => fileInput.click())
-  dropzone.addEventListener("dragover", e => {
-    e.preventDefault()
-    dropzone.classList.add("dragover")
-  })
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"))
-  dropzone.addEventListener("drop", e => {
-    e.preventDefault()
-    dropzone.classList.remove("dragover")
-    const file = e.dataTransfer?.files?.[0]
-    if (file) _handleFile(file)
-  })
-  fileInput.addEventListener("change", () => {
-    const file = fileInput.files?.[0]
-    if (file) _handleFile(file)
-    fileInput.value = ""
-  })
+  bindFileDropzone(dropzone, fileInput, _handleFile)
 
   const cacheToggle = document.getElementById("teleporter-cache-toggle")
   if (cacheToggle) cacheToggle.addEventListener("click", toggleCacheDropdown)
@@ -168,22 +152,28 @@ export function initTeleporter() {
   if (cacheMenu) cacheMenu.addEventListener("change", _updateCacheCount)
 }
 
-export async function teleporterPreview() {
-  if (!_pendingFile) return
+/** The picked backup and its password as form data; null, with a toast, while the password is missing. */
+function _backupForm() {
   const password = document.getElementById("teleporter-import-password")?.value || ""
   if (!password) {
     showToast(_("Enter the decryption password"), "error")
-    return
+    return null
   }
+  const formData = new FormData()
+  formData.append("file", _pendingFile)
+  formData.append("password", password)
+  return formData
+}
+
+export async function teleporterPreview() {
+  if (!_pendingFile) return
+  const formData = _backupForm()
+  if (!formData) return
 
   _clearError()
   const btn = document.getElementById("teleporter-preview-btn")
   try {
     await withButtonLoading(btn, _("Decrypting..."), async () => {
-      const formData = new FormData()
-      formData.append("file", _pendingFile)
-      formData.append("password", password)
-
       const resp = await fetch("/api/teleporter/preview", {
         method: "POST",
         body: formData,
@@ -210,20 +200,13 @@ export async function teleporterPreview() {
 
 export async function teleporterImport() {
   if (!_pendingFile) return
-  const password = document.getElementById("teleporter-import-password")?.value || ""
-  if (!password) {
-    showToast(_("Enter the decryption password"), "error")
-    return
-  }
+  const formData = _backupForm()
+  if (!formData) return
 
   _clearError()
   const btn = document.getElementById("teleporter-import-btn")
   try {
     await withButtonLoading(btn, _("Restoring..."), async () => {
-      const formData = new FormData()
-      formData.append("file", _pendingFile)
-      formData.append("password", password)
-
       const resp = await fetch("/api/teleporter/import", {
         method: "POST",
         body: formData,

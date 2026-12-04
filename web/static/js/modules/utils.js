@@ -641,6 +641,50 @@ export async function refreshStats() {
   } catch (_error) {}
 }
 
+/**
+ * A drop zone for one file: a click opens ``fileInput``'s picker, and a file dropped on the zone or
+ * picked goes to ``onFile``. The zone has the class "dragover" while a file is held over it.
+ */
+export function bindFileDropzone(dropzone, fileInput, onFile) {
+  dropzone.addEventListener("click", () => fileInput.click())
+  dropzone.addEventListener("dragover", e => {
+    e.preventDefault()
+    dropzone.classList.add("dragover")
+  })
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"))
+  dropzone.addEventListener("drop", e => {
+    e.preventDefault()
+    dropzone.classList.remove("dragover")
+    const file = e.dataTransfer?.files?.[0]
+    if (file) onFile(file)
+  })
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0]
+    if (file) onFile(file)
+    fileInput.value = ""
+  })
+}
+
+/**
+ * Read a picked .json file and hand its data to ``onData``. Another kind of file gets an error toast,
+ * and so does one that is not valid JSON or that ``onData`` cannot show.
+ */
+export function readJsonFile(file, onData) {
+  if (!file.name.endsWith(".json")) {
+    showToast(_("Please select a JSON file"), "error")
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = e => {
+    try {
+      onData(JSON.parse(e.target.result))
+    } catch (_err) {
+      showToast(_("Invalid JSON file"), "error")
+    }
+  }
+  reader.readAsText(file)
+}
+
 export function showToast(message, type = "success") {
   pushNotification(message, type)
 
@@ -778,10 +822,17 @@ export function setPagination(containerId, total, currentPage, pageSize, onPageC
   }
 }
 
+/**
+ * Text made safe to put into HTML: in an element's text and in a quoted attribute (double or single
+ * quotes). The app's one escaping helper. Null and undefined become empty.
+ */
 export function escapeHtml(text) {
-  const div = document.createElement("div")
-  div.textContent = text
-  return div.innerHTML
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
 }
 
 export async function withButtonLoading(btn, loadingText, fn) {

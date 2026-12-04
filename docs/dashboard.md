@@ -134,7 +134,7 @@ The web dashboard includes a built-in scheduler (powered by APScheduler) so you 
 | <span id="auto-sync-start-time"></span>`AUTO_SYNC_START_TIME` | | HH:MM anchor for interval start (e.g., `00:00`) |
 | <span id="auto-sync-cron"></span>`AUTO_SYNC_CRON` | `0 */6 * * *` | Cron expression (cron mode) |
 | <span id="auto-tag-sync-enabled"></span>`AUTO_TAG_SYNC_ENABLED` | `false` | Also sync custom playlists (tags & artists) after each scheduled run |
-| <span id="auto-tag-sync-frequency"></span>`AUTO_TAG_SYNC_FREQUENCY` | `1` | Run custom playlist sync every N main syncs (`1` = every time) |
+| <span id="auto-tag-sync-frequency"></span>`AUTO_TAG_SYNC_FREQUENCY` | `1` | Run custom playlist sync every N main syncs (`1` = every time). Higher values (e.g. `4`) cut API load but let custom playlists **lag behind** the main one: they only refresh every Nth scheduled run |
 
 The dashboard header shows a "Scheduled" indicator and the next run time when the scheduler is active.
 

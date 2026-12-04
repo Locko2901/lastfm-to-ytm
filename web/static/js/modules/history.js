@@ -1,6 +1,17 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { formatDateTime, getDateTimePrefs, getDateTimePrefsSync, refreshPanel, setPagination, setText, showToast } from "./utils.js"
+import {
+  bindFileDropzone,
+  escapeHtml,
+  formatDateTime,
+  getDateTimePrefs,
+  getDateTimePrefsSync,
+  readJsonFile,
+  refreshPanel,
+  setPagination,
+  setText,
+  showToast,
+} from "./utils.js"
 
 let currentSubtab = "tracks"
 let trackPage = 0
@@ -217,6 +228,33 @@ function updateBackfillSection(data) {
   }
 }
 
+/** The YouTube Music side of a History track row: its link, or "Not found". */
+function ytmLink(t) {
+  return t.video_id
+    ? `<a href="https://music.youtube.com/watch?v=${escapeHtml(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
+    : `<span class="text-muted">${_("Not found")}</span>`
+}
+
+/**
+ * One row of the History track lists (tracks, top tracks, near misses): ``rank`` goes before the
+ * artist, ``ytm`` (the YouTube Music link by default) and ``badges`` on the right.
+ */
+function trackRow(t, { rank = "", ytm = ytmLink(t), badges = "" } = {}) {
+  return `
+      <div class="track-item" data-artist="${escapeHtml(t.artist.toLowerCase())}" data-title="${escapeHtml(t.title.toLowerCase())}" data-original-artist="${escapeHtml(t.artist)}" data-original-title="${escapeHtml(t.title)}">
+        <div class="track-info">
+          <span class="track-artist">${rank}${escapeHtml(t.artist)}</span>
+          <span class="track-title">${escapeHtml(t.title)}</span>
+        </div>
+        <div class="track-ytm">
+          ${ytm}
+          <span class="track-ytm-id">
+            ${badges}
+          </span>
+        </div>
+      </div>`
+}
+
 async function loadHistoryTracks() {
   const list = document.getElementById("historyTrackList")
   if (!list) return
@@ -242,27 +280,13 @@ async function loadHistoryTracks() {
     }
 
     list.innerHTML = data.tracks
-      .map(
-        t => `
-      <div class="track-item" data-artist="${escAttr(t.artist.toLowerCase())}" data-title="${escAttr(t.title.toLowerCase())}" data-original-artist="${escAttr(t.artist)}" data-original-title="${escAttr(t.title)}">
-        <div class="track-info">
-          <span class="track-artist">${esc(t.artist)}</span>
-          <span class="track-title">${esc(t.title)}</span>
-        </div>
-        <div class="track-ytm">
-          ${
-            t.video_id
-              ? `<a href="https://music.youtube.com/watch?v=${esc(t.video_id)}" target="_blank" rel="noopener">${esc(t.yt_title || t.title)}</a>`
-              : `<span class="text-muted">${_("Not found")}</span>`
-          }
-          <span class="track-ytm-id">
-            ${t.video_id ? esc(t.video_id) : ""}
-            <span class="badge badge-${sourceBadge(t.source)}">${esc(t.source)}</span>
+      .map(t =>
+        trackRow(t, {
+          badges: `${t.video_id ? escapeHtml(t.video_id) : ""}
+            <span class="badge badge-${sourceBadge(t.source)}">${escapeHtml(t.source)}</span>
             <span class="badge badge-muted">${_("seen")} ${t.times_found}×</span>
-            ${t.times_missed ? `<span class="badge badge-danger">${_("missed")} ${t.times_missed}×</span>` : ""}
-          </span>
-        </div>
-      </div>`,
+            ${t.times_missed ? `<span class="badge badge-danger">${_("missed")} ${t.times_missed}×</span>` : ""}`,
+        }),
       )
       .join("")
 
@@ -305,11 +329,11 @@ async function loadHistorySyncs() {
         <div class="track-item" data-action="showHistorySyncModal" data-sync-id="${s.id}" style="cursor: pointer;">
           <div class="track-info">
             <span class="track-artist">${date}</span>
-            <span class="track-title">${esc(s.sync_type)} · ${esc(s.trigger)}</span>
+            <span class="track-title">${escapeHtml(s.sync_type)} · ${escapeHtml(s.trigger)}</span>
           </div>
           <div class="track-ytm">
             <span>
-              <span class="badge badge-${statusBadge}">${esc(s.status)}</span>
+              <span class="badge badge-${statusBadge}">${escapeHtml(s.status)}</span>
               <span class="badge badge-muted">${duration}</span>
             </span>
             <span class="track-ytm-id">
@@ -353,22 +377,22 @@ async function loadHistoryActions() {
     list.innerHTML = data.actions
       .map(a => {
         const date = formatShortDate(a.timestamp, prefs)
-        const trackInfo = a.artist ? `${esc(a.artist)} · ${esc(a.title || "")}` : ""
+        const trackInfo = a.artist ? `${escapeHtml(a.artist)} · ${escapeHtml(a.title || "")}` : ""
         const trackAttrs =
           a.artist && a.title
-            ? ` data-artist="${escAttr(a.artist.toLowerCase())}" data-title="${escAttr(a.title.toLowerCase())}" data-original-artist="${escAttr(a.artist)}" data-original-title="${escAttr(a.title)}"`
+            ? ` data-artist="${escapeHtml(a.artist.toLowerCase())}" data-title="${escapeHtml(a.title.toLowerCase())}" data-original-artist="${escapeHtml(a.artist)}" data-original-title="${escapeHtml(a.title)}"`
             : ""
         return `
         <div class="track-item"${trackAttrs}>
           <div class="track-info">
             <span class="track-artist">${date}</span>
-            <span class="track-title">${esc(actionLabel(a.action_type))}</span>
+            <span class="track-title">${escapeHtml(actionLabel(a.action_type))}</span>
           </div>
           <div class="track-ytm">
             <span>${trackInfo}</span>
             <span class="track-ytm-id">
-              ${a.detail ? esc(a.detail) : ""}
-              <span class="badge badge-muted">${esc(a.source)}</span>
+              ${a.detail ? escapeHtml(a.detail) : ""}
+              <span class="badge badge-muted">${escapeHtml(a.source)}</span>
             </span>
           </div>
         </div>`
@@ -402,26 +426,12 @@ async function loadHistoryTopTracks() {
 
     list.innerHTML = data.tracks
       .map((t, i) => {
-        let ytmMarkup = ""
-        if (!isLocal) {
-          ytmMarkup = t.video_id
-            ? `<a href="https://music.youtube.com/watch?v=${esc(t.video_id)}" target="_blank" rel="noopener">${esc(t.yt_title || t.title)}</a>`
-            : `<span class="text-muted">${_("Not found")}</span>`
-        }
         const countBadge = isLocal ? `${t.plays}\u00d7 ${_("played")}` : `${_("seen")} ${t.times_found}\u00d7`
-        return `
-      <div class="track-item" data-artist="${escAttr(t.artist.toLowerCase())}" data-title="${escAttr(t.title.toLowerCase())}" data-original-artist="${escAttr(t.artist)}" data-original-title="${escAttr(t.title)}">
-        <div class="track-info">
-          <span class="track-artist"><span class="badge badge-muted">#${i + 1}</span> ${esc(t.artist)}</span>
-          <span class="track-title">${esc(t.title)}</span>
-        </div>
-        <div class="track-ytm">
-          ${ytmMarkup}
-          <span class="track-ytm-id">
-            <span class="badge badge-success">${countBadge}</span>
-          </span>
-        </div>
-      </div>`
+        return trackRow(t, {
+          rank: `<span class="badge badge-muted">#${i + 1}</span> `,
+          ytm: isLocal ? "" : ytmLink(t),
+          badges: `<span class="badge badge-success">${countBadge}</span>`,
+        })
       })
       .join("")
   } catch (_e) {
@@ -450,24 +460,11 @@ async function loadHistoryNearMisses() {
       .map(t => {
         const scoreBadge = t.score != null ? `<span class="badge badge-muted">${_("score")} ${t.score.toFixed(3)}</span>` : ""
         const playsBadge = t.plays != null ? `<span class="badge badge-muted">${t.plays}\u00d7 ${_("played")}</span>` : ""
-        return `
-      <div class="track-item" data-artist="${escAttr(t.artist.toLowerCase())}" data-title="${escAttr(t.title.toLowerCase())}" data-original-artist="${escAttr(t.artist)}" data-original-title="${escAttr(t.title)}">
-        <div class="track-info">
-          <span class="track-artist"><span class="badge badge-warning">#${t.rank}</span> ${esc(t.artist)}</span>
-          <span class="track-title">${esc(t.title)}</span>
-        </div>
-        <div class="track-ytm">
-          ${
-            t.video_id
-              ? `<a href="https://music.youtube.com/watch?v=${esc(t.video_id)}" target="_blank" rel="noopener">${esc(t.yt_title || t.title)}</a>`
-              : `<span class="text-muted">${_("Not found")}</span>`
-          }
-          <span class="track-ytm-id">
-            ${scoreBadge}
-            ${playsBadge}
-          </span>
-        </div>
-      </div>`
+        return trackRow(t, {
+          rank: `<span class="badge badge-warning">#${t.rank}</span> `,
+          badges: `${scoreBadge}
+            ${playsBadge}`,
+        })
       })
       .join("")
 
@@ -611,88 +608,12 @@ function renderTrendCanvas(container, trend) {
     return pad.top + plotH - (v / max) * plotH
   }
 
-  ctx.font = "11px system-ui, sans-serif"
-  ctx.textBaseline = "middle"
   const gridSteps = 4
-  for (let i = 0; i <= gridSteps; i++) {
-    const v = (maxSyncs / gridSteps) * i
-    const y = yLeft(v)
-    ctx.strokeStyle = colGrid
-    ctx.lineWidth = 0.5
-    ctx.beginPath()
-    ctx.moveTo(pad.left, y)
-    ctx.lineTo(W - pad.right, y)
-    ctx.stroke()
-    ctx.fillStyle = colText
-    ctx.textAlign = "right"
-    ctx.fillText(formatAxisVal(v), pad.left - 6, y)
-  }
-
-  ctx.textAlign = "left"
-  for (let i = 0; i <= gridSteps; i++) {
-    const v = (maxDur / gridSteps) * i
-    const y = yRight(v, maxDur)
-    ctx.fillStyle = colText
-    ctx.fillText(`${formatAxisVal(v)}s`, W - pad.right + 6, y)
-  }
-
-  ctx.textAlign = "center"
-  ctx.textBaseline = "top"
   const maxLabels = Math.floor(plotW / 48)
   const labelStep = Math.max(1, Math.ceil(n / maxLabels))
-  for (let i = 0; i < n; i++) {
-    if (i % labelStep !== 0 && i !== n - 1) continue
-    const x = xPos(i)
-    ctx.fillStyle = colText
-    ctx.fillText(formatTrendAxisDate(trend[i].date), x, pad.top + plotH + 8)
-  }
-
-  for (let i = 0; i < n; i++) {
-    const d = trend[i]
-    const x = xPos(i) - barW / 2
-    const hSuccess = (d.success / maxSyncs) * plotH
-    const hError = (d.error / maxSyncs) * plotH
-
-    if (d.error > 0) {
-      ctx.fillStyle = colError
-      ctx.globalAlpha = 0.45
-      roundRect(ctx, x, yLeft(d.error), barW, hError, 2)
-      ctx.fill()
-    }
-
-    if (d.success > 0) {
-      ctx.fillStyle = colSuccess
-      ctx.globalAlpha = 0.45
-      roundRect(ctx, x, yLeft(d.total), barW, hSuccess, 2)
-      ctx.fill()
-    }
-    ctx.globalAlpha = 1
-  }
-
-  drawLine(
-    ctx,
-    trend,
-    i => xPos(i),
-    i => (trend[i].avg_cache_rate == null ? null : yRight(trend[i].avg_cache_rate, 100)),
-    colCache,
-    2,
-  )
-
-  drawLine(
-    ctx,
-    trend,
-    i => xPos(i),
-    i => (trend[i].avg_duration == null ? null : yRight(trend[i].avg_duration, maxDur)),
-    colDuration,
-    2,
-  )
-
-  for (let i = 0; i < n; i++) {
-    if (trend[i].avg_cache_rate != null) dot(ctx, xPos(i), yRight(trend[i].avg_cache_rate, 100), colCache, 3)
-    if (trend[i].avg_duration != null) dot(ctx, xPos(i), yRight(trend[i].avg_duration, maxDur), colDuration, 3)
-  }
-
+  // The bar under the pointer, which redraw() brings forward (-1: none).
   let activeIdx = -1
+  redraw()
 
   canvas.addEventListener("mousemove", e => {
     const bnd = canvas.getBoundingClientRect()
@@ -740,7 +661,7 @@ function renderTrendCanvas(container, trend) {
 
       const na = _("n/a")
       tooltip.innerHTML = `
-        <div class="trend-tip-date">${esc(formatTrendTipDate(d.date))}</div>
+        <div class="trend-tip-date">${escapeHtml(formatTrendTipDate(d.date))}</div>
         <div class="trend-tip-row"><span style="color:${colSuccess}">${_("Success")}</span> ${d.success}</div>
         <div class="trend-tip-row"><span style="color:${colError}">${_("Error")}</span> ${d.error}</div>
         <div class="trend-tip-row"><span style="color:${colCache}">${_("Cache Rate")}</span> ${d.avg_cache_rate == null ? na : `${d.avg_cache_rate}%`}</div>
@@ -1004,53 +925,26 @@ export function initHistoryImportDropzone() {
   if (!dropzone || !fileInput) return
   _historyDropzoneInited = true
 
-  dropzone.addEventListener("click", () => fileInput.click())
-  dropzone.addEventListener("dragover", e => {
-    e.preventDefault()
-    dropzone.classList.add("dragover")
-  })
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"))
-  dropzone.addEventListener("drop", e => {
-    e.preventDefault()
-    dropzone.classList.remove("dragover")
-    const file = e.dataTransfer?.files?.[0]
-    if (file) _previewHistoryImportFile(file)
-  })
-  fileInput.addEventListener("change", () => {
-    const file = fileInput.files?.[0]
-    if (file) _previewHistoryImportFile(file)
-    fileInput.value = ""
-  })
+  bindFileDropzone(dropzone, fileInput, _previewHistoryImportFile)
 }
 
 function _previewHistoryImportFile(file) {
-  if (!file.name.endsWith(".json")) {
-    showToast(_("Please select a JSON file"), "error")
-    return
-  }
-  const reader = new FileReader()
-  reader.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result)
-      const tables = data?.tables || {}
-      const tCount = tables.tracks?.length || 0
-      const sCount = tables.syncs?.length || 0
-      const aCount = tables.actions?.length || 0
-      pendingHistoryImportFile = file
-      const statsEl = document.getElementById("history-import-stats")
-      if (statsEl) {
-        statsEl.innerHTML = `
-          <p><strong>${esc(file.name)}</strong></p>
-          <p>${_("Tracks")}: <strong>${tCount}</strong> &middot; ${_("Syncs")}: <strong>${sCount}</strong> &middot; ${_("Actions")}: <strong>${aCount}</strong></p>
-        `
-      }
-      const preview = document.getElementById("history-import-preview")
-      if (preview) preview.style.display = ""
-    } catch (_err) {
-      showToast(_("Invalid JSON file"), "error")
+  readJsonFile(file, data => {
+    const tables = data?.tables || {}
+    const tCount = tables.tracks?.length || 0
+    const sCount = tables.syncs?.length || 0
+    const aCount = tables.actions?.length || 0
+    pendingHistoryImportFile = file
+    const statsEl = document.getElementById("history-import-stats")
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <p><strong>${escapeHtml(file.name)}</strong></p>
+        <p>${_("Tracks")}: <strong>${tCount}</strong> &middot; ${_("Syncs")}: <strong>${sCount}</strong> &middot; ${_("Actions")}: <strong>${aCount}</strong></p>
+      `
     }
-  }
-  reader.readAsText(file)
+    const preview = document.getElementById("history-import-preview")
+    if (preview) preview.style.display = ""
+  })
 }
 
 export async function confirmHistoryImportMerge() {
@@ -1082,17 +976,6 @@ async function submitHistoryImport(mode) {
   } catch (e) {
     showToast(e.message || _("Import failed"), "error")
   }
-}
-
-function esc(str) {
-  if (!str) return ""
-  const d = document.createElement("div")
-  d.textContent = str
-  return d.innerHTML
-}
-
-function escAttr(str) {
-  return esc(str).replaceAll('"', "&quot;")
 }
 
 function sourceBadge(source) {

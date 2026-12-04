@@ -1,5 +1,5 @@
 import { onEvent } from "./events.js"
-import { formatRelativeTime } from "./utils.js"
+import { escapeHtml, formatRelativeTime } from "./utils.js"
 
 const API_BASE = "/api/notifications"
 const RELATIVE_REFRESH_MS = 60000
@@ -20,15 +20,6 @@ function getElements() {
     empty: document.getElementById("notifEmpty"),
     clearBtn: document.getElementById("notifClear"),
   }
-}
-
-function escapeHtml(text) {
-  return String(text ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;")
 }
 
 function typeIcon(type) {
