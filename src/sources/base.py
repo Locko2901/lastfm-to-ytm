@@ -32,7 +32,9 @@ class Capabilities:
     it was accepted and under which names; without it every play of a
     successful submit counts as accepted under the names that were sent.
     ``daily_limit_code`` is the ignored code meaning "daily limit reached, try
-    later", when the source has one.
+    later", when the source has one. ``reports_stored_at`` says whether its
+    listens tell when the source stored them (``Scrobble.stored_at``), which is
+    how the scrobbler sees that the source is behind.
     """
 
     name: str
@@ -43,6 +45,7 @@ class Capabilities:
     max_age_seconds: int | None = None
     answers_per_play: bool = False
     daily_limit_code: int | None = None
+    reports_stored_at: bool = False
 
 
 @dataclass(frozen=True, slots=True)
