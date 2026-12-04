@@ -105,30 +105,6 @@
   margin-bottom: 0.375rem;
 }
 
-.settings-form .form-group-checkbox > label {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0;
-  cursor: pointer;
-}
-
-.settings-form .form-group-checkbox > label > span {
-  order: 0;
-  flex: 1;
-  font-size: 0.875rem;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.settings-form .form-group-checkbox > label > input[type="checkbox"] {
-  order: 1;
-}
-
-.settings-form .form-group-checkbox > .form-hint {
-  margin-top: 0.35rem;
-}
-
 .settings-form .form-group input[type="text"],
 .settings-form .form-group input[type="number"],
 .settings-form .form-group input[type="password"],
@@ -169,6 +145,32 @@
   background-repeat: no-repeat;
   background-position: right 0.75rem center;
   padding-right: 2rem;
+}
+
+/* A switch row in Settings and the custom playlist dialog (modals.css loads before this file): its name,
+   then the switch at the end. */
+:is(.settings-form, .custompl-form) .form-group-checkbox > label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0;
+  cursor: pointer;
+}
+
+:is(.settings-form, .custompl-form) .form-group-checkbox > label > span {
+  order: 0;
+  flex: 1;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+:is(.settings-form, .custompl-form) .form-group-checkbox > label > input[type="checkbox"] {
+  order: 1;
+}
+
+:is(.settings-form, .custompl-form) .form-group-checkbox > .form-hint {
+  margin-top: 0.35rem;
 }
 
 .settings-form .form-group:not(.form-group-checkbox) {
