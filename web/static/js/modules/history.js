@@ -217,6 +217,33 @@ function updateBackfillSection(data) {
   }
 }
 
+/** The YouTube Music side of a History track row: its link, or "Not found". */
+function ytmLink(t) {
+  return t.video_id
+    ? `<a href="https://music.youtube.com/watch?v=${escapeHtml(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
+    : `<span class="text-muted">${_("Not found")}</span>`
+}
+
+/**
+ * One row of the History track lists (tracks, top tracks, near misses): ``rank`` goes before the
+ * artist, ``ytm`` (the YouTube Music link by default) and ``badges`` on the right.
+ */
+function trackRow(t, { rank = "", ytm = ytmLink(t), badges = "" } = {}) {
+  return `
+      <div class="track-item" data-artist="${escapeHtml(t.artist.toLowerCase())}" data-title="${escapeHtml(t.title.toLowerCase())}" data-original-artist="${escapeHtml(t.artist)}" data-original-title="${escapeHtml(t.title)}">
+        <div class="track-info">
+          <span class="track-artist">${rank}${escapeHtml(t.artist)}</span>
+          <span class="track-title">${escapeHtml(t.title)}</span>
+        </div>
+        <div class="track-ytm">
+          ${ytm}
+          <span class="track-ytm-id">
+            ${badges}
+          </span>
+        </div>
+      </div>`
+}
+
 async function loadHistoryTracks() {
   const list = document.getElementById("historyTrackList")
   if (!list) return
@@ -242,27 +269,13 @@ async function loadHistoryTracks() {
     }
 
     list.innerHTML = data.tracks
-      .map(
-        t => `
-      <div class="track-item" data-artist="${escapeHtml(t.artist.toLowerCase())}" data-title="${escapeHtml(t.title.toLowerCase())}" data-original-artist="${escapeHtml(t.artist)}" data-original-title="${escapeHtml(t.title)}">
-        <div class="track-info">
-          <span class="track-artist">${escapeHtml(t.artist)}</span>
-          <span class="track-title">${escapeHtml(t.title)}</span>
-        </div>
-        <div class="track-ytm">
-          ${
-            t.video_id
-              ? `<a href="https://music.youtube.com/watch?v=${escapeHtml(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
-              : `<span class="text-muted">${_("Not found")}</span>`
-          }
-          <span class="track-ytm-id">
-            ${t.video_id ? escapeHtml(t.video_id) : ""}
+      .map(t =>
+        trackRow(t, {
+          badges: `${t.video_id ? escapeHtml(t.video_id) : ""}
             <span class="badge badge-${sourceBadge(t.source)}">${escapeHtml(t.source)}</span>
             <span class="badge badge-muted">${_("seen")} ${t.times_found}×</span>
-            ${t.times_missed ? `<span class="badge badge-danger">${_("missed")} ${t.times_missed}×</span>` : ""}
-          </span>
-        </div>
-      </div>`,
+            ${t.times_missed ? `<span class="badge badge-danger">${_("missed")} ${t.times_missed}×</span>` : ""}`,
+        }),
       )
       .join("")
 
@@ -402,26 +415,12 @@ async function loadHistoryTopTracks() {
 
     list.innerHTML = data.tracks
       .map((t, i) => {
-        let ytmMarkup = ""
-        if (!isLocal) {
-          ytmMarkup = t.video_id
-            ? `<a href="https://music.youtube.com/watch?v=${escapeHtml(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
-            : `<span class="text-muted">${_("Not found")}</span>`
-        }
         const countBadge = isLocal ? `${t.plays}\u00d7 ${_("played")}` : `${_("seen")} ${t.times_found}\u00d7`
-        return `
-      <div class="track-item" data-artist="${escapeHtml(t.artist.toLowerCase())}" data-title="${escapeHtml(t.title.toLowerCase())}" data-original-artist="${escapeHtml(t.artist)}" data-original-title="${escapeHtml(t.title)}">
-        <div class="track-info">
-          <span class="track-artist"><span class="badge badge-muted">#${i + 1}</span> ${escapeHtml(t.artist)}</span>
-          <span class="track-title">${escapeHtml(t.title)}</span>
-        </div>
-        <div class="track-ytm">
-          ${ytmMarkup}
-          <span class="track-ytm-id">
-            <span class="badge badge-success">${countBadge}</span>
-          </span>
-        </div>
-      </div>`
+        return trackRow(t, {
+          rank: `<span class="badge badge-muted">#${i + 1}</span> `,
+          ytm: isLocal ? "" : ytmLink(t),
+          badges: `<span class="badge badge-success">${countBadge}</span>`,
+        })
       })
       .join("")
   } catch (_e) {
@@ -450,24 +449,11 @@ async function loadHistoryNearMisses() {
       .map(t => {
         const scoreBadge = t.score != null ? `<span class="badge badge-muted">${_("score")} ${t.score.toFixed(3)}</span>` : ""
         const playsBadge = t.plays != null ? `<span class="badge badge-muted">${t.plays}\u00d7 ${_("played")}</span>` : ""
-        return `
-      <div class="track-item" data-artist="${escapeHtml(t.artist.toLowerCase())}" data-title="${escapeHtml(t.title.toLowerCase())}" data-original-artist="${escapeHtml(t.artist)}" data-original-title="${escapeHtml(t.title)}">
-        <div class="track-info">
-          <span class="track-artist"><span class="badge badge-warning">#${t.rank}</span> ${escapeHtml(t.artist)}</span>
-          <span class="track-title">${escapeHtml(t.title)}</span>
-        </div>
-        <div class="track-ytm">
-          ${
-            t.video_id
-              ? `<a href="https://music.youtube.com/watch?v=${escapeHtml(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
-              : `<span class="text-muted">${_("Not found")}</span>`
-          }
-          <span class="track-ytm-id">
-            ${scoreBadge}
-            ${playsBadge}
-          </span>
-        </div>
-      </div>`
+        return trackRow(t, {
+          rank: `<span class="badge badge-warning">#${t.rank}</span> `,
+          badges: `${scoreBadge}
+            ${playsBadge}`,
+        })
       })
       .join("")
 
@@ -611,88 +597,12 @@ function renderTrendCanvas(container, trend) {
     return pad.top + plotH - (v / max) * plotH
   }
 
-  ctx.font = "11px system-ui, sans-serif"
-  ctx.textBaseline = "middle"
   const gridSteps = 4
-  for (let i = 0; i <= gridSteps; i++) {
-    const v = (maxSyncs / gridSteps) * i
-    const y = yLeft(v)
-    ctx.strokeStyle = colGrid
-    ctx.lineWidth = 0.5
-    ctx.beginPath()
-    ctx.moveTo(pad.left, y)
-    ctx.lineTo(W - pad.right, y)
-    ctx.stroke()
-    ctx.fillStyle = colText
-    ctx.textAlign = "right"
-    ctx.fillText(formatAxisVal(v), pad.left - 6, y)
-  }
-
-  ctx.textAlign = "left"
-  for (let i = 0; i <= gridSteps; i++) {
-    const v = (maxDur / gridSteps) * i
-    const y = yRight(v, maxDur)
-    ctx.fillStyle = colText
-    ctx.fillText(`${formatAxisVal(v)}s`, W - pad.right + 6, y)
-  }
-
-  ctx.textAlign = "center"
-  ctx.textBaseline = "top"
   const maxLabels = Math.floor(plotW / 48)
   const labelStep = Math.max(1, Math.ceil(n / maxLabels))
-  for (let i = 0; i < n; i++) {
-    if (i % labelStep !== 0 && i !== n - 1) continue
-    const x = xPos(i)
-    ctx.fillStyle = colText
-    ctx.fillText(formatTrendAxisDate(trend[i].date), x, pad.top + plotH + 8)
-  }
-
-  for (let i = 0; i < n; i++) {
-    const d = trend[i]
-    const x = xPos(i) - barW / 2
-    const hSuccess = (d.success / maxSyncs) * plotH
-    const hError = (d.error / maxSyncs) * plotH
-
-    if (d.error > 0) {
-      ctx.fillStyle = colError
-      ctx.globalAlpha = 0.45
-      roundRect(ctx, x, yLeft(d.error), barW, hError, 2)
-      ctx.fill()
-    }
-
-    if (d.success > 0) {
-      ctx.fillStyle = colSuccess
-      ctx.globalAlpha = 0.45
-      roundRect(ctx, x, yLeft(d.total), barW, hSuccess, 2)
-      ctx.fill()
-    }
-    ctx.globalAlpha = 1
-  }
-
-  drawLine(
-    ctx,
-    trend,
-    i => xPos(i),
-    i => (trend[i].avg_cache_rate == null ? null : yRight(trend[i].avg_cache_rate, 100)),
-    colCache,
-    2,
-  )
-
-  drawLine(
-    ctx,
-    trend,
-    i => xPos(i),
-    i => (trend[i].avg_duration == null ? null : yRight(trend[i].avg_duration, maxDur)),
-    colDuration,
-    2,
-  )
-
-  for (let i = 0; i < n; i++) {
-    if (trend[i].avg_cache_rate != null) dot(ctx, xPos(i), yRight(trend[i].avg_cache_rate, 100), colCache, 3)
-    if (trend[i].avg_duration != null) dot(ctx, xPos(i), yRight(trend[i].avg_duration, maxDur), colDuration, 3)
-  }
-
+  // The bar under the pointer, which redraw() brings forward (-1: none).
   let activeIdx = -1
+  redraw()
 
   canvas.addEventListener("mousemove", e => {
     const bnd = canvas.getBoundingClientRect()
