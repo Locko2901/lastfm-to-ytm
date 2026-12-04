@@ -48,7 +48,7 @@ function reasonText(play, prefs) {
     const d = detail.duplicate_of
     const what = `${d.artist} - ${d.track}`
     if (d.now_playing) return _("Already shown as now playing: %(track)s", { track: what })
-    return _("Already scrobbled: %(track)s, %(minutes)s min apart", { track: what, minutes: Math.round(d.distance / 60) })
+    return _("Already scrobbled: %(track)s, %(minutes)s min apart", { track: what, minutes: wholeMinutes(d.distance) })
   }
   if (play.reason === "realtime_active" && detail.realtime) {
     return _("Left to the real-time scrobbler: it was active around this play (%(from)s to %(to)s)", {
@@ -166,7 +166,7 @@ function certaintyBadge(play) {
 function formatUncertainty(seconds) {
   if (seconds == null) return ""
   if (seconds < 90) return _("±%(n)s s", { n: Math.round(seconds) })
-  if (seconds < 5400) return _("±%(n)s min", { n: Math.round(seconds / 60) })
+  if (seconds < 5400) return _("±%(n)s min", { n: wholeMinutes(seconds) })
   return _("±%(n)s h", { n: Math.round(seconds / 3600) })
 }
 
@@ -216,7 +216,7 @@ function renderBanner(status) {
 
 function paceText(status) {
   if (!status.enabled || !status.pace_seconds) return ""
-  const minutes = Math.round(status.pace_seconds / 60)
+  const minutes = wholeMinutes(status.pace_seconds)
   if (status.pace === "fast") return _("Every %(minutes)s min while the history changes", { minutes })
   if (status.pace === "idle") return _("Every %(minutes)s min, the history is quiet", { minutes })
   return _("Every %(minutes)s min after failed reads", { minutes })

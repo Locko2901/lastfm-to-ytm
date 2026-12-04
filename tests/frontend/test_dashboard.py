@@ -302,6 +302,21 @@ def test_scrobbler_plays_waiting_for_the_source_say_so_and_how_long_they_waited(
     assert "Decided after the longest wait (360 min), although ListenBrainz had not caught up" in texts[3]
 
 
+def test_scrobbler_minutes_are_whole_and_at_least_one(page):
+    base = {"artist": "A", "title": "T", "timestamp": 1790000000, "status": "skipped", "reason": "duplicate"}
+    near = {"artist": "A", "track": "T", "timestamp": 1790000020, "now_playing": False}
+    plays = [
+        {**base, "id": 1, "video_id": "v1", "detail": {"uncertainty": 600, "duplicate_of": {**near, "distance": 20}}},
+        {**base, "id": 2, "video_id": "v2", "detail": {"uncertainty": 150, "duplicate_of": {**near, "distance": 150}}},
+    ]
+    _show_scrobbler_tab(page, plays, pace="fast", pace_seconds=120)
+    page.wait_for_selector("#scrobblerPlays .scrobbler-play:nth-child(2)")
+    reasons = page.locator("#scrobblerPlays .scrobbler-reason").all_inner_texts()
+    assert reasons == ["Already scrobbled: A - T, 1 min apart", "Already scrobbled: A - T, 3 min apart"]
+    assert page.locator("#scrobblerPlays .scrobbler-play-when .text-muted").all_inner_texts() == ["±10 min", "±3 min"]
+    assert page.locator("#scrobblerPace").inner_text() == "Every 2 min while the history changes"
+
+
 @pytest.mark.parametrize(
     ("chip", "text"),
     [
