@@ -36,6 +36,9 @@ Tag playlists use a cache-first approach to find each track's tags (artist and d
 2. **Tag cache**: check `runtime/.tag_cache.json` (90-day TTL, configurable via `TAG_CACHE_TTL_DAYS`). A track MusicBrainz didn't know is looked up again after 7 days, and tags cached under an older version of these rules are looked up again on the next sync.
 3. **Lookup**: the recording's tags from ListenBrainz and MusicBrainz, as above, in batches of 100 tracks
 
+!!! note "When MusicBrainz is busy"
+    MusicBrainz sometimes sheds search load: for a while it answers most searches with *503, busy*, for everyone. A busy answer is tried again, so one now and then only slows the lookup down. When 3 searches in a row fail every try (busy, or no answer at all), the sync stops searching MusicBrainz for the rest of the run instead of waiting through every track: the console says *MusicBrainz is shedding searches*, and the last *Tag progress* line ends with how many tracks are left for the next run. Those tracks are not marked as not found. This run's playlists use the tags already known: MusicBrainz tags cached under an older version of these rules, your tag overrides, and ListenBrainz's lookup when your token is set. The next sync, by hand or scheduled, looks them up again. Only the MusicBrainz searches stop; the tags themselves come from ListenBrainz and are still read.
+
 After the lookup, `"add"` mode tag overrides are merged into the result (this allows supplementing the looked up tags without replacing them entirely).
 
 `TAG_MIN_COUNT` (default: 10 % of the top tag's votes) is applied once, when a track's tags are looked up: the tag cache keeps only the tags that pass, and matching uses every cached tag, whatever its vote count. A niche track whose top tag has a single vote still matches on it. Override tags always count. In Settings, this is **Minimum tag share (%)**.
