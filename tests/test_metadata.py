@@ -116,6 +116,8 @@ def test_no_second_search_when_it_would_ask_the_same():
     assert cleaned_query("Igorrr & Ruby My Dear", "Barbecue") == ("Igorrr", "barbecue")
     assert cleaned_query("eternityz and deity", "I Don't Care") == ("eternityz", "i don't care")
     assert cleaned_query("イア / IA", "I wish to have a happy end") == ("イア", "i wish to have a happy end")
+    assert cleaned_query("Igorrr", "Igorrr & Ruby My Dear - Barbecue") == ("Igorrr", "barbecue")
+    assert cleaned_query("RubyChan's Nightcore", "Nightcore - BROKEN (AViVA & The Tech Thieves)") == ("RubyChan's Nightcore", "nightcore - broken")
 
 
 def test_a_namesake_with_a_short_name_or_a_low_score_is_not_picked():
