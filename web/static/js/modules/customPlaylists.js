@@ -24,16 +24,23 @@ function isSeedAuto() {
   return document.getElementById("custompl-discovery-auto")?.checked !== false
 }
 
-async function ensureSeedOptions() {
-  if (seedOptionsCache) return seedOptionsCache
-  try {
-    const response = await fetch("/api/discovery/seed-options")
-    if (!response.ok) throw new Error("failed")
-    seedOptionsCache = await response.json()
-  } catch (_error) {
-    seedOptionsCache = { artists: [], tracks: [], source: "" }
-  }
-  return seedOptionsCache
+let seedOptionsLoading = null
+
+/** The seed picker's artists and tracks, loaded once; callers while it loads share the one request. */
+function ensureSeedOptions() {
+  if (seedOptionsCache) return Promise.resolve(seedOptionsCache)
+  seedOptionsLoading ??= (async () => {
+    try {
+      const response = await fetch("/api/discovery/seed-options")
+      if (!response.ok) throw new Error("failed")
+      seedOptionsCache = await response.json()
+    } catch (_error) {
+      seedOptionsCache = { artists: [], tracks: [], source: "" }
+    }
+    seedOptionsLoading = null
+    return seedOptionsCache
+  })()
+  return seedOptionsLoading
 }
 
 let seedSelectedIndex = -1
@@ -125,6 +132,14 @@ function renderSeedDropdown(filter) {
   const dropdown = document.getElementById("custompl-seed-dropdown")
   if (!dropdown) return
   seedSelectedIndex = -1
+  if (!seedOptionsCache) {
+    // Still loading: say nothing yet (not "no listening history"), and show the list once it is here.
+    closeSeedDropdown()
+    ensureSeedOptions().then(() => {
+      if (document.activeElement?.id === "custompl-seed-search") renderSeedDropdown(seedSearchValue())
+    })
+    return
+  }
   const items = seedCandidates(filter)
   dropdown.innerHTML = ""
   if (items.length === 0) {

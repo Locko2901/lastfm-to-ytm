@@ -13,10 +13,13 @@ from __future__ import annotations
 
 import importlib.util
 import threading
+import urllib.request
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+
+from ._app import wait_for_app
 
 if TYPE_CHECKING:
     from collections.abc import Iterator
@@ -96,5 +99,20 @@ def page(context, base_url):
     pg.set_default_timeout(8_000)
     pg.goto(base_url)
     pg.wait_for_selector(".tabs .tab.active", state="visible")
+    wait_for_app(pg)
     yield pg
     pg.close()
+
+
+@pytest.fixture(autouse=True)
+def _no_notifications_left(request) -> None:
+    """Empty the demo server's notification store before each test.
+
+    The app keeps every toast as a notification, and the demo server lives for the whole session, so
+    a test that shows an error toast on purpose would otherwise leave it for the tests after it.
+    """
+    request.getfixturevalue("browser")  # first, so the tests are skipped, not failed, without Playwright
+    base_url = request.getfixturevalue("base_url")
+    clear = urllib.request.Request(f"{base_url}/api/notifications/clear", data=b"", method="POST")
+    with urllib.request.urlopen(clear, timeout=10) as response:
+        assert response.status == 200

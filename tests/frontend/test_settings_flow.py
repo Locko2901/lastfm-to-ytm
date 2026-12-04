@@ -16,6 +16,8 @@ from typing import TYPE_CHECKING
 
 import pytest
 
+from ._app import wait_for_app
+
 expect = pytest.importorskip("playwright.sync_api").expect
 
 if TYPE_CHECKING:
@@ -115,6 +117,7 @@ def flow_page(browser, _demo, lastfm_install):
     page.set_default_timeout(8_000)
     page.goto(lastfm_install)
     page.wait_for_selector(".tabs .tab.active", state="visible")
+    wait_for_app(page)
     yield page
     ctx.close()
 
@@ -313,6 +316,7 @@ def test_a_restart_waits_for_a_new_server_process(flow_page):
     with page.expect_navigation(timeout=15_000):
         pass
     page.wait_for_selector(".tabs .tab.active", state="visible")
+    wait_for_app(page)
 
 
 def test_a_setting_every_run_reads_fresh_asks_for_no_restart(flow_page):
