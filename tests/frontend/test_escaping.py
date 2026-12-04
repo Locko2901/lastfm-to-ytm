@@ -6,6 +6,8 @@ import json
 
 import pytest
 
+from ._app import wait_for_app
+
 expect = pytest.importorskip("playwright.sync_api").expect
 
 # Every character that matters in HTML text and in quoted attributes.
@@ -44,7 +46,7 @@ def test_a_notification_shows_its_message_as_text(page):
     page.route("**/api/notifications", _json(listing))
     page.route("**/api/events", lambda route, _request: route.fulfill(content_type="text/event-stream", body=snapshot))
     page.reload()
-    page.wait_for_function("() => typeof window.showSettingsModal === 'function'")
+    wait_for_app(page)
     page.locator("#notifBell").click()
     # The id holds a quote: the item is found by it only if the attribute survived escaping.
     item = page.locator(""".notif-item[data-id='n-"1"']""")

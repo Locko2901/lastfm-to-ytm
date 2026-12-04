@@ -9,6 +9,8 @@ import json
 
 import pytest
 
+from ._app import wait_for_app
+
 pytest.importorskip("playwright.sync_api")
 
 pytestmark = pytest.mark.frontend
@@ -125,6 +127,7 @@ def test_no_uncaught_page_errors_on_load(context, base_url):
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.goto(base_url)
     page.wait_for_selector(".tabs .tab.active", state="visible")
+    wait_for_app(page)
     page.close()
     assert errors == []
 
