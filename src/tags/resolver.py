@@ -5,6 +5,7 @@ import time
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
 
+from ..cache import track_id
 from ..sources.metadata import LOOKUP_VERSION, PROVIDER, TrackTags, current_entry
 
 if TYPE_CHECKING:
@@ -59,7 +60,7 @@ def resolve_tags_for_tracks(
     queued: set[tuple[str, str]] = set()
 
     for t in tracks:
-        key = (t.artist.lower(), t.track.lower())
+        key = track_id(t.artist, t.track)
         if key in tag_map or key in queued:
             continue
         if tag_overrides is not None:

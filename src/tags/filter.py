@@ -4,6 +4,8 @@ import logging
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
+from ..cache import track_id, track_id_key
+
 if TYPE_CHECKING:
     from ..listens import Scrobble
     from ..recency import WeightedTrack
@@ -28,13 +30,13 @@ def filter_tracks_by_tags(
     result: list[Scrobble | WeightedTrack] = []
 
     for t in tracks:
-        key = (t.artist.lower(), t.track.lower())
+        key = track_id(t.artist, t.track)
 
         if key[0] in blacklist_artists:
             log.debug("Per-playlist artist blacklisted: %s - %s", t.artist, t.track)
             continue
 
-        blacklist_key = f"{key[0]}|{key[1]}"
+        blacklist_key = track_id_key(t.artist, t.track)
         if blacklist_key in blacklist:
             log.debug("Per-playlist blacklisted: %s - %s", t.artist, t.track)
             continue

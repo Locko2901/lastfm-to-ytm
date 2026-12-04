@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
+from ..cache import track_id
 from ..config import PlaylistFilterSpec
 from ..listens import Scrobble
 
@@ -121,7 +122,7 @@ def _pool_from_recents(recents: list[Scrobble]) -> list[_HistoryRecord]:
     """Aggregate raw scrobbles into unique-track records with play stats."""
     agg: dict[tuple[str, str], _HistoryRecord] = {}
     for s in recents:
-        key = (s.artist.lower(), s.track.lower())
+        key = track_id(s.artist, s.track)
         rec = agg.get(key)
         if rec is None:
             agg[key] = _HistoryRecord(s.artist, s.track, s.album, 1, s.ts, s.ts)

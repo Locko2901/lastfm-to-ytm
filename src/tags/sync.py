@@ -9,6 +9,7 @@ import traceback
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from ..cache import track_id
 from ..config import load_custom_playlists
 from ..observability import save_dry_run_preview
 from ..playlist import build_sync_preview, current_tracks_from_playlist, upsert_playlist
@@ -159,11 +160,11 @@ def sync_custom_playlists(
             matching_tracks = list(generate_template_candidates(config, recents, settings))
         else:
             matching_tracks = _filter_for_config(config, recents, tag_map, wanted_tags, wanted_artists)
-        candidate_keys.update((t.artist.lower(), t.track.lower()) for t in matching_tracks)
+        candidate_keys.update(track_id(t.artist, t.track) for t in matching_tracks)
 
         video_ids = _resolve_from_existing(matching_tracks, track_to_vid)
 
-        unresolved = [t for t in matching_tracks if (t.artist.lower(), t.track.lower()) not in track_to_vid]
+        unresolved = [t for t in matching_tracks if track_id(t.artist, t.track) not in track_to_vid]
         if unresolved:
             new_ids, _misses, new_mappings, run_log = resolve_tracks_to_video_ids(
                 ctx.ytm_search,
@@ -182,7 +183,7 @@ def sync_custom_playlists(
                     seen.add(vid)
             track_to_vid.update(new_mappings)
             missed_keys.update(
-                (entry["artist"].lower(), entry["title"].lower())
+                track_id(entry["artist"], entry["title"])
                 for entry in run_log
                 if entry.get("source") in {"blacklisted", "not_found", "not_found_cached"}
             )
@@ -220,13 +221,13 @@ def sync_custom_playlists(
                 tag_map.update(resolve_tags_for_tracks(new_scrobbles, ctx.tag_cache, metadata, tag_overrides=ctx.tag_overrides))
 
             new_matching = _filter_for_config(config, new_scrobbles, tag_map, wanted_tags, wanted_artists)
-            candidate_keys.update((t.artist.lower(), t.track.lower()) for t in new_matching)
+            candidate_keys.update(track_id(t.artist, t.track) for t in new_matching)
 
             if not new_matching:
                 log.info("No new matching tracks found in backfill")
                 break
 
-            new_unresolved = [t for t in new_matching if (t.artist.lower(), t.track.lower()) not in track_to_vid]
+            new_unresolved = [t for t in new_matching if track_id(t.artist, t.track) not in track_to_vid]
             if new_unresolved:
                 _bf_ids, _misses, bf_mappings, run_log = resolve_tracks_to_video_ids(
                     ctx.ytm_search,
@@ -240,14 +241,14 @@ def sync_custom_playlists(
                 )
                 track_to_vid.update(bf_mappings)
                 missed_keys.update(
-                    (entry["artist"].lower(), entry["title"].lower())
+                    track_id(entry["artist"], entry["title"])
                     for entry in run_log
                     if entry.get("source") in {"blacklisted", "not_found", "not_found_cached"}
                 )
 
             seen = set(video_ids)
             for t in new_matching:
-                key = (t.artist.lower(), t.track.lower())
+                key = track_id(t.artist, t.track)
                 mapped_vid = track_to_vid.get(key)
                 if mapped_vid and mapped_vid not in seen:
                     video_ids.append(mapped_vid)
@@ -277,7 +278,7 @@ def sync_custom_playlists(
 
         vid_to_track: dict[str, tuple[str, str]] = {}
         for t in [*matching_tracks, *all_recents]:
-            key = (t.artist.lower(), t.track.lower())
+            key = track_id(t.artist, t.track)
             mapped_vid = track_to_vid.get(key)
             if mapped_vid and mapped_vid not in vid_to_track:
                 vid_to_track[mapped_vid] = (t.artist, t.track)
@@ -344,7 +345,7 @@ def sync_custom_playlists(
             unresolved_again = [
                 t
                 for t in matching_tracks
-                if (t.artist.lower(), t.track.lower()) not in track_to_vid or track_to_vid.get((t.artist.lower(), t.track.lower())) in invalid_set
+                if track_id(t.artist, t.track) not in track_to_vid or track_to_vid.get(track_id(t.artist, t.track)) in invalid_set
             ]
             if unresolved_again:
                 new_ids, _m, new_map, _rl = resolve_tracks_to_video_ids(
@@ -444,7 +445,7 @@ def _resolve_from_existing(
     seen: set[str] = set()
 
     for t in tracks:
-        key = (t.artist.lower(), t.track.lower())
+        key = track_id(t.artist, t.track)
         vid = track_to_vid.get(key)
         if vid and vid not in seen:
             video_ids.append(vid)

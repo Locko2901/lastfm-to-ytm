@@ -5,6 +5,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from ..cache import track_id
 from ..config import Settings
 from ..context import RuntimeContext
 from ..listens import Scrobble
@@ -41,7 +42,7 @@ def run_backfill(
 ) -> BackfillResult:
     """Run backfill passes until target tracks are resolved or sources exhausted."""
     target_count = settings.limit
-    seen_track_keys = {(t.artist.lower(), t.track.lower()) for t in tracks}
+    seen_track_keys = {track_id(t.artist, t.track) for t in tracks}
     seen_video_ids = set(video_ids)
     current_pass = 1
     backfill_happened = False
@@ -74,20 +75,18 @@ def run_backfill(
                 session_end=settings.recency_session_end,
                 session_timezone=settings.recency_session_timezone,
             )
-            new_tracks: list[Scrobble | WeightedTrack] = [
-                t for t in new_scrobble_tracks if (t.artist.lower(), t.track.lower()) not in seen_track_keys
-            ]
+            new_tracks: list[Scrobble | WeightedTrack] = [t for t in new_scrobble_tracks if track_id(t.artist, t.track) not in seen_track_keys]
         else:
             ordered = sorted(new_scrobbles, key=lambda x: x.ts, reverse=True)
             deduped = dedupe_keep_latest(ordered) if settings.deduplicate else ordered
-            new_tracks = [t for t in deduped if (t.artist.lower(), t.track.lower()) not in seen_track_keys]
+            new_tracks = [t for t in deduped if track_id(t.artist, t.track) not in seen_track_keys]
 
         if not new_tracks:
             log.info("No new unique tracks found")
             break
 
         for t in new_tracks:
-            seen_track_keys.add((t.artist.lower(), t.track.lower()))
+            seen_track_keys.add(track_id(t.artist, t.track))
 
         log.info("Processing %d new tracks...", len(new_tracks))
         tracks.extend(new_tracks)
@@ -153,7 +152,7 @@ def reorder_after_backfill(
         reordered_video_ids: list[str] = []
         reordered_tracks: list[Scrobble | WeightedTrack] = []
         for wt in final_tracks:
-            key = (wt.artist.lower(), wt.track.lower())
+            key = track_id(wt.artist, wt.track)
             if key in track_to_vid:
                 vid = track_to_vid[key]
                 if vid not in reordered_video_ids:
@@ -167,7 +166,7 @@ def reorder_after_backfill(
         resolved_tracks: list[Scrobble | WeightedTrack] = []
         for vid in video_ids:
             for t in tracks:
-                key = (t.artist.lower(), t.track.lower())
+                key = track_id(t.artist, t.track)
                 if track_to_vid.get(key) == vid:
                     resolved_tracks.append(t)
                     break
@@ -178,15 +177,15 @@ def reorder_after_backfill(
         score_info = f" (score: {t.score:.4f})" if hasattr(t, "score") else ""
         log.info("  %3d. %s - %s%s", i, t.artist, t.track, score_info)
 
-    run_log_by_key = {(m["artist"].lower(), m["title"].lower()): m for m in run_log_mappings}
+    run_log_by_key = {track_id(m["artist"], m["title"]): m for m in run_log_mappings}
     reordered_run_log: list[dict[str, Any]] = []
     for t in result_tracks:
-        key = (t.artist.lower(), t.track.lower())
+        key = track_id(t.artist, t.track)
         if key in run_log_by_key:
             reordered_run_log.append(run_log_by_key[key])
-    final_keys = {(t.artist.lower(), t.track.lower()) for t in result_tracks}
+    final_keys = {track_id(t.artist, t.track) for t in result_tracks}
     for m in run_log_mappings:
-        key = (m["artist"].lower(), m["title"].lower())
+        key = track_id(m["artist"], m["title"])
         if key not in final_keys:
             reordered_run_log.append(m)
 

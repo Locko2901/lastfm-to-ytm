@@ -13,6 +13,7 @@ from collections.abc import Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
+from ..cache import track_id
 from ..listens.scrobble import Scrobble
 
 SUPPORTED = "supported"
@@ -170,7 +171,7 @@ def recent_with_diversity(
             if len(listens) >= max_raw_limit:
                 break
             listens.append(s)
-            seen.add((s.artist.lower(), s.track.lower()))
+            seen.add(track_id(s.artist, s.track))
         if len(seen) >= target_unique or len(listens) >= max_raw_limit:
             break
         empty_pages = empty_pages + 1 if len(seen) == before else 0

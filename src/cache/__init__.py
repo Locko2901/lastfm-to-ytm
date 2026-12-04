@@ -15,6 +15,20 @@ log = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
+def track_id(artist: str, title: str) -> tuple[str, str]:
+    """The lowercased ``(artist, title)`` pair that stands for a track in sets, maps and caches.
+
+    Not ``track_key`` (``src.scrobbler.matching``), which normalises much
+    more to tell whether two plays are the same track.
+    """
+    return artist.lower(), title.lower()
+
+
+def track_id_key(artist: str, title: str) -> str:
+    """``track_id`` as the "artist|title" text the caches and config files store as keys (never change it: it is on disk)."""
+    return "|".join(track_id(artist, title))
+
+
 class CacheMetrics:
     """Track cache performance metrics."""
 

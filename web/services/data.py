@@ -9,6 +9,7 @@ from typing import Any, cast
 
 from flask import g, has_request_context
 
+from src.cache import track_id, track_id_key
 from src.cache.playlist import PlaylistCache
 from src.cache.search import SearchCache, SearchOverrides
 from src.cache.tags import TagCache, TagOverrides, usable_tags
@@ -32,11 +33,6 @@ TAG_OVERRIDES_FILE = CONFIG_DIR / "tag_overrides.json"
 CUSTOM_PLAYLISTS_FILE = CONFIG_DIR / "custom_playlists.json"
 EXPORT_FORMATS_FILE = CONFIG_DIR / "export_formats.json"
 DRY_RUN_PREVIEW_FILE = CACHE_DIR / ".dry_run_preview.json"
-
-
-def _track_key(artist: str, title: str) -> str:
-    """Build artist|title lookup key."""
-    return f"{artist.lower()}|{title.lower()}"
 
 
 def _parse_artist_title_from_key(key: str) -> tuple[str, str]:
@@ -217,7 +213,7 @@ def get_cached_tracks() -> list[dict[str, Any]]:
         video_id = entry.get("video_id")
         if video_id:
             fb_artist, fb_title = _parse_artist_title_from_key(key)
-            override_key = _track_key(entry.get("artist", ""), entry.get("title", ""))
+            override_key = track_id_key(entry.get("artist", ""), entry.get("title", ""))
             cached.append(
                 {
                     "key": key,
@@ -657,7 +653,7 @@ def get_playlist_mappings() -> tuple[list[dict[str, Any]], dict[str, Any]]:
     playlist_mappings: list[dict[str, Any]] = []
     for m in run_log["mappings"]:
         if (m.get("video_id") or m.get("pending_retry")) and len(playlist_mappings) < run_log["limit"]:
-            key = _track_key(m["artist"], m["title"])
+            key = track_id_key(m["artist"], m["title"])
             m["is_blacklisted"] = key in blacklist_keys
             m["is_overridden"] = key in override_keys
             m["ytm_url"] = f"https://music.youtube.com/watch?v={m['video_id']}" if m.get("video_id") else None
@@ -1139,11 +1135,11 @@ def get_custom_playlist_tracks(index: int) -> list[dict[str, Any]]:
         final_tags = tag_overrides.apply(artist, title, usable_tags(entry, legacy_min_count) if entry else [])
         display_tags = [t["name"] for t in final_tags if isinstance(t, dict)]
 
-        override_key = _track_key(artist, title)
+        override_key = track_id_key(artist, title)
         is_overridden = override_key in override_keys
         is_blacklisted = override_key in blacklist_keys
 
-        bl_key = f"{artist.lower()}|{title.lower()}"
+        bl_key = track_id_key(artist, title)
         is_pl_blacklisted = bl_key in blacklist_set
         is_pl_artist_blacklisted = artist.lower() in blacklist_artists_set
 
@@ -1278,11 +1274,11 @@ def get_discovery_seed_options(limit: int = 300) -> dict[str, Any]:
         if not artist or not title:
             continue
         artist_display_cache.setdefault(artist.lower(), artist)
-        track_key = (artist.lower(), title.lower())
+        track_key = track_id(artist, title)
         if track_key not in seen_tracks:
             seen_tracks.add(track_key)
             tracks_out.append({"artist": artist, "title": title})
-    tracks_out.sort(key=lambda t: (t["artist"].lower(), t["title"].lower()))
+    tracks_out.sort(key=lambda t: track_id(t["artist"], t["title"]))
     artists = sorted(artist_display_cache.values(), key=lambda a: a.lower())
     return {"artists": artists[:limit], "tracks": tracks_out[:limit], "source": "search_cache"}
 

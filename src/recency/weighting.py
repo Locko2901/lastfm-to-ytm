@@ -6,6 +6,7 @@ from datetime import UTC, datetime
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from ..cache import track_id
 from ..listens import Scrobble
 
 # Exponential half-life decay base: score halves every ``half_life_hours``.
@@ -103,7 +104,7 @@ def dedupe_keep_latest(tracks: list[Scrobble]) -> list[Scrobble]:
     """Keep most recent scrobble per track."""
     latest: dict[tuple[str, str], Scrobble] = {}
     for tr in tracks:
-        key = (tr.artist.lower(), tr.track.lower())
+        key = track_id(tr.artist, tr.track)
         prev = latest.get(key)
         if prev is None or tr.ts > prev.ts:
             latest[key] = tr
@@ -140,7 +141,7 @@ def collapse_recency_weighted(
     session_zone = _resolve_zone(session_timezone) if session_weighting else None
 
     for t in recents:
-        key = (t.artist.lower(), t.track.lower())
+        key = track_id(t.artist, t.track)
         weight = 1.0
         if session_zone is not None:
             hour = datetime.fromtimestamp(t.ts, tz=session_zone).hour

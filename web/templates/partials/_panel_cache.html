@@ -35,11 +35,11 @@
       data-artist="{{ t.artist | lower }}" data-title="{{ t.title | lower }}" data-original-artist="{{ t.artist }}"
       data-original-title="{{ t.title }}" data-hasoverride="{{ 'yes' if t.has_override else 'no' }}"
       data-blacklisted="{{ 'yes' if t.is_blacklisted else 'no' }}" data-videoid="{{ t.video_id | lower }}"
-      {% set _tags = track_tags_map.get((t.artist | lower ~ '|' ~ t.title | lower), []) %} data-tags="{{ _tags | join(',') | lower }}"
+      {% set _tags = track_tags_map.get(track_id_key(t.artist, t.title), []) %} data-tags="{{ _tags | join(',') | lower }}"
       data-hastags="{{ 'yes' if _tags else 'no' }}">
       <div class="track-info">
         <span class="track-artist">{{ t.artist }}</span>
-        {{ tag_pills(track_tags_map.get((t.artist | lower ~ '|' ~ t.title | lower), [])) }}
+        {{ tag_pills(track_tags_map.get(track_id_key(t.artist, t.title), [])) }}
       </div>
 
       <div class="track-ytm">
@@ -53,7 +53,7 @@
       </div>
 
       <div class="track-actions">
-        {% set _key = t.artist | lower ~ '|' ~ t.title | lower %}
+        {% set _key = track_id_key(t.artist, t.title) %}
         {% set _all_tags = track_tags_map.get(_key, []) %}
         {% set _to = tag_overrides_map.get(_key, {}) %}
         {{ track_actions(t.artist, t.title, "cache", is_overridden=t.has_override, is_blacklisted=t.is_blacklisted, all_tags=_all_tags | join(', '), has_tag_override=_to) }}
