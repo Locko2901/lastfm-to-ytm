@@ -10,6 +10,7 @@ from src.search.scoring import (
     negative_penalty,
     score_candidate,
     style_mismatch_penalty,
+    video_mismatch_penalty,
 )
 
 
@@ -123,3 +124,11 @@ def test_score_candidate_live_version_penalized():
 def test_negative_penalty_multiple_soft_terms_capped():
     penalty = negative_penalty("Halo Live Acoustic Remix Cover Karaoke", "Halo")
     assert penalty <= 0.25 + 1e-9
+
+
+def test_a_video_by_a_hyphenated_artist_is_no_mismatch():
+    def video(artist):
+        return {"resultType": "video", "title": "Run-D.M.C. - It's Tricky", "artists": [{"name": artist}]}
+
+    assert video_mismatch_penalty(video("Run-D.M.C.")) == 0.0
+    assert video_mismatch_penalty(video("Someone Else")) > 0

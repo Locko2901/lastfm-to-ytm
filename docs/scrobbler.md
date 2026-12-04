@@ -796,7 +796,12 @@ for music videos, the title without "(Official Video)"-style noise.
 and title from an "Artist - Title" video title instead ("Real Artist - Song
 (Lyrics)" becomes Real Artist, *Song*), and matches duplicates on that artist.
 An upload whose title names no artist is skipped as *not a song with a known
-artist*.
+artist*. The title is split at the first dash with a space beside it, so a
+hyphen inside a name stays: *a-ha - Take On Me* is a-ha, *Take On Me*, and
+*Artist - Re-Make* keeps *Re-Make*. Only a title with no such dash
+(*Artist-Title*) is split at a hyphen. A music video loses its artist's name in
+front of the title the same way (*Jay-Z - 99 Problems (Official Video)* by
+JAY-Z is scrobbled as *99 Problems*).
 
 Real-time scrobblers often send an upload the other way: the channel as the
 artist and the whole video title as the title (the YouTube Music desktop app's
@@ -804,8 +809,11 @@ scrobbler sends *top40music*, *Alides Hidding - Hollywood Seven*). So when the
 names differ, a title of the form "Artist - Title" also counts as that artist
 and title, on either side: for the duplicate check, for the now playing the
 polls compare with the song on top, and when both sides are uploads of
-different channels. The artist is only set aside when the title names the other
-side's artist and title in full: the part before the dash must share an artist
+different channels. Every dash of such a title is tried, the one with a space
+beside it first, so a play recorded under an earlier reading still matches
+(earlier versions split *a-ha - Take On Me* into a, *ha - Take On Me*). The
+artist is only set aside when the title names the other side's artist and
+title in full: the part before the dash must share an artist
 with it, the rest must be the same title, and version words must agree. A
 title that only starts with an artist's name ("Queen Bohemian Rhapsody"), that
 puts the artist after the title ("Song - Artist"), or that has no dash (a

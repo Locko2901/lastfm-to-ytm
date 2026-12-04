@@ -108,3 +108,9 @@ def test_split_artist_aliases_splits_between_artists(credit, parts):
 )
 def test_split_artist_aliases_keeps_a_band_name_as_an_alias(band, parts, full):
     assert split_artist_aliases(band) == [*parts, full]
+
+
+def test_clean_title_for_match_drops_a_hyphenated_artist():
+    assert clean_title_for_match("Jay-Z - 99 Problems", tokens("JAY-Z")) == "99 problems"
+    assert clean_title_for_match("a-ha - Take On Me", tokens("a-ha")) == "take on me"
+    assert clean_title_for_match("Artist - Re-Make", tokens("Artist")) == "re make"

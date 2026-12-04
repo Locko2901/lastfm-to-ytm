@@ -6,8 +6,10 @@ from src.scrobbler.matching import (
     TITLE_DIFFERS,
     VERSION_DIFFERS,
     artist_keys,
+    artist_title_readings,
     clean_video_title,
     compare,
+    split_artist_title,
     split_title,
     track_key,
 )
@@ -173,5 +175,49 @@ def test_the_artist_is_only_ignored_when_the_title_names_artist_and_title_in_ful
 def test_a_title_with_a_dash_still_needs_a_shared_artist():
     assert verdict("Ado", "踊 - Odo", "Ado", "踊") == TITLE_DIFFERS
     assert verdict("BXZX and BRZ", "Song - Hardstyle", "Someone", "Hardstyle") == ARTIST_DIFFERS
-    assert track_key("Artist", "Song").credited is None
-    assert track_key("Channel", "Artist - Song").credited == track_key("Artist", "Song")
+    assert track_key("Artist", "Song").credited == ()
+    assert track_key("Channel", "Artist - Song").credited == (track_key("Artist", "Song"),)
+
+
+@pytest.mark.parametrize(
+    ("video_title", "expected"),
+    [
+        ("a-ha - Take On Me", ("a-ha", "Take On Me")),
+        ("Jay-Z - 99 Problems (Official Video)", ("Jay-Z", "99 Problems")),
+        (f"Artist {EN_DASH} Song", ("Artist", "Song")),
+        ("Artist - Re-Make", ("Artist", "Re-Make")),
+        ("Artist-Title", ("Artist", "Title")),
+        ("Artist - Song - Live at Wembley", ("Artist", "Song - Live at Wembley")),
+        ("Jay-Z -99 Problems", ("Jay-Z", "99 Problems")),
+        ("No dash at all", None),
+        ("Artist - (Official Video)", None),
+    ],
+)
+def test_an_upload_title_splits_at_the_dash_with_a_space_beside_it(video_title, expected):
+    assert split_artist_title(video_title) == expected
+
+
+def test_every_dash_is_a_reading_the_separator_first():
+    assert artist_title_readings("a-ha - Take On Me") == [("a-ha", "Take On Me"), ("a", "ha - Take On Me")]
+    assert artist_title_readings("Jay-Z - 99 Problems (Official Video)") == [("Jay-Z", "99 Problems"), ("Jay", "Z - 99 Problems")]
+
+
+def test_a_music_video_loses_a_hyphenated_artist_prefix():
+    assert clean_video_title("Jay-Z - 99 Problems (Official Video)", "JAY-Z") == "99 Problems"
+    assert clean_video_title("a-ha - Take On Me (Official Video) [4K]", "a-ha") == "Take On Me"
+    assert clean_video_title("Artist - Re-Make", "Artist") == "Re-Make"
+
+
+@pytest.mark.parametrize(
+    ("before", "now"),
+    [
+        (("Jay", "Z - 99 Problems"), ("Jay-Z", "99 Problems")),
+        (("a", "ha - Take On Me"), ("a-ha", "Take On Me")),
+    ],
+)
+def test_plays_named_before_and_after_the_fix_both_match_a_desktop_scrobblers_listen(before, now):
+    desktop = ("top40music", f"{now[0]} - {now[1]}")
+    assert verdict(*before, *desktop) == MATCH
+    assert verdict(*now, *desktop) == MATCH
+    assert verdict(*before, *before) == MATCH
+    assert verdict(now[0], now[1], now[0], now[1]) == MATCH
