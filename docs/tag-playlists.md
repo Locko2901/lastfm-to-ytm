@@ -155,15 +155,15 @@ Set `"filter_template": "custom"` and provide a `filters` object. All fields are
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `min_plays` | int | Keep tracks with at least this many lifetime plays |
-| `max_plays` | int | Keep tracks with at most this many plays (0 = no cap) |
-| `played_within_days` | int | Last played within the last N days |
-| `not_played_within_days` | int | *Not* played in the last N days (stale) |
-| `first_played_within_days` | int | First heard within the last N days (new to you) |
-| `first_played_before_days` | int | First heard more than N days ago (long-known) |
-| `months` | list[int] | Keep tracks whose last play falls in these months (1 to 12) |
-| `per_artist_limit` | int | Cap the number of tracks kept per artist (0 = unlimited) |
-| `sort` | string | Ordering: `plays`, `recent`, `stale`, `first_seen`, or `random` |
+| <span id="playlist-filters-min-plays"></span>`min_plays` | int | Keep tracks with at least this many lifetime plays |
+| <span id="playlist-filters-max-plays"></span>`max_plays` | int | Keep tracks with at most this many plays (0 = no cap) |
+| <span id="playlist-filters-played-within-days"></span>`played_within_days` | int | Last played within the last N days |
+| <span id="playlist-filters-not-played-within-days"></span>`not_played_within_days` | int | *Not* played in the last N days (stale) |
+| <span id="playlist-filters-first-played-within-days"></span>`first_played_within_days` | int | First heard within the last N days (new to you) |
+| <span id="playlist-filters-first-played-before-days"></span>`first_played_before_days` | int | First heard more than N days ago (long-known) |
+| <span id="playlist-filters-months"></span>`months` | list[int] | Keep tracks whose last play falls in these months (1 to 12) |
+| <span id="playlist-filters-per-artist-limit"></span>`per_artist_limit` | int | Cap the number of tracks kept per artist (0 = unlimited) |
+| <span id="playlist-filters-sort"></span>`sort` | string | Ordering: `plays`, `recent`, `stale`, `first_seen`, or `random` |
 
 ### Data source & the local DB
 
@@ -264,22 +264,25 @@ cp config/custom_playlists.json.example config/custom_playlists.json
 
 | Field | Required | Description |
 |-------|----------|-------------|
-| `name` | yes | Playlist name on YouTube Music |
-| `kind` | no | `"tags"` (default), `"artists"`, or `"discovery"` |
-| `description` | no | Optional playlist description (empty = auto-generated) |
-| `tags` | tag playlists | Tags to match against, as MusicBrainz names them (required when `kind` is `"tags"`) |
-| `artists` | artist playlists | Lowercase artist names to include (required when `kind` is `"artists"`) |
-| `discovery_seed` | no | Discovery playlists only: `"artists"` (default) or `"tracks"`; see [Discovery Playlists](#discovery-playlists) |
-| `discovery_seed_auto` | no | Discovery playlists only: `true` (default) auto-seeds from your most-played artists/tracks; `false` uses the seeds you provide below |
-| `discovery_seed_artists` | no | Discovery playlists only (when `discovery_seed_auto` is `false` and `discovery_seed` is `"artists"`): list of artist names to seed from |
-| `discovery_seed_tracks` | no | Discovery playlists only (when `discovery_seed_auto` is `false` and `discovery_seed` is `"tracks"`): list of `{ "artist": "...", "track": "..." }` objects to seed from |
-| `discovery_exclude_scrobbled` | no | Discovery playlists only: `true` (default) recommends only songs you've never scrobbled; `false` lets tracks from your listening history back into the playlist. See [Excluding tracks you've already heard](#excluding-tracks-youve-already-heard) |
-| `match` | no | `"any"` (track has at least one tag, default) or `"all"` (track has every tag). Tag playlists only. `"any"` casts a wide net &rarr; **bigger** playlist; `"all"` is strict AND logic &rarr; **smaller, tightly-filtered** playlist (e.g. `["ambient", "electronic"]` with `"all"` keeps only tracks tagged *both*) |
-| `limit` | no | Target number of tracks (default: `50`) |
-| `backfill` | no | Fetch more scrobbles if filtering doesn't reach the limit (default: `true`). Ignored by discovery playlists |
-| `privacy` | no | Per-playlist visibility: `"PUBLIC"`, `"UNLISTED"`, or `"PRIVATE"` (omit/empty to inherit the global `CUSTOM_PLAYLISTS_PRIVACY` setting) |
-| `blacklist` | no | Per-playlist exclusions as `"artist\|title"` (lowercase) |
-| `blacklist_artists` | no | Per-playlist artist exclusions (lowercase artist names) |
+| <span id="playlist-name"></span>`name` | yes | Playlist name on YouTube Music |
+| <span id="playlist-kind"></span>`kind` | no | `"tags"` (default), `"artists"`, `"discovery"`, or `"filter"` ([Template / Filter Playlists](#template-filter-playlists)) |
+| <span id="playlist-description"></span>`description` | no | Optional playlist description (empty = auto-generated) |
+| <span id="playlist-tags"></span>`tags` | tag playlists | Tags to match against, as MusicBrainz names them (required when `kind` is `"tags"`) |
+| <span id="playlist-artists"></span>`artists` | artist playlists | Lowercase artist names to include (required when `kind` is `"artists"`) |
+| <span id="playlist-discovery-seed"></span>`discovery_seed` | no | Discovery playlists only: `"artists"` (default) or `"tracks"`; see [Discovery Playlists](#discovery-playlists) |
+| <span id="playlist-discovery-seed-auto"></span>`discovery_seed_auto` | no | Discovery playlists only: `true` (default) auto-seeds from your most-played artists/tracks; `false` uses the seeds you provide below |
+| <span id="playlist-discovery-seed-artists"></span>`discovery_seed_artists` | no | Discovery playlists only (when `discovery_seed_auto` is `false` and `discovery_seed` is `"artists"`): list of artist names to seed from |
+| <span id="playlist-discovery-seed-tracks"></span>`discovery_seed_tracks` | no | Discovery playlists only (when `discovery_seed_auto` is `false` and `discovery_seed` is `"tracks"`): list of `{ "artist": "...", "track": "..." }` objects to seed from |
+| <span id="playlist-discovery-exclude-scrobbled"></span>`discovery_exclude_scrobbled` | no | Discovery playlists only: `true` (default) recommends only songs you've never scrobbled; `false` lets tracks from your listening history back into the playlist. See [Excluding tracks you've already heard](#excluding-tracks-youve-already-heard) |
+| <span id="playlist-match"></span>`match` | no | `"any"` (track has at least one tag, default) or `"all"` (track has every tag). Tag playlists only. `"any"` casts a wide net &rarr; **bigger** playlist; `"all"` is strict AND logic &rarr; **smaller, tightly-filtered** playlist (e.g. `["ambient", "electronic"]` with `"all"` keeps only tracks tagged *both*) |
+| <span id="playlist-limit"></span>`limit` | no | Target number of tracks (default: `50`); `0` takes as many as match (the dashboard's **No Limit**) |
+| <span id="playlist-backfill"></span>`backfill` | no | Fetch more scrobbles if filtering doesn't reach the limit (default: `true`). Ignored by discovery playlists |
+| <span id="playlist-privacy"></span>`privacy` | no | Per-playlist visibility: `"PUBLIC"`, `"UNLISTED"`, or `"PRIVATE"` (omit/empty to inherit the global `CUSTOM_PLAYLISTS_PRIVACY` setting) |
+| <span id="playlist-blacklist"></span>`blacklist` | no | Per-playlist exclusions as `"artist\|title"` (lowercase) |
+| <span id="playlist-blacklist-artists"></span>`blacklist_artists` | no | Per-playlist artist exclusions (lowercase artist names) |
+| <span id="playlist-filter-template"></span>`filter_template` | no | Filter playlists only: a [preset](#presets), or `"custom"` (default) for the `filters` below |
+| <span id="playlist-filters"></span>`filters` | no | Filter playlists with `"custom"`: the filters to combine; see [Custom filters](#custom-filters) |
+| <span id="playlist-auto-sync"></span>`auto_sync` | no | Sync this playlist during scheduled runs (default: `true`; the dashboard's **Include in auto-sync**) |
 
 ### Environment Variables
 

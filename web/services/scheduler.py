@@ -251,6 +251,25 @@ def start_scheduler(
         return False
 
 
+def apply_saved_schedule() -> bool:
+    """Put the running scheduler on the schedule saved in ``.env`` (after Settings saved it), with no restart.
+
+    It replaces only the automated sync's job: a sync that is running keeps running, and its job
+    (``max_instances`` 1) and ``sync_state`` keep a second one from starting. The scheduler lives in the
+    one process that serves the dashboard: gunicorn runs a single worker (``gunicorn.conf.py``), which
+    starts it after its fork, and the development server starts it in the process that serves.
+    """
+    cfg = _parse_scheduler_settings()
+    return start_scheduler(
+        enabled=cfg["enabled"],
+        schedule_type=cfg["schedule_type"],
+        interval_hours=cfg["interval_hours"],
+        start_time=cfg["start_time"],
+        cron_expression=cfg["cron_expression"],
+        tag_sync_enabled=cfg["tag_sync_enabled"],
+    )
+
+
 def stop_scheduler() -> None:
     """Stop the scheduler completely."""
     global _scheduler
@@ -392,13 +411,6 @@ def init_scheduler_from_env() -> None:
             cfg["interval_hours"],
             cfg["start_time"],
         )
-        start_scheduler(
-            enabled=True,
-            schedule_type=cfg["schedule_type"],
-            interval_hours=cfg["interval_hours"],
-            start_time=cfg["start_time"],
-            cron_expression=cfg["cron_expression"],
-            tag_sync_enabled=cfg["tag_sync_enabled"],
-        )
+        apply_saved_schedule()
     else:
         logger.info("Scheduler disabled in settings")

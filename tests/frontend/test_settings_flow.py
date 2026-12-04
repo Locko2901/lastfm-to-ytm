@@ -9,6 +9,7 @@ are stand-ins: no request goes to Last.fm (the browser stubs now playing).
 from __future__ import annotations
 
 import json
+import re
 import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import TYPE_CHECKING
@@ -234,20 +235,21 @@ def test_save_keeps_the_dialog_open_and_sends_only_what_changed(flow_page):
     open_settings(page, "advanced")
     scroller = page.locator(".settings-pages")
     page.fill("#API_MAX_RETRIES", "4")
-    # And one on another page that waits for a restart (the schedule), so the banner shows behind the dialog.
-    page.evaluate("document.getElementById('AUTO_SYNC_INTERVAL_HOURS').value = '3'")
+    # And one on another page that asks for a reload (the date format), so its banner shows behind the dialog.
+    page.evaluate("document.getElementById('DATE_FORMAT').value = 'DMY'")
     scroller.evaluate("el => { el.scrollTop = 120 }")
     before = scroller.evaluate("el => el.scrollTop")
 
     with page.expect_request(lambda r: r.url.endswith("/api/settings") and r.method == "POST") as request:
         page.locator("#settingsForm button[type=submit]").click()
-    assert request.value.post_data_json == {"API_MAX_RETRIES": "4", "AUTO_SYNC_INTERVAL_HOURS": "3"}
+    assert request.value.post_data_json == {"API_MAX_RETRIES": "4", "DATE_FORMAT": "DMY"}
     toast(page, "Settings saved")
 
     assert page.locator("#settingsModal.active").is_visible()
     assert page.locator('.settings-nav-item.active[data-settings-nav="advanced"]').count() == 1
     assert scroller.evaluate("el => el.scrollTop") == before
-    assert page.locator("#restartBanner").count() == 1
+    assert page.locator("#reloadBanner").count() == 1
+    assert page.locator("#restartBanner").count() == 0
 
     posts = []
     page.on("request", lambda r: posts.append(r) if r.url.endswith("/api/settings") and r.method == "POST" else None)
@@ -331,3 +333,29 @@ def test_the_log_level_shows_the_level_in_use_and_a_save_leaves_it_out(flow_page
     with page.expect_request(lambda r: r.url.endswith("/api/settings") and r.method == "POST") as request:
         page.locator("#settingsForm button[type=submit]").click()
     assert request.value.post_data_json == {"API_MAX_RETRIES": "5"}
+
+
+def test_a_saved_schedule_applies_at_once_with_no_restart(flow_page):
+    page = flow_page
+    page.context.unroute("**/api/scheduler/status")  # the demo server's own scheduler answers
+    open_settings(page, "automation")
+    next_run = page.locator("#nextRunTime")
+    expect(page.locator("#nextRunInfo")).to_be_hidden()
+
+    page.locator("#AUTO_SYNC_ENABLED").check()
+    page.select_option("#AUTO_SYNC_TYPE", "interval")
+    page.fill("#AUTO_SYNC_INTERVAL_HOURS", "6")
+    save(page)
+    toast(page, "Settings saved")
+    expect(page.locator("#nextRunInfo")).to_be_visible()
+    expect(next_run).not_to_have_text("…")
+    first = next_run.text_content()
+    expect(page.locator("#autoSyncIndicator")).not_to_have_class(re.compile(r"\bhidden\b"))
+    assert page.locator("#restartBanner").count() == 0
+
+    page.fill("#AUTO_SYNC_INTERVAL_HOURS", "2")
+    save(page)
+    expect(next_run).not_to_have_text(first)
+    status = page.evaluate("async () => (await fetch('/api/scheduler/status')).json()")
+    assert status["enabled"] is True and status["interval_hours"] == 2
+    assert page.locator("#restartBanner").count() == 0

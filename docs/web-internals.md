@@ -120,6 +120,8 @@ APScheduler runs automated syncs in the background:
 
 **Job configuration**: `coalesce=True` (collapse missed runs into one), `max_instances=1` (no parallel syncs), `misfire_grace_time=3600` (accept up to 1 hour late).
 
+**Saving the schedule**: when a settings save changes an `AUTO_SYNC_*` key, `apply_saved_schedule()` reads the schedule from `.env` and calls `start_scheduler()`, which replaces only the `auto_sync` job (turning it off removes the job). A sync that is running keeps going, since its thread is not touched, and `max_instances=1` and `sync_state` keep a second one from starting. The scheduler lives in the one process that serves the dashboard: gunicorn runs a single worker (`gunicorn.conf.py`), which starts it in `post_fork`, and the development server starts it in the process that serves, not in the reloader's watcher.
+
 ### History scrobbler job
 
 When `SCROBBLER_ENABLED` is on, `configure_scrobbler_job()` adds a second job,

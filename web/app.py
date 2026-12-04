@@ -109,7 +109,7 @@ def inject_globals() -> dict[str, Any]:
     if hasattr(catalog, "_catalog"):
         js_translations = {k: v for k, v in catalog._catalog.items() if k and v and isinstance(k, str)}
     from .services.dashboard import DASHBOARD_SWITCH_DEFAULTS
-    from .services.env import setting_docs
+    from .services.env import playlist_docs, setting_docs
     from .services.theme import load_theme_overrides
 
     return {
@@ -119,6 +119,7 @@ def inject_globals() -> dict[str, Any]:
         "initial_theme_overrides": load_theme_overrides(),
         "switch_defaults": DASHBOARD_SWITCH_DEFAULTS,
         "setting_docs": setting_docs,
+        "playlist_docs": playlist_docs,
     }
 
 
@@ -173,11 +174,14 @@ def main() -> None:
     migrate_install()
     warn_env_incomplete()
     logger.info("Starting web dashboard at http://127.0.0.1:2002")
-    try:
-        init_scheduler_from_env()
-    except Exception as e:
-        logger.warning(f"Could not initialize scheduler: {e}")
     debug = os.getenv("FLASK_DEBUG", "").strip().lower() in ("1", "true", "yes", "on")
+    # With the reloader this runs in its watcher too: only the process that serves runs the scheduler,
+    # so the one that saves a schedule is the one that holds it.
+    if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        try:
+            init_scheduler_from_env()
+        except Exception as e:
+            logger.warning(f"Could not initialize scheduler: {e}")
     app.run(debug=debug, port=2002, threaded=True)
 
 

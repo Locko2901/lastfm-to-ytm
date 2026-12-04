@@ -114,7 +114,7 @@ ListenBrainz itself can run behind too: it shows a now playing at once, but stor
 
 1. Open **Settings &rarr; General &rarr; Credentials**, set **Listen source** to *ListenBrainz*, enter your **ListenBrainz username**, and save. The Last.fm notice disappears.
 2. If you use the [history scrobbler](scrobbler.md) or the [local history database](local-history.md): paste your user token from [listenbrainz.org/settings](https://listenbrainz.org/settings/) into the token box below the username and choose **Connect**. The scrobbler sends with it, and a full rebuild of the local history database needs it.
-3. Restart when the dashboard asks, and run a sync.
+3. Run a sync. The new source applies as soon as it is saved, with no restart.
 
 What happens to your data:
 

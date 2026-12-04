@@ -2,6 +2,7 @@ import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { runSyncCustomPlaylists } from "./sync.js"
 import { getTagInputValue, setTagInputValue } from "./tagInput.js"
+import { enhanceTips } from "./tips.js"
 import { refreshPanel, refreshStats, showToast } from "./utils.js"
 
 let playlistsData = []
@@ -699,6 +700,8 @@ export async function unblacklistArtistFromPlaylist(index, artist) {
 }
 
 export function initCustomPlaylists() {
+  // Each field's explanation behind its question mark, as in Settings.
+  enhanceTips(document.getElementById("customPlaylistModal") || undefined)
   document.getElementById("custompl-no-limit")?.addEventListener("change", e => {
     applyLimitVisibility(e.target.checked)
   })
