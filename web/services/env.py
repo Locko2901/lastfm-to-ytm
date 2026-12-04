@@ -7,6 +7,7 @@ import dataclasses
 import datetime
 import functools
 import shutil
+from collections.abc import Iterable
 from pathlib import Path
 
 from src.config import PROJECT_ROOT, RUNTIME_DIR, Settings
@@ -76,78 +77,96 @@ PRIVACY_SETTINGS = {
     "CUSTOM_PLAYLISTS_PRIVACY",
 }
 
-ALL_SETTINGS = [
-    "SCROBBLE_SOURCE",
-    "LISTENBRAINZ_USER",
-    "AUDIOSCROBBLER_USER",
-    "AUDIOSCROBBLER_API_KEY",
-    "AUDIOSCROBBLER_API_SECRET",
-    "PLAYLIST_NAME",
-    "PLAYLIST_DESCRIPTION",
-    "MAKE_PUBLIC",
-    "LIMIT",
-    "DEDUPLICATE",
-    "USE_RECENCY_WEIGHTING",
-    "RECENCY_HALF_LIFE_HOURS",
-    "RECENCY_PLAY_WEIGHT",
-    "RECENCY_MIN_PLAYS",
-    "RECENCY_NORMALIZATION",
-    "RECENCY_VELOCITY_WEIGHT",
-    "RECENCY_SESSION_WEIGHTING",
-    "RECENCY_SESSION_HOURS",
-    "RECENCY_SESSION_TIMEZONE",
-    "TIMEZONE",
-    "WEEKLY_ENABLED",
-    "WEEKLY_WEEK_START",
-    "WEEKLY_TIMEZONE",
-    "WEEKLY_KEEP_WEEKS",
-    "WEEKLY_PLAYLIST_PREFIX",
-    "WEEKLY_MAKE_PUBLIC",
-    "USE_ANON_SEARCH",
-    "EARLY_TERMINATION_SCORE",
-    "SLEEP_BETWEEN_SEARCHES",
-    "SEARCH_MAX_WORKERS",
-    "MAX_RAW_SCROBBLES",
-    "BACKFILL_PASSES",
-    "CACHE_SEARCH_TTL_DAYS",
-    "CACHE_NOTFOUND_TTL_DAYS",
-    "API_MAX_RETRIES",
-    "SOURCE_MAX_RETRIES",
-    "SOURCE_MAX_CONSECUTIVE_EMPTY",
-    "FORCE_IPV4",
-    "LOG_LEVEL",
-    "AUTO_SYNC_ENABLED",
-    "AUTO_SYNC_TYPE",
-    "AUTO_SYNC_INTERVAL_HOURS",
-    "AUTO_SYNC_START_TIME",
-    "AUTO_SYNC_CRON",
-    "AUTO_TAG_SYNC_ENABLED",
-    "AUTO_TAG_SYNC_FREQUENCY",
-    "USE_24_HOUR_CLOCK",
-    "DATE_FORMAT",
-    "NOW_PLAYING_ENABLED",
-    "NOW_PLAYING_INTERVAL",
-    "DISPLAY_TIPS",
-    "CUSTOM_PLAYLISTS_PRIVACY",
-    "TAG_CACHE_TTL_DAYS",
-    "TAG_MIN_COUNT",
-    "TAG_SLEEP_BETWEEN",
-    "HISTORY_DB_ENABLED",
-    "HISTORY_MAX_SIZE_MB",
-    "HISTORY_RETENTION_DAYS",
-    "USE_LOCAL_HISTORY_DB",
-    "DISCOVERY_REDISCOVER_DAYS",
-    "WEBHOOK_URL",
-    "WEBHOOK_EVENTS",
-    "WEBHOOK_ALLOW_PRIVATE",
-    "APPRISE_URLS",
-    "APPRISE_EVENTS",
-    "SCROBBLER_ENABLED",
-    "SCROBBLER_DRY_RUN",
-    "SCROBBLER_POLL_MINUTES",
-    "SCROBBLER_IDLE_MINUTES",
-    "SCROBBLER_DEFER_TO_REALTIME",
-]
+# Why a saved change waits for a restart: what a running process took from .env at its start and
+# keeps. FRESH: every consumer reads the setting again, so a save applies with no restart. The syncs
+# run as subprocesses that start with ``Settings.from_env()``, and the server reads .env again per
+# request and per scheduler job (the scrobbler's job and the history databases are rebuilt on a save).
+FRESH = ""
+SCHEDULE_AT_START = "the automated sync's schedule is set up when the server starts, and a save doesn't change it"
+
+# Every setting the dashboard can save, with why a change waits for a restart. The server answers a
+# save with the ones that wait (``restart_needed``) and the Settings page shows its restart banner
+# from that answer, so the two can't drift apart. ``tests/test_settings_restart.py`` fails when the
+# Settings form has a setting that is missing here.
+SETTINGS_RESTART: dict[str, str] = {
+    "SCROBBLE_SOURCE": FRESH,
+    "LISTENBRAINZ_USER": FRESH,
+    "AUDIOSCROBBLER_USER": FRESH,
+    "AUDIOSCROBBLER_API_KEY": FRESH,
+    "AUDIOSCROBBLER_API_SECRET": FRESH,
+    "PLAYLIST_NAME": FRESH,
+    "PLAYLIST_DESCRIPTION": FRESH,
+    "MAKE_PUBLIC": FRESH,
+    "LIMIT": FRESH,
+    "DEDUPLICATE": FRESH,
+    "USE_RECENCY_WEIGHTING": FRESH,
+    "RECENCY_HALF_LIFE_HOURS": FRESH,
+    "RECENCY_PLAY_WEIGHT": FRESH,
+    "RECENCY_MIN_PLAYS": FRESH,
+    "RECENCY_NORMALIZATION": FRESH,
+    "RECENCY_VELOCITY_WEIGHT": FRESH,
+    "RECENCY_SESSION_WEIGHTING": FRESH,
+    "RECENCY_SESSION_HOURS": FRESH,
+    "RECENCY_SESSION_TIMEZONE": FRESH,
+    "TIMEZONE": FRESH,
+    "WEEKLY_ENABLED": FRESH,
+    "WEEKLY_WEEK_START": FRESH,
+    "WEEKLY_TIMEZONE": FRESH,
+    "WEEKLY_KEEP_WEEKS": FRESH,
+    "WEEKLY_PLAYLIST_PREFIX": FRESH,
+    "WEEKLY_MAKE_PUBLIC": FRESH,
+    "USE_ANON_SEARCH": FRESH,
+    "EARLY_TERMINATION_SCORE": FRESH,
+    "SLEEP_BETWEEN_SEARCHES": FRESH,
+    "SEARCH_MAX_WORKERS": FRESH,
+    "MAX_RAW_SCROBBLES": FRESH,
+    "BACKFILL_PASSES": FRESH,
+    "CACHE_SEARCH_TTL_DAYS": FRESH,
+    "CACHE_NOTFOUND_TTL_DAYS": FRESH,
+    "API_MAX_RETRIES": FRESH,
+    "SOURCE_MAX_RETRIES": FRESH,
+    "SOURCE_MAX_CONSECUTIVE_EMPTY": FRESH,
+    "FORCE_IPV4": FRESH,
+    "LOG_LEVEL": FRESH,
+    "AUTO_SYNC_ENABLED": SCHEDULE_AT_START,
+    "AUTO_SYNC_TYPE": SCHEDULE_AT_START,
+    "AUTO_SYNC_INTERVAL_HOURS": SCHEDULE_AT_START,
+    "AUTO_SYNC_START_TIME": SCHEDULE_AT_START,
+    "AUTO_SYNC_CRON": SCHEDULE_AT_START,
+    "AUTO_TAG_SYNC_ENABLED": FRESH,
+    "AUTO_TAG_SYNC_FREQUENCY": FRESH,
+    "USE_24_HOUR_CLOCK": FRESH,
+    "DATE_FORMAT": FRESH,
+    "NOW_PLAYING_ENABLED": FRESH,
+    "NOW_PLAYING_INTERVAL": FRESH,
+    "DISPLAY_TIPS": FRESH,
+    "CUSTOM_PLAYLISTS_PRIVACY": FRESH,
+    "TAG_CACHE_TTL_DAYS": FRESH,
+    "TAG_MIN_COUNT": FRESH,
+    "TAG_SLEEP_BETWEEN": FRESH,
+    "HISTORY_DB_ENABLED": FRESH,
+    "HISTORY_MAX_SIZE_MB": FRESH,
+    "HISTORY_RETENTION_DAYS": FRESH,
+    "USE_LOCAL_HISTORY_DB": FRESH,
+    "DISCOVERY_REDISCOVER_DAYS": FRESH,
+    "WEBHOOK_URL": FRESH,
+    "WEBHOOK_EVENTS": FRESH,
+    "WEBHOOK_ALLOW_PRIVATE": FRESH,
+    "APPRISE_URLS": FRESH,
+    "APPRISE_EVENTS": FRESH,
+    "SCROBBLER_ENABLED": FRESH,
+    "SCROBBLER_DRY_RUN": FRESH,
+    "SCROBBLER_POLL_MINUTES": FRESH,
+    "SCROBBLER_IDLE_MINUTES": FRESH,
+    "SCROBBLER_DEFER_TO_REALTIME": FRESH,
+}
+
+ALL_SETTINGS = list(SETTINGS_RESTART)
+
+
+def restart_needed(keys: Iterable[str]) -> list[str]:
+    """The saved settings among ``keys`` that take effect only after a restart."""
+    return [key for key in keys if SETTINGS_RESTART.get(key)]
 
 
 def _split_inline_comment(value: str) -> tuple[str, str]:

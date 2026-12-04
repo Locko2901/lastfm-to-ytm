@@ -8,69 +8,6 @@ import { loadScrobblerData, offerDryRunPlays, refreshScrobblerAuthStatus, rerend
 import { setTabVisibility } from "./tabs.js"
 import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, insertBanner, invalidateSettingsCache, removeBanner, showToast } from "./utils.js"
 
-const NO_RESTART_SETTINGS = [
-  "SCROBBLE_SOURCE",
-  "LISTENBRAINZ_USER",
-  "AUDIOSCROBBLER_USER",
-  "AUDIOSCROBBLER_API_KEY",
-  "PLAYLIST_NAME",
-  "MAKE_PUBLIC",
-  "LIMIT",
-  "DEDUPLICATE",
-  "USE_RECENCY_WEIGHTING",
-  "RECENCY_HALF_LIFE_HOURS",
-  "RECENCY_PLAY_WEIGHT",
-  "RECENCY_NORMALIZATION",
-  "RECENCY_VELOCITY_WEIGHT",
-  "RECENCY_SESSION_WEIGHTING",
-  "RECENCY_SESSION_HOURS",
-  "RECENCY_SESSION_TIMEZONE",
-  "TIMEZONE",
-  "WEEKLY_ENABLED",
-  "WEEKLY_WEEK_START",
-  "WEEKLY_TIMEZONE",
-  "WEEKLY_KEEP_WEEKS",
-  "WEEKLY_PLAYLIST_PREFIX",
-  "WEEKLY_MAKE_PUBLIC",
-  "USE_ANON_SEARCH",
-  "EARLY_TERMINATION_SCORE",
-  "SLEEP_BETWEEN_SEARCHES",
-  "SEARCH_MAX_WORKERS",
-  "MAX_RAW_SCROBBLES",
-  "BACKFILL_PASSES",
-  "CACHE_SEARCH_TTL_DAYS",
-  "CACHE_NOTFOUND_TTL_DAYS",
-  "API_MAX_RETRIES",
-  "SOURCE_MAX_RETRIES",
-  "SOURCE_MAX_CONSECUTIVE_EMPTY",
-  "FORCE_IPV4",
-  "LOG_LEVEL",
-  "AUTO_TAG_SYNC_ENABLED",
-  "AUTO_TAG_SYNC_FREQUENCY",
-  "USE_24_HOUR_CLOCK",
-  "DATE_FORMAT",
-  "NOW_PLAYING_ENABLED",
-  "NOW_PLAYING_INTERVAL",
-  "DISPLAY_TIPS",
-  "CUSTOM_PLAYLISTS_PRIVACY",
-  "TAG_CACHE_TTL_DAYS",
-  "TAG_MIN_COUNT",
-  "TAG_SLEEP_BETWEEN",
-  "DISCOVERY_REDISCOVER_DAYS",
-  "HISTORY_MAX_SIZE_MB",
-  "WEBHOOK_URL",
-  "WEBHOOK_EVENTS",
-  "WEBHOOK_ALLOW_PRIVATE",
-  "APPRISE_URLS",
-  "APPRISE_EVENTS",
-  "AUDIOSCROBBLER_API_SECRET",
-  "SCROBBLER_ENABLED",
-  "SCROBBLER_DRY_RUN",
-  "SCROBBLER_POLL_MINUTES",
-  "SCROBBLER_IDLE_MINUTES",
-  "SCROBBLER_DEFER_TO_REALTIME",
-]
-
 const UI_RELOAD_SETTINGS = ["USE_24_HOUR_CLOCK", "DATE_FORMAT"]
 
 function readFormSettings(form) {
@@ -180,10 +117,8 @@ export async function saveSettings(event) {
       body: JSON.stringify(payload),
     })
 
-    if (!response.ok) {
-      const data = await response.json()
-      throw new Error(data.error || _("Failed to save settings"))
-    }
+    const saved = await response.json().catch(() => ({}))
+    if (!response.ok) throw new Error(saved.error || _("Failed to save settings"))
 
     invalidateSettingsCache()
     window._originalSettings = { ...settings }
@@ -219,7 +154,8 @@ export async function saveSettings(event) {
     // Save keeps the dialog open, on the same page and scroll position: only Close and the X close it.
     showToast(_("Settings saved successfully!"), "success")
 
-    const requiresRestart = changedSettings.some(s => !NO_RESTART_SETTINGS.includes(s))
+    // The server says which saved settings wait for a restart (SETTINGS_RESTART in web/services/env.py).
+    const requiresRestart = Array.isArray(saved.restart) && saved.restart.length > 0
     if (requiresRestart) {
       showRestartBanner()
     }

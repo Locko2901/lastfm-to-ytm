@@ -104,6 +104,7 @@ from ..services import (
 )
 from ..services.dashboard import DOCS_URL
 from ..services.data import get_scrobble_source, load_settings
+from ..services.env import restart_needed
 from ..services.http import ipv4_session
 from ..services.notices import dashboard_notices
 from ..services.scheduler import (
@@ -420,7 +421,7 @@ def settings_update() -> ResponseReturnValue:
         except Exception:
             logger.exception("Failed to publish scheduler_changed event")
 
-        return jsonify({"status": "saved", "updated": list(updates.keys())})
+        return jsonify({"status": "saved", "updated": list(updates.keys()), "restart": restart_needed(updates)})
     except OSError as e:
         logger.error(f"Failed to update settings: {e}")
         return jsonify({"error": _("Failed to save settings")}), 500

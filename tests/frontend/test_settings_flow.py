@@ -234,14 +234,14 @@ def test_save_keeps_the_dialog_open_and_sends_only_what_changed(flow_page):
     open_settings(page, "advanced")
     scroller = page.locator(".settings-pages")
     page.fill("#API_MAX_RETRIES", "4")
-    # And one on another page that asks for a restart, so the banner shows behind the dialog.
-    page.evaluate("document.getElementById('RECENCY_MIN_PLAYS').value = '3'")
+    # And one on another page that waits for a restart (the schedule), so the banner shows behind the dialog.
+    page.evaluate("document.getElementById('AUTO_SYNC_INTERVAL_HOURS').value = '3'")
     scroller.evaluate("el => { el.scrollTop = 120 }")
     before = scroller.evaluate("el => el.scrollTop")
 
     with page.expect_request(lambda r: r.url.endswith("/api/settings") and r.method == "POST") as request:
         page.locator("#settingsForm button[type=submit]").click()
-    assert request.value.post_data_json == {"API_MAX_RETRIES": "4", "RECENCY_MIN_PLAYS": "3"}
+    assert request.value.post_data_json == {"API_MAX_RETRIES": "4", "AUTO_SYNC_INTERVAL_HOURS": "3"}
     toast(page, "Settings saved")
 
     assert page.locator("#settingsModal.active").is_visible()
@@ -311,3 +311,12 @@ def test_a_restart_waits_for_a_new_server_process(flow_page):
     with page.expect_navigation(timeout=15_000):
         pass
     page.wait_for_selector(".tabs .tab.active", state="visible")
+
+
+def test_a_setting_every_run_reads_fresh_asks_for_no_restart(flow_page):
+    page = flow_page
+    open_settings(page, "ranking")
+    page.fill("#RECENCY_MIN_PLAYS", "3")
+    save(page)
+    toast(page, "Settings saved")
+    assert page.locator("#restartBanner").count() == 0

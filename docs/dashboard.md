@@ -138,6 +138,8 @@ The web dashboard includes a built-in scheduler (powered by APScheduler) so you 
 
 The dashboard header shows a "Scheduled" indicator and the next run time when the scheduler is active.
 
+A change to the schedule (the `AUTO_SYNC_*` settings) takes effect after a restart, because the scheduler is set up when the server starts: Settings shows a banner with **Restart Now** after you save one, and **Settings &rarr; Advanced &rarr; Restart server** does the same. Every other setting applies without a restart, from the next sync, poll or page on.
+
 !!! info "For developers"
     Route handlers, panel endpoints, the scheduler implementation, and the SSE sync stream are documented in [Web Dashboard Internals](web-internals.md).
 
