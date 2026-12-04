@@ -40,7 +40,7 @@ from .base import (
     TooManyListens,
     unique_new,
 )
-from .http import CLIENT_NAME, Pacer, app_version, header_seconds, pacer_for, user_agent
+from .http import CLIENT_NAME, Pacer, app_version, header_seconds, json_of, pacer_for, send_json, user_agent
 
 log = logging.getLogger(__name__)
 
@@ -50,7 +50,6 @@ SUBMIT_BATCH_SIZE = 50
 MAX_RANGE_PAGES = 25
 MIN_CALL_INTERVAL_SECONDS = 1.0
 MAX_BACKOFF_SECONDS = 60
-HTTP_TIMEOUT_SECONDS = 30
 EXPORT_TIMEOUT_SECONDS = 300
 EXPORT_POLL_FIRST_SECONDS = 30
 EXPORT_POLL_MAX_SECONDS = 120
@@ -86,31 +85,26 @@ Transport = Callable[[str, str, Mapping[str, str], Any, Mapping[str, str]], Resp
 
 
 def session_transport(session: requests.Session) -> Transport:
-    """A transport that sends through ``session`` (e.g. an IPv4-only one)."""
+    """A transport that sends through ``session`` (e.g. an IPv4-only one); an export download is spooled to a file."""
 
     def send(method: str, url: str, params: Mapping[str, str], body: Any, headers: Mapping[str, str]) -> Response:
-        download = url.endswith("/download")
-        resp = session.request(
-            method,
-            url,
-            params=dict(params) or None,
-            json=body,
-            headers=dict(headers),
-            timeout=EXPORT_TIMEOUT_SECONDS if download else HTTP_TIMEOUT_SECONDS,
-            stream=download,
-        )
-        if download and resp.status_code == 200:
-            spool = tempfile.TemporaryFile()  # noqa: SIM115 (closed by the caller that reads the archive)
-            shutil.copyfileobj(resp.raw, spool)
-            spool.seek(0)
-            return Response(resp.status_code, None, dict(resp.headers), spool)
-        try:
-            payload = resp.json()
-        except ValueError:
-            payload = None
-        return Response(resp.status_code, payload, dict(resp.headers))
+        if url.endswith("/download"):
+            return _download(session, method, url, params, headers)
+        resp = send_json(session, method, url, params=dict(params) or None, json=body, headers=headers)
+        return Response(resp.status, resp.payload, resp.headers)
 
     return send
+
+
+def _download(session: requests.Session, method: str, url: str, params: Mapping[str, str], headers: Mapping[str, str]) -> Response:
+    """Stream an export archive into a temporary file (an error answer is read as JSON)."""
+    resp = session.request(method, url, params=dict(params) or None, headers=dict(headers), timeout=EXPORT_TIMEOUT_SECONDS, stream=True)
+    if resp.status_code == 200:
+        spool = tempfile.TemporaryFile()  # noqa: SIM115 (closed by the caller that reads the archive)
+        shutil.copyfileobj(resp.raw, spool)
+        spool.seek(0)
+        return Response(resp.status_code, None, dict(resp.headers), spool)
+    return Response(resp.status_code, json_of(resp), dict(resp.headers))
 
 
 def _epoch(value: Any) -> int | None:

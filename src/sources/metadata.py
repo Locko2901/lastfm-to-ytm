@@ -33,7 +33,7 @@ from ..scrobbler.matching import MATCH, artist_keys, compare, track_key
 from ..search.normalization import RE_ARTIST_SPLIT, match_key
 from ..search.queries import title_core
 from .base import SourceError
-from .http import Pacer, header_seconds, pacer_for, user_agent
+from .http import Pacer, header_seconds, pacer_for, send_json
 from .listenbrainz import LABS_URL, ListenBrainzClient
 
 log = logging.getLogger(__name__)
@@ -132,12 +132,8 @@ def requests_mb_transport(session: requests.Session | None = None) -> MbTranspor
     sender = session or requests.Session()
 
     def send(url: str, params: Mapping[str, str]) -> tuple[int, Any, Mapping[str, str]]:
-        resp = sender.get(url, params=dict(params), headers={"User-Agent": user_agent(), "Accept": "application/json"}, timeout=30)
-        try:
-            payload = resp.json()
-        except ValueError:
-            payload = None
-        return resp.status_code, payload, dict(resp.headers)
+        resp = send_json(sender, "GET", url, params=dict(params), headers={"Accept": "application/json"})
+        return resp.status, resp.payload, resp.headers
 
     return send
 
