@@ -1,4 +1,4 @@
-import { confirmDialog } from "./confirm.js"
+import { confirmAction } from "./confirm.js"
 import { _ } from "./i18n.js"
 import { showModal } from "./modals.js"
 import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, getDateTimePrefsSync, refreshPanel, refreshStats, showToast } from "./utils.js"
@@ -309,6 +309,12 @@ async function togglePlaylistExpand(name) {
     renderPlaylistsList()
     return
   }
+  await loadPlaylistTracks(name)
+  renderPlaylistsList()
+}
+
+/** Load a cached playlist's tracks into its open row, showing it loading meanwhile. */
+async function loadPlaylistTracks(name) {
   state.playlists.expanded.set(name, "loading")
   renderPlaylistsList()
   try {
@@ -317,11 +323,6 @@ async function togglePlaylistExpand(name) {
   } catch {
     state.playlists.expanded.set(name, "error")
   }
-  renderPlaylistsList()
-}
-
-function confirmAction(message) {
-  return confirmDialog({ message })
 }
 
 async function deleteJson(url, body) {
@@ -445,16 +446,7 @@ export async function cacheRemovePlaylistTrack(name, videoId) {
   try {
     await deleteJson("/api/cache/playlist/track", { name, video_id: videoId })
     showToast(_("Removed track from cached template"), "success")
-    if (state.playlists.expanded.has(name)) {
-      state.playlists.expanded.set(name, "loading")
-      renderPlaylistsList()
-      try {
-        const data = await fetchJson(`/api/cache/playlist-tracks?name=${encodeURIComponent(name)}`)
-        state.playlists.expanded.set(name, data.tracks || [])
-      } catch {
-        state.playlists.expanded.set(name, "error")
-      }
-    }
+    if (state.playlists.expanded.has(name)) await loadPlaylistTracks(name)
     const pl = state.playlists.items.find(p => p.name === name)
     if (pl) pl.video_count = Math.max(0, (pl.video_count || 0) - 1)
     renderPlaylistsList()

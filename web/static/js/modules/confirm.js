@@ -59,3 +59,8 @@ export function initConfirm() {
     true,
   )
 }
+
+/** Ask to go ahead with ``message``, in the confirm dialog's defaults. */
+export function confirmAction(message) {
+  return confirmDialog({ message })
+}

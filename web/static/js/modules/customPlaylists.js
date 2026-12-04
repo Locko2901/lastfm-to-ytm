@@ -1,7 +1,7 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { runSyncCustomPlaylists } from "./sync.js"
-import { getTagInputValue, setTagInputValue } from "./tagInput.js"
+import { getTagInputValue, moveOptionSelection, setTagInputValue } from "./tagInput.js"
 import { enhanceTips } from "./tips.js"
 import { refreshPanel, refreshStats, showToast } from "./utils.js"
 
@@ -165,12 +165,10 @@ function onSeedKeydown(e) {
   const options = dropdown.querySelectorAll(".tag-input-option")
   if (e.key === "ArrowDown") {
     e.preventDefault()
-    seedSelectedIndex = Math.min(seedSelectedIndex + 1, options.length - 1)
-    updateSeedSelection(options, seedSelectedIndex)
+    seedSelectedIndex = moveOptionSelection(options, seedSelectedIndex, 1)
   } else if (e.key === "ArrowUp") {
     e.preventDefault()
-    seedSelectedIndex = Math.max(seedSelectedIndex - 1, 0)
-    updateSeedSelection(options, seedSelectedIndex)
+    seedSelectedIndex = moveOptionSelection(options, seedSelectedIndex, -1)
   } else if (e.key === "Enter") {
     e.preventDefault()
     if (seedSelectedIndex >= 0 && options[seedSelectedIndex]) {
@@ -187,10 +185,6 @@ function onSeedKeydown(e) {
   } else if (e.key === "Escape") {
     closeSeedDropdown()
   }
-}
-
-function updateSeedSelection(items, index) {
-  for (const [i, item] of [...items].entries()) item.classList.toggle("selected", i === index)
 }
 
 async function refreshSeedPicker() {
@@ -574,23 +568,11 @@ export async function blacklistFromPlaylist(index, artist, title) {
   pl.blacklist = blacklist
 
   try {
-    const response = await fetch("/api/custom-playlists", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playlists: playlistsData }),
-    })
-    if (!response.ok) throw new Error("Failed to save")
+    await savePlaylists()
 
     showToast(`${title} ${_("blacklisted from")} ${pl.name}`, "success")
     updateBlacklistBadge(index)
-    loadedPreviews.delete(index)
-    const card = document.querySelector(`.expandable-card[data-pl-index="${index}"]`)
-    if (card?.classList.contains("expanded")) {
-      card.classList.remove("expanded")
-      const preview = document.getElementById(`playlist-preview-${index}`)
-      if (preview) preview.classList.add("collapsed")
-      await togglePlaylistPreview(index)
-    }
+    await refreshPreview(index)
   } catch (_error) {
     blacklist.pop()
     showToast(_("Failed to blacklist track"), "error")
@@ -610,23 +592,11 @@ export async function unblacklistFromPlaylist(index, artist, title) {
   pl.blacklist = blacklist
 
   try {
-    const response = await fetch("/api/custom-playlists", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playlists: playlistsData }),
-    })
-    if (!response.ok) throw new Error("Failed to save")
+    await savePlaylists()
 
     showToast(`${title} ${_("restored in")} ${pl.name}`, "success")
     updateBlacklistBadge(index)
-    loadedPreviews.delete(index)
-    const card = document.querySelector(`.expandable-card[data-pl-index="${index}"]`)
-    if (card?.classList.contains("expanded")) {
-      card.classList.remove("expanded")
-      const preview = document.getElementById(`playlist-preview-${index}`)
-      if (preview) preview.classList.add("collapsed")
-      await togglePlaylistPreview(index)
-    }
+    await refreshPreview(index)
   } catch (_error) {
     blacklist.splice(idx, 0, key)
     showToast(_("Failed to restore track"), "error")

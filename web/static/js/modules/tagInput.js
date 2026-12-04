@@ -162,12 +162,10 @@ function onKeydown(state, e) {
 
   if (e.key === "ArrowDown") {
     e.preventDefault()
-    state.selectedIndex = Math.min(state.selectedIndex + 1, items.length - 1)
-    updateSelection(items, state.selectedIndex)
+    state.selectedIndex = moveOptionSelection(items, state.selectedIndex, 1)
   } else if (e.key === "ArrowUp") {
     e.preventDefault()
-    state.selectedIndex = Math.max(state.selectedIndex - 1, 0)
-    updateSelection(items, state.selectedIndex)
+    state.selectedIndex = moveOptionSelection(items, state.selectedIndex, -1)
   } else if (e.key === "Enter") {
     e.preventDefault()
     if (state.selectedIndex >= 0 && items[state.selectedIndex]) {
@@ -232,8 +230,14 @@ function renderDropdown(state, query) {
   }
 }
 
-function updateSelection(items, index) {
-  for (const [i, item] of [...items].entries()) item.classList.toggle("selected", i === index)
+/**
+ * Move the keyboard selection in a dropdown's ``items`` one ``step`` (1 down, -1 up) from ``index``,
+ * staying in the list, and mark it. Returns the new index.
+ */
+export function moveOptionSelection(items, index, step) {
+  const next = step > 0 ? Math.min(index + 1, items.length - 1) : Math.max(index - 1, 0)
+  for (const [i, item] of [...items].entries()) item.classList.toggle("selected", i === next)
+  return next
 }
 
 function closeDropdown(state) {

@@ -368,14 +368,7 @@ export async function saveCustomExportFormat() {
     showToast(_("Give the format a name first"), "warning")
     return
   }
-  if (!draft.template.trim()) {
-    showToast(_("Template cannot be empty"), "error")
-    return
-  }
-  if (draft.extension === null) {
-    showToast(_("Fix the file extension first"), "error")
-    return
-  }
+  if (!draftReady(draft)) return
   const newKey = draft.name.toLowerCase()
   const oldKey = _editingName ? _editingName.toLowerCase() : null
   const collides = _formats.some(f => f.name.toLowerCase() === newKey && f.name.toLowerCase() !== oldKey)
@@ -409,6 +402,28 @@ export async function deleteCustomExportFormat() {
   const { select } = els()
   const name = select?.value
   if (!name || name === "__new__") return
+  await deleteFormat(name, () => {
+    renderFormatOptions("__new__")
+    applyFormat(null)
+    if (window._renderExportFormatsSettings) window._renderExportFormatsSettings()
+  })
+}
+
+/** Whether ``draft`` can be used: it has a template and a valid extension. A toast says what is missing. */
+function draftReady(draft) {
+  if (!draft.template.trim()) {
+    showToast(_("Template cannot be empty"), "error")
+    return false
+  }
+  if (draft.extension === null) {
+    showToast(_("Fix the file extension first"), "error")
+    return false
+  }
+  return true
+}
+
+/** Ask, then delete the export format ``name`` and run ``after``, which shows the change. */
+async function deleteFormat(name, after) {
   if (
     !(await confirmDialog({
       title: _("Delete format"),
@@ -421,9 +436,7 @@ export async function deleteCustomExportFormat() {
   const next = _formats.filter(f => f.name !== name)
   try {
     await persistFormats(next)
-    renderFormatOptions("__new__")
-    applyFormat(null)
-    if (window._renderExportFormatsSettings) window._renderExportFormatsSettings()
+    await after()
     showToast(_("Export format deleted"), "success")
   } catch {
     showToast(_("Failed to delete export format"), "error")
@@ -433,14 +446,7 @@ export async function deleteCustomExportFormat() {
 export function downloadCustomExport() {
   if (!_target) return
   const draft = currentDraft()
-  if (!draft.template.trim()) {
-    showToast(_("Template cannot be empty"), "error")
-    return
-  }
-  if (draft.extension === null) {
-    showToast(_("Fix the file extension first"), "error")
-    return
-  }
+  if (!draftReady(draft)) return
   if (!refreshOutputValidation()) {
     showToast(_("This template does not produce a valid file for the chosen extension"), "error")
     return
@@ -519,23 +525,7 @@ export async function restoreDefaultExportFormats() {
 
 export async function deleteExportFormatByName(name) {
   if (!name) return
-  if (
-    !(await confirmDialog({
-      title: _("Delete format"),
-      message: _('Delete the export format "%(name)s"?', { name }),
-      confirmLabel: _("Delete"),
-    }))
-  ) {
-    return
-  }
-  const next = _formats.filter(f => f.name !== name)
-  try {
-    await persistFormats(next)
-    await renderExportFormatsSettings()
-    showToast(_("Export format deleted"), "success")
-  } catch {
-    showToast(_("Failed to delete export format"), "error")
-  }
+  await deleteFormat(name, renderExportFormatsSettings)
 }
 
 export function initExportFormats() {
