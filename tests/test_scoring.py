@@ -132,3 +132,8 @@ def test_a_video_by_a_hyphenated_artist_is_no_mismatch():
 
     assert video_mismatch_penalty(video("Run-D.M.C.")) == 0.0
     assert video_mismatch_penalty(video("Someone Else")) > 0
+
+
+def test_a_video_whose_title_names_a_collaboration_with_the_artist_is_no_mismatch():
+    collab = {"resultType": "video", "title": "Igorrr & Ruby My Dear - Alain", "artists": [{"name": "Igorrr"}]}
+    assert video_mismatch_penalty(collab) == 0.0

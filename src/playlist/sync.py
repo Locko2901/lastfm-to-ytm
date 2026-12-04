@@ -8,6 +8,7 @@ from ytmusicapi import YTMusic
 from ytmusicapi.exceptions import YTMusicServerError
 
 from ..observability.http_status import extract_http_status, is_rate_limited
+from ..scrobbler.matching import clean_video_title
 from ..ytm import create_playlist_with_items, get_or_rename_playlist
 from ..ytm.retry import retry_with_backoff as _retry_with_backoff
 from .metrics import _query_counter
@@ -90,32 +91,8 @@ def _are_same_song(ytm: YTMusic, vid1: str, vid2: str) -> bool:
             if author:
                 artists2 = [author]
 
-        def normalize_title(title: str, artists: list[str]) -> str:
-            normalized = title
-            for artist in artists:
-                if normalized.startswith(artist + " - "):
-                    normalized = normalized[len(artist) + 3 :]
-                # YouTube titles also separate artist and title with an en dash: data, not our
-                # text. tests/test_no_dashes.py allows it on the next line.
-                if normalized.startswith(artist + " – "):
-                    normalized = normalized[len(artist) + 3 :]
-            for suffix in [
-                " (audio)",
-                " (official audio)",
-                " (official video)",
-                " (lyric video)",
-                " (lyrics)",
-                " [official audio]",
-                " [audio]",
-                " - audio",
-                " - official audio",
-            ]:
-                if normalized.endswith(suffix):
-                    normalized = normalized[: -len(suffix)]
-            return normalized.strip()
-
-        norm_title1 = normalize_title(title1, artists1)
-        norm_title2 = normalize_title(title2, artists2)
+        norm_title1 = clean_video_title(title1, artists1)
+        norm_title2 = clean_video_title(title2, artists2)
 
         artist_match = artists1 and artists2 and any(a in artists2 for a in artists1)
 

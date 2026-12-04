@@ -30,7 +30,7 @@ YouTube's API returns 400 (Precondition) or 409 (Conflict) when the playlist sta
 **Comparison logic:**
 
 1. Fetch metadata for both video IDs via `get_song()`
-2. Normalize titles by stripping artist prefixes (`"artist - "`) and suffixes: `(audio)`, `(official audio)`, `(official video)`, `(lyric video)`, `(lyrics)`, `[official audio]`, `[audio]`, `- audio`, `- official audio`
+2. Clean both titles with the history scrobbler's `clean_video_title()`: an `"artist - "` prefix naming one of the video's artists goes (split at the dash with a space beside it, so `a-ha - Take On Me` keeps `a-ha` whole), and so does any bracket made only of video words, such as `(Official Video)`, `[Lyrics]`, `(Visualizer)` or `[4K]` (see [matching](scrobbler.md#matching))
 3. Check for exact title match **and** at least one shared artist &rarr; substitution
 4. Check for substring containment (min length 3) with artist match &rarr; substitution
 

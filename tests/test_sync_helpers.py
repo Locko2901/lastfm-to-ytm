@@ -143,6 +143,27 @@ def test_are_same_song_detects_substitution():
     assert _are_same_song(ytm, "vid1", "vid2") is True
 
 
+def test_are_same_song_strips_any_video_noise_like_the_scrobbler():
+    ytm = FakeYTM(
+        songs={
+            "vid1": {"title": "Get Lucky [Official Music Video]", "artists": [{"name": "Daft Punk"}]},
+            "vid2": {"title": "Get Lucky (Visualizer)", "artists": [{"name": "Daft Punk"}]},
+        }
+    )
+    assert _are_same_song(ytm, "vid1", "vid2") is True
+
+
+def test_are_same_song_drops_a_hyphenated_artist_before_any_dash():
+    en_dash = chr(0x2013)
+    ytm = FakeYTM(
+        songs={
+            "vid1": {"title": f"Jay-Z {en_dash} 99 Problems (Official Video)", "artists": [{"name": "JAY-Z"}]},
+            "vid2": {"title": "99 Problems", "artists": [{"name": "Jay-Z"}]},
+        }
+    )
+    assert _are_same_song(ytm, "vid1", "vid2") is True
+
+
 def test_are_same_song_different_songs():
     ytm = FakeYTM(
         songs={

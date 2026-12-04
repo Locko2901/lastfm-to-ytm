@@ -1,14 +1,14 @@
+from collections.abc import Sequence
 from difflib import SequenceMatcher
 from typing import Any
 
-from .normalization import clean_uploader_name, match_key, normalize_base, split_at_dash, tokens
+from .normalization import clean_uploader_name, jaccard, match_key, names_artist, normalize_base, split_at_dash, tokens
 from .queries import candidate_artists, clean_title_for_match, split_artist_aliases
 from .similarity import (
     JACCARD_WEIGHT,
     SEQUENCE_RATIO_WEIGHT,
     best_similarity,
     coverage,
-    jaccard,
 )
 
 TITLE_SCORE_WEIGHT = 0.56
@@ -112,11 +112,11 @@ def uploader_similarity(target_artist: str, r: dict[str, Any]) -> float:
     return best
 
 
-def title_similarity(target_title: str, r: dict[str, Any], artist_tokens: set[str]) -> float:
+def title_similarity(target_title: str, r: dict[str, Any], artists: str | Sequence[str]) -> float:
     """Calculate similarity between target title and search result title."""
     candidate_title = r.get("title") or ""
-    core_target = clean_title_for_match(target_title, artist_tokens)
-    core_candidate = clean_title_for_match(candidate_title, artist_tokens)
+    core_target = clean_title_for_match(target_title, artists)
+    core_candidate = clean_title_for_match(candidate_title, artists)
     j = jaccard(tokens(core_target), tokens(core_candidate))
     rratio = SequenceMatcher(None, match_key(core_target), match_key(core_candidate)).ratio()
     return JACCARD_WEIGHT * j + SEQUENCE_RATIO_WEIGHT * rratio
@@ -160,16 +160,10 @@ def video_mismatch_penalty(r: dict[str, Any]) -> float:
     if rt != "video":
         return 0.0
     named = split_at_dash(normalize_base(r.get("title") or ""))
-    if named is None:
+    names = candidate_artists(r)
+    if named is None or not tokens(named[0]) or not names:
         return 0.0
-    left_tokens = tokens(named[0])
-    cand_artist_tokens: set[str] = set()
-    for name in candidate_artists(r):
-        cand_artist_tokens |= tokens(name)
-    if not left_tokens or not cand_artist_tokens:
-        return 0.0
-    j = jaccard(left_tokens, cand_artist_tokens)
-    return VIDEO_MISMATCH_PENALTY if j < VIDEO_MISMATCH_JACCARD_THRESHOLD else 0.0
+    return 0.0 if names_artist(named[0], names, at_least=VIDEO_MISMATCH_JACCARD_THRESHOLD) else VIDEO_MISMATCH_PENALTY
 
 
 def style_mismatch_penalty(user_title: str, candidate_title: str, result_type: str) -> float:
@@ -195,8 +189,7 @@ def artist_title_presence_bonus(artist: str, title: str, candidate_title: str) -
     for ats in alias_token_sets:
         artist_cov = max(artist_cov, coverage(ats, cand_tokens))
 
-    artist_union = set().union(*alias_token_sets) if alias_token_sets else tokens(artist)
-    core_title = clean_title_for_match(title, artist_union)
+    core_title = clean_title_for_match(title, aliases or artist)
     title_tokens = tokens(core_title)
     title_cov = coverage(title_tokens, cand_tokens)
 
@@ -223,8 +216,7 @@ def score_candidate(r: dict[str, Any], artist: str, title: str, album: str | Non
     if hard_hits and rt == "video" and "topic" not in author_cf:
         return 0.0
 
-    artist_tokens = tokens(artist)
-    title_score = title_similarity(title, r, artist_tokens)
+    title_score = title_similarity(title, r, artist)
     artist_score = artist_similarity(artist, r)
     uploader_score = uploader_similarity(artist, r)
     album_name = album_name_from_result(r)

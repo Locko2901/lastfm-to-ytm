@@ -30,7 +30,7 @@ import requests
 
 from ..cache import JSONCache
 from ..scrobbler.matching import MATCH, artist_keys, compare, track_key
-from ..search.normalization import RE_ARTIST_SPLIT, match_key, strip_feat_clauses, tokens
+from ..search.normalization import RE_ARTIST_SPLIT, match_key
 from ..search.queries import title_core
 from .base import SourceError
 from .http import Pacer, header_seconds, pacer_for, user_agent
@@ -112,7 +112,7 @@ def cleaned_query(artist: str, title: str) -> tuple[str, str] | None:
     None when that would ask the same as the first search.
     """
     first = next((p.strip() for p in RE_ARTIST_SPLIT.split(artist) if p.strip()), artist)
-    clean = title_core(title, tokens(strip_feat_clauses(artist))) or title
+    clean = title_core(title, artist) or title
     if match_key(first) == match_key(artist) and match_key(clean) == match_key(title):
         return None
     return first, clean
