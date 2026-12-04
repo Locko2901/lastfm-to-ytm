@@ -118,6 +118,24 @@ def match_key(s: str) -> str:
     return collapse_ws(alnum_space(ascii_fold(s or "")))
 
 
+def dash_splits(text: str) -> list[tuple[str, str]]:
+    """Every way to split ``text`` in two at one of its dashes, the likeliest artist and title first.
+
+    A dash with a space on either side separates an artist from a title; a
+    dash inside a word ("a-ha", "Jay-Z", "Re-Make") only does when the text has
+    no other. So "a-ha - Take On Me" splits after "a-ha" first, and after "a"
+    last. Both parts are stripped.
+    """
+    found = [(m.group(0) == m.group(0).strip(), text[: m.start()].strip(), text[m.end() :].strip()) for m in RE_DASH.finditer(text)]
+    return [(left, right) for _inside_a_word, left, right in sorted(found, key=lambda split: split[0])]
+
+
+def split_at_dash(text: str) -> tuple[str, str] | None:
+    """``text`` split into artist and title at the dash that separates them (see ``dash_splits``), or None without a dash."""
+    splits = dash_splits(text)
+    return splits[0] if splits else None
+
+
 def clean_uploader_name(author: str) -> str:
     """Clean uploader name by removing common noise words."""
     s = normalize_base(author or "")

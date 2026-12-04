@@ -1523,3 +1523,39 @@ def test_a_listenbrainz_api_server_without_stored_times_decides_as_before(env):
     t.play("p2")
     t.poll_until(900)
     assert t.decisions()["p1"] == (WOULD_SCROBBLE, "")
+
+
+JAY_Z_UPLOAD = {"title": "Jay-Z - 99 Problems", "artists": ("top40music",), "video_type": "MUSIC_VIDEO_TYPE_UGC"}
+
+
+def _named_before_the_hyphen_fix(store, video_id):
+    """Give a recorded play the names the scrobbler read before it told a hyphen inside a word from a separator."""
+    with store._cursor() as cur:
+        cur.execute("UPDATE plays SET artist = 'Jay', title = 'Z - 99 Problems', artists = '[\"Jay\"]' WHERE video_id = ?", (video_id,))
+
+
+def test_a_play_named_before_the_hyphen_fix_is_still_a_duplicate_of_a_desktop_listen(env):
+    baseline_then(env, song("jz", **JAY_Z_UPLOAD), settle=False)
+    assert (plays(env.store)[0]["artist"], plays(env.store)[0]["title"]) == ("Jay-Z", "99 Problems")
+    _named_before_the_hyphen_fix(env.store, "jz")
+    env.lastfm.scrobbles.append(Scrobble("top40music", "Jay-Z - 99 Problems", "", plays(env.store)[0]["timestamp"] + 60))
+    env.clock.advance()
+    env.poll()
+    row = plays(env.store)[0]
+    assert (row["status"], row["reason"]) == (SKIPPED, "duplicate")
+
+
+def test_a_play_sent_before_the_hyphen_fix_is_found_under_its_old_names_and_not_sent_again(env):
+    baseline_then(env, song("jz", **JAY_Z_UPLOAD), settle=False, scrobbler_dry_run=False)
+    _named_before_the_hyphen_fix(env.store, "jz")
+    env.lastfm.send_error = SourceUnavailable("timeout")
+    env.clock.advance()
+    env.poll(scrobbler_dry_run=False)
+    assert plays(env.store)[0]["status"] == SENDING
+    assert (env.lastfm.batches[0][0].artist, env.lastfm.batches[0][0].track) == ("Jay", "Z - 99 Problems")
+    env.lastfm.send_error = None
+    env.lastfm.scrobbles.append(Scrobble("Jay", "Z - 99 Problems", "", plays(env.store)[0]["timestamp"]))
+    env.clock.advance()
+    env.poll(scrobbler_dry_run=False)
+    assert plays(env.store)[0]["reason"] == "recovered"
+    assert len(env.lastfm.batches) == 1

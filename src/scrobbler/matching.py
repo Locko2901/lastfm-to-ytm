@@ -21,6 +21,7 @@ from ..search.normalization import (
     RE_BRACKETED,
     RE_DASH,
     RE_TOPIC_SUFFIX,
+    dash_splits,
     match_key,
     normalize_base,
     remove_bracketed,
@@ -98,14 +99,15 @@ RE_LEADING_THE = re.compile(r"^the\s+")
 class TrackKey:
     """Normalised identity of a track for duplicate checks.
 
-    ``credited`` is the key of the artist and title that an "Artist - Title"
-    title names (None for other titles).
+    ``credited`` holds the keys of the artists and titles that an "Artist -
+    Title" title can name, one per dash, the likeliest first (empty for other
+    titles).
     """
 
     artists: frozenset[str]
     title: str
     versions: frozenset[str]
-    credited: TrackKey | None = None
+    credited: tuple[TrackKey, ...] = ()
 
 
 def _compact(key: str) -> str:
@@ -151,8 +153,8 @@ def track_key(artists: str | Sequence[str], title: str) -> TrackKey:
 def _track_key(artists: tuple[str, ...], title: str) -> TrackKey:
     """Cached body of ``track_key``: a poll compares the same scrobbles against several plays."""
     key = _names_key(artists, title)
-    named = split_artist_title(title)
-    return key if named is None else replace(key, credited=_names_key((named[0],), named[1]))
+    readings = artist_title_readings(title)
+    return replace(key, credited=tuple(_names_key((artist,), rest) for artist, rest in readings)) if readings else key
 
 
 def _names_key(artists: tuple[str, ...], title: str) -> TrackKey:
@@ -172,13 +174,14 @@ def compare(a: TrackKey, b: TrackKey) -> str:
     When the names differ by title or artist, an "Artist - Title" title on
     either side (or both) is compared in their place, so the artist is only
     ignored when a title carries the other side's artist and title in full.
-    The closest verdict wins.
+    Every dash of such a title is tried, so a play named from another dash
+    (as before hyphens inside words were told apart) still matches. The
+    closest verdict wins.
     """
     verdict = _compare_names(a, b)
     if verdict not in (TITLE_DIFFERS, ARTIST_DIFFERS):
         return verdict
-    pairs = [(x, y) for x in (a, a.credited) for y in (b, b.credited) if x is not None and y is not None]
-    return min((_compare_names(x, y) for x, y in pairs), key=_CLOSEST_FIRST.index)
+    return min((_compare_names(x, y) for x in (a, *a.credited) for y in (b, *b.credited)), key=_CLOSEST_FIRST.index)
 
 
 def _compare_names(a: TrackKey, b: TrackKey) -> str:
@@ -206,18 +209,24 @@ def strip_video_noise(text: str) -> str:
 def clean_video_title(title: str, artist: str) -> str:
     """Tidy a music-video title for scrobbling: drop an "Artist - " prefix and "(Official Video)"-style brackets."""
     text = (title or "").strip()
-    parts = RE_DASH.split(text, maxsplit=1)
-    if len(parts) == 2 and artist_keys(parts[0]) & artist_keys(artist):
-        text = parts[1].strip()
-    return strip_video_noise(text) or (title or "").strip()
+    named = split_artist_title(text)
+    if named is not None and artist_keys(named[0]) & artist_keys(artist):
+        return named[1]
+    return strip_video_noise(text) or text
+
+
+def artist_title_readings(title: str) -> list[tuple[str, str]]:
+    """Every ``(artist, title)`` an "Artist - Title" video title can be read as, one per dash, the likeliest first.
+
+    The split is ``dash_splits``: at a dash with a space on either side, so
+    "a-ha - Take On Me" is a-ha, *Take On Me*. The title loses
+    "(Official Video)"-style brackets; a reading with an empty part is left out.
+    """
+    readings = [(artist, strip_video_noise(rest)) for artist, rest in dash_splits((title or "").strip())]
+    return [(artist, rest) for artist, rest in readings if artist and rest]
 
 
 def split_artist_title(title: str) -> tuple[str, str] | None:
-    """Read ``(artist, title)`` from an "Artist - Title" video title, or None when it has no such form."""
-    parts = RE_DASH.split((title or "").strip(), maxsplit=1)
-    if len(parts) != 2:
-        return None
-    artist, rest = parts[0].strip(), strip_video_noise(parts[1].strip())
-    if not artist or not rest:
-        return None
-    return artist, rest
+    """Read ``(artist, title)`` from an "Artist - Title" video title (the likeliest reading), or None when it has no such form."""
+    readings = artist_title_readings(title)
+    return readings[0] if readings else None

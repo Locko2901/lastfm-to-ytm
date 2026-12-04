@@ -10,6 +10,7 @@ from .normalization import (
     match_key,
     normalize_base,
     remove_bracketed,
+    split_at_dash,
     strip_feat_clauses,
     tokens,
 )
@@ -44,12 +45,9 @@ def clean_title_for_match(title: str, artist_tokens: set[str]) -> str:
     raw = title or ""
     s = normalize_base(raw)
 
-    parts = RE_DASH.split(s, maxsplit=1)
-    if len(parts) == 2:
-        left, right = parts
-        left_tokens = tokens(left)
-        if jaccard(left_tokens, artist_tokens) >= 0.5:
-            s = right
+    named = split_at_dash(s)
+    if named is not None and jaccard(tokens(named[0]), artist_tokens) >= 0.5:
+        s = named[1]
 
     s = remove_bracketed(s)
     s = strip_feat_clauses(s)

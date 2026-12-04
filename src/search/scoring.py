@@ -1,7 +1,7 @@
 from difflib import SequenceMatcher
 from typing import Any
 
-from .normalization import RE_DASH, clean_uploader_name, match_key, normalize_base, tokens
+from .normalization import clean_uploader_name, match_key, normalize_base, split_at_dash, tokens
 from .queries import candidate_artists, clean_title_for_match, split_artist_aliases
 from .similarity import (
     JACCARD_WEIGHT,
@@ -159,12 +159,10 @@ def video_mismatch_penalty(r: dict[str, Any]) -> float:
     rt = (r.get("resultType") or "").lower()
     if rt != "video":
         return 0.0
-    s = normalize_base(r.get("title") or "")
-    parts = RE_DASH.split(s, maxsplit=1)
-    if len(parts) != 2:
+    named = split_at_dash(normalize_base(r.get("title") or ""))
+    if named is None:
         return 0.0
-    left = parts[0]
-    left_tokens = tokens(left)
+    left_tokens = tokens(named[0])
     cand_artist_tokens: set[str] = set()
     for name in candidate_artists(r):
         cand_artist_tokens |= tokens(name)
