@@ -4895,8 +4895,9 @@ msgid "Custom Playlist Visibility"
 msgstr "Sichtbarkeit benutzerdefinierter Playlists"
 
 #: web/templates/partials/_panel_settings.html:405
-msgid "Minimum Tag Count"
-msgstr "Minimale Tag-Anzahl"
+#, python-format
+msgid "Minimum tag share (%%)"
+msgstr "Minimaler Tag-Anteil (%%)"
 
 #: web/templates/partials/_panel_settings.html:407
 msgid "Minimum share of the top tag's votes to include, in percent"
