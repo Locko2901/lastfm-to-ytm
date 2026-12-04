@@ -213,6 +213,15 @@ def _tuple_of(raw: str | None, kind: type) -> tuple[Any, ...]:
         return ()
 
 
+def _add_missing_columns(cur: sqlite3.Cursor, table: str, columns: dict[str, str]) -> None:
+    """Add each of ``columns`` (name: definition) that ``table`` does not have yet."""
+    cur.execute(f"PRAGMA table_info({table})")
+    present = {row[1] for row in cur.fetchall()}
+    for name, definition in columns.items():
+        if name not in present:
+            cur.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+
+
 def _row_to_play(row: sqlite3.Row) -> PlayRow:
     artists = _tuple_of(row["artists"], str)
     return PlayRow(
@@ -285,8 +294,7 @@ class ScrobblerStore(SQLiteStore):
     def _migrate_v1_to_v2(self, conn: sqlite3.Connection) -> None:
         """Migrate schema v1 to v2: the poll evidence, listening bounds, certainty, dry-run choice and basis of each play."""
         cur = conn.cursor()
-        for name, definition in _COLUMNS_ADDED_IN_V2.items():
-            cur.execute(f"ALTER TABLE plays ADD COLUMN {name} {definition}")
+        _add_missing_columns(cur, "plays", _COLUMNS_ADDED_IN_V2)
         cur.execute("UPDATE schema_version SET version = 2")
         log.info("Migrated scrobbler DB schema v1 to v2 (play evidence and decisions)")
 
@@ -461,7 +469,7 @@ class ScrobblerStore(SQLiteStore):
     def _migrate_v2_to_v3(self, conn: sqlite3.Connection) -> None:
         """Migrate schema v2 to v3: when a play skipped as too old went back to waiting (``revived_at``)."""
         cur = conn.cursor()
-        cur.execute("ALTER TABLE plays ADD COLUMN revived_at REAL")
+        _add_missing_columns(cur, "plays", {"revived_at": "REAL"})
         cur.execute("UPDATE schema_version SET version = 3")
         log.info("Migrated scrobbler DB schema v2 to v3 (plays back from too old)")
 
