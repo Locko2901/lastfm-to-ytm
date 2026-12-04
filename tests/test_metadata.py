@@ -126,7 +126,8 @@ class FakeLB:
         self.token = token
         self.lookups = []
         self.lookup_answer = {}
-        self.metadata = {}
+        self.recording_meta = {}
+        self.metadata_calls = []
         self.radio = {}
         self.similar = []
         self.fail = None
@@ -137,8 +138,9 @@ class FakeLB:
             raise self.fail
         return [self.lookup_answer.get(i, {}) for i in items]
 
-    def recording_metadata(self, mbids, inc="tag artist"):  # noqa: ARG002
-        return {m: self.metadata[m] for m in mbids if m in self.metadata}
+    def metadata(self, entity, mbids, inc="tag artist"):
+        self.metadata_calls.append((entity, list(mbids), inc))
+        return {m: self.recording_meta[m] for m in mbids if m in self.recording_meta} if entity == "recording" else {}
 
     def radio_artist(self, mbid, *, similar_artists, recordings_per_artist):  # noqa: ARG002
         return self.radio
@@ -199,7 +201,7 @@ def test_a_failing_mapper_falls_back_to_the_search(tmp_path):
 
 def test_tags_tell_not_found_from_no_tags(tmp_path):
     lb = FakeLB(token="")
-    lb.metadata = {"m1": {"tag": {"recording": [{"tag": "breakcore", "count": 2, "genre_mbid": "g"}]}}, "m2": {"tag": {}}}
+    lb.recording_meta = {"m1": {"tag": {"recording": [{"tag": "breakcore", "count": 2, "genre_mbid": "g"}]}}, "m2": {"tag": {}}}
     meta, _, _ = metadata(tmp_path, lb, FakeMB(recordings={("A", "One"): Recording("m1"), ("A", "Two"): Recording("m2")}))
     tags = meta.tags([("A", "One"), ("A", "Two"), ("A", "Three")])
     assert [t["name"] for t in tags[("A", "One")]] == ["breakcore"]
@@ -222,7 +224,7 @@ def test_similar_tracks_are_scaled_to_the_best_score(tmp_path):
 def test_similar_tracks_fall_back_to_the_artist_radio(tmp_path):
     lb = FakeLB(token="")
     lb.radio = {"s1": [{"recording_mbid": "r1"}]}
-    lb.metadata = {"r1": {"recording": {"name": "One"}, "artist": {"name": "First", "artists": [{"artist_mbid": "s1"}]}}}
+    lb.recording_meta = {"r1": {"recording": {"name": "One"}, "artist": {"name": "First", "artists": [{"artist_mbid": "s1"}]}}}
     meta, _, _ = metadata(tmp_path, lb, FakeMB(recordings={("Seed", "Song"): Recording("m1")}, artists={"Seed": "seed"}))
     assert [(t["artist"], t["track"]) for t in meta.similar_tracks("Seed", "Song")] == [("First", "One")]
 
@@ -234,7 +236,7 @@ def test_similar_artist_tracks_leave_the_seed_out_and_rank_by_order(tmp_path):
         "s1": [{"recording_mbid": "r1"}, {"recording_mbid": "r2"}],
         "s2": [{"recording_mbid": "r3"}],
     }
-    lb.metadata = {
+    lb.recording_meta = {
         "r1": {"recording": {"name": "One"}, "artist": {"name": "First"}},
         "r2": {"recording": {"name": "Two"}, "artist": {"name": "First"}},
         "r3": {"recording": {"name": "Three"}, "artist": {"name": "Second"}},

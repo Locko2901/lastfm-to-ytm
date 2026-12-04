@@ -268,7 +268,13 @@ def test_the_whole_history_needs_the_token():
     assert transport.calls == []
 
 
-def test_lookups_and_recording_metadata_come_in_batches(monkeypatch):
+def test_artist_metadata_comes_back_keyed_by_mbid():
+    client, transport, _ = make({"/1/metadata/artist/": ok([{"artist_mbid": "a1", "tag": {"artist": []}}, {"name": "no mbid"}])})
+    assert client.metadata("artist", ["a1", "a2"], inc="tag") == {"a1": {"artist_mbid": "a1", "tag": {"artist": []}}}
+    assert transport.calls[0]["params"] == {"artist_mbids": "a1,a2", "inc": "tag"}
+
+
+def test_lookups_and_metadata_come_in_batches(monkeypatch):
     monkeypatch.setattr(lb, "METADATA_BATCH_SIZE", 2)
     client, transport, _ = make(
         {
@@ -278,5 +284,5 @@ def test_lookups_and_recording_metadata_come_in_batches(monkeypatch):
     )
     assert client.lookup_recordings([("A", "One"), ("B", "Two")]) == [{"index": 0}, {"index": 1, "recording_mbid": "m2"}]
     assert transport.calls[0]["body"]["recordings"][1] == {"artist_name": "B", "recording_name": "Two"}
-    assert sorted(client.recording_metadata(["a", "b", "c"])) == ["a", "b", "c"]
+    assert sorted(client.metadata("recording", ["a", "b", "c"])) == ["a", "b", "c"]
     assert [c["params"]["recording_mbids"] for c in transport.calls[1:]] == ["a,b", "c"]

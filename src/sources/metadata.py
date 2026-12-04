@@ -303,7 +303,7 @@ class Metadata:
         """
         recs = self.recordings(tracks, progress)
         mbids = sorted({r.mbid for r in recs.values() if r is not None})
-        meta = self.lb.recording_metadata(mbids, inc="tag") if mbids else {}
+        meta = self.lb.metadata("recording", mbids, inc="tag") if mbids else {}
         out: dict[tuple[str, str], list[dict[str, Any]] | None] = {}
         for key, rec in recs.items():
             out[key] = None if rec is None else tags_of(meta.get(rec.mbid) or {}, self.min_share)
@@ -369,7 +369,7 @@ class Metadata:
             score = 1.0 / (1 + 0.15 * rank)
             rank += 1
             picks += [(score, str(r.get("recording_mbid") or "")) for r in recordings[:tracks_per_artist] if isinstance(r, dict)]
-        meta = self.lb.recording_metadata([m for _s, m in picks if m], inc="artist")
+        meta = self.lb.metadata("recording", [m for _s, m in picks if m], inc="artist")
         out = []
         for score, rec_mbid in picks:
             info = meta.get(rec_mbid) or {}
