@@ -35,17 +35,21 @@ def test_the_helper_is_safe_in_text_and_in_double_and_single_quoted_attributes(p
 
 
 def test_a_notification_shows_its_message_as_text(page):
-    # notifications.js had its own copy.
-    page.route(
-        "**/api/notifications",
-        _json({"notifications": [{"id": 'n-"1"', "type": "info", "message": TRICKY, "created_at": "2026-05-28T10:00:00Z"}], "last_seen_at": None}),
-    )
+    # notifications.js had its own copy. The page gets its notifications twice, from GET /api/notifications
+    # and from the event stream's snapshot, and shows whichever comes last. The demo server lives for the
+    # whole session and keeps every toast as a notification (a test that fails a request on purpose leaves
+    # one), so both answer with this one only, and the test picks its item by id.
+    listing = {"notifications": [{"id": 'n-"1"', "type": "info", "message": TRICKY, "created_at": "2026-05-28T10:00:00Z"}], "last_seen_at": None}
+    snapshot = f"event: snapshot\ndata: {json.dumps({'notifications': listing})}\n\n"
+    page.route("**/api/notifications", _json(listing))
+    page.route("**/api/events", lambda route, _request: route.fulfill(content_type="text/event-stream", body=snapshot))
     page.reload()
-    page.wait_for_selector(".tabs .tab.active")
+    page.wait_for_function("() => typeof window.showSettingsModal === 'function'")
     page.locator("#notifBell").click()
-    item = page.locator(".notif-item").first
+    # The id holds a quote: the item is found by it only if the attribute survived escaping.
+    item = page.locator(""".notif-item[data-id='n-"1"']""")
+    expect(item).to_have_count(1)
     expect(item.locator(".notif-message")).to_have_text(TRICKY)
-    assert item.get_attribute("data-id") == 'n-"1"'
     assert item.locator(".notif-message b").count() == 0
 
 
