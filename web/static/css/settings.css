@@ -178,7 +178,7 @@
 }
 
 /* One row grid for Settings and the custom playlist dialog: the name and its hint on the left, the
-   control on the right. Phones stack it in Settings (responsive.css). */
+   control on the right. Phones stack it (responsive.css). */
 :is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
