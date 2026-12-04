@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 16:25+0100\n"
+"POT-Creation-Date: 2026-12-04 17:01+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -847,120 +847,120 @@ msgstr ""
 msgid "Failed to restore defaults"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:83
+#: web/static/js/modules/customPlaylists.js:90
 #: web/static/js/modules/tagInput.js:129
 #: web/templates/partials/_panel_overrides.html:51
 msgid "Remove"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:135
+#: web/static/js/modules/customPlaylists.js:150
 msgid ""
 "No listening history available yet. Enable the local history database or "
 "run a sync to populate options."
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:291
+#: web/static/js/modules/customPlaylists.js:306
 msgid "Edit Custom Playlist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:315
+#: web/static/js/modules/customPlaylists.js:330
 #: web/templates/partials/_modals.html:419
 msgid "Add Custom Playlist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:368
+#: web/static/js/modules/customPlaylists.js:383
 msgid "Please enter a playlist name"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:373
+#: web/static/js/modules/customPlaylists.js:388
 msgid "Please enter at least one artist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:378
+#: web/static/js/modules/customPlaylists.js:393
 #: web/static/js/modules/modals.js:500
 msgid "Please enter at least one tag"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:457
+#: web/static/js/modules/customPlaylists.js:472
 msgid "Custom playlist saved!"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:461
+#: web/static/js/modules/customPlaylists.js:476
 msgid "Failed to save custom playlist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:496
+#: web/static/js/modules/customPlaylists.js:511
 msgid "Custom playlist deleted"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:500
+#: web/static/js/modules/customPlaylists.js:515
 msgid "Failed to delete custom playlist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:541
+#: web/static/js/modules/customPlaylists.js:556
 #: web/static/js/modules/history.js:298
 msgid "Failed to load tracks"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:553
+#: web/static/js/modules/customPlaylists.js:568
 #: web/templates/partials/_panel_custompl.html:72
 msgid "blacklisted"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:563
+#: web/static/js/modules/customPlaylists.js:578
 msgid "Track already blacklisted"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:573
-#: web/static/js/modules/customPlaylists.js:642
+#: web/static/js/modules/customPlaylists.js:588
+#: web/static/js/modules/customPlaylists.js:657
 msgid "blacklisted from"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:578
+#: web/static/js/modules/customPlaylists.js:593
 #: web/static/js/modules/modals.js:475 web/static/js/modules/modals.js:484
 msgid "Failed to blacklist track"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:597
-#: web/static/js/modules/customPlaylists.js:664
+#: web/static/js/modules/customPlaylists.js:612
+#: web/static/js/modules/customPlaylists.js:679
 msgid "restored in"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:602
+#: web/static/js/modules/customPlaylists.js:617
 msgid "Failed to restore track"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:633
+#: web/static/js/modules/customPlaylists.js:648
 msgid "Artist already blacklisted"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:646
+#: web/static/js/modules/customPlaylists.js:661
 msgid "Failed to blacklist artist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:668
+#: web/static/js/modules/customPlaylists.js:683
 msgid "Failed to restore artist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:707
-#: web/static/js/modules/customPlaylists.js:766
+#: web/static/js/modules/customPlaylists.js:722
+#: web/static/js/modules/customPlaylists.js:781
 msgid "Syncing"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:714
-#: web/static/js/modules/customPlaylists.js:766
+#: web/static/js/modules/customPlaylists.js:729
+#: web/static/js/modules/customPlaylists.js:781
 msgid "Previewing"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:762
+#: web/static/js/modules/customPlaylists.js:777
 msgid "Previewing all custom playlists..."
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:762
+#: web/static/js/modules/customPlaylists.js:777
 msgid "Syncing all custom playlists..."
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:766
+#: web/static/js/modules/customPlaylists.js:781
 msgid "playlist(s)"
 msgstr ""
 
@@ -5336,8 +5336,8 @@ msgid ""
 "Genre tags from MusicBrainz (looked up through ListenBrainz) for each "
 "track in your listening history. These tags power <strong>Custom "
 "Playlists</strong>: define tag rules there to auto-generate playlists. A "
-"track MusicBrainz does not know gets no tags; give it your own with Edit "
-"Tags."
+"track MusicBrainz does not know gets its artist's tags when MusicBrainz "
+"knows the artist; give any track your own with Edit Tags."
 msgstr ""
 
 #: web/templates/partials/_panel_tags.html:14
