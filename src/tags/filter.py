@@ -16,11 +16,15 @@ def filter_tracks_by_tags(
     tag_map: dict[tuple[str, str], list[dict[str, Any]]],
     wanted_tags: set[str],
     match: str = "any",
-    min_count: int = 10,
     blacklist: frozenset[str] = frozenset(),
     blacklist_artists: frozenset[str] = frozenset(),
 ) -> list[Scrobble | WeightedTrack]:
-    """Filter tracks by tag criteria."""
+    """Filter tracks by tag criteria.
+
+    ``tag_map`` holds each track's tags as the cache stores them, with its tag
+    overrides applied. ``TAG_MIN_COUNT`` was applied when the tags were looked
+    up (a share of the top tag's votes), so every tag here counts.
+    """
     result: list[Scrobble | WeightedTrack] = []
 
     for t in tracks:
@@ -39,7 +43,7 @@ def filter_tracks_by_tags(
         if not tags:
             continue
 
-        track_tag_names = {tag["name"].lower() for tag in tags if tag.get("count", 0) >= min_count}
+        track_tag_names = {tag["name"].lower() for tag in tags if tag.get("name")}
 
         if match == "all":
             if wanted_tags <= track_tag_names:

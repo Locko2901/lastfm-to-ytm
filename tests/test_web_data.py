@@ -17,6 +17,7 @@ pytest.importorskip("flask")
 
 from src.cache.search import SearchCache, SearchOverrides
 from src.cache.tags import TagCache, TagOverrides
+from src.sources.metadata import PROVIDER
 from web.services import data
 
 
@@ -268,6 +269,37 @@ def test_tag_cache_tracks_and_overrides(flask_app, web_paths):
     assert tag_map[rock_key] == ["rock"]
     assert "rock" in suggestions
     assert "pop" in suggestions
+
+
+def test_one_vote_musicbrainz_tags_show_in_every_tag_view(flask_app, web_paths):
+    tc = _tag_cache(web_paths)
+    tc.set("Niche", "One Vote", [{"name": "breakcore", "count": 1, "source": "track", "genre": True}], provider=PROVIDER)
+    tc.set("Old", "Lastfm", [{"name": "rock", "count": 100}, {"name": "noise", "count": 5}])
+    to = _tag_overrides(web_paths)
+    to.set("Bare", "Replaced", ["jungle"], mode="replace")
+
+    cfg = [{"name": "Breakcore", "tags": ["breakcore", "jungle"], "blacklist": []}]
+    web_paths["CUSTOM_PLAYLISTS_FILE"].write_text(json.dumps({"playlists": cfg}))
+    web_paths["PLAYLIST_CACHE_FILE"].write_text(json.dumps({"Breakcore": {"id": "PLID", "video_ids": ["vidNICHE0001", "vidBARE00001"]}}))
+    sc = _search_cache(web_paths)
+    sc.set("Niche", "One Vote", "vidNICHE0001")
+    sc.set("Bare", "Replaced", "vidBARE00001")
+
+    with flask_app.app_context():
+        tracks = {t["title"]: t for t in data.get_tag_cache_tracks()}
+        tag_map = data.get_track_tags_map()
+        suggestions = data.get_tag_suggestions()
+        preview = {t["title"]: t["tags"] for t in data.get_custom_playlist_tracks(0)}
+
+    assert [t["name"] for t in tracks["One Vote"]["tags"]] == ["breakcore"]
+    assert tag_map["niche|one vote"] == ["breakcore"]
+    assert tag_map["bare|replaced"] == ["jungle"]
+    assert {"breakcore", "jungle"} <= set(suggestions)
+    assert preview == {"One Vote": ["breakcore"], "Replaced": ["jungle"]}
+    # A 2.x entry keeps 2.x's rule (Last.fm weights) until a sync looks it up again.
+    assert tracks["Lastfm"]["legacy"] is True
+    assert tag_map["old|lastfm"] == ["rock"]
+    assert "noise" not in suggestions
 
 
 def test_custom_playlists_config_round_trip(flask_app, web_paths):

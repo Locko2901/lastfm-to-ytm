@@ -11,7 +11,7 @@ from flask import g, has_request_context
 
 from src.cache.playlist import PlaylistCache
 from src.cache.search import SearchCache, SearchOverrides
-from src.cache.tags import TagCache, TagOverrides
+from src.cache.tags import TagCache, TagOverrides, usable_tags
 from src.config import CACHE_DIR, CONFIG_DIR, DEFAULT_PLAYLIST_NAME, Settings, load_custom_playlists
 from src.history import HistoryDB
 from src.listens import LocalScrobbleDB
@@ -723,6 +723,12 @@ def load_tag_overrides() -> TagOverrides:
     return cast("TagOverrides", g._tag_overrides)
 
 
+def _legacy_min_count() -> int:
+    """2.x's tag rule for cache entries 2.x left behind (Last.fm weights, 0 to 100)."""
+    settings = _get_settings()
+    return settings.tag_min_count if settings else 10
+
+
 def get_tag_stats() -> dict[str, Any]:
     """Get tag cache statistics."""
     return load_tag_cache().stats()
@@ -814,19 +820,17 @@ def get_tag_overrides_data() -> list[dict[str, Any]]:
 
 
 def get_track_tags_map() -> dict[str, list[str]]:
-    """Build artist|title → tag names map."""
+    """Build artist|title → tag names map (the tags the cache stores, see ``usable_tags``, with overrides)."""
     cache = load_tag_cache()
     overrides = load_tag_overrides()
-    settings = _get_settings()
-    min_count = settings.tag_min_count if settings else 10
+    legacy_min_count = _legacy_min_count()
     tag_map: dict[str, list[str]] = {}
     for key, entry in cache.items():
         fb_artist, fb_title = _parse_artist_title_from_key(key)
         artist = entry.get("artist", fb_artist)
         title = entry.get("title", fb_title)
-        raw_tags = entry.get("tags", [])
-        final_tags = overrides.apply(artist, title, raw_tags)
-        tag_names = [t["name"] for t in final_tags if isinstance(t, dict) and t.get("count", 0) >= min_count]
+        final_tags = overrides.apply(artist, title, usable_tags(entry, legacy_min_count))
+        tag_names = [t["name"] for t in final_tags if isinstance(t, dict)]
         if tag_names:
             tag_map[key] = tag_names
     for key, data in overrides.items():
@@ -860,16 +864,15 @@ def get_tag_suggestions() -> list[str]:
     """Get sorted unique tag names."""
     cache = load_tag_cache()
     overrides = load_tag_overrides()
-    settings = _get_settings()
-    min_count = settings.tag_min_count if settings else 10
+    legacy_min_count = _legacy_min_count()
     counts: dict[str, int] = {}
     for _key, entry in cache.items():
         fb_artist, fb_title = _parse_artist_title_from_key(_key)
         artist = entry.get("artist", fb_artist)
         title = entry.get("title", fb_title)
-        final_tags = overrides.apply(artist, title, entry.get("tags", []))
+        final_tags = overrides.apply(artist, title, usable_tags(entry, legacy_min_count))
         for t in final_tags:
-            if isinstance(t, dict) and t.get("count", 0) >= min_count:
+            if isinstance(t, dict):
                 name = t["name"].lower()
                 counts[name] = counts.get(name, 0) + 1
     for _key, data in overrides.items():
@@ -1116,7 +1119,7 @@ def get_custom_playlist_tracks(index: int) -> list[dict[str, Any]]:
 
     tag_cache = load_tag_cache()
     tag_overrides = load_tag_overrides()
-    min_count = settings.tag_min_count if settings else 10
+    legacy_min_count = _legacy_min_count()
 
     results = []
     for vid in video_ids:
@@ -1127,9 +1130,9 @@ def get_custom_playlist_tracks(index: int) -> list[dict[str, Any]]:
         artist = info["artist"]
         title = info["title"]
 
-        raw_tags = tag_cache.get(artist, title) or []
-        final_tags = tag_overrides.apply(artist, title, raw_tags)
-        display_tags = [t["name"] for t in final_tags if isinstance(t, dict) and t.get("count", 0) >= min_count]
+        entry = tag_cache.get_entry(artist, title)
+        final_tags = tag_overrides.apply(artist, title, usable_tags(entry, legacy_min_count) if entry else [])
+        display_tags = [t["name"] for t in final_tags if isinstance(t, dict)]
 
         override_key = _track_key(artist, title)
         is_overridden = override_key in override_keys
