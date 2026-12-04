@@ -73,54 +73,64 @@
 </button>
 {% endmacro %}
 
-{% macro tag_pills(track_tags, max=5) %}
-{% if track_tags %}
-<div class="track-tags">
-  {% for tag in track_tags[:max] %}
-  <span class="tag-pill">{{ tag }}</span>
+{# One tag pill: a tag name, or a looked up tag (name, count, source: track, artist or override). #}
+{% macro tag_pill(tag, hidden=false) %}
+{% set rich = tag is mapping %}
+{% set source_title = (_('Artist tag') if tag.source == 'artist' else (_('Override') if tag.source == 'override' else _('Track tag'))) if rich else none %}
+<span{{ {'class': 'tag-pill' ~ (' tag-pill-hidden' if hidden else '') ~ (' tag-source-artist' if rich and tag.source == 'artist' else ''), 'title': source_title} | xmlattr }}>
+  {{- tag.name if rich else tag }}{% if rich %}<span class="tag-count">{{ tag.count }}</span>{% endif %}</span>
+  {% endmacro %}
+
+  {# The first ``max`` pills, the rest hidden behind a "+N" button that shows them. #}
+  {% macro pills(tags, max=5) %}
+  {% for tag in tags %}
+  {{ tag_pill(tag, hidden=loop.index > max) }}
   {% endfor %}
-  {% if track_tags | length > max %}
-  {% for tag in track_tags[max:] %}
-  <span class="tag-pill tag-pill-hidden">{{ tag }}</span>
-  {% endfor %}
+  {% if tags | length > max %}
   <button type="button" class="tag-pill tag-pill-overflow" data-action="expandTags"
-    title="{{ _('Show all tags') }}">+{{ track_tags | length - max }}</button>
+    title="{{ _('Show all tags') }}">+{{ tags | length - max }}</button>
   {% endif %}
-</div>
-{% endif %}
-{% endmacro %}
+  {% endmacro %}
 
-{% macro detail_btn(artist, title) %}
-<button class="btn btn-secondary btn-sm btn-detail" data-action="showTrackDetailModal" data-artist="{{ artist }}" data-title="{{ title }}"
-  title="{{ _('View details') }}">
-  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="12" cy="12" r="10"></circle>
-    <line x1="12" y1="16" x2="12" y2="12"></line>
-    <line x1="12" y1="8" x2="12.01" y2="8"></line>
-  </svg>
-</button>
-{% endmacro %}
+  {% macro tag_pills(track_tags, max=5) %}
+  {% if track_tags %}
+  <div class="track-tags">
+    {{ pills(track_tags, max) }}
+  </div>
+  {% endif %}
+  {% endmacro %}
 
-{% macro track_actions(artist, title, tab, is_overridden=false, is_blacklisted=false, source='', pending_retry=false, show_clear_cache=true, all_tags='', has_tag_override=false) %}
-{% if pending_retry %}
-{{ override_btn(artist, title, tab) }}
-{{ blacklist_btn(artist, title, tab) }}
-{{ blacklist_artist_btn(artist, tab) }}
-{% else %}
-{% if is_overridden %}
-{{ remove_override_form(artist, title, tab) }}
-{% else %}
-{{ override_btn(artist, title, tab) }}
-{% endif %}
-{% if is_blacklisted %}
-{{ restore_btn(artist, title, tab) }}
-{% else %}
-{{ blacklist_btn(artist, title, tab) }}
-{% endif %}
-{{ blacklist_artist_btn(artist, tab) }}
-{{ tag_override_btn(artist, title, tab, all_tags=all_tags, has_override=has_tag_override) }}
-{% if show_clear_cache %}
-{{ clear_cache_btn(artist, title, tab) }}
-{% endif %}
-{% endif %}
-{% endmacro %}
+  {% macro detail_btn(artist, title) %}
+  <button class="btn btn-secondary btn-sm btn-detail" data-action="showTrackDetailModal" data-artist="{{ artist }}" data-title="{{ title }}"
+    title="{{ _('View details') }}">
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="10"></circle>
+      <line x1="12" y1="16" x2="12" y2="12"></line>
+      <line x1="12" y1="8" x2="12.01" y2="8"></line>
+    </svg>
+  </button>
+  {% endmacro %}
+
+  {% macro track_actions(artist, title, tab, is_overridden=false, is_blacklisted=false, source='', pending_retry=false, show_clear_cache=true, all_tags='', has_tag_override=false) %}
+  {% if pending_retry %}
+  {{ override_btn(artist, title, tab) }}
+  {{ blacklist_btn(artist, title, tab) }}
+  {{ blacklist_artist_btn(artist, tab) }}
+  {% else %}
+  {% if is_overridden %}
+  {{ remove_override_form(artist, title, tab) }}
+  {% else %}
+  {{ override_btn(artist, title, tab) }}
+  {% endif %}
+  {% if is_blacklisted %}
+  {{ restore_btn(artist, title, tab) }}
+  {% else %}
+  {{ blacklist_btn(artist, title, tab) }}
+  {% endif %}
+  {{ blacklist_artist_btn(artist, tab) }}
+  {{ tag_override_btn(artist, title, tab, all_tags=all_tags, has_override=has_tag_override) }}
+  {% if show_clear_cache %}
+  {{ clear_cache_btn(artist, title, tab) }}
+  {% endif %}
+  {% endif %}
+  {% endmacro %}
