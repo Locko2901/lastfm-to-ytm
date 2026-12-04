@@ -9,12 +9,14 @@ import { setTabVisibility } from "./tabs.js"
 import { enhanceTips } from "./tips.js"
 import { closeRichTip } from "./tooltips.js"
 import {
+  bindFileDropzone,
   escapeHtml,
   fetchJson,
   formatDateTime,
   getDateTimePrefs,
   insertBanner,
   invalidateSettingsCache,
+  readJsonFile,
   removeBanner,
   showToast,
   updateAutoSyncIndicator,
@@ -825,50 +827,23 @@ export function initLocalHistoryImportDropzone() {
   if (!dropzone || !fileInput) return
   _historyDropzoneInited = true
 
-  dropzone.addEventListener("click", () => fileInput.click())
-  dropzone.addEventListener("dragover", e => {
-    e.preventDefault()
-    dropzone.classList.add("dragover")
-  })
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"))
-  dropzone.addEventListener("drop", e => {
-    e.preventDefault()
-    dropzone.classList.remove("dragover")
-    const file = e.dataTransfer?.files?.[0]
-    if (file) _previewLocalHistoryImportFile(file)
-  })
-  fileInput.addEventListener("change", () => {
-    const file = fileInput.files?.[0]
-    if (file) _previewLocalHistoryImportFile(file)
-    fileInput.value = ""
-  })
+  bindFileDropzone(dropzone, fileInput, _previewLocalHistoryImportFile)
 }
 
 function _previewLocalHistoryImportFile(file) {
-  if (!file.name.endsWith(".json")) {
-    showToast(_("Please select a JSON file"), "error")
-    return
-  }
-  const reader = new FileReader()
-  reader.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result)
-      const count = Array.isArray(data?.scrobbles) ? data.scrobbles.length : 0
-      pendingLocalHistoryImportFile = file
-      const statsEl = document.getElementById("history-import-stats")
-      if (statsEl) {
-        statsEl.innerHTML = `
-          <p><strong>${escapeHtml(file.name)}</strong></p>
-          <p>${_("Tracks")}: <strong>${count}</strong></p>
-        `
-      }
-      const preview = document.getElementById("history-import-preview")
-      if (preview) preview.style.display = ""
-    } catch (_err) {
-      showToast(_("Invalid JSON file"), "error")
+  readJsonFile(file, data => {
+    const count = Array.isArray(data?.scrobbles) ? data.scrobbles.length : 0
+    pendingLocalHistoryImportFile = file
+    const statsEl = document.getElementById("history-import-stats")
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <p><strong>${escapeHtml(file.name)}</strong></p>
+        <p>${_("Tracks")}: <strong>${count}</strong></p>
+      `
     }
-  }
-  reader.readAsText(file)
+    const preview = document.getElementById("history-import-preview")
+    if (preview) preview.style.display = ""
+  })
 }
 
 export async function confirmLocalHistoryImportMerge() {

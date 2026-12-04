@@ -2,11 +2,13 @@ import { filterByTab } from "./filters.js"
 import { _ } from "./i18n.js"
 import { invalidateTagSuggestions, setTagInputValue } from "./tagInput.js"
 import {
+  bindFileDropzone,
   escapeHtml,
   formatDateTime,
   getDateTimePrefs,
   isSuccessRedirect,
   postFormData,
+  readJsonFile,
   refreshPanel,
   refreshStats,
   showToast,
@@ -626,50 +628,23 @@ function initImportDropzone() {
   const fileInput = document.getElementById("import-file-input")
   if (!dropzone || !fileInput) return
 
-  dropzone.addEventListener("click", () => fileInput.click())
-  dropzone.addEventListener("dragover", e => {
-    e.preventDefault()
-    dropzone.classList.add("dragover")
-  })
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"))
-  dropzone.addEventListener("drop", e => {
-    e.preventDefault()
-    dropzone.classList.remove("dragover")
-    const file = e.dataTransfer?.files?.[0]
-    if (file) _processImportFile(file)
-  })
-  fileInput.addEventListener("change", () => {
-    const file = fileInput.files?.[0]
-    if (file) _processImportFile(file)
-    fileInput.value = ""
-  })
+  bindFileDropzone(dropzone, fileInput, _processImportFile)
 }
 
 function _processImportFile(file) {
-  if (!file.name.endsWith(".json")) {
-    showToast(_("Please select a JSON file"), "error")
-    return
-  }
-  const reader = new FileReader()
-  reader.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result)
-      _pendingImportData = data
-      const oCount = data.overrides ? Object.keys(data.overrides).length : 0
-      const bCount = data.blacklist ? Object.keys(data.blacklist).length : 0
-      const tCount = data.tag_overrides ? Object.keys(data.tag_overrides).length : 0
+  readJsonFile(file, data => {
+    _pendingImportData = data
+    const oCount = data.overrides ? Object.keys(data.overrides).length : 0
+    const bCount = data.blacklist ? Object.keys(data.blacklist).length : 0
+    const tCount = data.tag_overrides ? Object.keys(data.tag_overrides).length : 0
 
-      const statsEl = document.getElementById("import-stats")
-      statsEl.innerHTML = `
-        <p><strong>${escapeHtml(file.name)}</strong></p>
-        <p>${_("Overrides")}: <strong>${oCount}</strong> · ${_("Blacklist")}: <strong>${bCount}</strong> · ${_("Tag Overrides")}: <strong>${tCount}</strong></p>
-      `
-      document.getElementById("import-preview").style.display = ""
-    } catch (_err) {
-      showToast(_("Invalid JSON file"), "error")
-    }
-  }
-  reader.readAsText(file)
+    const statsEl = document.getElementById("import-stats")
+    statsEl.innerHTML = `
+      <p><strong>${escapeHtml(file.name)}</strong></p>
+      <p>${_("Overrides")}: <strong>${oCount}</strong> · ${_("Blacklist")}: <strong>${bCount}</strong> · ${_("Tag Overrides")}: <strong>${tCount}</strong></p>
+    `
+    document.getElementById("import-preview").style.display = ""
+  })
 }
 
 export async function confirmImport() {

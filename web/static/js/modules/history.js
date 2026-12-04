@@ -1,6 +1,17 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { escapeHtml, formatDateTime, getDateTimePrefs, getDateTimePrefsSync, refreshPanel, setPagination, setText, showToast } from "./utils.js"
+import {
+  bindFileDropzone,
+  escapeHtml,
+  formatDateTime,
+  getDateTimePrefs,
+  getDateTimePrefsSync,
+  readJsonFile,
+  refreshPanel,
+  setPagination,
+  setText,
+  showToast,
+} from "./utils.js"
 
 let currentSubtab = "tracks"
 let trackPage = 0
@@ -914,53 +925,26 @@ export function initHistoryImportDropzone() {
   if (!dropzone || !fileInput) return
   _historyDropzoneInited = true
 
-  dropzone.addEventListener("click", () => fileInput.click())
-  dropzone.addEventListener("dragover", e => {
-    e.preventDefault()
-    dropzone.classList.add("dragover")
-  })
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"))
-  dropzone.addEventListener("drop", e => {
-    e.preventDefault()
-    dropzone.classList.remove("dragover")
-    const file = e.dataTransfer?.files?.[0]
-    if (file) _previewHistoryImportFile(file)
-  })
-  fileInput.addEventListener("change", () => {
-    const file = fileInput.files?.[0]
-    if (file) _previewHistoryImportFile(file)
-    fileInput.value = ""
-  })
+  bindFileDropzone(dropzone, fileInput, _previewHistoryImportFile)
 }
 
 function _previewHistoryImportFile(file) {
-  if (!file.name.endsWith(".json")) {
-    showToast(_("Please select a JSON file"), "error")
-    return
-  }
-  const reader = new FileReader()
-  reader.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result)
-      const tables = data?.tables || {}
-      const tCount = tables.tracks?.length || 0
-      const sCount = tables.syncs?.length || 0
-      const aCount = tables.actions?.length || 0
-      pendingHistoryImportFile = file
-      const statsEl = document.getElementById("history-import-stats")
-      if (statsEl) {
-        statsEl.innerHTML = `
-          <p><strong>${escapeHtml(file.name)}</strong></p>
-          <p>${_("Tracks")}: <strong>${tCount}</strong> &middot; ${_("Syncs")}: <strong>${sCount}</strong> &middot; ${_("Actions")}: <strong>${aCount}</strong></p>
-        `
-      }
-      const preview = document.getElementById("history-import-preview")
-      if (preview) preview.style.display = ""
-    } catch (_err) {
-      showToast(_("Invalid JSON file"), "error")
+  readJsonFile(file, data => {
+    const tables = data?.tables || {}
+    const tCount = tables.tracks?.length || 0
+    const sCount = tables.syncs?.length || 0
+    const aCount = tables.actions?.length || 0
+    pendingHistoryImportFile = file
+    const statsEl = document.getElementById("history-import-stats")
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <p><strong>${escapeHtml(file.name)}</strong></p>
+        <p>${_("Tracks")}: <strong>${tCount}</strong> &middot; ${_("Syncs")}: <strong>${sCount}</strong> &middot; ${_("Actions")}: <strong>${aCount}</strong></p>
+      `
     }
-  }
-  reader.readAsText(file)
+    const preview = document.getElementById("history-import-preview")
+    if (preview) preview.style.display = ""
+  })
 }
 
 export async function confirmHistoryImportMerge() {
