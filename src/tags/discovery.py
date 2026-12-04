@@ -16,6 +16,7 @@ import time
 from collections import Counter
 from typing import TYPE_CHECKING
 
+from ..cache import track_id, track_id_key
 from ..listens import Scrobble
 
 if TYPE_CHECKING:
@@ -37,7 +38,7 @@ def _top_tracks(recents: list[Scrobble], count: int) -> list[tuple[str, str]]:
     counter: Counter[tuple[str, str]] = Counter()
     display: dict[tuple[str, str], tuple[str, str]] = {}
     for s in recents:
-        key = (s.artist.lower(), s.track.lower())
+        key = track_id(s.artist, s.track)
         counter[key] += 1
         display.setdefault(key, (s.artist, s.track))
     return [display[key] for key, _ in counter.most_common(count)]
@@ -80,7 +81,7 @@ def generate_discovery_candidates(
     if config.discovery_exclude_scrobbled:
         rediscover_days = settings.discovery_rediscover_days
         rediscover_cutoff = (now - rediscover_days * 86400) if rediscover_days > 0 else None
-        scrobbled = {(s.artist.lower(), s.track.lower()) for s in recents if rediscover_cutoff is None or s.ts >= rediscover_cutoff}
+        scrobbled = {track_id(s.artist, s.track) for s in recents if rediscover_cutoff is None or s.ts >= rediscover_cutoff}
     else:
         scrobbled = set()
     blacklist = config.blacklist
@@ -98,12 +99,12 @@ def generate_discovery_candidates(
         track = track.strip()
         if not artist or not track:
             return
-        key = (artist.lower(), track.lower())
+        key = track_id(artist, track)
         if key in scrobbled:
             return
         if key[0] in blacklist_artists:
             return
-        if f"{key[0]}|{key[1]}" in blacklist:
+        if track_id_key(artist, track) in blacklist:
             return
         display.setdefault(key, (artist, track))
         scores[key] = scores.get(key, 0.0) + max(score, 0.01)

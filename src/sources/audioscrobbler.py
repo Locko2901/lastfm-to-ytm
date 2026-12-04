@@ -18,7 +18,7 @@ import logging
 import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Any
 from urllib.parse import urlencode
 
 import requests
@@ -39,7 +39,7 @@ from .base import (
     TooManyListens,
     unique_new,
 )
-from .http import user_agent
+from .http import HttpSender, send_json
 
 log = logging.getLogger(__name__)
 
@@ -54,7 +54,6 @@ TOKEN_NOT_AUTHORIZED_CODE = 14
 PRO_REQUIRED_CODE = 33
 MIN_CALL_INTERVAL_SECONDS = 0.25
 MAX_BACKOFF_SECONDS = 60
-HTTP_TIMEOUT_SECONDS = 30
 LASTFM_MAX_AGE_SECONDS = 14 * 24 * 3600
 _UNSIGNED_PARAMS = frozenset({"format", "callback"})
 _PLACEHOLDER_IMAGE = "2a96cbd8b46e442fc41c2b86b821562f.png"
@@ -125,39 +124,17 @@ class HttpResponse:
 Transport = Callable[[str, Mapping[str, str]], HttpResponse]
 
 
-class HttpSender(Protocol):
-    """What a transport sends through: a ``requests.Session``, or the ``requests`` module itself."""
-
-    def get(self, url: str, *, params: Mapping[str, str], timeout: float, headers: Mapping[str, str]) -> requests.Response:
-        """Send a GET request."""
-
-    def post(self, url: str, *, data: Mapping[str, str], timeout: float, headers: Mapping[str, str]) -> requests.Response:
-        """Send a POST request."""
-
-
 def session_transport(session: HttpSender, api_url: str) -> Transport:
-    """A transport that sends to ``api_url`` through ``session`` (e.g. an IPv4-only one)."""
+    """A transport that sends to ``api_url`` through ``session`` (e.g. an IPv4-only one): GET with query parameters, POST with a form."""
 
     def send(http_method: str, params: Mapping[str, str]) -> HttpResponse:
-        headers = {"User-Agent": user_agent()}
-        if http_method == "POST":
-            resp = session.post(api_url, data=dict(params), timeout=HTTP_TIMEOUT_SECONDS, headers=headers)
-        else:
-            resp = session.get(api_url, params=dict(params), timeout=HTTP_TIMEOUT_SECONDS, headers=headers)
-        return _to_http_response(resp)
+        post = http_method == "POST"
+        resp = send_json(session, http_method, api_url, params=None if post else dict(params), data=dict(params) if post else None)
+        retry_after_raw = str(resp.headers.get("Retry-After", ""))
+        retry_after = int(retry_after_raw) if retry_after_raw.isdigit() else None
+        return HttpResponse(resp.status, resp.payload if isinstance(resp.payload, dict) else None, retry_after)
 
     return send
-
-
-def _to_http_response(resp: requests.Response) -> HttpResponse:
-    """Keep the status, JSON body and Retry-After of a ``requests`` response."""
-    try:
-        payload = resp.json()
-    except ValueError:
-        payload = None
-    retry_after_raw = resp.headers.get("Retry-After", "")
-    retry_after = int(retry_after_raw) if retry_after_raw.isdigit() else None
-    return HttpResponse(resp.status_code, payload if isinstance(payload, dict) else None, retry_after)
 
 
 def api_signature(params: Mapping[str, str], secret: str) -> str:

@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any
 
+from ..cache import track_id
 from ..config import Settings
 from ..context import RuntimeContext
 from ..listens import Scrobble
@@ -193,7 +194,7 @@ def _emit_dry_run_preview(
     for m in run_log_mappings:
         artist = m.get("artist", "")
         title = m.get("title", "")
-        vid = track_to_vid.get((artist.lower(), title.lower()))
+        vid = track_to_vid.get(track_id(artist, title))
         if vid:
             resolved_details[vid] = {
                 "artist": artist,

@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from . import JSONCache
+from . import JSONCache, track_id_key
 
 log = logging.getLogger(__name__)
 
@@ -62,7 +62,7 @@ class SearchCache(JSONCache[Any]):
             self._save()
 
     def _make_key(self, artist: str, title: str) -> str:
-        return f"{artist.lower()}|{title.lower()}"
+        return track_id_key(artist, title)
 
     def get(self, artist: str, title: str) -> str | None:
         """Get cached video ID, or NOT_FOUND sentinel if previously not found."""
@@ -189,7 +189,7 @@ class SearchOverrides(JSONCache[Any]):
             self._cache["_blacklist_artists"] = {}
 
     def _make_key(self, artist: str, title: str) -> str:
-        return f"{artist.lower()}|{title.lower()}"
+        return track_id_key(artist, title)
 
     def _make_artist_key(self, artist: str) -> str:
         return artist.lower()

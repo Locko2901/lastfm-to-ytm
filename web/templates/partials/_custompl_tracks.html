@@ -24,7 +24,7 @@
     </div>
 
     <div class="track-actions">
-      {% set _key = t.artist | lower ~ '|' ~ t.title | lower %}
+      {% set _key = track_id_key(t.artist, t.title) %}
       {% set _to = tag_overrides_map.get(_key, {}) %}
       {{ tag_override_btn(t.artist, t.title, "custompl", all_tags=t.tags | join(', '), has_override=_to) }}
       {% if t.is_playlist_blacklisted %}

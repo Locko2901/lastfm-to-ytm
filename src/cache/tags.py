@@ -6,7 +6,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
-from . import JSONCache
+from . import JSONCache, track_id_key
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +72,7 @@ class TagCache(JSONCache[Any]):
             self._save()
 
     def _make_key(self, artist: str, title: str) -> str:
-        return f"{artist.lower()}|{title.lower()}"
+        return track_id_key(artist, title)
 
     def _expired(self, entry: Mapping[str, Any]) -> bool:
         timestamp_str = entry.get("timestamp")
@@ -176,7 +176,7 @@ class TagOverrides(JSONCache[Any]):
             self._cache["_overrides"] = {}
 
     def _make_key(self, artist: str, title: str) -> str:
-        return f"{artist.lower()}|{title.lower()}"
+        return track_id_key(artist, title)
 
     def get(self, artist: str, title: str) -> tuple[list[dict[str, Any]], str] | None:
         """Get tag override for a track. Returns (tags, mode) or None."""

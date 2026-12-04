@@ -5,6 +5,7 @@ import time
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any
 
+from ..cache import track_id
 from ..cache.search import NOT_FOUND, SearchCache, SearchOverrides
 from ..recency import WeightedTrack
 from .executor import find_on_ytm
@@ -49,7 +50,7 @@ def resolve_tracks_to_video_ids(
 
         if search_overrides.is_blacklisted(artist, title):
             misses += 1
-            bl_key = (artist.lower(), title.lower())
+            bl_key = track_id(artist, title)
             if bl_key not in blacklisted_seen:
                 blacklisted_seen.add(bl_key)
                 reason = search_overrides.get_blacklist_reason(artist, title)
@@ -60,7 +61,7 @@ def resolve_tracks_to_video_ids(
 
         if search_overrides.is_artist_blacklisted(artist):
             misses += 1
-            bl_key = (artist.lower(), title.lower())
+            bl_key = track_id(artist, title)
             if bl_key not in blacklisted_seen:
                 blacklisted_seen.add(bl_key)
                 reason = search_overrides.get_artist_blacklist_reason(artist)
@@ -76,7 +77,7 @@ def resolve_tracks_to_video_ids(
             cached = search_cache.get(artist, title)
             if cached == NOT_FOUND:
                 misses += 1
-                nf_key = (artist.lower(), title.lower())
+                nf_key = track_id(artist, title)
                 if nf_key not in not_found_seen:
                     not_found_seen.add(nf_key)
                     log.info("%s [not found, cached]", title)
@@ -111,7 +112,7 @@ def resolve_tracks_to_video_ids(
             if not is_duplicate:
                 seen_vids.add(vid)
                 track_metadata.append((vid, t))
-                track_key = (artist.lower(), title.lower())
+                track_key = track_id(artist, title)
                 track_to_vid[track_key] = vid
                 unique_count += 1
                 entry: dict[str, Any] = {"artist": artist, "title": title, "source": source}
@@ -139,7 +140,7 @@ def resolve_tracks_to_video_ids(
         else:
             misses += 1
             log.warning("Not found: %s - %s", artist, title)
-            nf_key = (artist.lower(), title.lower())
+            nf_key = track_id(artist, title)
             if nf_key not in not_found_seen:
                 not_found_seen.add(nf_key)
                 run_log_mappings.append({"artist": artist, "title": title, "source": "not_found"})

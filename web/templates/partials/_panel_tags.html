@@ -1,5 +1,5 @@
 {# j2lint: disable=S7 #}
-{% from "macros/_track_actions.html" import search_bar %}
+{% from "macros/_track_actions.html" import search_bar, pills %}
 <div class="tab-panel" id="panel-tags">
   <div class="panel-description">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -44,20 +44,7 @@
 
       <div class="track-tags">
         {% if t.tags %}
-        {% for tag in t.tags[:5] %}
-        <span class="tag-pill{% if tag.source == 'artist' %} tag-source-artist{% endif %}"
-          title="{{ _('Artist tag') if tag.source == 'artist' else (_('Override') if tag.source == 'override' else _('Track tag')) }}">{{ tag.name }}<span
-            class="tag-count">{{ tag.count }}</span></span>
-        {% endfor %}
-        {% if t.tags | length > 5 %}
-        {% for tag in t.tags[5:] %}
-        <span class="tag-pill tag-pill-hidden{% if tag.source == 'artist' %} tag-source-artist{% endif %}"
-          title="{{ _('Artist tag') if tag.source == 'artist' else (_('Override') if tag.source == 'override' else _('Track tag')) }}">{{ tag.name }}<span
-            class="tag-count">{{ tag.count }}</span></span>
-        {% endfor %}
-        <button type="button" class="tag-pill tag-pill-overflow" data-action="expandTags"
-          title="{{ _('Show all tags') }}">+{{ t.tags | length - 5 }}</button>
-        {% endif %}
+        {{ pills(t.tags) }}
         {% elif not t.found %}
         <span class="text-muted"
           title="{{ _('MusicBrainz has no recording that matches this track. Give it tags with Edit Tags.') }}">{{ _('Not found on MusicBrainz') }}</span>

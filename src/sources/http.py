@@ -1,4 +1,4 @@
-"""HTTP helpers shared by the sources: pacing per host, the User-Agent, IPv4-only lookups."""
+"""HTTP helpers shared by the sources: sending a request, pacing per host, the User-Agent, IPv4-only lookups."""
 
 from __future__ import annotations
 
@@ -6,14 +6,18 @@ import re
 import socket
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import Any, Protocol
+
+import requests
 
 _PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 _VERSION_RE = re.compile(r"^\s*version\s*=\s*[\"']([^\"']+)[\"']", re.MULTILINE)
 PROJECT_URL = "https://github.com/Locko2901/scrobble-sync"
 CLIENT_NAME = "scrobble-sync"
+HTTP_TIMEOUT_SECONDS = 30
 
 
 def app_version() -> str:
@@ -72,6 +76,56 @@ def pacer_for(host: str, min_interval: float) -> Pacer:
         if pacer is None:
             pacer = _pacers[host] = Pacer(min_interval)
         return pacer
+
+
+class HttpSender(Protocol):
+    """What a request goes through: a ``requests.Session`` (e.g. an IPv4-only one), or the ``requests`` module itself."""
+
+    def get(self, url: str, *, params: Any = ..., data: Any = ..., json: Any = ..., headers: Any = ..., timeout: float = ...) -> requests.Response:
+        """Send a GET request."""
+
+    def post(self, url: str, *, params: Any = ..., data: Any = ..., json: Any = ..., headers: Any = ..., timeout: float = ...) -> requests.Response:
+        """Send a POST request."""
+
+
+@dataclass(frozen=True, slots=True)
+class JsonResponse:
+    """A response's status, its JSON body (None when the body is not JSON) and its headers."""
+
+    status: int
+    payload: Any
+    headers: Mapping[str, str]
+
+
+def json_of(resp: requests.Response) -> Any:
+    """The JSON body of a response, or None when it has none."""
+    try:
+        return resp.json()
+    except ValueError:
+        return None
+
+
+def send_json(
+    sender: HttpSender,
+    method: str,
+    url: str,
+    *,
+    params: Mapping[str, str] | None = None,
+    data: Mapping[str, str] | None = None,
+    json: Any = None,
+    headers: Mapping[str, str] | None = None,
+    timeout: float = HTTP_TIMEOUT_SECONDS,
+) -> JsonResponse:
+    """Send one GET or POST through ``sender`` with the app's User-Agent, and read the JSON it answers.
+
+    Every source's transport is this call with its own result shape on top.
+    """
+    verb = method.upper()
+    if verb not in ("GET", "POST"):
+        raise ValueError(f"send_json sends GET or POST, not {method}")
+    send = sender.post if verb == "POST" else sender.get
+    resp = send(url, params=params, data=data, json=json, headers={"User-Agent": user_agent(), **(headers or {})}, timeout=timeout)
+    return JsonResponse(resp.status_code, json_of(resp), dict(resp.headers))
 
 
 def header_seconds(headers: Any, *names: str) -> float | None:

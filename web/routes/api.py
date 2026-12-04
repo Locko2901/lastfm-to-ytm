@@ -14,6 +14,7 @@ from flask import Blueprint, Response, jsonify, render_template, request
 from flask.typing import ResponseReturnValue
 from flask_babel import gettext as _
 
+from src.cache import track_id_key
 from src.config import (
     CACHE_DIR,
     SCROBBLER_FASTEST,
@@ -915,7 +916,7 @@ def track_detail() -> ResponseReturnValue:
     tags_map = get_track_tags_map()
     tag_overrides_map = get_track_tag_overrides_map()
 
-    key = f"{artist.lower()}|{title.lower()}"
+    key = track_id_key(artist, title)
 
     result = {
         "artist": artist,
