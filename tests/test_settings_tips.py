@@ -5,19 +5,40 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from web.services.env import SETTINGS_DOCS, SETTINGS_RESTART, docs_anchor, setting_docs
+import pytest
+
+from web.services.env import SETTINGS_DOCS, SETTINGS_RESTART, docs_anchor, playlist_docs, setting_docs
 
 ROOT = Path(__file__).resolve().parent.parent
 SETTINGS_FORM = ROOT / "web" / "templates" / "partials" / "_panel_settings.html"
+MODALS = ROOT / "web" / "templates" / "partials" / "_modals.html"
 EXPLANATION = re.compile(r'<(?:span|p|div)\b[^>]*\bclass="(?:form-hint|settings-help)\b[^"]*"[^>]*>', re.S)
 
 
-def test_every_explanation_in_settings_is_a_tip_or_stays_in_sight():
-    template = SETTINGS_FORM.read_text(encoding="utf-8")
-    tags = EXPLANATION.findall(template)
-    assert len(tags) > 75
+def custom_playlist_dialog() -> str:
+    template = MODALS.read_text(encoding="utf-8")
+    start = template.index('id="customPlaylistModal"')
+    return template[start : template.index('<div class="modal-overlay"', start)]
+
+
+def settings_form() -> str:
+    return SETTINGS_FORM.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize(("name", "markup", "at_least"), [("Settings", settings_form, 75), ("the playlist dialog", custom_playlist_dialog, 24)])
+def test_every_explanation_is_a_tip_or_stays_in_sight(name, markup, at_least):
+    tags = EXPLANATION.findall(markup())
+    assert len(tags) >= at_least, name
     unmarked = [tag for tag in tags if "data-docs=" not in tag and "data-stays" not in tag]
-    assert unmarked == [], "mark each explanation: data-docs for a tip, data-stays for what tells the current state"
+    assert unmarked == [], f"{name}: mark each explanation, data-docs for a tip, data-stays for what tells the current state"
+
+
+def test_every_custom_playlist_field_the_dialog_links_has_its_anchor_in_the_docs():
+    fields = re.findall(r"playlist_docs\('([a-z_.]+)'\)", custom_playlist_dialog())
+    assert len(fields) >= 20
+    docs = (ROOT / "docs" / "tag-playlists.md").read_text(encoding="utf-8")
+    assert [field for field in fields if f'id="{playlist_docs(field).split("#")[1]}"' not in docs] == []
+    assert playlist_docs("filters.min_plays") == "tag-playlists#playlist-filters-min-plays"
 
 
 def test_every_setting_has_a_docs_page_and_the_template_names_known_settings():

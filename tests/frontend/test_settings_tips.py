@@ -137,37 +137,88 @@ def test_a_section_line_is_a_tip_beside_its_heading_and_its_click_keeps_the_sect
     page.keyboard.press("Enter")
 
 
-def _open_every_tip_and_check_it_stays_inside(page) -> int:
+# The custom playlist dialog for each kind of playlist, so every field (and so every tip) shows once.
+PLAYLIST_KINDS = (("tags", None, True), ("artists", None, True), ("discovery", None, False), ("filter", "custom", True))
+
+
+def open_custom_playlist(page, kind: str = "tags", template: str | None = None, auto_seeds: bool = True) -> None:
+    page.evaluate("window.showCustomPlaylistModal()")
+    page.wait_for_selector("#customPlaylistModal.active", state="visible")
+    page.select_option("#custompl-kind", kind)
+    if template:
+        page.select_option("#custompl-filter-template", template)
+    if not auto_seeds:
+        page.locator("#custompl-discovery-auto").uncheck()
+
+
+def _check_visible_tips_stay_inside(page, scope: str, dialog: str) -> int:
+    """Open each tip in sight under ``scope`` by a click and check it lies inside the dialog and the window."""
+    buttons = page.locator(f"{scope} .tip-btn:visible")
+    window = {"left": 0, "top": 0, "right": page.viewport_size["width"], "bottom": page.viewport_size["height"]}
+    for i in range(buttons.count()):
+        button = buttons.nth(i)
+        button.scroll_into_view_if_needed()
+        button.click()
+        tip = tip_of(page, button)
+        expect(tip).to_be_visible()
+        box, frame = rect(tip), rect(page.locator(f"{dialog} .modal"))
+        assert inside(box, frame), (scope, i, box, frame)
+        assert inside(box, window), (scope, i, box, window)
+        page.keyboard.press("Escape")
+        expect(tip).to_be_hidden()
+    return buttons.count()
+
+
+def _check_every_tip_stays_inside(page) -> int:
+    open_settings(page)
     checked = 0
     for nav in page.eval_on_selector_all(".settings-nav-item", "els => els.map(e => e.dataset.settingsNav)"):
         page.locator(f'.settings-nav-item[data-settings-nav="{nav}"]').click()
-        buttons = page.locator(f'.settings-page[data-settings-page="{nav}"] .tip-btn:visible')
-        for i in range(buttons.count()):
-            button = buttons.nth(i)
-            button.scroll_into_view_if_needed()
-            button.click()
-            tip = tip_of(page, button)
-            expect(tip).to_be_visible()
-            box = rect(tip)
-            dialog = rect(page.locator("#settingsModal .modal"))
-            window = {"left": 0, "top": 0, "right": page.viewport_size["width"], "bottom": page.viewport_size["height"]}
-            assert inside(box, dialog), (nav, i, box, dialog)
-            assert inside(box, window), (nav, i, box, window)
-            page.keyboard.press("Escape")
-            checked += 1
+        checked += _check_visible_tips_stay_inside(page, f'.settings-page[data-settings-page="{nav}"]', "#settingsModal")
+    page.locator('#settingsForm [data-action="closeSettingsModal"]').click()
+    for kind, template, auto_seeds in PLAYLIST_KINDS:
+        open_custom_playlist(page, kind, template, auto_seeds)
+        checked += _check_visible_tips_stay_inside(page, "#customPlaylistModal", "#customPlaylistModal")
+        page.keyboard.press("Escape")
+        expect(page.locator("#customPlaylistModal.active")).to_have_count(0)
     return checked
 
 
-def test_every_tip_stays_inside_the_dialog_and_the_window_at_1440(page):
+def test_every_tip_stays_inside_its_dialog_and_the_window_at_1440(page):
     page.set_viewport_size({"width": 1440, "height": 900})
-    open_settings(page)
-    assert _open_every_tip_and_check_it_stays_inside(page) >= 60
+    assert _check_every_tip_stays_inside(page) >= 90
 
 
 def test_every_tip_stays_inside_at_phone_width(page):
     page.set_viewport_size({"width": 390, "height": 844})
-    open_settings(page)
-    assert _open_every_tip_and_check_it_stays_inside(page) >= 60
+    assert _check_every_tip_stays_inside(page) >= 90
+
+
+def test_every_explanation_in_the_custom_playlist_dialog_is_a_tip(page):
+    for kind, template, auto_seeds in PLAYLIST_KINDS:
+        open_custom_playlist(page, kind, template, auto_seeds)
+        left = page.eval_on_selector_all(
+            "#customPlaylistModal .form-hint:not(.tip-words)", "els => els.filter(e => !('stays' in e.dataset)).map(e => e.textContent.trim())"
+        )
+        assert left == [], kind
+        page.keyboard.press("Escape")
+    assert page.locator("#customPlaylistModal .tip-btn").count() == 24
+    button = tip_button(page, "custompl-discovery-exclude")
+    assert button.get_attribute("aria-label") == "About Exclude tracks I have already scrobbled"
+    words = page.locator(f"#{button.get_attribute('aria-describedby')}")
+    assert words.get_attribute("id") in page.get_attribute("#custompl-discovery-exclude", "aria-describedby").split()
+
+
+def test_esc_closes_the_tip_first_then_the_custom_playlist_dialog(page):
+    open_custom_playlist(page, "discovery")
+    button = tip_button(page, "custompl-discovery-seed")
+    button.click()
+    expect(tip_of(page, button)).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(tip_of(page, button)).to_be_hidden()
+    assert page.locator("#customPlaylistModal.active").is_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#customPlaylistModal.active")).to_have_count(0)
 
 
 @pytest.fixture(scope="module")
@@ -179,9 +230,8 @@ def built_docs(tmp_path_factory) -> Path:
 
 
 def test_every_docs_link_a_tip_makes_points_at_an_anchor_in_the_built_docs(page, built_docs):
-    open_settings(page)
-    links = page.eval_on_selector_all("#settingsModal .tip-more", "els => els.map(e => e.href)")
-    assert len(links) >= 75
+    links = page.eval_on_selector_all("#settingsModal .tip-more, #customPlaylistModal .tip-more", "els => els.map(e => e.href)")
+    assert len(links) >= 100
     missing = []
     for link in sorted(set(links)):
         assert link.startswith(DOCS_URL), link

@@ -254,13 +254,18 @@ SETTINGS_DOCS: dict[str, str] = {key: page for page, keys in _DOCS_PAGES.items()
 
 
 def docs_anchor(key: str) -> str:
-    """A setting's anchor in the docs, from its key: ``RECENCY_PLAY_WEIGHT`` is ``recency-play-weight``."""
-    return key.lower().replace("_", "-")
+    """An anchor in the docs, from a key: ``RECENCY_PLAY_WEIGHT`` is ``recency-play-weight``, ``filters.min_plays`` ``filters-min-plays``."""
+    return key.lower().replace(".", "-").replace("_", "-")
 
 
 def setting_docs(key: str) -> str:
     """``<page>#<anchor>`` of a setting's entry in the docs (what a tip's "More in the docs" links to)."""
     return f"{SETTINGS_DOCS[key]}#{docs_anchor(key)}"
+
+
+def playlist_docs(field: str) -> str:
+    """``<page>#<anchor>`` of a custom playlist's field (its key in custom_playlists.json) in the docs."""
+    return f"tag-playlists#playlist-{docs_anchor(field)}"
 
 
 def restart_needed(keys: Iterable[str]) -> list[str]:
