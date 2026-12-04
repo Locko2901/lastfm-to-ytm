@@ -1,6 +1,6 @@
 from src.cache.tags import TagCache, TagOverrides
 from src.listens import Scrobble
-from src.sources.metadata import PROVIDER
+from src.sources.metadata import LOOKUP_VERSION, PROVIDER
 from src.tags.filter import filter_tracks_by_artists, filter_tracks_by_tags
 from src.tags.resolver import resolve_tags_for_tracks
 
@@ -103,9 +103,9 @@ def test_filter_by_artists_empty():
 
 def test_cached_one_vote_tags_and_overrides_match_a_tag_playlist(tmp_path):
     cache = TagCache(str(tmp_path / "tags.json"))
-    cache.set("Niche", "One Vote", [{"name": "breakcore", "count": 1, "source": "track", "genre": True}], provider=PROVIDER)
-    cache.set("Plain", "Added", [{"name": "ambient", "count": 3, "source": "track", "genre": True}], provider=PROVIDER)
-    cache.set("Other", "Song", [{"name": "ambient", "count": 1, "source": "artist", "genre": True}], provider=PROVIDER)
+    cache.set("Niche", "One Vote", [{"name": "breakcore", "count": 1, "source": "track", "genre": True}], provider=PROVIDER, version=LOOKUP_VERSION)
+    cache.set("Plain", "Added", [{"name": "ambient", "count": 3, "source": "track", "genre": True}], provider=PROVIDER, version=LOOKUP_VERSION)
+    cache.set("Other", "Song", [{"name": "ambient", "count": 1, "source": "artist", "genre": True}], provider=PROVIDER, version=LOOKUP_VERSION)
     overrides = TagOverrides(str(tmp_path / "overrides.json"))
     overrides.set("Bare", "Replaced", ["breakcore"], mode="replace")
     overrides.set("Plain", "Added", ["jungle"], mode="add")

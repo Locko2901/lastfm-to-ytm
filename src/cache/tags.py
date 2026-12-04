@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -84,12 +84,12 @@ class TagCache(JSONCache[Any]):
         except Exception:
             return True
 
-    def get(self, artist: str, title: str, provider: str | None = None) -> list[dict[str, Any]] | None:
-        """Get tags, or None when missing, expired, or from another ``provider`` than the one given."""
+    def get(self, artist: str, title: str, current: Callable[[Mapping[str, Any]], bool] | None = None) -> list[dict[str, Any]] | None:
+        """Get tags, or None when missing, expired, or not ``current`` (a check of the whole entry, e.g. its provider)."""
         key = self._make_key(artist, title)
         entry = self._cache.get(key)
 
-        if not entry or (provider is not None and entry.get("provider", "") != provider) or self._expired(entry):
+        if not entry or (current is not None and not current(entry)) or self._expired(entry):
             self._metrics.record_miss()
             return None
 
@@ -103,8 +103,13 @@ class TagCache(JSONCache[Any]):
             return None
         return dict(entry)
 
-    def set(self, artist: str, title: str, tags: list[dict[str, Any]], *, provider: str = "", found: bool = True, save: bool = True) -> None:
-        """Cache tags for a track (``found`` false: no recording matched it); ``save`` false leaves the write to ``flush``."""
+    def set(
+        self, artist: str, title: str, tags: list[dict[str, Any]], *, provider: str = "", found: bool = True, version: int = 0, save: bool = True
+    ) -> None:
+        """Cache tags for a track (``found`` false: no recording matched it; ``version``: how they were looked up).
+
+        ``save`` false leaves the write to ``flush``.
+        """
         key = self._make_key(artist, title)
         entry: dict[str, Any] = {
             "artist": artist,
@@ -115,6 +120,8 @@ class TagCache(JSONCache[Any]):
         if provider:
             entry["provider"] = provider
             entry["found"] = found
+        if version:
+            entry["version"] = version
         self._cache[key] = entry
         if save:
             self._save()

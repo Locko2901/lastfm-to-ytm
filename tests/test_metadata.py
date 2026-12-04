@@ -9,7 +9,19 @@ import pytest
 
 from src.sources.base import SourceError
 from src.sources.http import Pacer
-from src.sources.metadata import ARTIST, TRACK, MbidCache, Metadata, MusicBrainzSearch, Recording, select_tags, tags_of
+from src.sources.metadata import (
+    ARTIST,
+    LOOKUP_VERSION,
+    TRACK,
+    MbidCache,
+    Metadata,
+    MusicBrainzSearch,
+    Recording,
+    TrackTags,
+    cleaned_query,
+    select_tags,
+    tags_of,
+)
 
 pytestmark = pytest.mark.usefixtures("no_network")
 
@@ -77,6 +89,47 @@ def test_the_search_says_at_info_when_it_waits_for_musicbrainz(caplog):
     assert waits == ["MusicBrainz is busy (HTTP 503), waiting 5 s", "MusicBrainz did not answer (network error: refused), waiting 10 s"]
 
 
+def test_the_second_search_asks_for_the_cleaned_title_by_the_first_artist():
+    found = {"id": "pd", "title": "Parallel Dimension", "score": 100, "artist-credit": credit("Robopup", "Mezha"), "releases": [1]}
+    mb, transport = search((200, {"recordings": []}, {}), (200, {"recordings": [found]}, {}))
+    assert mb.recording("robopup and mezha", "Parallel Dimension (feat. Mezha)") == Recording("pd", ("id-Robopup", "id-Mezha"))
+    queries = [c[1]["query"] for c in transport.calls]
+    assert queries == [
+        'recording:"Parallel Dimension \\(feat. Mezha\\)" AND artist:"robopup and mezha"',
+        'recording:"parallel dimension" AND artist:"robopup"',
+    ]
+
+
+def test_the_second_search_still_needs_the_same_track():
+    live = {"id": "live", "title": "Song (Live)", "score": 100, "artist-credit": credit("Artist"), "releases": [1]}
+    mb, transport = search((200, {"recordings": []}, {}), (200, {"recordings": [live]}, {}))
+    assert mb.recording("Artist and Guest", "Song") is None
+    assert len(transport.calls) == 2
+
+
+def test_no_second_search_when_it_would_ask_the_same():
+    mb, transport = search((200, {"recordings": []}, {}))
+    assert mb.recording("Artist", "Song") is None
+    assert len(transport.calls) == 1
+    assert cleaned_query("Artist", "Song!") is None
+    assert cleaned_query("Mykoll", "Mykoll - What Am I Doing Wrong") == ("Mykoll", "what am i doing wrong")
+    assert cleaned_query("Igorrr & Ruby My Dear", "Barbecue") == ("Igorrr", "barbecue")
+    assert cleaned_query("eternityz and deity", "I Don't Care") == ("eternityz", "i don't care")
+    assert cleaned_query("イア / IA", "I wish to have a happy end") == ("イア", "i wish to have a happy end")
+
+
+def test_a_namesake_with_a_short_name_or_a_low_score_is_not_picked():
+    namesakes = [
+        {"id": "short", "name": "Rory", "score": 100},
+        {"id": "longer", "name": "Rory in early 20s and Friends", "score": 95, "aliases": [{"name": "Rory"}]},
+        {"id": "low", "name": "Rory in early 20s", "score": 80},
+    ]
+    mb, _ = search((200, {"artists": namesakes}, {}))
+    assert mb.artist("Rory in early 20s") is None
+    mb, _ = search((200, {"artists": [*namesakes, {"id": "right", "name": "Rory In Early 20s", "score": 90}]}, {}))
+    assert mb.artist("Rory in early 20s") == "right"
+
+
 def test_an_artist_needs_a_good_score_and_its_own_name():
     mb, _ = search((200, {"artists": [{"id": "low", "name": "Name", "score": 50}, {"id": "other", "name": "Other Name", "score": 100}]}, {}))
     assert mb.artist("Name") is None
@@ -95,11 +148,18 @@ def test_tags_keep_a_share_of_the_top_votes_and_mark_genres():
     assert [t["name"] for t in select_tags(groups, TRACK, 0.0)] == ["breakcore", "jungle", "ph_3_stars"]
 
 
-def test_track_tags_come_first_and_artist_tags_stand_in():
-    meta = {"tag": {"recording": [], "release_group": [{"tag": "hyperpop", "count": 2}], "artist": [{"tag": "pop", "count": 9}]}}
-    assert [(t["name"], t["source"]) for t in tags_of(meta, 0.1)] == [("hyperpop", TRACK)]
+def test_track_tags_come_first_and_the_artist_tags_join_them():
+    meta = {
+        "tag": {
+            "recording": [],
+            "release_group": [{"tag": "hyperpop", "count": 2}],
+            "artist": [{"tag": "pop", "count": 9}, {"tag": "hyperpop", "count": 3}, {"tag": "breakcore", "count": 1}],
+        }
+    }
+    assert [(t["name"], t["source"]) for t in tags_of(meta, 0.1)] == [("hyperpop", TRACK), ("pop", ARTIST), ("breakcore", ARTIST)]
+    assert [(t["name"], t["source"]) for t in tags_of(meta, 0.2)] == [("hyperpop", TRACK), ("pop", ARTIST)]
     meta["tag"]["release_group"] = []
-    assert [(t["name"], t["source"]) for t in tags_of(meta, 0.1)] == [("pop", ARTIST)]
+    assert [(t["name"], t["source"]) for t in tags_of(meta, 0.2)] == [("pop", ARTIST), ("hyperpop", ARTIST)]
     assert tags_of({}, 0.1) == []
 
 
@@ -109,7 +169,10 @@ def test_the_mbid_cache_remembers_matches_longer_than_misses(tmp_path):
     cache.store("recording", ["A", "Missing"], None)
     cache.save()
     again = MbidCache(str(tmp_path / "mbid.json"))
-    assert again.lookup("recording", "a", "SONG") == (True, {"mbid": "m1", "artists": ["a1"], "at": again._cache["recording:a|song"]["at"]})
+    assert again.lookup("recording", "a", "SONG") == (
+        True,
+        {"mbid": "m1", "artists": ["a1"], "at": again._cache["recording:a|song"]["at"], "version": LOOKUP_VERSION},
+    )
     assert again.lookup("recording", "A", "Missing")[0]
     old = (datetime.now(UTC) - timedelta(days=8)).isoformat()
     data = json.loads((tmp_path / "mbid.json").read_text())
@@ -121,12 +184,30 @@ def test_the_mbid_cache_remembers_matches_longer_than_misses(tmp_path):
     assert again.lookup("recording", "A", "Song")[0]
 
 
+def test_misses_and_artists_from_before_the_lookup_version_are_searched_again(tmp_path):
+    path = tmp_path / "mbid.json"
+    old = datetime.now(UTC).isoformat()
+    entries = {
+        "recording:a|old miss": {"mbid": "", "artists": [], "at": old},
+        "recording:a|old match": {"mbid": "m1", "artists": [], "at": old},
+        "artist:old artist": {"mbid": "a1", "artists": [], "at": old},
+    }
+    path.write_text(json.dumps(entries))
+    cache = MbidCache(str(path))
+    assert not cache.lookup("recording", "A", "Old miss")[0]
+    assert cache.lookup("recording", "A", "Old match")[0]
+    assert not cache.lookup("artist", "Old artist")[0]
+    cache.store("recording", ["A", "Old miss"], None)
+    assert cache.lookup("recording", "A", "Old miss") == (True, cache._cache["recording:a|old miss"])
+
+
 class FakeLB:
     def __init__(self, token="TOKEN"):
         self.token = token
         self.lookups = []
         self.lookup_answer = {}
         self.recording_meta = {}
+        self.artist_meta = {}
         self.metadata_calls = []
         self.radio = {}
         self.similar = []
@@ -140,7 +221,8 @@ class FakeLB:
 
     def metadata(self, entity, mbids, inc="tag artist"):
         self.metadata_calls.append((entity, list(mbids), inc))
-        return {m: self.recording_meta[m] for m in mbids if m in self.recording_meta} if entity == "recording" else {}
+        known = self.recording_meta if entity == "recording" else self.artist_meta
+        return {m: known[m] for m in mbids if m in known}
 
     def radio_artist(self, mbid, *, similar_artists, recordings_per_artist):  # noqa: ARG002
         return self.radio
@@ -204,9 +286,27 @@ def test_tags_tell_not_found_from_no_tags(tmp_path):
     lb.recording_meta = {"m1": {"tag": {"recording": [{"tag": "breakcore", "count": 2, "genre_mbid": "g"}]}}, "m2": {"tag": {}}}
     meta, _, _ = metadata(tmp_path, lb, FakeMB(recordings={("A", "One"): Recording("m1"), ("A", "Two"): Recording("m2")}))
     tags = meta.tags([("A", "One"), ("A", "Two"), ("A", "Three")])
-    assert [t["name"] for t in tags[("A", "One")]] == ["breakcore"]
-    assert tags[("A", "Two")] == []
-    assert tags[("A", "Three")] is None
+    assert tags[("A", "One")] == TrackTags(True, [{"name": "breakcore", "count": 2, "source": TRACK, "genre": True}])
+    assert tags[("A", "Two")] == TrackTags(True, [])
+    assert tags[("A", "Three")] == TrackTags(False, [])
+
+
+def test_tracks_musicbrainz_does_not_know_take_their_artists_tags(tmp_path):
+    lb = FakeLB(token="")
+    artist_tags = [{"tag": "breakcore", "count": 30, "genre_mbid": "g"}, {"tag": "x", "count": 1}]
+    lb.artist_meta = {"a1": {"artist_mbid": "a1", "tag": {"artist": artist_tags}}}
+    meta, lb, mb = metadata(tmp_path, lb, FakeMB(artists={"Known": "a1"}))
+    tags = meta.tags([("Known", "One"), ("Known", "Two"), ("Nobody", "Three")])
+    breakcore = [{"name": "breakcore", "count": 30, "source": ARTIST, "genre": True}]
+    assert tags == {
+        ("Known", "One"): TrackTags(False, breakcore),
+        ("Known", "Two"): TrackTags(False, breakcore),
+        ("Nobody", "Three"): TrackTags(False, []),
+    }
+    assert [c for c in mb.calls if isinstance(c, str)] == ["Known", "Nobody"]
+    assert ("artist", ["a1"], "tag") in lb.metadata_calls
+    meta.tags([("Known", "Four")])
+    assert [c for c in mb.calls if isinstance(c, str)] == ["Known", "Nobody"]
 
 
 def test_similar_tracks_are_scaled_to_the_best_score(tmp_path):

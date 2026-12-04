@@ -5,7 +5,7 @@ import time
 from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
 
-from ..sources.metadata import PROVIDER
+from ..sources.metadata import LOOKUP_VERSION, PROVIDER, TrackTags, current_entry
 
 if TYPE_CHECKING:
     from ..cache.tags import TagCache, TagOverrides
@@ -48,10 +48,11 @@ def resolve_tags_for_tracks(
 ) -> dict[tuple[str, str], list[dict[str, Any]]]:
     """Resolve tags for a list of tracks: the cache first, then ListenBrainz and MusicBrainz in batches.
 
-    Cached tags from another provider (the tags of 2.x) count as
-    missing, so every track gets tags of one vocabulary. A track whose
-    recording was not found is cached with no tags and ``found`` false, which
-    the Track Tags tab shows as "not found".
+    Cached tags from another provider (the tags of 2.x) or an older
+    ``LOOKUP_VERSION`` count as missing, so every track gets tags of one
+    vocabulary and rule. A track whose recording was not found is cached with
+    ``found`` false and its artist's tags (the Track Tags tab says "not found"
+    when it has none), and looked up again after ``MISSING_TTL_DAYS``.
     """
     tag_map: dict[tuple[str, str], list[dict[str, Any]]] = {}
     todo: list[tuple[tuple[str, str], str, str]] = []
@@ -66,7 +67,7 @@ def resolve_tags_for_tracks(
             if override_result is not None and override_result[1] == "replace":
                 tag_map[key] = override_result[0]
                 continue
-        cached = tag_cache.get(t.artist, t.track, provider=PROVIDER)
+        cached = tag_cache.get(t.artist, t.track, current=current_entry)
         if cached is not None:
             tag_map[key] = tag_overrides.apply(t.artist, t.track, cached) if tag_overrides is not None else cached
             continue
@@ -86,10 +87,9 @@ def resolve_tags_for_tracks(
 
         found = metadata.tags([(artist, title) for _key, artist, title in batch], progress=step)
         for key, artist, title in batch:
-            tags = found.get((artist, title))
-            tag_cache.set(artist, title, tags or [], provider=PROVIDER, found=tags is not None, save=False)
-            resolved = tags or []
-            tag_map[key] = tag_overrides.apply(artist, title, resolved) if tag_overrides is not None else resolved
+            result = found.get((artist, title)) or TrackTags(False, [])
+            tag_cache.set(artist, title, result.tags, provider=PROVIDER, found=result.found, version=LOOKUP_VERSION, save=False)
+            tag_map[key] = tag_overrides.apply(artist, title, result.tags) if tag_overrides is not None else result.tags
         tag_cache.flush()
         fetched += len(batch)
         progress.update(fetched, force=fetched == len(todo))

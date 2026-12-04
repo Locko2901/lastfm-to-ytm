@@ -171,7 +171,7 @@ Returns `(video_ids, misses, track_to_vid, run_log_mappings)` for downstream use
 - Stops when any of: unique tracks &ge; `target_unique`, total scrobbles &ge; `max_raw_limit`, or `max_consecutive_empty` pages with no new unique tracks
 - "Now playing" tracks (no timestamp) are filtered out during parsing
 
-**Tag fetching** uses a separate `fetch_track_tags()` function that tries `track.getTopTags` first, falling back to `artist.getTopTags` if no track-level tags meet the minimum count threshold.
+**Tag fetching** is separate: `Metadata.tags()` (`src/sources/metadata.py`) matches each track to its MusicBrainz recording and takes the recording's, release group's and artist's tags from ListenBrainz; a track with no recording takes its artist's tags. See [Where tags come from](tag-playlists.md#where-tags-come-from).
 
 ---
 
