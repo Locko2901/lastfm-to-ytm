@@ -67,12 +67,14 @@ These two are the only settings you *have* to configure. Everything else has sen
 |----------|---------|-------------|
 | <span id="scrobble-source"></span>`SCROBBLE_SOURCE` | `listenbrainz` | `listenbrainz`, `librefm` (experimental) or `lastfm` ([unsupported](sources.md#lastfm-unsupported)). Empty picks what the credentials point to: the unsupported option when only its user and API key are set, else ListenBrainz |
 | <span id="listenbrainz-user"></span>`LISTENBRAINZ_USER` | | Your ListenBrainz username (ListenBrainz) |
-| <span id="listenbrainz-token"></span>`LISTENBRAINZ_TOKEN` | | Your ListenBrainz user token, written by **Connect** in the dashboard after ListenBrainz confirmed it. Needed only for the [history scrobbler](scrobbler.md) and the first full read of the [local history database](local-history.md) |
+| <span id="listenbrainz-token"></span>`LISTENBRAINZ_TOKEN` | | Your ListenBrainz user token, written by **Connect** in the dashboard after ListenBrainz confirmed it. Needed only for the [history scrobbler](scrobbler.md) and the first full read of the [local history database](local-history.md). Never shown in the dashboard |
 | `LISTENBRAINZ_TOKEN_USER` | | The account the token belongs to, written together with it |
 | `LISTENBRAINZ_API_URL` | *(api.listenbrainz.org)* | Another server with the ListenBrainz API, e.g. a self-hosted ListenBrainz (`.env` only) |
 | <span id="audioscrobbler-user"></span>`AUDIOSCROBBLER_USER` | | Your username on the Audioscrobbler server (Libre.fm, or the unsupported option) |
 | <span id="audioscrobbler-api-key"></span>`AUDIOSCROBBLER_API_KEY` | | API key, only for the [unsupported option](sources.md#lastfm-unsupported) |
 | <span id="audioscrobbler-api-secret"></span>`AUDIOSCROBBLER_API_SECRET` | | Shared secret of the same API account, only for the unsupported option's history scrobbler |
+| <span id="audioscrobbler-session-key"></span>`AUDIOSCROBBLER_SESSION_KEY` | | Libre.fm and the unsupported option: written by **Connect** in the dashboard after you approved it on the server. Grants write access to that account (ListenBrainz uses `LISTENBRAINZ_TOKEN` instead). Never shown in the dashboard |
+| `AUDIOSCROBBLER_SESSION_USER` | | The account that approved the session, written together with the key |
 | `YTM_AUTH_PATH` | `browser.json` | Path to ytmusicapi auth file. A relative path is taken from the project directory, for the CLI and the dashboard alike |
 
 Updated from 2.x? The first start renames the old settings for you; see [Migrating from 2.x](migration.md#what-the-update-does) for the list.
@@ -138,19 +140,14 @@ Updated from 2.x? The first start renames the old settings for you; see [Migrati
 | `WEEKLY_PLAYLIST_PRIVACY` | *(inherit)* | `PRIVATE`/`UNLISTED`/`PUBLIC` (empty = inherit `PLAYLIST_PRIVACY`). Preferred over `WEEKLY_MAKE_PUBLIC`. |
 | <span id="weekly-make-public"></span>`WEEKLY_MAKE_PUBLIC` | *(inherit)* | Deprecated alias for `WEEKLY_PLAYLIST_PRIVACY`. Still honoured when the preferred var is unset. |
 
-### Auto-Sync (Web Dashboard)
+### Web Dashboard
 
-These settings only apply when running the web dashboard.
+These settings only apply when running the web dashboard. The automated sync's settings
+(`AUTO_SYNC_*` and `AUTO_TAG_SYNC_*`) are listed with the
+[Integrated Scheduler](dashboard.md#integrated-scheduler).
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `AUTO_SYNC_ENABLED` | `false` | Enable the built-in scheduler |
-| `AUTO_SYNC_TYPE` | `interval` | `interval` or `cron` |
-| `AUTO_SYNC_INTERVAL_HOURS` | `6` | Hours between syncs (interval mode) |
-| `AUTO_SYNC_START_TIME` | | HH:MM anchor for interval start (e.g., `00:00`) |
-| `AUTO_SYNC_CRON` | `0 */6 * * *` | Cron expression (cron mode) |
-| `AUTO_TAG_SYNC_ENABLED` | `false` | Also sync custom playlists (tags & artists) after each scheduled run |
-| `AUTO_TAG_SYNC_FREQUENCY` | `1` | Run tag sync every N main syncs (`1` = every time). Higher values (e.g. `4`) cut API load but let custom playlists **lag behind** the main one: they only refresh every Nth scheduled run. |
 | <span id="use-24-hour-clock"></span>`USE_24_HOUR_CLOCK` | `true` | Display times in 24-hour format |
 | <span id="date-format"></span>`DATE_FORMAT` | `auto` | Date display format: `auto` (browser locale), `DMY` (31/12), or `MDY` (12/31) |
 | <span id="now-playing-enabled"></span>`NOW_PLAYING_ENABLED` | `true` | Show "Now Playing" from the listen source in the header |
@@ -163,25 +160,15 @@ Optional and off by default: scrobbles plays from the YouTube Music history (for
 example from the phone app) that no real-time scrobbler sent. Runs on the
 built-in scheduler, so it needs the web dashboard. See
 [History Scrobbler](scrobbler.md) for how it works and how to try the dry run.
-
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `SCROBBLER_ENABLED` | `false` | Poll the YouTube Music history and scrobble new plays |
-| `SCROBBLER_DRY_RUN` | `true` | Record every decision on the Scrobbler tab without sending anything to the listen source |
-| `SCROBBLER_POLL_MINUTES` | `2` | Fastest interval between polls, in minutes (`1`-`60`), used while the history changes; less often after failed reads ([adaptive polling](scrobbler.md#adaptive-polling)). A shorter interval bounds listening times more tightly, so more decisions are certain; see [what the interval changes](scrobbler.md#what-the-poll-interval-changes) |
-| `SCROBBLER_IDLE_MINUTES` | `10` | Interval after 30 minutes without a change, in whole minutes from `SCROBBLER_POLL_MINUTES` to `60` (`5`, `10` and `15` are compared in [choosing the intervals](scrobbler.md#choosing-the-intervals)) |
-| `SCROBBLER_DEFER_TO_REALTIME` | `true` | Leave the plays from while a real-time scrobbler was active (now playing at a poll, or scrobbling around the play) to it, skips included. Turn off if that scrobbler also scrobbles players other than YouTube Music; see [leaving plays to a real-time scrobbler](scrobbler.md#leaving-plays-to-a-real-time-scrobbler) |
-| `SCROBBLER_DB_FILE` | `runtime/scrobbler.db` | Snapshot, decisions and the ledger of the scrobbler's own scrobbles |
-| `AUDIOSCROBBLER_SESSION_KEY` | *(empty)* | Libre.fm and the unsupported option: written by **Connect** in the dashboard after you approved it on the server. Grants write access to that account (ListenBrainz uses `LISTENBRAINZ_TOKEN` instead) |
-| `AUDIOSCROBBLER_SESSION_USER` | *(empty)* | The account that approved the session, written together with the key |
+Its settings are listed there, under [Setting it up](scrobbler.md#setting-it-up). The
+account's credentials that **Connect** writes are [with the listen source's](#listenbrainz-token).
 
 ### Webhooks
 
-| Variable | Default | Description |
-|----------|---------|-------------|
-| `WEBHOOK_URL` | *(empty)* | Webhook endpoint URL (leave empty to disable) |
-| `WEBHOOK_EVENTS` | `error` | When to send: `all` (every sync) or `error` (failures only) |
-| `WEBHOOK_ALLOW_PRIVATE` | `false` | Allow webhook URLs that resolve to private/LAN/localhost addresses (enable only for self-hosted receivers) |
+Notifications through Apprise and the generic webhook have their own page,
+[Webhooks](webhooks.md), with their settings: `APPRISE_URLS` and `APPRISE_EVENTS` under
+[Notifications](webhooks.md#notifications-apprise), and `WEBHOOK_URL`, `WEBHOOK_EVENTS` and
+`WEBHOOK_ALLOW_PRIVATE` under [Configuration](webhooks.md#configuration).
 
 ---
 

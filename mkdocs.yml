@@ -93,3 +93,7 @@ nav:
           - Playlist Sync Internals: playlist-sync-internals.md
           - Web Dashboard Internals: web-internals.md
           - Docker Internals: docker-internals.md
+
+# A link to a missing anchor fails the strict build (the tips' docs links rely on them).
+validation:
+  anchors: warn

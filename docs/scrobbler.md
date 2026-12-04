@@ -47,14 +47,16 @@ The dry run works without step 1: reading your recent listens needs no token.
 | Variable | Default | Description |
 |---|---|---|
 | <span id="scrobbler-enabled"></span>`SCROBBLER_ENABLED` | `false` | Poll the YouTube Music history and scrobble new plays |
-| <span id="scrobbler-dry-run"></span>`SCROBBLER_DRY_RUN` | `true` | Record every decision without scrobbling |
-| <span id="scrobbler-poll-minutes"></span>`SCROBBLER_POLL_MINUTES` | `2` | Fastest interval between polls, in minutes (`1`-`60`): used while the history changes. See [adaptive polling](#adaptive-polling) and [what the interval changes](#what-the-poll-interval-changes) |
+| <span id="scrobbler-dry-run"></span>`SCROBBLER_DRY_RUN` | `true` | Record every decision on the Scrobbler tab without sending anything to the listen source |
+| <span id="scrobbler-poll-minutes"></span>`SCROBBLER_POLL_MINUTES` | `2` | Fastest interval between polls, in minutes (`1`-`60`): used while the history changes, less often after failed reads. A shorter interval bounds listening times more tightly, so more decisions are certain. See [adaptive polling](#adaptive-polling) and [what the interval changes](#what-the-poll-interval-changes) |
 | <span id="scrobbler-idle-minutes"></span>`SCROBBLER_IDLE_MINUTES` | `10` | Interval after 30 minutes without a change, in whole minutes from the fastest interval to `60`. See [choosing the intervals](#choosing-the-intervals) |
-| <span id="scrobbler-defer-to-realtime"></span>`SCROBBLER_DEFER_TO_REALTIME` | `true` | Leave the plays from while a real-time scrobbler was active to it, skips included. See [leaving plays to a real-time scrobbler](#leaving-plays-to-a-real-time-scrobbler) |
+| <span id="scrobbler-defer-to-realtime"></span>`SCROBBLER_DEFER_TO_REALTIME` | `true` | Leave the plays from while a real-time scrobbler was active (now playing at a poll, or scrobbling around the play) to it, skips included. Turn it off if that scrobbler also scrobbles players other than YouTube Music. See [leaving plays to a real-time scrobbler](#leaving-plays-to-a-real-time-scrobbler) |
 | `SCROBBLER_DB_FILE` | `runtime/scrobbler.db` | Snapshot, decisions, and the ledger of the scrobbler's own scrobbles |
-| `LISTENBRAINZ_TOKEN` | *(empty)* | ListenBrainz: written by **Connect** after ListenBrainz confirmed it. Never shown in the dashboard |
-| `AUDIOSCROBBLER_SESSION_KEY` | *(empty)* | Libre.fm and the unsupported option: written by **Connect**. Never shown in the dashboard |
-| `AUDIOSCROBBLER_SESSION_USER` | *(empty)* | The account that approved the session, written with the key |
+
+**Connect** writes the account's credentials, [`LISTENBRAINZ_TOKEN`](configuration.md#listenbrainz-token)
+or, for Libre.fm and the unsupported option,
+[`AUDIOSCROBBLER_SESSION_KEY`](configuration.md#audioscrobbler-session-key); they are listed with the
+listen source's settings and never shown in the dashboard.
 
 Saving these settings reschedules the job right away; no restart is needed.
 `SOURCE_MAX_RETRIES` and `FORCE_IPV4` apply to the scrobbler's calls to the

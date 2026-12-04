@@ -87,7 +87,7 @@ WEBHOOK_EVENTS=all    # "all" = success + error, "error" = failures only
 |----------|---------|-------------|
 | <span id="webhook-url"></span>`WEBHOOK_URL` | *(empty)* | Webhook endpoint URL. Leave empty to disable. |
 | <span id="webhook-events"></span>`WEBHOOK_EVENTS` | `error` | When to send: `all` (every sync) or `error` (failures only) |
-| <span id="webhook-allow-private"></span>`WEBHOOK_ALLOW_PRIVATE` | `false` | Allow URLs resolving to private/LAN/localhost addresses. Off by default to prevent SSRF. |
+| <span id="webhook-allow-private"></span>`WEBHOOK_ALLOW_PRIVATE` | `false` | Allow URLs resolving to private/LAN/localhost addresses. Off by default to prevent SSRF; turn it on only for a self-hosted receiver ([Private / LAN receivers](#private-lan-receivers)). |
 
 ---
 
