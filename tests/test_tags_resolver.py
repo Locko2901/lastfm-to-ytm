@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 from src.cache.tags import TagCache, TagOverrides
 from src.listens import Scrobble
 from src.sources.metadata import PROVIDER
@@ -11,12 +13,18 @@ from src.tags.resolver import resolve_tags_for_tracks
 class FakeMetadata:
     """Stands in for ``Metadata``: answers tags by (artist, title) and records the batches asked."""
 
-    def __init__(self, answers=None):
+    def __init__(self, answers=None, on_track=None):
         self.answers = answers or {}
         self.batches: list[list[tuple[str, str]]] = []
+        self.on_track = on_track
 
-    def tags(self, tracks):
+    def tags(self, tracks, progress=None):
         self.batches.append(list(tracks))
+        for _track in tracks:
+            if self.on_track:
+                self.on_track()
+            if progress:
+                progress()
         return {t: self.answers.get(t) for t in tracks}
 
 
@@ -102,3 +110,26 @@ def test_override_add_mode_merges_with_the_looked_up_tags(tmp_path):
     names = [t["name"] for t in result[("artist", "title")]]
     assert "custom" in names
     assert "rock" in names
+
+
+def _progress(caplog) -> list[str]:
+    return [r.getMessage().split(": ", 1)[1].split(" ", 1)[0] for r in caplog.records if r.getMessage().startswith("Tag progress")]
+
+
+def test_progress_is_logged_every_25_tracks_and_at_the_end(tmp_path, caplog):
+    tracks = [_scrobble("Artist", f"Title {i}") for i in range(60)]
+    with caplog.at_level(logging.INFO, logger="src.tags.resolver"):
+        resolve_tags_for_tracks(tracks, _tag_cache(tmp_path), FakeMetadata(), clock=lambda: 0.0)
+    assert _progress(caplog) == ["25/60", "50/60", "60/60"]
+
+
+def test_progress_is_logged_every_10_seconds_when_the_lookup_is_slow(tmp_path, caplog):
+    now = [0.0]
+
+    def four_seconds_a_track() -> None:
+        now[0] += 4.0
+
+    tracks = [_scrobble("Artist", f"Title {i}") for i in range(7)]
+    with caplog.at_level(logging.INFO, logger="src.tags.resolver"):
+        resolve_tags_for_tracks(tracks, _tag_cache(tmp_path), FakeMetadata(on_track=four_seconds_a_track), clock=lambda: now[0])
+    assert _progress(caplog) == ["3/7", "6/7", "7/7"]

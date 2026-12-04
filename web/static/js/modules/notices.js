@@ -28,3 +28,17 @@ export function dismissNotice(el) {
   }
   notice.remove()
 }
+
+/** Render the notices again (after a save), so they follow the saved settings without a reload; a dismissal still holds. */
+export async function refreshNotices() {
+  const container = document.getElementById("standingNotices")
+  if (!container) return
+  try {
+    const response = await fetch("/api/panel/notices")
+    if (!response.ok) return
+    container.innerHTML = await response.text()
+    initNotices()
+  } catch (_error) {
+    // The notices stay as they are until the next load.
+  }
+}

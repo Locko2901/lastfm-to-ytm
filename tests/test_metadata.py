@@ -67,6 +67,16 @@ def test_the_search_retries_when_musicbrainz_is_busy_and_gives_up_on_a_bad_reque
         mb.artist("x")
 
 
+def test_the_search_says_at_info_when_it_waits_for_musicbrainz(caplog):
+    import requests
+
+    mb, _ = search((503, None, {}), requests.ConnectionError("refused"), (200, {"artists": []}, {}))
+    with caplog.at_level("INFO", logger="src.sources.metadata"):
+        assert mb.artist("Name") is None
+    waits = [r.getMessage() for r in caplog.records if r.levelname == "INFO"]
+    assert waits == ["MusicBrainz is busy (HTTP 503), waiting 5 s", "MusicBrainz did not answer (network error: refused), waiting 10 s"]
+
+
 def test_an_artist_needs_a_good_score_and_its_own_name():
     mb, _ = search((200, {"artists": [{"id": "low", "name": "Name", "score": 50}, {"id": "other", "name": "Other Name", "score": 100}]}, {}))
     assert mb.artist("Name") is None

@@ -436,12 +436,19 @@ def _wait_for_server(port: int, timeout: float = 20.0) -> None:
     raise TimeoutError(f"Demo server on port {port} did not start within {timeout}s")
 
 
-def start_server(port: int) -> subprocess.Popen:
+DEMO_ENV_TEXT = "SCROBBLE_SOURCE=listenbrainz\nLISTENBRAINZ_USER=demo_user\n"
+
+
+def start_server(port: int, env_text: str = DEMO_ENV_TEXT, *, live_env: bool = False) -> subprocess.Popen:
     """Spawn the demo Flask app pointing at the fixture dirs.
 
     Each per-file CACHE_* / *_FILE env var is set explicitly because the
     project `.env` may already define them with relative paths that would
     otherwise shadow `CACHE_DIR` / `CONFIG_DIR`.
+
+    ``env_text`` is the demo ``.env``. With ``live_env`` the app reads its
+    settings from it and reads them again after every save, like a real
+    install; otherwise from the fixed environment below.
     """
     _seed_history_db(HISTORY_DB_PATH)
     cache_dir = FIXTURES / "cache"
@@ -452,7 +459,7 @@ def start_server(port: int) -> subprocess.Popen:
     demo_dir = Path(tempfile.mkdtemp(prefix="scrobble-sync-demo-"))
     atexit.register(shutil.rmtree, demo_dir, ignore_errors=True)
     demo_env = demo_dir / ".env"
-    demo_env.write_text("SCROBBLE_SOURCE=listenbrainz\nLISTENBRAINZ_USER=demo_user\n", encoding="utf-8")
+    demo_env.write_text(env_text, encoding="utf-8")
     demo_browser = demo_dir / "browser.json"
     demo_browser.write_text('{"cookie": "SAPISID=demo"}\n', encoding="utf-8")
     env = os.environ.copy()
@@ -482,6 +489,10 @@ def start_server(port: int) -> subprocess.Popen:
             "PYTHONUNBUFFERED": "1",
         },
     )
+    if live_env:
+        env["DEMO_ENV_LIVE"] = "1"
+        for key in ("SCROBBLE_SOURCE", "LISTENBRAINZ_USER"):
+            env.pop(key, None)
     cmd = [sys.executable, str(HERE / "_serve.py")]
     proc = subprocess.Popen(
         cmd,

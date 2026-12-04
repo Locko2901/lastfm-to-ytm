@@ -9,7 +9,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from src.config import Settings
+from src.config import SOURCE_LISTENBRAINZ, SOURCE_NAMES, Settings, resolve_source
 from src.observability.webhooks import fire_webhook
 from src.scrobbler import Poller, PollOutcome, ScrobblerStore, history_reader
 from src.scrobbler.pacing import next_poll_at, pace, poll_due
@@ -19,6 +19,7 @@ from src.sources import SOURCES, ListenSource, build_source, source_label
 from . import events as bus
 from . import notifications
 from .data import load_settings
+from .env import parse_env_file
 from .http import ipv4_session
 
 logger = logging.getLogger(__name__)
@@ -188,10 +189,43 @@ def is_polling() -> bool:
     return _poll_lock.locked()
 
 
+def connections(settings: Settings | None) -> dict[str, dict[str, Any]]:
+    """Whether each listen source has scrobbling credentials, and whose they are (never the token or key).
+
+    The ListenBrainz token is ListenBrainz's whichever source is saved. An
+    Audioscrobbler session belongs to the saved source only: saving another
+    source forgets it. Settings can follow the source picked in the form with
+    this, before anything is saved. Without settings (no username saved yet)
+    the credentials are read from ``.env``.
+    """
+    if settings is not None:
+        source = settings.scrobble_source
+        token, token_user = settings.listenbrainz_token, settings.listenbrainz_token_user
+        session_key, session_user = settings.audioscrobbler_session_key, settings.audioscrobbler_session_user
+    else:
+        env = parse_env_file()
+        source = resolve_source(
+            env.get("SCROBBLE_SOURCE"),
+            audioscrobbler_user=env.get("AUDIOSCROBBLER_USER", "").strip(),
+            audioscrobbler_api_key=env.get("AUDIOSCROBBLER_API_KEY", "").strip(),
+            listenbrainz_user=env.get("LISTENBRAINZ_USER", "").strip(),
+        )
+        token, token_user = env.get("LISTENBRAINZ_TOKEN", "").strip(), env.get("LISTENBRAINZ_TOKEN_USER", "").strip()
+        session_key, session_user = env.get("AUDIOSCROBBLER_SESSION_KEY", "").strip(), env.get("AUDIOSCROBBLER_SESSION_USER", "").strip()
+    result: dict[str, dict[str, Any]] = {}
+    for name in SOURCE_NAMES:
+        if name == SOURCE_LISTENBRAINZ:
+            result[name] = {"connected": bool(token), "user": token_user if token else ""}
+        else:
+            owned = name == source and bool(session_key)
+            result[name] = {"connected": owned, "user": session_user if owned else ""}
+    return result
+
+
 def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[str, Any]:
     """Everything the dashboard shows about the scrobbler."""
     if settings is None:
-        return {"configured": False, "enabled": False}
+        return {"configured": False, "enabled": False, "connections": connections(None)}
     caps = SOURCES.get(settings.scrobble_source)
     connect = caps.connect if caps else "web"
     label = source_label(settings.scrobble_source)
@@ -213,6 +247,7 @@ def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[
         "session_user": connected_as,
         "source_user": settings.source_user,
         "account_mismatch": bool(problem and problem[0] == "account_mismatch"),
+        "connections": connections(settings),
         "polling": is_polling(),
         "next_poll": next_poll if settings.scrobbler_enabled else None,
         "idle_minutes": settings.scrobbler_idle_minutes,

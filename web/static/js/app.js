@@ -154,6 +154,7 @@ import {
   openSyncDrawer,
   previewSync,
   reattachRunningSync,
+  reattachSync,
   runSync,
   runSyncDefault,
   runSyncFromPreview,
@@ -245,6 +246,7 @@ window.runSyncDefault = runSyncDefault
 window.previewSync = previewSync
 window.runSyncFromPreview = runSyncFromPreview
 window.stopSync = stopSync
+window.reattachSync = reattachSync
 window.goToSyncAndRun = goToSyncAndRun
 
 window.connectAuth = connectAuth

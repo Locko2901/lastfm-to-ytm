@@ -141,6 +141,11 @@
   animation: slideDown 0.2s ease-out;
 }
 
+/* The notices' container (refreshed after a save) adds no box of its own. */
+.dashboard-notices {
+  display: contents;
+}
+
 @keyframes slideDown {
   from {
     opacity: 0;

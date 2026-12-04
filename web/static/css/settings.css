@@ -234,6 +234,10 @@
   font-weight: 500;
 }
 
+.auth-status[hidden] {
+  display: none;
+}
+
 .auth-status-dot {
   width: 8px;
   height: 8px;
