@@ -39,10 +39,9 @@ def split_artist_aliases(artist: str) -> list[str]:
     return out or [s]
 
 
-def clean_title_for_match(title: str, artist_tokens: set[str]) -> str:
-    """Clean and normalize title for matching."""
-    raw = title or ""
-    s = normalize_base(raw)
+def title_core(title: str, artist_tokens: set[str]) -> str:
+    """The title without a leading artist name, brackets or "feat." clauses, casefolded, its punctuation kept."""
+    s = normalize_base(title or "")
 
     parts = RE_DASH.split(s, maxsplit=1)
     if len(parts) == 2:
@@ -51,12 +50,14 @@ def clean_title_for_match(title: str, artist_tokens: set[str]) -> str:
         if jaccard(left_tokens, artist_tokens) >= 0.5:
             s = right
 
-    s = remove_bracketed(s)
-    s = strip_feat_clauses(s)
-    s = collapse_ws(alnum_space(s))
+    return collapse_ws(strip_feat_clauses(remove_bracketed(s)))
 
+
+def clean_title_for_match(title: str, artist_tokens: set[str]) -> str:
+    """Clean and normalize title for matching: ``title_core`` reduced to letters, digits and spaces."""
+    s = collapse_ws(alnum_space(title_core(title, artist_tokens)))
     if not s:
-        s = collapse_ws(alnum_space(ascii_fold(raw)))
+        s = collapse_ws(alnum_space(ascii_fold(title or "")))
     return s
 
 
