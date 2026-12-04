@@ -67,12 +67,41 @@ def test_another_kind_of_file_or_broken_json_is_refused(page):
     expect(page.locator("#import-preview")).to_be_hidden()
 
 
-def test_the_history_import_shows_the_picked_file(page):
-    page.evaluate("window.showHistoryDataModal()")
-    page.wait_for_selector("#historyDataModal.active")
-    tables = {"tables": {"tracks": [{}, {}], "syncs": [{}], "actions": []}}
-    page.locator("#historyDataModal input[type=file]").set_input_files(_file("history.json", json.dumps(tables)))
-    expect(page.locator("#historyDataModal .import-stats")).to_contain_text("history.json")
+# One file with both dumps' keys, so a dialog that showed the other's counts would be seen.
+BOTH_DUMPS = {"tables": {"tracks": [{}, {}], "syncs": [{}], "actions": []}, "scrobbles": [{}, {}, {}]}
+
+
+@pytest.mark.parametrize(
+    ("opener", "modal", "other", "counts", "endpoint"),
+    [
+        ("showHistoryDataModal", "historyDataModal", "localHistoryDataModal", "Tracks: 2 · Syncs: 1 · Actions: 0", "/api/history/import"),
+        ("showLocalHistoryDataModal", "localHistoryDataModal", "historyDataModal", "Tracks: 3", "/api/listen-history/import"),
+    ],
+)
+def test_each_history_import_has_its_own_file_picker_preview_and_import(page, opener, modal, other, counts, endpoint):
+    imports = []
+
+    def record(route, request):
+        imports.append(request.url)
+        route.fulfill(content_type="application/json", body=json.dumps({"imported": 0}))
+
+    page.route("**/api/history/import", record)
+    page.route("**/api/listen-history/import", record)
+    page.evaluate(f"window.{opener}()")
+    page.wait_for_selector(f"#{modal}.active")
+    with page.expect_file_chooser(timeout=2_000) as chooser:
+        page.locator(f"#{modal} .import-dropzone").click()
+    chooser.value.set_files(_file("dump.json", json.dumps(BOTH_DUMPS)))
+    stats = page.locator(f"#{modal} .import-stats")
+    expect(stats).to_contain_text("dump.json")
+    expect(page.locator(f"#{modal} .import-preview")).to_be_visible()
+    assert stats.inner_text().splitlines()[-1].strip() == counts
+    assert page.locator(f"#{other} .import-stats").inner_text() == ""
+    # Merge sends the file to this dialog's import only.
+    with page.expect_request(lambda r: r.method == "POST" and r.url.endswith(endpoint)):
+        page.locator(f"#{modal} .import-preview .btn-success").click()
+    page.wait_for_timeout(300)
+    assert [url.split("/api/", 1)[1] for url in imports] == [endpoint.removeprefix("/api/")]
 
 
 def test_the_teleporter_takes_a_backup_file_and_refuses_others(page):

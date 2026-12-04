@@ -810,9 +810,9 @@ export function localHistoryExport() {
 
 export function showLocalHistoryDataModal() {
   pendingLocalHistoryImportFile = null
-  const preview = document.getElementById("history-import-preview")
+  const preview = document.getElementById("local-history-import-preview")
   if (preview) preview.style.display = "none"
-  const dropzone = document.getElementById("history-import-dropzone")
+  const dropzone = document.getElementById("local-history-import-dropzone")
   if (dropzone) dropzone.classList.remove("dragover")
   showModal("localHistoryDataModal")
 }
@@ -822,8 +822,8 @@ let _historyDropzoneInited = false
 
 export function initLocalHistoryImportDropzone() {
   if (_historyDropzoneInited) return
-  const dropzone = document.getElementById("history-import-dropzone")
-  const fileInput = document.getElementById("history-import-file-input")
+  const dropzone = document.getElementById("local-history-import-dropzone")
+  const fileInput = document.getElementById("local-history-import-file-input")
   if (!dropzone || !fileInput) return
   _historyDropzoneInited = true
 
@@ -834,14 +834,14 @@ function _previewLocalHistoryImportFile(file) {
   readJsonFile(file, data => {
     const count = Array.isArray(data?.scrobbles) ? data.scrobbles.length : 0
     pendingLocalHistoryImportFile = file
-    const statsEl = document.getElementById("history-import-stats")
+    const statsEl = document.getElementById("local-history-import-stats")
     if (statsEl) {
       statsEl.innerHTML = `
         <p><strong>${escapeHtml(file.name)}</strong></p>
         <p>${_("Tracks")}: <strong>${count}</strong></p>
       `
     }
-    const preview = document.getElementById("history-import-preview")
+    const preview = document.getElementById("local-history-import-preview")
     if (preview) preview.style.display = ""
   })
 }
@@ -868,7 +868,7 @@ async function submitLocalHistoryImport(mode) {
     }
     showToast(`${_("Imported:")} ${data.imported} ${_("tracks")}`, "success")
     pendingLocalHistoryImportFile = null
-    const preview = document.getElementById("history-import-preview")
+    const preview = document.getElementById("local-history-import-preview")
     if (preview) preview.style.display = "none"
     closeModal("localHistoryDataModal")
     loadLocalHistoryStatus()
