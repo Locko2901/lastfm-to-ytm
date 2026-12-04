@@ -36,13 +36,15 @@ Tag playlists use a cache-first approach to find each track's tags (artist and d
 
 After the lookup, `"add"` mode tag overrides are merged into the result (this allows supplementing the looked up tags without replacing them entirely).
 
-Tags below `TAG_MIN_COUNT` (default: 10 % of the top tag's votes) are filtered out to avoid noise.
+`TAG_MIN_COUNT` (default: 10 % of the top tag's votes) is applied once, when a track's tags are looked up: the tag cache keeps only the tags that pass, and matching uses every cached tag, whatever its vote count. A niche track whose top tag has a single vote still matches on it. Override tags always count. In Settings, this is **Minimum tag share (%)**.
 
 !!! info "How `TAG_MIN_COUNT` shapes the playlist"
     This threshold decides how many tags each track is allowed to carry, which in turn decides how many tracks qualify:
 
     - **Raise it** (e.g. `50`) &rarr; only tags close to the top tag survive, so fewer tracks match your `tags` and the playlist gets **smaller and more precise** (and may struggle to reach `limit`, leaning harder on backfill).
     - **Lower it** (e.g. `1`) &rarr; nearly every tag counts, so **more tracks match** and the playlist grows, at the cost of the occasional off-genre song.
+
+    A new value applies to tracks looked up after the change. To apply it to every track at once, clear the tag cache (**Clear ALL tag cache** in the cache management modal); the next tag sync looks every track up again.
 
 If backfilling is enabled and a playlist has not reached its target track count after filtering, the tool automatically fetches more scrobbles and repeats until the limit is met or no more data is available.
 

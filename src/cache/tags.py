@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import logging
+from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -8,6 +9,23 @@ from typing import Any
 from . import JSONCache
 
 log = logging.getLogger(__name__)
+
+
+def usable_tags(entry: Mapping[str, Any], legacy_min_count: int) -> list[dict[str, Any]]:
+    """The tags of a cache entry that matching and display use.
+
+    Looked up tags (entries with a ``provider``) were already cut to
+    ``TAG_MIN_COUNT`` percent of the top tag's votes at lookup, so every one
+    of them counts: their counts are votes, often 1 to 8, and an absolute
+    floor would drop nearly all of them. Entries of 2.x hold Last.fm's tags,
+    whose counts are a weight from 0 to 100 with the top tag at 100; they keep
+    2.x's rule (a count of at least ``legacy_min_count``, the same share in
+    percent) until a sync looks the track up again.
+    """
+    tags = [t for t in entry.get("tags") or [] if isinstance(t, dict) and t.get("name")]
+    if entry.get("provider"):
+        return tags
+    return [t for t in tags if (t.get("count") or 0) >= legacy_min_count]
 
 
 class TagCache(JSONCache[Any]):
@@ -56,29 +74,34 @@ class TagCache(JSONCache[Any]):
     def _make_key(self, artist: str, title: str) -> str:
         return f"{artist.lower()}|{title.lower()}"
 
+    def _expired(self, entry: Mapping[str, Any]) -> bool:
+        timestamp_str = entry.get("timestamp")
+        if not timestamp_str or self.ttl_days <= 0:
+            return False
+        try:
+            timestamp = datetime.fromisoformat(timestamp_str)
+            return timestamp < datetime.now(UTC) - timedelta(days=self.ttl_days)
+        except Exception:
+            return True
+
     def get(self, artist: str, title: str, provider: str | None = None) -> list[dict[str, Any]] | None:
         """Get tags, or None when missing, expired, or from another ``provider`` than the one given."""
         key = self._make_key(artist, title)
         entry = self._cache.get(key)
 
-        if not entry or (provider is not None and entry.get("provider", "") != provider):
+        if not entry or (provider is not None and entry.get("provider", "") != provider) or self._expired(entry):
             self._metrics.record_miss()
             return None
 
-        timestamp_str = entry.get("timestamp")
-        if timestamp_str and self.ttl_days > 0:
-            try:
-                timestamp = datetime.fromisoformat(timestamp_str)
-                cutoff = datetime.now(UTC) - timedelta(days=self.ttl_days)
-                if timestamp < cutoff:
-                    self._metrics.record_miss()
-                    return None
-            except Exception:
-                self._metrics.record_miss()
-                return None
-
         self._metrics.record_hit()
         return list(entry.get("tags", []))
+
+    def get_entry(self, artist: str, title: str) -> dict[str, Any] | None:
+        """The whole entry of a track (its tags, ``provider`` and ``found``), or None when missing or expired."""
+        entry = self._cache.get(self._make_key(artist, title))
+        if not entry or self._expired(entry):
+            return None
+        return dict(entry)
 
     def set(self, artist: str, title: str, tags: list[dict[str, Any]], *, provider: str = "", found: bool = True, save: bool = True) -> None:
         """Cache tags for a track (``found`` false: no recording matched it); ``save`` false leaves the write to ``flush``."""

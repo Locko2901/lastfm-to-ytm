@@ -158,7 +158,7 @@ def sync_custom_playlists(
         elif config.kind == "filter":
             matching_tracks = list(generate_template_candidates(config, recents, settings))
         else:
-            matching_tracks = _filter_for_config(config, recents, tag_map, wanted_tags, wanted_artists, settings)
+            matching_tracks = _filter_for_config(config, recents, tag_map, wanted_tags, wanted_artists)
         candidate_keys.update((t.artist.lower(), t.track.lower()) for t in matching_tracks)
 
         video_ids = _resolve_from_existing(matching_tracks, track_to_vid)
@@ -219,7 +219,7 @@ def sync_custom_playlists(
             if config.kind == "tags" and metadata is not None:
                 tag_map.update(resolve_tags_for_tracks(new_scrobbles, ctx.tag_cache, metadata, tag_overrides=ctx.tag_overrides))
 
-            new_matching = _filter_for_config(config, new_scrobbles, tag_map, wanted_tags, wanted_artists, settings)
+            new_matching = _filter_for_config(config, new_scrobbles, tag_map, wanted_tags, wanted_artists)
             candidate_keys.update((t.artist.lower(), t.track.lower()) for t in new_matching)
 
             if not new_matching:
@@ -416,7 +416,6 @@ def _filter_for_config(
     tag_map: dict[tuple[str, str], list[dict[str, Any]]],
     wanted_tags: set[str],
     wanted_artists: set[str],
-    settings: Settings,
 ) -> list[Scrobble | WeightedTrack]:
     """Filter tracks for a config by either artist or tag criteria."""
     if config.kind == "artists":
@@ -431,7 +430,6 @@ def _filter_for_config(
         tag_map,
         wanted_tags,
         match=config.match,
-        min_count=settings.tag_min_count,
         blacklist=config.blacklist,
         blacklist_artists=config.blacklist_artists,
     )

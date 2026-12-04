@@ -1,6 +1,6 @@
 from datetime import UTC, datetime, timedelta
 
-from src.cache.tags import TagCache, TagOverrides
+from src.cache.tags import TagCache, TagOverrides, usable_tags
 
 SAMPLE_TAGS = [{"name": "rock", "count": 100}, {"name": "indie", "count": 50}]
 
@@ -43,6 +43,28 @@ def test_expired_entry_removed_on_load(tmp_path):
     tc._cache[tc._make_key("Artist", "Title")]["timestamp"] = old
     tc._save()
     assert TagCache(path, ttl_days=90).get("Artist", "Title") is None
+
+
+def test_get_entry_and_expiry(tmp_path):
+    tc = _tag_cache(tmp_path, ttl_days=90)
+    tc.set("Artist", "Title", SAMPLE_TAGS, provider="musicbrainz", found=True)
+    entry = tc.get_entry("artist", "title")
+    assert entry is not None
+    assert (entry["tags"], entry["provider"], entry["found"]) == (SAMPLE_TAGS, "musicbrainz", True)
+    assert tc.get_entry("Artist", "Missing") is None
+
+    tc._cache[tc._make_key("Artist", "Title")]["timestamp"] = (datetime.now(UTC) - timedelta(days=91)).isoformat()
+    assert tc.get_entry("Artist", "Title") is None
+    assert tc.get("Artist", "Title") is None
+
+
+def test_usable_tags_keeps_every_looked_up_tag_and_2x_rule_for_old_entries():
+    votes = [{"name": "breakcore", "count": 8}, {"name": "jungle", "count": 1}]
+    assert usable_tags({"tags": votes, "provider": "musicbrainz"}, 10) == votes
+
+    weights = [{"name": "rock", "count": 100}, {"name": "indie", "count": 10}, {"name": "noise", "count": 9}]
+    assert [t["name"] for t in usable_tags({"tags": weights}, 10)] == ["rock", "indie"]
+    assert usable_tags({"tags": []}, 10) == []
 
 
 def test_delete_by_track(tmp_path):
