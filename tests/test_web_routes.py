@@ -530,6 +530,22 @@ def test_notices_panel_follows_the_saved_source(client, monkeypatch):
     assert 'id="unsupportedSourceNotice"' not in client.get("/api/panel/notices").get_data(as_text=True)
 
 
+@pytest.mark.parametrize(
+    ("env_text", "shown"),
+    [("", "INFO"), ("LOG_LEVEL=\n", "INFO"), ("LOG_LEVEL=debug\n", "DEBUG"), ("LOG_LEVEL=WARNING\n", "WARNING")],
+)
+def test_settings_show_the_log_level_the_app_uses(client, web_paths, env_text, shown):
+    web_paths["ENV_FILE"].write_text(env_text, encoding="utf-8")
+    assert client.get("/api/settings").get_json()["LOG_LEVEL"] == shown
+
+
+def test_the_log_level_settings_show_for_a_missing_line_is_the_apps_default():
+    from src.config import LOG_LEVEL_DEFAULT
+    from web.services.env import missing_setting_value
+
+    assert missing_setting_value("LOG_LEVEL") == LOG_LEVEL_DEFAULT == "INFO"
+
+
 def test_settings_post_invalid_start_time_returns_400(client):
     resp = client.post("/api/settings", json={"AUTO_SYNC_START_TIME": "99:99"})
     assert resp.status_code == 400

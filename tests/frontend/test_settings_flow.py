@@ -320,3 +320,14 @@ def test_a_setting_every_run_reads_fresh_asks_for_no_restart(flow_page):
     save(page)
     toast(page, "Settings saved")
     assert page.locator("#restartBanner").count() == 0
+
+
+def test_the_log_level_shows_the_level_in_use_and_a_save_leaves_it_out(flow_page):
+    # The stand-in .env has no LOG_LEVEL: the app logs at INFO, not at the select's first option.
+    page = flow_page
+    open_settings(page, "advanced")
+    assert page.input_value("#LOG_LEVEL") == "INFO"
+    page.fill("#API_MAX_RETRIES", "5")
+    with page.expect_request(lambda r: r.url.endswith("/api/settings") and r.method == "POST") as request:
+        page.locator("#settingsForm button[type=submit]").click()
+    assert request.value.post_data_json == {"API_MAX_RETRIES": "5"}

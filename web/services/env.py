@@ -10,7 +10,7 @@ import shutil
 from collections.abc import Iterable
 from pathlib import Path
 
-from src.config import PROJECT_ROOT, RUNTIME_DIR, Settings
+from src.config import LOG_LEVEL_DEFAULT, PROJECT_ROOT, RUNTIME_DIR, Settings
 
 ENV_FILE = PROJECT_ROOT / ".env"
 ENV_EXAMPLE_FILE = PROJECT_ROOT / ".env.example"
@@ -63,12 +63,25 @@ def _switch_defaults() -> dict[str, bool]:
     return {**fields, **DASHBOARD_SWITCH_DEFAULTS, **SCHEDULER_SWITCH_DEFAULTS}
 
 
+# What the app uses when .env leaves one of these out or empty, for a control that has no empty
+# choice: Settings would show its first option instead (DEBUG for the log level).
+VALUE_DEFAULTS = {"LOG_LEVEL": LOG_LEVEL_DEFAULT}
+
+
 def missing_setting_value(key: str) -> str:
-    """The value a key missing from ``.env`` stands for: the switch's default, else empty."""
+    """The value a key missing from ``.env`` stands for: the switch's default, the app's default value, else empty."""
     default = _switch_defaults().get(key)
     if default is None:
-        return ""
+        return VALUE_DEFAULTS.get(key, "")
     return "true" if default else "false"
+
+
+def shown_setting_value(key: str, raw: str | None) -> str:
+    """The value Settings shows for ``key``: what the app uses when .env leaves it out or empty."""
+    value = raw if raw is not None else missing_setting_value(key)
+    if key in VALUE_DEFAULTS:
+        return value.strip().upper() or VALUE_DEFAULTS[key]
+    return value
 
 
 PRIVACY_SETTINGS = {

@@ -85,7 +85,6 @@ from ..services import (
     load_overrides,
     load_run_log,
     load_search_cache,
-    missing_setting_value,
     parse_env_file,
     prune_old_weeklies_ytm,
     reconcile_env_file,
@@ -97,6 +96,7 @@ from ..services import (
     restore_default_export_formats,
     save_custom_playlists_config,
     save_export_formats_config,
+    shown_setting_value,
     sync_lock,
     sync_state,
     track_playlists_in_cache,
@@ -308,7 +308,7 @@ def settings_get() -> ResponseReturnValue:
     settings = parse_env_file()
     result: dict[str, Any] = {}
     for key in ALL_SETTINGS:
-        value = settings.get(key, missing_setting_value(key))
+        value = shown_setting_value(key, settings.get(key))
         if key in BOOL_SETTINGS:
             result[key] = value.lower() in ("true", "1", "yes", "on", "t", "y")
         elif key in PRIVACY_SETTINGS:
