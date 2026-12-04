@@ -27,8 +27,8 @@ APPRISE_EVENTS=all    # "all" = every sync, "error" = failures only
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `APPRISE_URLS` | *(empty)* | One or more Apprise URLs, separated by spaces or commas. Leave empty to disable. |
-| `APPRISE_EVENTS` | `error` | When to send: `all` (every sync) or `error` (failures only) |
+| <span id="apprise-urls"></span>`APPRISE_URLS` | *(empty)* | One or more Apprise URLs, separated by spaces or commas. Leave empty to disable. |
+| <span id="apprise-events"></span>`APPRISE_EVENTS` | `error` | When to send: `all` (every sync) or `error` (failures only) |
 
 Apprise URLs are configured by you and intentionally support self-hosted LAN
 services (ntfy, Gotify, …), so no public-address SSRF check is applied to them.
@@ -85,9 +85,9 @@ WEBHOOK_EVENTS=all    # "all" = success + error, "error" = failures only
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `WEBHOOK_URL` | *(empty)* | Webhook endpoint URL. Leave empty to disable. |
-| `WEBHOOK_EVENTS` | `error` | When to send: `all` (every sync) or `error` (failures only) |
-| `WEBHOOK_ALLOW_PRIVATE` | `false` | Allow URLs resolving to private/LAN/localhost addresses. Off by default to prevent SSRF. |
+| <span id="webhook-url"></span>`WEBHOOK_URL` | *(empty)* | Webhook endpoint URL. Leave empty to disable. |
+| <span id="webhook-events"></span>`WEBHOOK_EVENTS` | `error` | When to send: `all` (every sync) or `error` (failures only) |
+| <span id="webhook-allow-private"></span>`WEBHOOK_ALLOW_PRIVATE` | `false` | Allow URLs resolving to private/LAN/localhost addresses. Off by default to prevent SSRF. |
 
 ---
 

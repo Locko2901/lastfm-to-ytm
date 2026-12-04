@@ -112,6 +112,8 @@ def missing_source_settings(source: str, *, audioscrobbler_user: str, audioscrob
 
 
 DEFAULT_PLAYLIST_NAME = "Recents (auto)"
+# The log level when LOG_LEVEL is not set (Settings shows it as the level in use).
+LOG_LEVEL_DEFAULT = "INFO"
 
 # 2.x setting names and their v3 names. ``src.migration`` rewrites them in
 # .env on start; ``_getenv`` still reads the old name from the environment
@@ -591,7 +593,7 @@ class Settings:
         if max_raw_scrobbles == 0:
             max_raw_scrobbles = 999999  # Effectively unlimited
 
-        log_level = (_strip_inline_comment(os.getenv("LOG_LEVEL")) or "INFO").upper()
+        log_level = (_strip_inline_comment(os.getenv("LOG_LEVEL")) or LOG_LEVEL_DEFAULT).upper()
         if log_level not in {"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}:
             log_level = "INFO"
 

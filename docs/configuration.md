@@ -65,14 +65,14 @@ These two are the only settings you *have* to configure. Everything else has sen
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `SCROBBLE_SOURCE` | `listenbrainz` | `listenbrainz`, `librefm` (experimental) or `lastfm` ([unsupported](sources.md#lastfm-unsupported)). Empty picks what the credentials point to: the unsupported option when only its user and API key are set, else ListenBrainz |
-| `LISTENBRAINZ_USER` | | Your ListenBrainz username (ListenBrainz) |
-| `LISTENBRAINZ_TOKEN` | | Your ListenBrainz user token, written by **Connect** in the dashboard after ListenBrainz confirmed it. Needed only for the [history scrobbler](scrobbler.md) and the first full read of the [local history database](local-history.md) |
+| <span id="scrobble-source"></span>`SCROBBLE_SOURCE` | `listenbrainz` | `listenbrainz`, `librefm` (experimental) or `lastfm` ([unsupported](sources.md#lastfm-unsupported)). Empty picks what the credentials point to: the unsupported option when only its user and API key are set, else ListenBrainz |
+| <span id="listenbrainz-user"></span>`LISTENBRAINZ_USER` | | Your ListenBrainz username (ListenBrainz) |
+| <span id="listenbrainz-token"></span>`LISTENBRAINZ_TOKEN` | | Your ListenBrainz user token, written by **Connect** in the dashboard after ListenBrainz confirmed it. Needed only for the [history scrobbler](scrobbler.md) and the first full read of the [local history database](local-history.md) |
 | `LISTENBRAINZ_TOKEN_USER` | | The account the token belongs to, written together with it |
 | `LISTENBRAINZ_API_URL` | *(api.listenbrainz.org)* | Another server with the ListenBrainz API, e.g. a self-hosted ListenBrainz (`.env` only) |
-| `AUDIOSCROBBLER_USER` | | Your username on the Audioscrobbler server (Libre.fm, or the unsupported option) |
-| `AUDIOSCROBBLER_API_KEY` | | API key, only for the [unsupported option](sources.md#lastfm-unsupported) |
-| `AUDIOSCROBBLER_API_SECRET` | | Shared secret of the same API account, only for the unsupported option's history scrobbler |
+| <span id="audioscrobbler-user"></span>`AUDIOSCROBBLER_USER` | | Your username on the Audioscrobbler server (Libre.fm, or the unsupported option) |
+| <span id="audioscrobbler-api-key"></span>`AUDIOSCROBBLER_API_KEY` | | API key, only for the [unsupported option](sources.md#lastfm-unsupported) |
+| <span id="audioscrobbler-api-secret"></span>`AUDIOSCROBBLER_API_SECRET` | | Shared secret of the same API account, only for the unsupported option's history scrobbler |
 | `YTM_AUTH_PATH` | `browser.json` | Path to ytmusicapi auth file. A relative path is taken from the project directory, for the CLI and the dashboard alike |
 
 Updated from 2.x? The first start renames the old settings for you; see [Migrating from 2.x](migration.md#what-the-update-does) for the list.
@@ -88,18 +88,18 @@ Updated from 2.x? The first start renames the old settings for you; see [Migrati
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `TIMEZONE` | `UTC` | Default IANA timezone (e.g. `Europe/Berlin`, `America/New_York`). Weekly-playlist week boundaries and session hours inherit this unless they set their own timezone. |
+| <span id="timezone"></span>`TIMEZONE` | `UTC` | Default IANA timezone (e.g. `Europe/Berlin`, `America/New_York`). Weekly-playlist week boundaries and session hours inherit this unless they set their own timezone. |
 
 ### Main Playlist
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `PLAYLIST_NAME` | `Recents (auto)` | Name for the synced playlist on YouTube Music |
-| `PLAYLIST_DESCRIPTION` | *(auto-generated)* | Custom description (empty = auto-generated) |
+| <span id="playlist-name"></span>`PLAYLIST_NAME` | `Recents (auto)` | Name for the synced playlist on YouTube Music |
+| <span id="playlist-description"></span>`PLAYLIST_DESCRIPTION` | *(auto-generated)* | Custom description (empty = auto-generated) |
 | `PLAYLIST_PRIVACY` | `PRIVATE` | Playlist visibility. One of `PRIVATE`, `UNLISTED`, or `PUBLIC`. Preferred over `MAKE_PUBLIC`. |
-| `MAKE_PUBLIC` | *(unset)* | Deprecated alias for `PLAYLIST_PRIVACY`. Still honoured when `PLAYLIST_PRIVACY` is unset. |
-| `LIMIT` | `100` | Target number of tracks |
-| `DEDUPLICATE` | `true` | Remove duplicate tracks |
+| <span id="make-public"></span>`MAKE_PUBLIC` | *(unset)* | Deprecated alias for `PLAYLIST_PRIVACY`. Still honoured when `PLAYLIST_PRIVACY` is unset. |
+| <span id="limit"></span>`LIMIT` | `100` | Target number of tracks |
+| <span id="deduplicate"></span>`DEDUPLICATE` | `true` | Remove duplicate tracks |
 
 !!! note "Naming heads-up: `MAKE_PUBLIC` is deprecated"
     Prefer `PLAYLIST_PRIVACY` (`PRIVATE` / `UNLISTED` / `PUBLIC`). The older `MAKE_PUBLIC` variable is still honoured when `PLAYLIST_PRIVACY` is unset, and accepts the same privacy strings. Legacy boolean values (`true` &rarr; `PUBLIC`, `false` &rarr; `PRIVATE`) continue to work for backward compatibility but log a deprecation warning; switch to `PLAYLIST_PRIVACY` to silence it.
@@ -116,27 +116,27 @@ Updated from 2.x? The first start renames the old settings for you; see [Migrati
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `USE_RECENCY_WEIGHTING` | `true` | Rank by play count + recency (`false` = most recent first) |
-| `RECENCY_HALF_LIFE_HOURS` | `48.0` | How fast recency decays (lower = favor newer tracks) |
-| `RECENCY_PLAY_WEIGHT` | `0.7` | Balance: `0.0` = pure recency, `1.0` = pure play count |
-| `RECENCY_MIN_PLAYS` | `1` | Minimum listens within the fetched window for a track to qualify (`1` = no gate). Acts as a hard filter: raise it (e.g. `3`) to keep only songs you've actually revisited, which **shrinks the playlist** and can leave it below `LIMIT` if few tracks clear the bar. |
-| `RECENCY_NORMALIZATION` | `linear` | How play counts convert to a score. `linear` divides by the top track (a single 500-play outlier flattens everything below it). `log` applies `log1p` first to tame outliers so heavy hitters don't dominate. `rank` ignores absolute counts and scores each track by its percentile position, the most balanced spread. |
-| `RECENCY_VELOCITY_WEIGHT` | `0.0` | Blend in a *trending* signal based on plays-per-day (how tightly a track's plays cluster in time). `0.0` = off. Raise it to favor tracks you're bingeing right now over ones played the same number of times spread across months. |
-| `RECENCY_SESSION_WEIGHTING` | `false` | Give extra weight to plays made during your preferred listening hours over background/late-night listens. Only applies when scoring from the fetched window of listens; it's a no-op with `USE_LOCAL_HISTORY_DB` (which keeps no per-listen timestamps). |
-| `RECENCY_SESSION_HOURS` | `9-23` | Preferred listening window as `START-END` in 24-hour local time. Half-open `[start, end)` and may wrap past midnight (e.g. `22-4`). Used only when session weighting is on. |
-| `RECENCY_SESSION_TIMEZONE` | *(TIMEZONE)* | IANA timezone for the session window (e.g. `America/New_York`). Blank inherits the general `TIMEZONE` (which itself defaults to `UTC`). |
+| <span id="use-recency-weighting"></span>`USE_RECENCY_WEIGHTING` | `true` | Rank by play count + recency (`false` = most recent first) |
+| <span id="recency-half-life-hours"></span>`RECENCY_HALF_LIFE_HOURS` | `48.0` | How fast recency decays (lower = favor newer tracks) |
+| <span id="recency-play-weight"></span>`RECENCY_PLAY_WEIGHT` | `0.7` | Balance: `0.0` = pure recency, `1.0` = pure play count |
+| <span id="recency-min-plays"></span>`RECENCY_MIN_PLAYS` | `1` | Minimum listens within the fetched window for a track to qualify (`1` = no gate). Acts as a hard filter: raise it (e.g. `3`) to keep only songs you've actually revisited, which **shrinks the playlist** and can leave it below `LIMIT` if few tracks clear the bar. |
+| <span id="recency-normalization"></span>`RECENCY_NORMALIZATION` | `linear` | How play counts convert to a score. `linear` divides by the top track (a single 500-play outlier flattens everything below it). `log` applies `log1p` first to tame outliers so heavy hitters don't dominate. `rank` ignores absolute counts and scores each track by its percentile position, the most balanced spread. |
+| <span id="recency-velocity-weight"></span>`RECENCY_VELOCITY_WEIGHT` | `0.0` | Blend in a *trending* signal based on plays-per-day (how tightly a track's plays cluster in time). `0.0` = off. Raise it to favor tracks you're bingeing right now over ones played the same number of times spread across months. |
+| <span id="recency-session-weighting"></span>`RECENCY_SESSION_WEIGHTING` | `false` | Give extra weight to plays made during your preferred listening hours over background/late-night listens. Only applies when scoring from the fetched window of listens; it's a no-op with `USE_LOCAL_HISTORY_DB` (which keeps no per-listen timestamps). |
+| <span id="recency-session-hours"></span>`RECENCY_SESSION_HOURS` | `9-23` | Preferred listening window as `START-END` in 24-hour local time. Half-open `[start, end)` and may wrap past midnight (e.g. `22-4`). Used only when session weighting is on. |
+| <span id="recency-session-timezone"></span>`RECENCY_SESSION_TIMEZONE` | *(TIMEZONE)* | IANA timezone for the session window (e.g. `America/New_York`). Blank inherits the general `TIMEZONE` (which itself defaults to `UTC`). |
 
 ### Weekly Playlists
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `WEEKLY_ENABLED` | `true` | Create weekly playlist snapshots |
-| `WEEKLY_WEEK_START` | `MON` | Day the week starts (`MON`-`SUN`) |
-| `WEEKLY_TIMEZONE` | *(TIMEZONE)* | Timezone for week boundary calculation. Blank inherits the general `TIMEZONE`. |
-| `WEEKLY_KEEP_WEEKS` | `2` | How many weeks to keep (`0` = keep all) |
-| `WEEKLY_PLAYLIST_PREFIX` | *(from playlist name)* | Override name prefix (empty = derive from `PLAYLIST_NAME`) |
+| <span id="weekly-enabled"></span>`WEEKLY_ENABLED` | `true` | Create weekly playlist snapshots |
+| <span id="weekly-week-start"></span>`WEEKLY_WEEK_START` | `MON` | Day the week starts (`MON`-`SUN`) |
+| <span id="weekly-timezone"></span>`WEEKLY_TIMEZONE` | *(TIMEZONE)* | Timezone for week boundary calculation. Blank inherits the general `TIMEZONE`. |
+| <span id="weekly-keep-weeks"></span>`WEEKLY_KEEP_WEEKS` | `2` | How many weeks to keep (`0` = keep all) |
+| <span id="weekly-playlist-prefix"></span>`WEEKLY_PLAYLIST_PREFIX` | *(from playlist name)* | Override name prefix (empty = derive from `PLAYLIST_NAME`) |
 | `WEEKLY_PLAYLIST_PRIVACY` | *(inherit)* | `PRIVATE`/`UNLISTED`/`PUBLIC` (empty = inherit `PLAYLIST_PRIVACY`). Preferred over `WEEKLY_MAKE_PUBLIC`. |
-| `WEEKLY_MAKE_PUBLIC` | *(inherit)* | Deprecated alias for `WEEKLY_PLAYLIST_PRIVACY`. Still honoured when the preferred var is unset. |
+| <span id="weekly-make-public"></span>`WEEKLY_MAKE_PUBLIC` | *(inherit)* | Deprecated alias for `WEEKLY_PLAYLIST_PRIVACY`. Still honoured when the preferred var is unset. |
 
 ### Auto-Sync (Web Dashboard)
 
@@ -151,11 +151,11 @@ These settings only apply when running the web dashboard.
 | `AUTO_SYNC_CRON` | `0 */6 * * *` | Cron expression (cron mode) |
 | `AUTO_TAG_SYNC_ENABLED` | `false` | Also sync custom playlists (tags & artists) after each scheduled run |
 | `AUTO_TAG_SYNC_FREQUENCY` | `1` | Run tag sync every N main syncs (`1` = every time). Higher values (e.g. `4`) cut API load but let custom playlists **lag behind** the main one: they only refresh every Nth scheduled run. |
-| `USE_24_HOUR_CLOCK` | `true` | Display times in 24-hour format |
-| `DATE_FORMAT` | `auto` | Date display format: `auto` (browser locale), `DMY` (31/12), or `MDY` (12/31) |
-| `NOW_PLAYING_ENABLED` | `true` | Show "Now Playing" from the listen source in the header |
-| `NOW_PLAYING_INTERVAL` | `15` | Seconds between Now Playing polls (`5`-`120`) |
-| `DISPLAY_TIPS` | `true` | Show the helper info banners at the top of each dashboard tab |
+| <span id="use-24-hour-clock"></span>`USE_24_HOUR_CLOCK` | `true` | Display times in 24-hour format |
+| <span id="date-format"></span>`DATE_FORMAT` | `auto` | Date display format: `auto` (browser locale), `DMY` (31/12), or `MDY` (12/31) |
+| <span id="now-playing-enabled"></span>`NOW_PLAYING_ENABLED` | `true` | Show "Now Playing" from the listen source in the header |
+| <span id="now-playing-interval"></span>`NOW_PLAYING_INTERVAL` | `15` | Seconds between Now Playing polls (`5`-`120`) |
+| <span id="display-tips"></span>`DISPLAY_TIPS` | `true` | Show the helper info banners at the top of each dashboard tab |
 
 ### History Scrobbler
 
@@ -224,10 +224,10 @@ explicitly only if you need a file in a non-default location.
 
     | Variable | Default | Description |
     |----------|---------|-------------|
-    | `USE_ANON_SEARCH` | `true` | Use anonymous YTM client for searches (recommended) |
-    | `EARLY_TERMINATION_SCORE` | `0.9` | Stop search early if match score exceeds this (`0.0`-`1.0`) |
-    | `SLEEP_BETWEEN_SEARCHES` | `0.25` | Delay between searches in seconds |
-    | `SEARCH_MAX_WORKERS` | `2` | Parallel search threads (higher = faster but more API load) |
+    | <span id="use-anon-search"></span>`USE_ANON_SEARCH` | `true` | Use anonymous YTM client for searches (recommended) |
+    | <span id="early-termination-score"></span>`EARLY_TERMINATION_SCORE` | `0.9` | Stop search early if match score exceeds this (`0.0`-`1.0`) |
+    | <span id="sleep-between-searches"></span>`SLEEP_BETWEEN_SEARCHES` | `0.25` | Delay between searches in seconds |
+    | <span id="search-max-workers"></span>`SEARCH_MAX_WORKERS` | `2` | Parallel search threads (higher = faster but more API load) |
 
     **Privacy:** When `USE_ANON_SEARCH=false`, your YouTube Music searches appear in your YouTube search history. Set to `true` to keep searches private. Anonymous search may return slightly different results.
 
@@ -235,8 +235,8 @@ explicitly only if you need a file in a non-default location.
 
     | Variable | Default | Description |
     |----------|---------|-------------|
-    | `MAX_RAW_SCROBBLES` | `2000` | Safety **ceiling** on listens fetched (`0` = unlimited). Fetching normally stops earlier, as soon as `LIMIT` unique tracks have been collected, so this cap only bites when your listening is repetitive (many plays across few unique tracks). When it does bite it limits how many plays accumulate per track, which affects play-count ranking and the `RECENCY_MIN_PLAYS` gate (both count plays only within the fetched listens). |
-    | `BACKFILL_PASSES` | `3` | Additional fetch attempts if below `LIMIT` (`0` = disabled). When the first pass resolves fewer than `LIMIT` tracks, backfill pulls in **older** listens to fill the gap, so a sparse recent history yields a playlist padded with less-recent tracks rather than a short one. |
+    | <span id="max-raw-scrobbles"></span>`MAX_RAW_SCROBBLES` | `2000` | Safety **ceiling** on listens fetched (`0` = unlimited). Fetching normally stops earlier, as soon as `LIMIT` unique tracks have been collected, so this cap only bites when your listening is repetitive (many plays across few unique tracks). When it does bite it limits how many plays accumulate per track, which affects play-count ranking and the `RECENCY_MIN_PLAYS` gate (both count plays only within the fetched listens). |
+    | <span id="backfill-passes"></span>`BACKFILL_PASSES` | `3` | Additional fetch attempts if below `LIMIT` (`0` = disabled). When the first pass resolves fewer than `LIMIT` tracks, backfill pulls in **older** listens to fill the gap, so a sparse recent history yields a playlist padded with less-recent tracks rather than a short one. |
 
 ??? note "Caching"
 
@@ -245,8 +245,8 @@ explicitly only if you need a file in a non-default location.
     | `CACHE_PLAYLIST_FILE` | `runtime/.playlist_cache.json` | Path to playlist cache |
     | `CACHE_SEARCH_FILE` | `runtime/.search_cache.json` | Path to search cache |
     | `CACHE_OVERRIDES_FILE` | `config/search_overrides.json` | Path to search overrides |
-    | `CACHE_SEARCH_TTL_DAYS` | `30` | Days before cached searches expire (`0` = never). On expiry the track is re-searched, so a match can **change** if YTM now has a better upload (or the old video was removed). |
-    | `CACHE_NOTFOUND_TTL_DAYS` | `7` | Days before "not found" results are retried (`0` = don't cache). After this, previously unmatched tracks get another chance and may **newly appear** in the playlist once they become findable. |
+    | <span id="cache-search-ttl-days"></span>`CACHE_SEARCH_TTL_DAYS` | `30` | Days before cached searches expire (`0` = never). On expiry the track is re-searched, so a match can **change** if YTM now has a better upload (or the old video was removed). |
+    | <span id="cache-notfound-ttl-days"></span>`CACHE_NOTFOUND_TTL_DAYS` | `7` | Days before "not found" results are retried (`0` = don't cache). After this, previously unmatched tracks get another chance and may **newly appear** in the playlist once they become findable. |
 
 ??? note "Custom playlists"
 
@@ -288,16 +288,16 @@ explicitly only if you need a file in a non-default location.
 
     | Variable | Default | Description |
     |----------|---------|-------------|
-    | `API_MAX_RETRIES` | `3` | YTM API retry attempts (exponential backoff) |
-    | `SOURCE_MAX_RETRIES` | `5` | Listen source retry attempts |
-    | `SOURCE_MAX_CONSECUTIVE_EMPTY` | `3` | Stop after N pages with no new tracks |
-    | `FORCE_IPV4` | `true` | Force IPv4 for the listen source (helps with flaky IPv6) |
+    | <span id="api-max-retries"></span>`API_MAX_RETRIES` | `3` | YTM API retry attempts (exponential backoff) |
+    | <span id="source-max-retries"></span>`SOURCE_MAX_RETRIES` | `5` | Listen source retry attempts |
+    | <span id="source-max-consecutive-empty"></span>`SOURCE_MAX_CONSECUTIVE_EMPTY` | `3` | Stop after N pages with no new tracks |
+    | <span id="force-ipv4"></span>`FORCE_IPV4` | `true` | Force IPv4 for the listen source (helps with flaky IPv6) |
 
 ??? note "Logging"
 
     | Variable | Default | Description |
     |----------|---------|-------------|
-    | `LOG_LEVEL` | `INFO` | `CRITICAL`, `ERROR`, `WARNING`, `INFO`, or `DEBUG` |
+    | <span id="log-level"></span>`LOG_LEVEL` | `INFO` | `CRITICAL`, `ERROR`, `WARNING`, `INFO`, or `DEBUG` |
 
 ??? note "Docker-specific (host-side)"
 
