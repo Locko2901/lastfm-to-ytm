@@ -51,7 +51,7 @@ The weights below sum to `1.0` and apply to the **base score only** (each simila
 
 | Component | Weight | Function |
 |---|---|---|
-| Title similarity | `0.56` | `title_similarity()`: Jaccard + SequenceMatcher on cleaned titles |
+| Title similarity | `0.56` | `title_similarity()`: Jaccard + SequenceMatcher on cleaned titles (an `"artist - "` prefix goes when `names_artist()` says it names the artist: a whole artist name, or at least half the words) |
 | Artist similarity | `0.32` | `artist_similarity()`: best match across all artist aliases vs candidate artists |
 | Uploader similarity | `0.07` | `uploader_similarity()`: cleaned channel name vs artist aliases |
 | Album similarity | `0.05` | `best_similarity()` on album names (if available) |
@@ -76,7 +76,7 @@ Early rejection if scores are too low:
 | **Hard negative terms** | -`0.35` each (max -`0.60`) | `nightcore`, `daycore`, `sped`, `slowed`, `8d`, `chipmunk`, `reverb`, `pitch`, `bassboosted` in candidate but not in user query |
 | **Soft negative terms** | -`0.08` each (max -`0.25`) | `live`, `acoustic`, `cover`, `karaoke`, `remix`, `instrumental`, `loop`, `mashup`, `tiktok`, `phonk`, `demo`, etc. |
 | **Video result type** | -`0.03` | `resultType == "video"` (user upload) |
-| **Video mismatch** | -`0.10` | Video title prefix doesn't match candidate artist (Jaccard &lt; `0.3`) |
+| **Video mismatch** | -`0.10` | Video title prefix doesn't name a candidate artist (`names_artist()`: no whole artist name and under `0.3` of the words) |
 | **Style mismatch** | -`0.12`/`0.18` | User wants a specific style (e.g., nightcore) but candidate lacks it |
 
 **Hard negative auto-reject**: If hard negative terms are found in a `video` result from a non-topic channel, the score is immediately `0.0` (no further calculation).

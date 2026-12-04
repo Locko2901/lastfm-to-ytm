@@ -1,5 +1,6 @@
 import re
 import unicodedata
+from collections.abc import Iterable, Sequence
 
 try:
     from unidecode import unidecode as _unidecode
@@ -134,6 +135,56 @@ def split_at_dash(text: str) -> tuple[str, str] | None:
     """``text`` split into artist and title at the dash that separates them (see ``dash_splits``), or None without a dash."""
     splits = dash_splits(text)
     return splits[0] if splits else None
+
+
+RE_LEADING_THE = re.compile(r"^the\s+")
+
+
+def compact(key: str) -> str:
+    """Drop spaces so "don t" and "dont" compare equal."""
+    return key.replace(" ", "")
+
+
+def artist_keys(names: str | Sequence[str]) -> frozenset[str]:
+    """Return every individual artist of ``names`` plus the full credit, normalised."""
+    raw = [names] if isinstance(names, str) else list(names)
+    keys: set[str] = set()
+    for name in raw:
+        base = remove_bracketed(normalize_base(RE_TOPIC_SUFFIX.sub("", name or "")))
+        for part in [base, *RE_ARTIST_SPLIT.split(base)]:
+            key = compact(RE_LEADING_THE.sub("", match_key(part)))
+            if key:
+                keys.add(key)
+    return frozenset(keys)
+
+
+def jaccard(a: set[str], b: set[str]) -> float:
+    """Calculate Jaccard similarity between two token sets."""
+    if not a and not b:
+        return 0.0
+    if not a or not b:
+        return 0.0
+    inter = len(a & b)
+    if inter == 0:
+        return 0.0
+    return inter / len(a | b)
+
+
+def names_artist(prefix: str, artists: str | Iterable[str], at_least: float = 0.5) -> bool:
+    """True when ``prefix``, what a title has before its dash, names one of ``artists``.
+
+    It does when it shares a whole artist name with the credit ("Igorrr & Ruby
+    My Dear" names Igorrr, see ``artist_keys``), or at least ``at_least`` of
+    the words (token Jaccard: "Hall & Oates" names Daryl Hall & John Oates at
+    0.5). The one rule for "is this the artist in front of the title".
+    """
+    names = [artists] if isinstance(artists, str) else list(artists)
+    if artist_keys(prefix) & artist_keys(names):
+        return True
+    words: set[str] = set()
+    for name in names:
+        words |= tokens(strip_feat_clauses(name or ""))
+    return jaccard(tokens(prefix), words) >= at_least
 
 
 def clean_uploader_name(author: str) -> str:

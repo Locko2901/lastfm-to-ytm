@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from typing import Any
 
 from .normalization import (
@@ -8,13 +9,12 @@ from .normalization import (
     clean_uploader_name,
     collapse_ws,
     match_key,
+    names_artist,
     normalize_base,
     remove_bracketed,
     split_at_dash,
     strip_feat_clauses,
-    tokens,
 )
-from .similarity import jaccard
 
 
 def split_artist_aliases(artist: str) -> list[str]:
@@ -40,20 +40,24 @@ def split_artist_aliases(artist: str) -> list[str]:
     return out or [s]
 
 
-def title_core(title: str, artist_tokens: set[str]) -> str:
-    """The title without a leading artist name, brackets or "feat." clauses, casefolded, its punctuation kept."""
+def title_core(title: str, artists: str | Iterable[str]) -> str:
+    """The title without a leading artist name, brackets or "feat." clauses, casefolded, its punctuation kept.
+
+    The artist name goes when ``names_artist`` says the part before the dash
+    names one of ``artists`` (a set of words counts as one name per word).
+    """
     s = normalize_base(title or "")
 
     named = split_at_dash(s)
-    if named is not None and jaccard(tokens(named[0]), artist_tokens) >= 0.5:
+    if named is not None and names_artist(named[0], artists):
         s = named[1]
 
     return collapse_ws(strip_feat_clauses(remove_bracketed(s)))
 
 
-def clean_title_for_match(title: str, artist_tokens: set[str]) -> str:
+def clean_title_for_match(title: str, artists: str | Iterable[str]) -> str:
     """Clean and normalize title for matching: ``title_core`` reduced to letters, digits and spaces."""
-    s = collapse_ws(alnum_space(title_core(title, artist_tokens)))
+    s = collapse_ws(alnum_space(title_core(title, artists)))
     if not s:
         s = collapse_ws(alnum_space(ascii_fold(title or "")))
     return s
@@ -77,12 +81,11 @@ def candidate_artists(r: dict[str, Any]) -> list[str]:
 def build_queries(artist: str, title: str, album: str | None, *, already_tried: set[str] | None = None) -> list[str]:
     """Build search queries with various artist/title combinations and fallbacks."""
     aliases = split_artist_aliases(artist)
-    alias_union = set().union(*(_t for a in aliases for _t in tokens(a))) if aliases else tokens(artist)
 
-    core_title = clean_title_for_match(title, alias_union)
+    core_title = clean_title_for_match(title, aliases)
     original_normalized = collapse_ws(normalize_base(title))
     bracketless_title = remove_bracketed(title or "").strip()
-    bracketless_core = clean_title_for_match(bracketless_title, alias_union)
+    bracketless_core = clean_title_for_match(bracketless_title, aliases)
 
     title_variants: list[str] = []
     seen_tv: set[str] = set()

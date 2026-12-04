@@ -7,6 +7,7 @@ from src.search.normalization import (
     collapse_ws,
     dash_splits,
     match_key,
+    names_artist,
     nfkc_casefold,
     normalize_base,
     remove_bracketed,
@@ -148,3 +149,26 @@ def test_dash_splits_lists_every_dash_the_separators_first():
     assert dash_splits("A - B - C") == [("A", "B - C"), ("A - B", "C")]
     assert dash_splits("Re-Make") == [("Re", "Make")]
     assert dash_splits("") == []
+
+
+@pytest.mark.parametrize(
+    ("prefix", "artists", "expected"),
+    [
+        ("Artist", "Artist", True),
+        ("Igorrr & Ruby My Dear", "Igorrr", True),
+        ("Hall & Oates", "Daryl Hall & John Oates", True),
+        ("The Beatles", ["Beatles"], True),
+        ("Jay-Z", "JAY-Z", True),
+        ("Someone Else", "Igorrr", False),
+        ("Nightcore", "RubyChan's Nightcore", False),
+        ("Queens", "Queen", False),
+        ("Anything", [], False),
+    ],
+)
+def test_a_prefix_names_the_artist_by_a_whole_name_or_enough_words(prefix, artists, expected):
+    assert names_artist(prefix, artists) is expected
+
+
+def test_the_share_of_words_is_an_argument():
+    assert not names_artist("Nightcore", "RubyChan's Nightcore")
+    assert names_artist("Nightcore", "RubyChan's Nightcore", at_least=0.3)

@@ -11,25 +11,42 @@ video upload, with the uploading channel as the artist.
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 from functools import lru_cache
 
 from ..search.normalization import (
-    RE_ARTIST_SPLIT,
     RE_BRACKETED,
     RE_DASH,
-    RE_TOPIC_SUFFIX,
+    artist_keys,
+    compact,
     dash_splits,
     match_key,
+    names_artist,
     normalize_base,
     remove_bracketed,
-    strip_feat_clauses,
     tokens,
 )
 from ..search.queries import clean_title_for_match
 from ..search.scoring import HARD_NEGATIVE_TERMS
+
+__all__ = [
+    "ARTIST_DIFFERS",
+    "DECORATION_TERMS",
+    "MATCH",
+    "TITLE_DIFFERS",
+    "VERSION_DIFFERS",
+    "VERSION_TERMS",
+    "TrackKey",
+    "artist_keys",
+    "artist_title_readings",
+    "clean_video_title",
+    "compare",
+    "split_artist_title",
+    "split_title",
+    "strip_video_noise",
+    "track_key",
+]
 
 VERSION_TERMS = HARD_NEGATIVE_TERMS | frozenset(
     {
@@ -92,8 +109,6 @@ TITLE_DIFFERS = "title_differs"
 ARTIST_DIFFERS = "artist_differs"
 _CLOSEST_FIRST = (MATCH, VERSION_DIFFERS, ARTIST_DIFFERS, TITLE_DIFFERS)
 
-RE_LEADING_THE = re.compile(r"^the\s+")
-
 
 @dataclass(frozen=True, slots=True)
 class TrackKey:
@@ -108,24 +123,6 @@ class TrackKey:
     title: str
     versions: frozenset[str]
     credited: tuple[TrackKey, ...] = ()
-
-
-def _compact(key: str) -> str:
-    """Drop spaces so "don t" and "dont" compare equal."""
-    return key.replace(" ", "")
-
-
-def artist_keys(names: str | Sequence[str]) -> frozenset[str]:
-    """Return every individual artist of ``names`` plus the full credit, normalised."""
-    raw = [names] if isinstance(names, str) else list(names)
-    keys: set[str] = set()
-    for name in raw:
-        base = remove_bracketed(normalize_base(RE_TOPIC_SUFFIX.sub("", name or "")))
-        for part in [base, *RE_ARTIST_SPLIT.split(base)]:
-            key = _compact(RE_LEADING_THE.sub("", match_key(part)))
-            if key:
-                keys.add(key)
-    return frozenset(keys)
 
 
 def _is_qualifier(text: str) -> bool:
@@ -159,13 +156,9 @@ def _track_key(artists: tuple[str, ...], title: str) -> TrackKey:
 
 def _names_key(artists: tuple[str, ...], title: str) -> TrackKey:
     """The key of these artists and this title, without reading an artist out of the title."""
-    akeys = artist_keys(artists)
-    artist_tokens: set[str] = set()
-    for name in artists:
-        artist_tokens |= tokens(strip_feat_clauses(name or ""))
     core, qualifiers = split_title(title)
-    cleaned = match_key(clean_title_for_match(core, artist_tokens)) or match_key(title)
-    return TrackKey(artists=akeys, title=_compact(cleaned), versions=frozenset(tokens(qualifiers) & VERSION_TERMS))
+    cleaned = match_key(clean_title_for_match(core, artists)) or match_key(title)
+    return TrackKey(artists=artist_keys(artists), title=compact(cleaned), versions=frozenset(tokens(qualifiers) & VERSION_TERMS))
 
 
 def compare(a: TrackKey, b: TrackKey) -> str:
@@ -214,7 +207,7 @@ def clean_video_title(title: str, artists: str | Sequence[str]) -> str:
     """
     text = (title or "").strip()
     named = split_artist_title(text)
-    if named is not None and artist_keys(named[0]) & artist_keys(artists):
+    if named is not None and names_artist(named[0], artists):
         return named[1]
     return strip_video_noise(text) or text
 

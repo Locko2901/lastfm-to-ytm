@@ -1,6 +1,5 @@
 import pytest
 
-from src.search.normalization import tokens
 from src.search.queries import build_queries, candidate_artists, clean_title_for_match, split_artist_aliases, title_core
 
 
@@ -26,18 +25,21 @@ def test_split_artist_aliases_empty_returns_blank():
 
 
 def test_clean_title_for_match_removes_bracketed():
-    assert clean_title_for_match("Halo (Live)", set()) == "halo"
+    assert clean_title_for_match("Halo (Live)", []) == "halo"
 
 
 def test_title_core_keeps_the_punctuation_that_clean_title_for_match_drops():
-    artist_tokens = {"artist"}
-    assert title_core("Artist - I Don't Care (feat. Guest) [Live]", artist_tokens) == "i don't care"
-    assert clean_title_for_match("Artist - I Don't Care (feat. Guest) [Live]", artist_tokens) == "i don t care"
+    assert title_core("Artist - I Don't Care (feat. Guest) [Live]", "Artist") == "i don't care"
+    assert clean_title_for_match("Artist - I Don't Care (feat. Guest) [Live]", "Artist") == "i don t care"
+
+
+def test_title_core_takes_a_set_of_words_as_one_word_names():
+    assert title_core("Igorrr & Ruby My Dear - Barbecue", {"igorrr"}) == "barbecue"
+    assert title_core("Someone Else - Barbecue", {"igorrr"}) == "someone else - barbecue"
 
 
 def test_clean_title_for_match_drops_leading_artist():
-    artist_tokens = tokens("Artist")
-    assert clean_title_for_match("Artist - Song", artist_tokens) == "song"
+    assert clean_title_for_match("Artist - Song", "Artist") == "song"
 
 
 def test_candidate_artists_from_artists_list():
@@ -74,7 +76,7 @@ def test_build_queries_no_duplicates():
 
 
 def test_clean_title_for_match_falls_back_when_empty():
-    assert clean_title_for_match("(Live)", set()) != ""
+    assert clean_title_for_match("(Live)", []) != ""
 
 
 def test_split_artist_aliases_dedupes():
@@ -117,6 +119,16 @@ def test_split_artist_aliases_keeps_a_band_name_as_an_alias(band, parts, full):
 
 
 def test_clean_title_for_match_drops_a_hyphenated_artist():
-    assert clean_title_for_match("Jay-Z - 99 Problems", tokens("JAY-Z")) == "99 problems"
-    assert clean_title_for_match("a-ha - Take On Me", tokens("a-ha")) == "take on me"
-    assert clean_title_for_match("Artist - Re-Make", tokens("Artist")) == "re make"
+    assert clean_title_for_match("Jay-Z - 99 Problems", "JAY-Z") == "99 problems"
+    assert clean_title_for_match("a-ha - Take On Me", "a-ha") == "take on me"
+    assert clean_title_for_match("Artist - Re-Make", "Artist") == "re make"
+
+
+def test_clean_title_for_match_drops_a_collaboration_naming_the_artist():
+    assert clean_title_for_match("Igorrr & Ruby My Dear - Barbecue", "Igorrr") == "barbecue"
+    assert clean_title_for_match("Someone Else - Barbecue", "Igorrr") == "someone else barbecue"
+
+
+def test_build_queries_searches_the_title_without_the_artist_in_front():
+    queries = build_queries("Daft Punk", "Daft Punk - One More Time", None)
+    assert any(q.endswith(" one more time") and "daft punk daft punk" not in q for q in queries)
