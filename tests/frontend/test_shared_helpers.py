@@ -58,9 +58,9 @@ def test_arrow_keys_move_through_tag_suggestions_and_stop_at_the_ends(page):
     page.evaluate("window.showCustomPlaylistModal()")
     page.wait_for_selector("#customPlaylistModal.active")
     field = page.locator("#custompl-tags-group .tag-input-field")
-    field.fill("o")  # rock, pop and "Add o"
+    field.fill("o")
     dropdown = "#custompl-tags-group .tag-input-dropdown"
-    page.wait_for_selector(f"{dropdown} .tag-input-option")
+    expect(page.locator(f"{dropdown} .tag-input-option")).to_have_text(["rock", "pop", 'Add "o"'])
     steps = ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp", "ArrowUp"]
     seen = []
     for key in steps:
@@ -78,14 +78,38 @@ def test_arrow_keys_move_through_the_seed_picker_and_stop_at_the_ends(page):
     field = page.locator("#custompl-seed-search")
     field.focus()
     field.fill("")
-    field.press("a")  # Ada, Bea
+    field.press("a")
     dropdown = "#custompl-seed-dropdown"
-    page.wait_for_selector(f"{dropdown} .tag-input-option")
+    expect(page.locator(f"{dropdown} .tag-input-option")).to_have_text(["Ada", "Bea"])
     seen = []
     for key in ["ArrowDown", "ArrowDown", "ArrowDown", "ArrowUp", "ArrowUp"]:
         field.press(key)
         seen.append(_selected(page, dropdown))
     assert seen == [[0], [1], [1], [0], [0]]
+
+
+def test_the_seed_picker_shows_its_options_once_they_arrive(page):
+    held = []
+    page.route("**/api/discovery/seed-options", lambda route, _request: held.append(route))
+    page.evaluate("window.showCustomPlaylistModal()")
+    page.wait_for_selector("#customPlaylistModal.active")
+    page.select_option("#custompl-kind", "discovery")
+    page.locator("#custompl-discovery-auto").uncheck()
+    field = page.locator("#custompl-seed-search")
+    field.focus()
+    field.press("a")
+    options = page.locator("#custompl-seed-dropdown .tag-input-option")
+    page.wait_for_timeout(300)
+    # While the options load, the picker does not claim there is no listening history.
+    expect(options).to_have_count(0)
+    assert held, "the seed options were not asked for"
+    for route in held:
+        route.fulfill(content_type="application/json", body=json.dumps({"artists": ["Ada", "Bea", "Cy"], "tracks": [], "source": "history"}))
+    # They show without another key, and the arrow keys move through them.
+    expect(options).to_have_text(["Ada", "Bea"])
+    field.press("ArrowDown")
+    field.press("ArrowDown")
+    assert _selected(page, "#custompl-seed-dropdown") == [1]
 
 
 def test_a_blacklist_change_is_saved_and_rolled_back_when_the_save_fails(page):
@@ -100,8 +124,9 @@ def test_a_blacklist_change_is_saved_and_rolled_back_when_the_save_fails(page):
         route.fulfill(status=500 if fail["now"] else 200, content_type="application/json", body="{}")
 
     page.route("**/api/custom-playlists", save)
-    page.evaluate("window.switchTab('custom')")
-    page.wait_for_function("() => document.querySelector('.expandable-card[data-pl-index=\"0\"]')")
+    page.evaluate("window.switchTab('custompl')")
+    # The cards are in the server's HTML; the playlists' data the blacklist changes is loaded after.
+    page.evaluate("window.loadPlaylistsData()")
     page.evaluate("window.blacklistFromPlaylist(0, 'Ada', 'First')")
     _toast(page, "First blacklisted from")
     assert "ada|first" in bodies[-1]["playlists"][0]["blacklist"]

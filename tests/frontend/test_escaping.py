@@ -69,7 +69,7 @@ def test_a_history_action_keeps_its_text_and_attributes(page):
     page.route("**/api/history/actions*", _json({"actions": [action], "total": 1}))
     page.evaluate("window.switchTab('history')")
     page.locator('[data-history-tab="actions"]').click()
-    row = page.locator("#historyActionList .track-item, [id*=ction] .track-item").first
+    row = page.locator("#historyActionList .track-item").first
     row.wait_for()
     assert row.get_attribute("data-original-artist") == TRICKY
     assert row.get_attribute("data-original-title") == TRICKY
@@ -95,6 +95,8 @@ def test_an_apprise_url_keeps_its_quotes_in_text_in_its_tooltip_and_in_the_edit_
     url = """ntfy://host/topic?title="Done"&x='1'"""
     page.evaluate("window.showSettingsModal()")
     page.wait_for_selector("#settingsModal.active")
+    # Settings load after the dialog opens and render the Apprise list again: set the URL after that.
+    page.wait_for_function("() => window._originalSettings")
     page.locator('.settings-nav-item[data-settings-nav="notifications"]').click()
     page.evaluate("(url) => { document.getElementById('APPRISE_URLS').value = url; window._renderAppriseList() }", url)
     label = page.locator(".apprise-url").first
