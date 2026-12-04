@@ -69,7 +69,7 @@ Run a sync afterwards to trigger the first full read.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| `USE_LOCAL_HISTORY_DB` | `false` | Build the main playlist from your full local listening history. |
+| <span id="use-local-history-db"></span>`USE_LOCAL_HISTORY_DB` | `false` | Build the main playlist from your full local listening history. |
 | `LOCAL_HISTORY_DB_FILE` | `runtime/listen_history.db` | Path to the local history database file. |
 | `LOCAL_HISTORY_DB_MAX_SCROBBLES` | `0` | Safety cap on listens ingested per read (0 = unlimited). Useful to bound the very first read. |
 

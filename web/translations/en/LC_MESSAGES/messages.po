@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 10:43+0100\n"
+"POT-Creation-Date: 2026-12-04 11:12+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -30,8 +30,8 @@ msgstr ""
 msgid "At least one tag is required."
 msgstr ""
 
-#: web/routes/actions.py:261 web/routes/api.py:229 web/routes/api.py:340
-#: web/routes/api.py:1107
+#: web/routes/actions.py:261 web/routes/api.py:230 web/routes/api.py:341
+#: web/routes/api.py:1108
 msgid "No data provided"
 msgstr ""
 
@@ -40,244 +40,244 @@ msgstr ""
 msgid "Imported"
 msgstr ""
 
-#: web/routes/api.py:209
+#: web/routes/api.py:210
 msgid ".env already exists"
 msgstr ""
 
-#: web/routes/api.py:212 web/routes/api.py:453
+#: web/routes/api.py:213 web/routes/api.py:454
 msgid ".env.example not found"
 msgstr ""
 
-#: web/routes/api.py:221
+#: web/routes/api.py:222
 msgid "Failed to create configuration file"
 msgstr ""
 
-#: web/routes/api.py:236 web/routes/api.py:389
+#: web/routes/api.py:237 web/routes/api.py:390
 msgid "Unknown listen source"
 msgstr ""
 
-#: web/routes/api.py:238
+#: web/routes/api.py:239
 msgid "Username is required"
 msgstr ""
 
-#: web/routes/api.py:240
+#: web/routes/api.py:241
 msgid "Username and API key are required"
 msgstr ""
 
-#: web/routes/api.py:256 web/routes/auth.py:87 web/routes/scrobbler.py:153
+#: web/routes/api.py:257 web/routes/auth.py:87 web/routes/scrobbler.py:153
 #: web/routes/scrobbler.py:205 web/routes/scrobbler.py:245
 #: web/routes/scrobbler.py:268
 msgid "Failed to save credentials"
 msgstr ""
 
-#: web/routes/api.py:290
+#: web/routes/api.py:291
 #, python-format
 msgid ""
 "The fastest poll interval must be a whole number of minutes from %(min)s "
 "to %(max)s"
 msgstr ""
 
-#: web/routes/api.py:297
+#: web/routes/api.py:298
 #, python-format
 msgid ""
 "The idle poll interval must be a whole number of minutes from the fastest"
 " interval (%(fastest)s) to %(max)s"
 msgstr ""
 
-#: web/routes/api.py:368 web/routes/api.py:1123
+#: web/routes/api.py:369 web/routes/api.py:1124
 #, python-format
 msgid "Invalid cron expression: %(error)s"
 msgstr ""
 
-#: web/routes/api.py:377 web/routes/api.py:1131
+#: web/routes/api.py:378 web/routes/api.py:1132
 msgid "Invalid start time: hour must be 0-23, minute 0-59"
 msgstr ""
 
-#: web/routes/api.py:426 web/static/js/modules/settings.js:185
-#: web/static/js/modules/settings.js:236
+#: web/routes/api.py:427 web/static/js/modules/settings.js:122
+#: web/static/js/modules/settings.js:173
 msgid "Failed to save settings"
 msgstr ""
 
-#: web/routes/api.py:456 web/static/js/modules/settings.js:375
-#: web/static/js/modules/settings.js:386
+#: web/routes/api.py:457 web/static/js/modules/settings.js:312
+#: web/static/js/modules/settings.js:323
 msgid "Failed to import settings"
 msgstr ""
 
-#: web/routes/api.py:465 web/static/js/modules/settings.js:394
-#: web/static/js/modules/settings.js:399
+#: web/routes/api.py:466 web/static/js/modules/settings.js:331
+#: web/static/js/modules/settings.js:336
 msgid "Could not download .env.example"
 msgstr ""
 
-#: web/routes/api.py:475
+#: web/routes/api.py:476
 msgid "No webhook URL provided"
 msgstr ""
 
-#: web/routes/api.py:490
+#: web/routes/api.py:491
 msgid "Webhook request failed. Check the URL and try again."
 msgstr ""
 
-#: web/routes/api.py:501
+#: web/routes/api.py:502
 msgid "No Apprise URL provided"
 msgstr ""
 
-#: web/routes/api.py:512
+#: web/routes/api.py:513
 msgid "Apprise test failed. Check the URL(s) and try again."
 msgstr ""
 
-#: web/routes/api.py:592
+#: web/routes/api.py:593
 msgid "Unknown panel"
 msgstr ""
 
-#: web/routes/api.py:649
+#: web/routes/api.py:650
 msgid "Invalid data: 'playlists' array required"
 msgstr ""
 
-#: web/routes/api.py:653
+#: web/routes/api.py:654
 msgid "'playlists' must be an array"
 msgstr ""
 
-#: web/routes/api.py:751
+#: web/routes/api.py:752
 msgid "Failed to save custom playlists"
 msgstr ""
 
-#: web/routes/api.py:841
+#: web/routes/api.py:842
 msgid ""
 "This server can't restart itself: it runs without Gunicorn or the "
 "reloader. Restart it by hand."
 msgstr ""
 
-#: web/routes/api.py:894
+#: web/routes/api.py:895
 msgid "Artist and title are required"
 msgstr ""
 
-#: web/routes/api.py:979 web/routes/scrobbler.py:92 web/routes/scrobbler.py:114
+#: web/routes/api.py:980 web/routes/scrobbler.py:92 web/routes/scrobbler.py:114
 #: web/routes/scrobbler.py:180
 msgid "The listen source is not configured"
 msgstr ""
 
-#: web/routes/api.py:985
+#: web/routes/api.py:986
 #, python-format
 msgid "Failed to fetch from %(source)s"
 msgstr ""
 
-#: web/routes/api.py:988
+#: web/routes/api.py:989
 msgid "Internal error"
 msgstr ""
 
-#: web/routes/api.py:1133
+#: web/routes/api.py:1134
 msgid "Invalid start time format. Use HH:MM."
 msgstr ""
 
-#: web/routes/api.py:1158
+#: web/routes/api.py:1159
 msgid "Failed to configure scheduler. APScheduler may not be installed."
 msgstr ""
 
-#: web/routes/api.py:1161
+#: web/routes/api.py:1162
 #, python-format
 msgid "Invalid value: %(error)s"
 msgstr ""
 
-#: web/routes/api.py:1164
+#: web/routes/api.py:1165
 msgid "Failed to configure scheduler"
 msgstr ""
 
-#: web/routes/api.py:1181
+#: web/routes/api.py:1182
 msgid "Failed to save theme overrides"
 msgstr ""
 
-#: web/routes/api.py:1190 web/routes/api.py:1219 web/routes/api.py:1242
+#: web/routes/api.py:1191 web/routes/api.py:1220 web/routes/api.py:1243
 msgid "Password is required"
 msgstr ""
 
-#: web/routes/api.py:1194
+#: web/routes/api.py:1195
 msgid "Password must be at least 4 characters"
 msgstr ""
 
-#: web/routes/api.py:1209 web/static/js/modules/modals.js:607
+#: web/routes/api.py:1210 web/static/js/modules/modals.js:607
 #: web/static/js/modules/modals.js:618 web/static/js/modules/teleporter.js:91
 #: web/static/js/modules/teleporter.js:104
 msgid "Export failed"
 msgstr ""
 
-#: web/routes/api.py:1221 web/routes/api.py:1244
+#: web/routes/api.py:1222 web/routes/api.py:1245
 msgid "No file provided"
 msgstr ""
 
-#: web/routes/api.py:1229 web/routes/api.py:1252
+#: web/routes/api.py:1230 web/routes/api.py:1253
 msgid "Could not read the file: check your password and try again"
 msgstr ""
 
-#: web/routes/api.py:1232 web/static/js/modules/sync.js:117
+#: web/routes/api.py:1233 web/static/js/modules/sync.js:117
 #: web/static/js/modules/teleporter.js:193
 #: web/static/js/modules/teleporter.js:205
 msgid "Preview failed"
 msgstr ""
 
-#: web/routes/api.py:1255 web/static/js/modules/history.js:1074
+#: web/routes/api.py:1256 web/static/js/modules/history.js:1074
 #: web/static/js/modules/history.js:1083 web/static/js/modules/modals.js:686
-#: web/static/js/modules/modals.js:705 web/static/js/modules/settings.js:928
-#: web/static/js/modules/settings.js:937
+#: web/static/js/modules/modals.js:705 web/static/js/modules/settings.js:879
+#: web/static/js/modules/settings.js:888
 #: web/static/js/modules/teleporter.js:233
 #: web/static/js/modules/teleporter.js:242
 msgid "Import failed"
 msgstr ""
 
-#: web/routes/api.py:1286 web/routes/api.py:1309 web/routes/api.py:1329
-#: web/routes/api.py:1343 web/routes/api.py:1367 web/routes/api.py:1470
-#: web/routes/api.py:1493 web/routes/api.py:1503 web/routes/api.py:1530
-#: web/routes/api.py:1550 web/routes/api.py:1578 web/routes/api.py:1592
+#: web/routes/api.py:1287 web/routes/api.py:1310 web/routes/api.py:1330
+#: web/routes/api.py:1344 web/routes/api.py:1368 web/routes/api.py:1471
+#: web/routes/api.py:1494 web/routes/api.py:1504 web/routes/api.py:1531
+#: web/routes/api.py:1551 web/routes/api.py:1579 web/routes/api.py:1593
 msgid "History database is not enabled"
 msgstr ""
 
-#: web/routes/api.py:1333
+#: web/routes/api.py:1334
 msgid "Sync record not found"
 msgstr ""
 
-#: web/routes/api.py:1411 web/routes/api.py:1422 web/routes/api.py:1442
+#: web/routes/api.py:1412 web/routes/api.py:1423 web/routes/api.py:1443
 msgid "The local history database is not enabled"
 msgstr ""
 
-#: web/routes/api.py:1446 web/routes/api.py:1554
+#: web/routes/api.py:1447 web/routes/api.py:1555
 msgid "No file uploaded"
 msgstr ""
 
-#: web/routes/api.py:1449 web/routes/api.py:1557
+#: web/routes/api.py:1450 web/routes/api.py:1558
 msgid "Invalid import mode"
 msgstr ""
 
-#: web/routes/api.py:1454 web/routes/api.py:1562
+#: web/routes/api.py:1455 web/routes/api.py:1563
 #, python-format
 msgid "Invalid JSON file: %(err)s"
 msgstr ""
 
-#: web/routes/api.py:1460 web/routes/api.py:1568
+#: web/routes/api.py:1461 web/routes/api.py:1569
 msgid "Invalid import file"
 msgstr ""
 
-#: web/routes/api.py:1679
+#: web/routes/api.py:1680
 msgid "Unsupported export format"
 msgstr ""
 
-#: web/routes/api.py:1683
+#: web/routes/api.py:1684
 #, python-format
 msgid ""
 "The template output is not valid .%(ext)s. Choose a plain-text extension "
 "like txt, or use the built-in export."
 msgstr ""
 
-#: web/routes/api.py:1710
+#: web/routes/api.py:1711
 msgid "name is required"
 msgstr ""
 
-#: web/routes/api.py:1713 web/routes/api.py:1727
+#: web/routes/api.py:1714 web/routes/api.py:1728
 msgid "Playlist has no cached tracks to export"
 msgstr ""
 
-#: web/routes/api.py:1723
+#: web/routes/api.py:1724
 msgid "Invalid playlist index"
 msgstr ""
 
-#: web/routes/api.py:1756
+#: web/routes/api.py:1757
 msgid "formats must be a list"
 msgstr ""
 
@@ -579,7 +579,7 @@ msgid "No cached playlists."
 msgstr ""
 
 #: web/static/js/modules/cacheAdmin.js:267
-#: web/static/js/modules/history.js:1076 web/static/js/modules/settings.js:930
+#: web/static/js/modules/history.js:1076 web/static/js/modules/settings.js:881
 msgid "tracks"
 msgstr ""
 
@@ -603,7 +603,7 @@ msgstr ""
 #: web/templates/partials/_panel_history.html:144
 #: web/templates/partials/_panel_history.html:161
 #: web/templates/partials/_panel_scrobbler.html:65
-#: web/templates/partials/_panel_settings.html:600
+#: web/templates/partials/_panel_settings.html:618
 msgid "Loading..."
 msgstr ""
 
@@ -1007,12 +1007,12 @@ msgstr ""
 msgid "n/a"
 msgstr ""
 
-#: web/static/js/modules/history.js:216 web/static/js/modules/settings.js:955
+#: web/static/js/modules/history.js:216 web/static/js/modules/settings.js:906
 msgid "lookups"
 msgstr ""
 
 #: web/static/js/modules/history.js:216 web/static/js/modules/history.js:1076
-#: web/static/js/modules/settings.js:955
+#: web/static/js/modules/settings.js:906
 msgid "syncs"
 msgstr ""
 
@@ -1152,11 +1152,11 @@ msgid "rows pruned"
 msgstr ""
 
 #: web/static/js/modules/history.js:1028 web/static/js/modules/modals.js:650
-#: web/static/js/modules/settings.js:885
+#: web/static/js/modules/settings.js:836
 msgid "Please select a JSON file"
 msgstr ""
 
-#: web/static/js/modules/history.js:1044 web/static/js/modules/settings.js:898
+#: web/static/js/modules/history.js:1044 web/static/js/modules/settings.js:849
 #: web/templates/partials/_panel_history.html:56
 msgid "Tracks"
 msgstr ""
@@ -1174,11 +1174,11 @@ msgid "Actions"
 msgstr ""
 
 #: web/static/js/modules/history.js:1050 web/static/js/modules/modals.js:669
-#: web/static/js/modules/settings.js:904
+#: web/static/js/modules/settings.js:855
 msgid "Invalid JSON file"
 msgstr ""
 
-#: web/static/js/modules/history.js:1076 web/static/js/modules/settings.js:930
+#: web/static/js/modules/history.js:1076 web/static/js/modules/settings.js:881
 msgid "Imported:"
 msgstr ""
 
@@ -1831,7 +1831,7 @@ msgstr ""
 
 #: web/static/js/modules/scrobbler.js:210
 #: web/templates/partials/_modals.html:700
-#: web/templates/partials/_panel_settings.html:682
+#: web/templates/partials/_panel_settings.html:707
 msgid "Dry run"
 msgstr ""
 
@@ -2044,8 +2044,8 @@ msgid "Disconnect %(source)s?"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:545
-#: web/templates/partials/_panel_settings.html:140
-#: web/templates/partials/_panel_settings.html:740
+#: web/templates/partials/_panel_settings.html:141
+#: web/templates/partials/_panel_settings.html:767
 msgid "Disconnect"
 msgstr ""
 
@@ -2059,156 +2059,156 @@ msgstr ""
 msgid "Disconnected from %(source)s"
 msgstr ""
 
-#: web/static/js/modules/settings.js:93 web/static/js/modules/settings.js:133
+#: web/static/js/modules/settings.js:31 web/static/js/modules/settings.js:71
 msgid "Failed to load settings"
 msgstr ""
 
-#: web/static/js/modules/settings.js:170
+#: web/static/js/modules/settings.js:108
 msgid "No changes to save"
 msgstr ""
 
-#: web/static/js/modules/settings.js:220
+#: web/static/js/modules/settings.js:156
 msgid "Settings saved successfully!"
 msgstr ""
 
-#: web/static/js/modules/settings.js:271
+#: web/static/js/modules/settings.js:208
 msgid "Settings saved. Restart the server to apply changes."
 msgstr ""
 
-#: web/static/js/modules/settings.js:272 web/static/js/modules/settings.js:440
+#: web/static/js/modules/settings.js:209 web/static/js/modules/settings.js:377
 msgid "Restart Now"
 msgstr ""
 
-#: web/static/js/modules/settings.js:295
+#: web/static/js/modules/settings.js:232
 msgid "Display settings changed. Reload the page to update."
 msgstr ""
 
-#: web/static/js/modules/settings.js:296
+#: web/static/js/modules/settings.js:233
 msgid "Reload"
 msgstr ""
 
-#: web/static/js/modules/settings.js:337
+#: web/static/js/modules/settings.js:274
 #, python-format
 msgid ""
 "Your configuration is missing %(count)s new setting(s) from a recent "
 "update."
 msgstr ""
 
-#: web/static/js/modules/settings.js:338
+#: web/static/js/modules/settings.js:275
 msgid "Import defaults"
 msgstr ""
 
-#: web/static/js/modules/settings.js:347
+#: web/static/js/modules/settings.js:284
 msgid "view on GitHub"
 msgstr ""
 
-#: web/static/js/modules/settings.js:358
+#: web/static/js/modules/settings.js:295
 msgid ""
 "The .env.example template is missing. Re-download it for your version to "
 "enable default imports."
 msgstr ""
 
-#: web/static/js/modules/settings.js:359
+#: web/static/js/modules/settings.js:296
 msgid "Download template"
 msgstr ""
 
-#: web/static/js/modules/settings.js:379
+#: web/static/js/modules/settings.js:316
 #, python-format
 msgid "Imported %(count)s setting(s). Backup saved as %(backup)s."
 msgstr ""
 
-#: web/static/js/modules/settings.js:381
+#: web/static/js/modules/settings.js:318
 #, python-format
 msgid "Imported %(count)s setting(s)."
 msgstr ""
 
-#: web/static/js/modules/settings.js:396
+#: web/static/js/modules/settings.js:333
 msgid "Downloaded the latest .env.example template."
 msgstr ""
 
-#: web/static/js/modules/settings.js:407
+#: web/static/js/modules/settings.js:344
 msgid "Enter a webhook URL first"
 msgstr ""
 
-#: web/static/js/modules/settings.js:418
+#: web/static/js/modules/settings.js:355
 msgid "Test webhook sent successfully!"
 msgstr ""
 
-#: web/static/js/modules/settings.js:420 web/static/js/modules/settings.js:423
+#: web/static/js/modules/settings.js:357 web/static/js/modules/settings.js:360
 msgid "Webhook test failed"
 msgstr ""
 
-#: web/static/js/modules/settings.js:440
+#: web/static/js/modules/settings.js:377
 msgid "Restarting..."
 msgstr ""
 
-#: web/static/js/modules/settings.js:454
+#: web/static/js/modules/settings.js:391
 msgid ""
 "The server restarts and this page reloads by itself once it answers "
 "again, usually within seconds."
 msgstr ""
 
-#: web/static/js/modules/settings.js:455
+#: web/static/js/modules/settings.js:392
 msgid ""
 "A sync is running right now. If the server restarts before it ends, the "
 "sync may not finish cleanly."
 msgstr ""
 
-#: web/static/js/modules/settings.js:456
+#: web/static/js/modules/settings.js:393
 msgid ""
 "A scrobbler poll is running right now. If the server restarts before it "
 "ends, the poll may not finish cleanly."
 msgstr ""
 
-#: web/static/js/modules/settings.js:458
+#: web/static/js/modules/settings.js:395
 msgid "Restart the server?"
 msgstr ""
 
-#: web/static/js/modules/settings.js:460
+#: web/static/js/modules/settings.js:397
 msgid "Restart"
 msgstr ""
 
-#: web/static/js/modules/settings.js:471 web/static/js/modules/settings.js:473
+#: web/static/js/modules/settings.js:408 web/static/js/modules/settings.js:410
 msgid "Failed to restart server"
 msgstr ""
 
-#: web/static/js/modules/settings.js:477
+#: web/static/js/modules/settings.js:414
 msgid "Server restarting..."
 msgstr ""
 
-#: web/static/js/modules/settings.js:499
+#: web/static/js/modules/settings.js:436
 msgid "Server may have restarted. Please refresh manually."
 msgstr ""
 
-#: web/static/js/modules/settings.js:808 web/static/js/modules/settings.js:815
+#: web/static/js/modules/settings.js:759 web/static/js/modules/settings.js:766
 msgid "Not yet synced: run a sync to build the local history database."
 msgstr ""
 
-#: web/static/js/modules/settings.js:817
+#: web/static/js/modules/settings.js:768
 msgid "unique tracks"
 msgstr ""
 
-#: web/static/js/modules/settings.js:817 web/static/js/modules/sync.js:370
+#: web/static/js/modules/settings.js:768 web/static/js/modules/sync.js:370
 msgid "plays"
 msgstr ""
 
-#: web/static/js/modules/settings.js:832 web/static/js/modules/settings.js:837
+#: web/static/js/modules/settings.js:783 web/static/js/modules/settings.js:788
 msgid "Failed to clear the local history"
 msgstr ""
 
-#: web/static/js/modules/settings.js:834
+#: web/static/js/modules/settings.js:785
 msgid "Local history cleared"
 msgstr ""
 
-#: web/static/js/modules/settings.js:980
+#: web/static/js/modules/settings.js:931
 msgid "APScheduler not installed"
 msgstr ""
 
-#: web/static/js/modules/settings.js:993
+#: web/static/js/modules/settings.js:944
 msgid "Automation Active"
 msgstr ""
 
-#: web/static/js/modules/settings.js:993
+#: web/static/js/modules/settings.js:944
 msgid "Automation Disabled"
 msgstr ""
 
@@ -2471,6 +2471,15 @@ msgid ""
 "take effect."
 msgstr ""
 
+#: web/static/js/modules/tips.js:123
+#, python-format
+msgid "About %(name)s"
+msgstr ""
+
+#: web/static/js/modules/tips.js:136
+msgid "More in the docs"
+msgstr ""
+
 #: web/static/js/modules/utils.js:91
 msgid "Auto-sync enabled"
 msgstr ""
@@ -2527,41 +2536,41 @@ msgstr ""
 msgid "Re-enable in Settings → Display"
 msgstr ""
 
-#: web/templates/dashboard.html:13 web/templates/dashboard.html:22
+#: web/templates/dashboard.html:14 web/templates/dashboard.html:23
 #, python-format
 msgid "Open %(name)s on YouTube Music"
 msgstr ""
 
-#: web/templates/dashboard.html:17
+#: web/templates/dashboard.html:18
 msgid "Main"
 msgstr ""
 
-#: web/templates/dashboard.html:29
+#: web/templates/dashboard.html:30
 msgid "Weekly"
 msgstr ""
 
-#: web/templates/dashboard.html:32
+#: web/templates/dashboard.html:33
 msgid "Scheduled sync enabled"
 msgstr ""
 
-#: web/templates/dashboard.html:37
+#: web/templates/dashboard.html:38
 msgid "Scheduled"
 msgstr ""
 
-#: web/templates/dashboard.html:39
+#: web/templates/dashboard.html:40
 msgid "Server time"
 msgstr ""
 
-#: web/templates/dashboard.html:49 web/templates/dashboard.html:58
+#: web/templates/dashboard.html:50 web/templates/dashboard.html:59
 #: web/templates/partials/_panel_settings.html:81
 msgid "Notifications"
 msgstr ""
 
-#: web/templates/dashboard.html:60
+#: web/templates/dashboard.html:61
 msgid "Clear all"
 msgstr ""
 
-#: web/templates/dashboard.html:61
+#: web/templates/dashboard.html:62
 #: web/templates/partials/_modal_cache_admin.html:142
 #: web/templates/partials/_modals.html:670
 #: web/templates/partials/_modals.html:849
@@ -2570,24 +2579,24 @@ msgstr ""
 #: web/templates/partials/_modals.html:1362
 #: web/templates/partials/_modals.html:1444
 #: web/templates/partials/_modals.html:1522
-#: web/templates/partials/_panel_settings.html:1169
+#: web/templates/partials/_panel_settings.html:1206
 msgid "Close"
 msgstr ""
 
-#: web/templates/dashboard.html:71
+#: web/templates/dashboard.html:72
 msgid "No notifications yet"
 msgstr ""
 
-#: web/templates/dashboard.html:74
+#: web/templates/dashboard.html:75
 msgid "Documentation"
 msgstr ""
 
-#: web/templates/dashboard.html:80
+#: web/templates/dashboard.html:81
 #: web/templates/partials/_modal_cache_admin.html:12
 msgid "Cache Management"
 msgstr ""
 
-#: web/templates/dashboard.html:87
+#: web/templates/dashboard.html:88
 #: web/templates/partials/_panel_settings.html:12
 msgid "Settings"
 msgstr ""
@@ -2787,17 +2796,17 @@ msgid "Your ListenBrainz username"
 msgstr ""
 
 #: web/templates/partials/_modals.html:79
-#: web/templates/partials/_panel_settings.html:151
+#: web/templates/partials/_panel_settings.html:152
 msgid "Username"
 msgstr ""
 
 #: web/templates/partials/_modals.html:80
-#: web/templates/partials/_panel_settings.html:152
+#: web/templates/partials/_panel_settings.html:153
 msgid "Your username"
 msgstr ""
 
 #: web/templates/partials/_modals.html:83
-#: web/templates/partials/_panel_settings.html:156
+#: web/templates/partials/_panel_settings.html:158
 msgid "Last.fm API Key"
 msgstr ""
 
@@ -2839,20 +2848,20 @@ msgid "Paste your ListenBrainz user token, from"
 msgstr ""
 
 #: web/templates/partials/_modals.html:126
-#: web/templates/partials/_panel_settings.html:134
+#: web/templates/partials/_panel_settings.html:135
 msgid "ListenBrainz user token"
 msgstr ""
 
 #: web/templates/partials/_modals.html:127
-#: web/templates/partials/_panel_settings.html:136
+#: web/templates/partials/_panel_settings.html:137
 msgid "Paste your user token"
 msgstr ""
 
 #: web/templates/partials/_modals.html:131
 #: web/templates/partials/_modals.html:138
 #: web/templates/partials/_modals.html:780
-#: web/templates/partials/_panel_settings.html:138
-#: web/templates/partials/_panel_settings.html:737
+#: web/templates/partials/_panel_settings.html:139
+#: web/templates/partials/_panel_settings.html:764
 msgid "Connect"
 msgstr ""
 
@@ -2861,10 +2870,10 @@ msgid "Connecting uses the API secret from step 1."
 msgstr ""
 
 #: web/templates/partials/_modals.html:144
-#: web/templates/partials/_panel_settings.html:144
-#: web/templates/partials/_panel_settings.html:184
-#: web/templates/partials/_panel_settings.html:723
-#: web/templates/partials/_panel_settings.html:743
+#: web/templates/partials/_panel_settings.html:145
+#: web/templates/partials/_panel_settings.html:186
+#: web/templates/partials/_panel_settings.html:749
+#: web/templates/partials/_panel_settings.html:770
 msgid "Checking..."
 msgstr ""
 
@@ -2994,7 +3003,7 @@ msgid "Save Tags"
 msgstr ""
 
 #: web/templates/partials/_modals.html:431
-#: web/templates/partials/_panel_settings.html:298
+#: web/templates/partials/_panel_settings.html:302
 msgid "Playlist Name"
 msgstr ""
 
@@ -3037,7 +3046,7 @@ msgid "Description"
 msgstr ""
 
 #: web/templates/partials/_modals.html:447
-#: web/templates/partials/_panel_settings.html:303
+#: web/templates/partials/_panel_settings.html:307
 msgid "Custom description"
 msgstr ""
 
@@ -3054,23 +3063,23 @@ msgid "Inherit from default"
 msgstr ""
 
 #: web/templates/partials/_modals.html:454
-#: web/templates/partials/_panel_settings.html:316
-#: web/templates/partials/_panel_settings.html:352
-#: web/templates/partials/_panel_settings.html:401
+#: web/templates/partials/_panel_settings.html:321
+#: web/templates/partials/_panel_settings.html:357
+#: web/templates/partials/_panel_settings.html:409
 msgid "Public"
 msgstr ""
 
 #: web/templates/partials/_modals.html:455
-#: web/templates/partials/_panel_settings.html:315
-#: web/templates/partials/_panel_settings.html:351
-#: web/templates/partials/_panel_settings.html:400
+#: web/templates/partials/_panel_settings.html:320
+#: web/templates/partials/_panel_settings.html:356
+#: web/templates/partials/_panel_settings.html:408
 msgid "Unlisted"
 msgstr ""
 
 #: web/templates/partials/_modals.html:456
-#: web/templates/partials/_panel_settings.html:314
-#: web/templates/partials/_panel_settings.html:350
-#: web/templates/partials/_panel_settings.html:399
+#: web/templates/partials/_panel_settings.html:319
+#: web/templates/partials/_panel_settings.html:355
+#: web/templates/partials/_panel_settings.html:407
 msgid "Private"
 msgstr ""
 
@@ -3324,12 +3333,12 @@ msgid "Include as many matching tracks as possible"
 msgstr ""
 
 #: web/templates/partials/_modals.html:590
-#: web/templates/partials/_panel_settings.html:307
+#: web/templates/partials/_panel_settings.html:312
 msgid "Track Limit"
 msgstr ""
 
 #: web/templates/partials/_modals.html:596
-#: web/templates/partials/_panel_settings.html:570
+#: web/templates/partials/_panel_settings.html:586
 msgid "Backfill"
 msgstr ""
 
@@ -3501,9 +3510,9 @@ msgid "Paste request headers or cURL command here..."
 msgstr ""
 
 #: web/templates/partials/_modals.html:796
-#: web/templates/partials/_panel_settings.html:1016
-#: web/templates/partials/_panel_settings.html:1033
-#: web/templates/partials/_panel_settings.html:1050
+#: web/templates/partials/_panel_settings.html:1052
+#: web/templates/partials/_panel_settings.html:1069
+#: web/templates/partials/_panel_settings.html:1086
 msgid "Export / Import"
 msgstr ""
 
@@ -3636,7 +3645,7 @@ msgstr ""
 
 #: web/templates/partials/_modals.html:991
 #: web/templates/partials/_modals.html:1005
-#: web/templates/partials/_panel_settings.html:951
+#: web/templates/partials/_panel_settings.html:983
 msgid "Clear History Database"
 msgstr ""
 
@@ -3647,8 +3656,8 @@ msgid ""
 msgstr ""
 
 #: web/templates/partials/_modals.html:1019
-#: web/templates/partials/_panel_settings.html:898
-#: web/templates/partials/_panel_settings.html:1022
+#: web/templates/partials/_panel_settings.html:927
+#: web/templates/partials/_panel_settings.html:1058
 msgid "History Database"
 msgstr ""
 
@@ -3682,7 +3691,7 @@ msgstr ""
 
 #: web/templates/partials/_modals.html:1081
 #: web/templates/partials/_modals.html:1097
-#: web/templates/partials/_panel_settings.html:889
+#: web/templates/partials/_panel_settings.html:917
 msgid "Clear Local History"
 msgstr ""
 
@@ -3694,8 +3703,8 @@ msgid ""
 msgstr ""
 
 #: web/templates/partials/_modals.html:1112
-#: web/templates/partials/_panel_settings.html:867
-#: web/templates/partials/_panel_settings.html:1039
+#: web/templates/partials/_panel_settings.html:895
+#: web/templates/partials/_panel_settings.html:1075
 msgid "Local History"
 msgstr ""
 
@@ -3713,7 +3722,7 @@ msgid ""
 msgstr ""
 
 #: web/templates/partials/_modals.html:1181
-#: web/templates/partials/_panel_settings.html:1056
+#: web/templates/partials/_panel_settings.html:1092
 msgid "Teleporter"
 msgstr ""
 
@@ -3911,7 +3920,7 @@ msgid "Reset to parent"
 msgstr ""
 
 #: web/templates/partials/_modals.html:1557
-#: web/templates/partials/_panel_settings.html:1178
+#: web/templates/partials/_panel_settings.html:1215
 msgid "Save"
 msgstr ""
 
@@ -4332,7 +4341,7 @@ msgid "Ranking & Search"
 msgstr ""
 
 #: web/templates/partials/_panel_settings.html:73
-#: web/templates/partials/_panel_settings.html:595
+#: web/templates/partials/_panel_settings.html:613
 msgid "Automation"
 msgstr ""
 
@@ -4367,287 +4376,287 @@ msgid ""
 "ListenBrainz is free."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:131
+#: web/templates/partials/_panel_settings.html:132
 msgid "Your listens are public on ListenBrainz, so reading them needs no token."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:146
+#: web/templates/partials/_panel_settings.html:147
 msgid "Copy it from"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:148
+#: web/templates/partials/_panel_settings.html:149
 msgid ""
 "Needed for scrobbling and for the first download of your whole history, "
 "and it makes track lookups faster. It is stored in .env and never shown "
 "here."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:153
+#: web/templates/partials/_panel_settings.html:155
 msgid "Your username on the server you picked as the listen source"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:159
+#: web/templates/partials/_panel_settings.html:161
 msgid "Get yours at"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:163
-#: web/templates/partials/_panel_settings.html:709
+#: web/templates/partials/_panel_settings.html:165
+#: web/templates/partials/_panel_settings.html:735
 msgid "Last.fm API Secret"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:167
+#: web/templates/partials/_panel_settings.html:169
 msgid ""
 "Only needed for the history scrobbler (Automation). Last.fm shows an API "
 "account's shared secret only when the account is created; without it, "
 "create a new API account and use its key and secret together:"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:171
+#: web/templates/partials/_panel_settings.html:173
 msgid "YouTube Music Auth"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:180
+#: web/templates/partials/_panel_settings.html:182
 msgid "Regenerate"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:187
+#: web/templates/partials/_panel_settings.html:190
 msgid "Update browser.json with new credentials from your browser"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:206
+#: web/templates/partials/_panel_settings.html:209
 msgid "Theme & Language"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:210
+#: web/templates/partials/_panel_settings.html:213
 msgid "Theme"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:212
+#: web/templates/partials/_panel_settings.html:215
 msgid "Dark (Default)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:213
+#: web/templates/partials/_panel_settings.html:216
 msgid "Light"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:216
+#: web/templates/partials/_panel_settings.html:219
 msgid "Color scheme for the interface"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:220
+#: web/templates/partials/_panel_settings.html:223
 msgid "Language"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:226
+#: web/templates/partials/_panel_settings.html:229
 msgid "Interface language (requires reload)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:229
+#: web/templates/partials/_panel_settings.html:232
 msgid "Date format"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:231
+#: web/templates/partials/_panel_settings.html:234
 msgid "Auto (browser locale)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:232
+#: web/templates/partials/_panel_settings.html:235
 msgid "Day/Month (31/12)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:233
+#: web/templates/partials/_panel_settings.html:236
 msgid "Month/Day (12/31)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:235
+#: web/templates/partials/_panel_settings.html:238
 msgid "How dates are displayed in the interface"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:238
-#: web/templates/partials/_panel_settings.html:378
+#: web/templates/partials/_panel_settings.html:241
+#: web/templates/partials/_panel_settings.html:385
 msgid "Timezone"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:241
+#: web/templates/partials/_panel_settings.html:244
 msgid ""
 "Default IANA timezone (e.g. Europe/Berlin, America/New_York) used for "
 "weekly-playlist week boundaries and session hours. Weekly and session "
 "timezones inherit this unless overridden."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:246
+#: web/templates/partials/_panel_settings.html:249
 msgid "Use custom colors"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:249
+#: web/templates/partials/_panel_settings.html:252
 msgid "Apply your saved custom colors on top of the selected theme."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:251
+#: web/templates/partials/_panel_settings.html:253
 msgid "Customize colors"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:257
+#: web/templates/partials/_panel_settings.html:258
 msgid "Use 24-hour clock"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:263
+#: web/templates/partials/_panel_settings.html:264
 msgid "Display tips"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:265
+#: web/templates/partials/_panel_settings.html:267
 msgid "Show the helper info banners at the top of each tab"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:270
+#: web/templates/partials/_panel_settings.html:272
 msgid "Show \"Now Playing\" from the listen source"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:272
+#: web/templates/partials/_panel_settings.html:275
 msgid "Display currently playing track in the header"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:275
+#: web/templates/partials/_panel_settings.html:278
 msgid "Now Playing Poll Interval (seconds)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:277
+#: web/templates/partials/_panel_settings.html:281
 msgid "How often to check for currently playing track (5-120 seconds)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:294
+#: web/templates/partials/_panel_settings.html:298
 msgid "Main Playlist"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:299
+#: web/templates/partials/_panel_settings.html:303
 msgid "Recents (auto)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:302
+#: web/templates/partials/_panel_settings.html:306
 msgid "Playlist Description"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:304
+#: web/templates/partials/_panel_settings.html:309
 msgid "Leave empty to auto-generate based on your username and ranking mode"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:309
+#: web/templates/partials/_panel_settings.html:314
 msgid "Target number of tracks in playlist"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:312
+#: web/templates/partials/_panel_settings.html:317
 msgid "Playlist Visibility"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:322
+#: web/templates/partials/_panel_settings.html:327
 msgid "Deduplicate tracks"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:337
+#: web/templates/partials/_panel_settings.html:342
 msgid "Weekly Playlists"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:343
+#: web/templates/partials/_panel_settings.html:348
 msgid "Enable weekly playlists"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:347
+#: web/templates/partials/_panel_settings.html:352
 msgid "Weekly Playlist Visibility"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:349
-#: web/templates/partials/_panel_settings.html:398
+#: web/templates/partials/_panel_settings.html:354
+#: web/templates/partials/_panel_settings.html:406
 msgid "Inherit from main"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:356
+#: web/templates/partials/_panel_settings.html:361
 msgid "Week Start Day"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:358
+#: web/templates/partials/_panel_settings.html:363
 msgid "Monday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:359
+#: web/templates/partials/_panel_settings.html:364
 msgid "Tuesday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:360
+#: web/templates/partials/_panel_settings.html:365
 msgid "Wednesday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:361
+#: web/templates/partials/_panel_settings.html:366
 msgid "Thursday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:362
+#: web/templates/partials/_panel_settings.html:367
 msgid "Friday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:363
+#: web/templates/partials/_panel_settings.html:368
 msgid "Saturday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:364
+#: web/templates/partials/_panel_settings.html:369
 msgid "Sunday"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:368
+#: web/templates/partials/_panel_settings.html:373
 msgid "Keep Weeks"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:370
+#: web/templates/partials/_panel_settings.html:376
 msgid "How many weeks to keep (0 = keep all)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:373
+#: web/templates/partials/_panel_settings.html:379
 msgid "Playlist Prefix"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:374
+#: web/templates/partials/_panel_settings.html:380
 msgid "(derived from main name)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:375
+#: web/templates/partials/_panel_settings.html:382
 msgid "Override weekly playlist name prefix"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:380
+#: web/templates/partials/_panel_settings.html:388
 msgid ""
 "E.g., Europe/Berlin, America/New_York. Leave blank to inherit the general"
 " timezone."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:392
+#: web/templates/partials/_panel_settings.html:400
 #: web/templates/partials/_tabs.html:10
 msgid "Custom Playlists"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:396
+#: web/templates/partials/_panel_settings.html:404
 msgid "Custom Playlist Visibility"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:405
+#: web/templates/partials/_panel_settings.html:413
 #, python-format
 msgid "Minimum tag share (%%)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:407
+#: web/templates/partials/_panel_settings.html:416
 msgid "Minimum share of the top tag's votes to include, in percent"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:410
+#: web/templates/partials/_panel_settings.html:419
 msgid "Sleep Between Tag Fetches (seconds)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:412
+#: web/templates/partials/_panel_settings.html:422
 msgid "Delay between tag API calls to avoid rate limiting"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:415
+#: web/templates/partials/_panel_settings.html:425
 msgid "Discovery Rediscover Window (days)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:418
+#: web/templates/partials/_panel_settings.html:428
 msgid ""
 "For discovery playlists that exclude already-heard tracks: only treat "
 "tracks played within the last N days as \"already heard\". Older "
@@ -4655,79 +4664,79 @@ msgid ""
 " Works with both recent scrobbles and the local database."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:431
+#: web/templates/partials/_panel_settings.html:441
 msgid "Export Formats"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:436
+#: web/templates/partials/_panel_settings.html:446
 msgid ""
 "Reusable playlist export templates. Build and manage them, then apply any"
 " saved format from a playlist's Export menu."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:440
+#: web/templates/partials/_panel_settings.html:450
 msgid "New format"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:443
+#: web/templates/partials/_panel_settings.html:453
 msgid "Restore defaults"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:461
+#: web/templates/partials/_panel_settings.html:471
 msgid "Track Ranking"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:467
+#: web/templates/partials/_panel_settings.html:477
 msgid "Use recency weighting"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:469
+#: web/templates/partials/_panel_settings.html:480
 msgid "Rank by play count + recency (off = most recent first)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:472
+#: web/templates/partials/_panel_settings.html:483
 msgid "Recency Half-Life (hours)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:474
+#: web/templates/partials/_panel_settings.html:486
 msgid "How fast recency decays (lower = favor newer tracks)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:477
+#: web/templates/partials/_panel_settings.html:489
 msgid "Play Weight (0.0-1.0)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:479
+#: web/templates/partials/_panel_settings.html:492
 msgid "0.0 = pure recency, 1.0 = pure play count"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:482
+#: web/templates/partials/_panel_settings.html:495
 msgid "Minimum Plays"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:485
+#: web/templates/partials/_panel_settings.html:498
 msgid ""
 "Gate tracks: must be scrobbled at least this many times in the fetched "
 "window (1 = no gate)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:488
+#: web/templates/partials/_panel_settings.html:501
 msgid "Play-count normalization"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:490
+#: web/templates/partials/_panel_settings.html:503
 msgid "Linear (default)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:491
+#: web/templates/partials/_panel_settings.html:504
 msgid "Logarithmic"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:492
+#: web/templates/partials/_panel_settings.html:505
 msgid "Percentile rank"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:495
+#: web/templates/partials/_panel_settings.html:508
 msgid ""
 "How play counts convert to a score. Linear divides by the top track (one "
 "500-play outlier flattens everything else). Logarithmic compresses big "
@@ -4735,11 +4744,11 @@ msgid ""
 "and scores by position, giving the most balanced spread."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:498
+#: web/templates/partials/_panel_settings.html:511
 msgid "Velocity Weight (0.0-1.0)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:501
+#: web/templates/partials/_panel_settings.html:514
 msgid ""
 "Blends in a trending signal based on plays-per-day (how tightly a track’s"
 " plays cluster in time). 0.0 = off. Raise it to favor tracks you are "
@@ -4747,11 +4756,11 @@ msgid ""
 "across months."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:506
+#: web/templates/partials/_panel_settings.html:519
 msgid "Session weighting"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:509
+#: web/templates/partials/_panel_settings.html:522
 msgid ""
 "Give extra weight to plays that happened during your preferred listening "
 "hours (e.g. an evening session) over background/late-night scrobbles. "
@@ -4759,146 +4768,146 @@ msgid ""
 " history DB."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:512
+#: web/templates/partials/_panel_settings.html:525
 msgid "Session Hours"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:515
+#: web/templates/partials/_panel_settings.html:528
 msgid ""
 "Preferred listening window as START-END in 24h local time (half-open, may"
 " wrap past midnight, e.g. 22-4). Used only when session weighting is on."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:518
+#: web/templates/partials/_panel_settings.html:531
 msgid "Session Timezone"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:521
+#: web/templates/partials/_panel_settings.html:534
 msgid ""
 "IANA timezone for the session window (e.g. America/New_York). Leave blank"
 " to inherit the general timezone."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:533
+#: web/templates/partials/_panel_settings.html:546
 msgid "Search Behavior"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:539
+#: web/templates/partials/_panel_settings.html:552
 msgid "Use anonymous search"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:541
+#: web/templates/partials/_panel_settings.html:554
 msgid "Recommended for better search results"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:544
+#: web/templates/partials/_panel_settings.html:557
 msgid "Early Termination Score (0.0-1.0)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:546
+#: web/templates/partials/_panel_settings.html:560
 msgid "Stop search early if match score exceeds this"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:549
+#: web/templates/partials/_panel_settings.html:563
 msgid "Sleep Between Searches (seconds)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:551
+#: web/templates/partials/_panel_settings.html:566
 msgid "Delay between searches to avoid rate limiting"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:554
+#: web/templates/partials/_panel_settings.html:569
 msgid "Max Search Workers"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:556
+#: web/templates/partials/_panel_settings.html:572
 msgid "Parallel search threads (higher = faster but more API load)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:574
+#: web/templates/partials/_panel_settings.html:590
 msgid "Max Raw Scrobbles"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:576
+#: web/templates/partials/_panel_settings.html:593
 msgid "Max scrobbles to fetch (0 = unlimited)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:579
+#: web/templates/partials/_panel_settings.html:596
 msgid "Backfill Passes"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:581
+#: web/templates/partials/_panel_settings.html:599
 msgid "Additional fetch attempts if below LIMIT (0 = disabled)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:607
+#: web/templates/partials/_panel_settings.html:625
 msgid "Enable automated sync"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:609
+#: web/templates/partials/_panel_settings.html:628
 msgid "Automatically run sync at scheduled intervals"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:614
+#: web/templates/partials/_panel_settings.html:633
 msgid "Include custom playlists"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:616
+#: web/templates/partials/_panel_settings.html:636
 msgid "Also sync custom tag & artist playlists after each scheduled run"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:619
+#: web/templates/partials/_panel_settings.html:639
 msgid "Custom sync frequency"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:621
+#: web/templates/partials/_panel_settings.html:642
 msgid ""
 "Run custom playlist sync every N main syncs (1 = every time, 3 = every "
 "3rd sync)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:624
+#: web/templates/partials/_panel_settings.html:645
 msgid "Schedule Type"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:626
+#: web/templates/partials/_panel_settings.html:647
 msgid "Interval (every N hours)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:627
-#: web/templates/partials/_panel_settings.html:641
+#: web/templates/partials/_panel_settings.html:648
+#: web/templates/partials/_panel_settings.html:664
 msgid "Cron Expression"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:631
+#: web/templates/partials/_panel_settings.html:652
 msgid "Interval (hours)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:633
+#: web/templates/partials/_panel_settings.html:655
 msgid "How often to sync (e.g., 6 = every 6 hours)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:636
+#: web/templates/partials/_panel_settings.html:658
 msgid "Starting at (optional)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:638
+#: web/templates/partials/_panel_settings.html:661
 msgid "Anchor time for intervals (e.g., 00:00 → 0, 6, 12, 18h)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:643
+#: web/templates/partials/_panel_settings.html:667
 msgid "Standard cron format: minute hour day month weekday (server time)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:652
+#: web/templates/partials/_panel_settings.html:676
 msgid "Next run:"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:666
+#: web/templates/partials/_panel_settings.html:690
 msgid "History Scrobbler"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:669
+#: web/templates/partials/_panel_settings.html:693
 msgid ""
 "Scrobbles what you play in the YouTube Music apps (for example on a "
 "phone, where no scrobbler runs) by reading your YouTube Music history "
@@ -4906,25 +4915,25 @@ msgid ""
 "Decisions show on the Scrobbler tab."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:675
+#: web/templates/partials/_panel_settings.html:699
 msgid "Enable history scrobbler"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:677
+#: web/templates/partials/_panel_settings.html:702
 msgid "Poll the YouTube Music history on the built-in scheduler"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:684
+#: web/templates/partials/_panel_settings.html:710
 msgid ""
 "Record every decision without sending anything. Turn off to scrobble for "
 "real."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:689
+#: web/templates/partials/_panel_settings.html:715
 msgid "Leave plays to a real-time scrobbler"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:692
+#: web/templates/partials/_panel_settings.html:718
 msgid ""
 "YouTube Music plays on one device at a time: a play from while another "
 "scrobbler was active (now playing, or scrobbling around it) happened on "
@@ -4932,11 +4941,11 @@ msgid ""
 "that scrobbler also scrobbles other players."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:695
+#: web/templates/partials/_panel_settings.html:721
 msgid "Fastest poll interval (minutes)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:699
+#: web/templates/partials/_panel_settings.html:725
 #, python-format
 msgid ""
 "How often to read the history while it changes (%(min)s-%(max)s). A "
@@ -4944,11 +4953,11 @@ msgid ""
 "are certain. The documentation has the numbers."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:702
+#: web/templates/partials/_panel_settings.html:728
 msgid "Idle poll interval (minutes)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:706
+#: web/templates/partials/_panel_settings.html:732
 #, python-format
 msgid ""
 "How often to read the history after 30 minutes without a change (from the"
@@ -4957,11 +4966,11 @@ msgid ""
 "slow polling down further."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:711
+#: web/templates/partials/_panel_settings.html:737
 msgid "Set it under General, Credentials"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:713
+#: web/templates/partials/_panel_settings.html:739
 msgid ""
 "Connecting to Last.fm needs the shared secret of your API account. "
 "Last.fm shows it only when the account is created; without it, create a "
@@ -4969,313 +4978,313 @@ msgid ""
 "Credentials:"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:717
-#: web/templates/partials/_panel_settings.html:729
+#: web/templates/partials/_panel_settings.html:743
+#: web/templates/partials/_panel_settings.html:756
 msgid "Scrobbling access"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:720
+#: web/templates/partials/_panel_settings.html:746
 msgid "Connect the token under General, Credentials"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:726
+#: web/templates/partials/_panel_settings.html:753
 msgid ""
 "ListenBrainz takes plays with your user token; nothing else needs "
 "approving."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:748
+#: web/templates/partials/_panel_settings.html:775
 msgid ""
 "Scrobbling needs your approval once, on the server's own page. The "
 "session key is stored in .env like your other credentials and is never "
 "shown here."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:762
+#: web/templates/partials/_panel_settings.html:789
 msgid "Notifications (Apprise)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:766
+#: web/templates/partials/_panel_settings.html:793
 msgid "Apprise URLs"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:770
-#: web/templates/partials/_panel_settings.html:771
+#: web/templates/partials/_panel_settings.html:797
+#: web/templates/partials/_panel_settings.html:798
 msgid "Send a test to this URL"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:778
-#: web/templates/partials/_panel_settings.html:779
+#: web/templates/partials/_panel_settings.html:805
+#: web/templates/partials/_panel_settings.html:806
 msgid "Add URL"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:789
+#: web/templates/partials/_panel_settings.html:816
 msgid ""
 "Add one or more Apprise service URLs. Supports Discord, ntfy, Slack, "
 "Telegram, Gotify, and 100+ services. Double-click a saved URL to edit it."
 " See the Apprise docs (appriseit.com) for URL formats."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:792
-#: web/templates/partials/_panel_settings.html:822
+#: web/templates/partials/_panel_settings.html:819
+#: web/templates/partials/_panel_settings.html:849
 msgid "Send notifications for"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:794
-#: web/templates/partials/_panel_settings.html:825
+#: web/templates/partials/_panel_settings.html:821
+#: web/templates/partials/_panel_settings.html:852
 msgid "Errors only"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:795
-#: web/templates/partials/_panel_settings.html:826
+#: web/templates/partials/_panel_settings.html:822
+#: web/templates/partials/_panel_settings.html:853
 msgid "All syncs"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:797
+#: web/templates/partials/_panel_settings.html:824
 msgid "Choose when to send notifications"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:809
+#: web/templates/partials/_panel_settings.html:836
 msgid "Webhook (Legacy)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:812
+#: web/templates/partials/_panel_settings.html:839
 msgid ""
 "Deprecated: the generic webhook is superseded by Apprise above. It still "
 "works for existing setups but will be removed in a future release. Leave "
 "the URL blank to disable it."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:816
+#: web/templates/partials/_panel_settings.html:843
 msgid "Webhook URL"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:819
+#: web/templates/partials/_panel_settings.html:846
 msgid ""
 "Receives a JSON POST with sync results. Works with ntfy, Discord, Slack, "
 "or any HTTP endpoint."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:834
+#: web/templates/partials/_panel_settings.html:861
 msgid "Test"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:837
+#: web/templates/partials/_panel_settings.html:865
 msgid "Choose when to send webhook notifications"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:842
+#: web/templates/partials/_panel_settings.html:870
 msgid "Allow private/LAN webhook URLs"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:845
+#: web/templates/partials/_panel_settings.html:873
 msgid ""
 "Enable only if your webhook points to a local address (e.g. a self-hosted"
 " ntfy or Gotify on your network). Off by default to prevent server-side "
 "request forgery."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:860
+#: web/templates/partials/_panel_settings.html:888
 msgid "Local Databases"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:863
+#: web/templates/partials/_panel_settings.html:891
 msgid ""
 "Optional local SQLite databases stored under runtime/. They power richer "
 "playlist ranking and analytics and never leave your instance. Back them "
 "up from Data Management below."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:872
+#: web/templates/partials/_panel_settings.html:900
 msgid "Use local history database"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:875
+#: web/templates/partials/_panel_settings.html:903
 msgid ""
 "Read your full listening history into a local database and rank playlists"
 " by lifetime plays + recency. The first sync downloads your entire "
 "history (may take a while); later syncs only fetch new scrobbles."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:879
+#: web/templates/partials/_panel_settings.html:907
 msgid ""
 "Heads up: enabling this changes how the main playlist is built (lifetime "
 "plays instead of recent tracks), so the resulting playlist may look "
 "noticeably different."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:892
+#: web/templates/partials/_panel_settings.html:921
 msgid ""
 "Clearing resets the sync watermark, so the next sync reads your full "
 "listening history again. Backup and restore from Data Management below."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:903
+#: web/templates/partials/_panel_settings.html:932
 msgid "Enable history database"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:905
+#: web/templates/partials/_panel_settings.html:935
 msgid ""
 "Store track lookups, sync runs, and actions in a local SQLite database "
 "for analytics"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:911
+#: web/templates/partials/_panel_settings.html:941
 msgid "Max DB Size (MB)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:913
+#: web/templates/partials/_panel_settings.html:944
 msgid "Auto-prune oldest records when exceeded. 0 = unlimited."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:916
+#: web/templates/partials/_panel_settings.html:947
 msgid "Retention (days)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:918
+#: web/templates/partials/_panel_settings.html:950
 msgid ""
 "Auto-delete syncs &amp; actions older than N days after each sync. 0 = "
 "keep forever."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:924
+#: web/templates/partials/_panel_settings.html:956
 msgid ""
 "Import existing data from your search cache and overrides into the "
 "history database."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:934
+#: web/templates/partials/_panel_settings.html:966
 msgid "Backfill from Cache"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:942
+#: web/templates/partials/_panel_settings.html:974
 msgid "Vacuum &amp; Prune"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:955
+#: web/templates/partials/_panel_settings.html:987
 msgid "Backup and restore the history database from Data Management below."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:969
+#: web/templates/partials/_panel_settings.html:1001
 msgid "Caching"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:973
+#: web/templates/partials/_panel_settings.html:1005
 msgid "Search Cache TTL (days)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:975
+#: web/templates/partials/_panel_settings.html:1008
 msgid "Days before cached searches expire (0 = never)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:978
+#: web/templates/partials/_panel_settings.html:1011
 msgid "Not-Found Cache TTL (days)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:980
+#: web/templates/partials/_panel_settings.html:1014
 msgid "Days before \"not found\" results are retried"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:983
+#: web/templates/partials/_panel_settings.html:1017
 msgid "Tag Cache TTL (days)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:985
+#: web/templates/partials/_panel_settings.html:1020
 msgid "Days before cached tags expire (0 = never)"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:998
+#: web/templates/partials/_panel_settings.html:1033
 msgid "Data Management"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1001
+#: web/templates/partials/_panel_settings.html:1036
 msgid ""
 "Back up, restore, or migrate your data. Each option covers a different "
 "scope."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1006
+#: web/templates/partials/_panel_settings.html:1041
 msgid "Overrides &amp; Blacklist"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1007
+#: web/templates/partials/_panel_settings.html:1043
 msgid "Manual fixes, tag overrides, and the blacklist (JSON, plaintext)."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1024
+#: web/templates/partials/_panel_settings.html:1060
 msgid ""
 "Full track / sync / action log as a JSON dump (plaintext). Import "
 "supports merge or replace."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1041
+#: web/templates/partials/_panel_settings.html:1077
 msgid ""
 "Full scrobble history (artist, track, play counts) as a JSON dump "
 "(plaintext). Import supports merge or replace."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1058
+#: web/templates/partials/_panel_settings.html:1094
 msgid ""
 "Encrypted bundle (AES-256-GCM) of everything above plus caches, for "
 "moving between instances."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1067
+#: web/templates/partials/_panel_settings.html:1103
 msgid "Open Teleporter"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1080
+#: web/templates/partials/_panel_settings.html:1116
 msgid "Reliability & Retries"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1084
+#: web/templates/partials/_panel_settings.html:1120
 msgid "YTM API Max Retries"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1088
+#: web/templates/partials/_panel_settings.html:1124
 msgid "Listen Source Max Retries"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1092
+#: web/templates/partials/_panel_settings.html:1128
 msgid "Max Consecutive Empty Pages"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1094
+#: web/templates/partials/_panel_settings.html:1131
 msgid "Stop after N pages with no new tracks"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1099
+#: web/templates/partials/_panel_settings.html:1136
 msgid "Force IPv4"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1101
+#: web/templates/partials/_panel_settings.html:1138
 msgid "Helps with flaky IPv6 connections"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1115
+#: web/templates/partials/_panel_settings.html:1152
 msgid "Server"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1121
+#: web/templates/partials/_panel_settings.html:1158
 msgid "Restart server"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1124
+#: web/templates/partials/_panel_settings.html:1161
 msgid "Waiting for the server to come back..."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1128
+#: web/templates/partials/_panel_settings.html:1165
 msgid ""
 "Restarts the web server and the scheduler, for example when a saved "
 "change asks for a restart. The page reloads by itself once the server is "
 "back."
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1143
+#: web/templates/partials/_panel_settings.html:1180
 msgid "Logging"
 msgstr ""
 
-#: web/templates/partials/_panel_settings.html:1147
+#: web/templates/partials/_panel_settings.html:1184
 msgid "Log Level"
 msgstr ""
 

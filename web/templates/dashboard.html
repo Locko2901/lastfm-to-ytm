@@ -3,6 +3,7 @@
 {% block body_attrs %} data-needs-setup="{{ 'true' if needs_setup else 'false' }}"
 data-needs-auth="{{ 'true' if needs_auth else 'false' }}"
 data-listen-source="{{ notices.source }}"
+data-docs-url="{{ docs_url }}"
 class="{% if not display_tips %}tips-hidden{% endif %}"
 {% endblock %}
 {% block header_actions %}

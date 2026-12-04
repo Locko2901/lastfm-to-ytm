@@ -6,6 +6,7 @@ import { closeModal, showModal } from "./modals.js"
 import { refreshNotices } from "./notices.js"
 import { loadScrobblerData, offerDryRunPlays, refreshScrobblerAuthStatus, rerenderScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
 import { setTabVisibility } from "./tabs.js"
+import { bindTips, enhanceTips, hideTip } from "./tips.js"
 import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, insertBanner, invalidateSettingsCache, removeBanner, showToast } from "./utils.js"
 
 const UI_RELOAD_SETTINGS = ["USE_24_HOUR_CLOCK", "DATE_FORMAT"]
@@ -509,6 +510,8 @@ export function initSettings(switchTabFn) {
   initLocale()
   initSettingsNav()
   initCollapsibleSections()
+  enhanceTips(document.getElementById("settingsModal") || undefined)
+  bindTips()
   initConditionalSettings()
   initSourceSelect()
   initHistoryDbToggle()
@@ -548,6 +551,7 @@ function initSettingsNav() {
     }
     const scroller = document.querySelector(".settings-pages")
     if (scroller) scroller.scrollTop = 0
+    hideTip()
   }
 
   for (const item of items) {
@@ -597,16 +601,24 @@ function initCollapsibleSections() {
     }
 
     section.classList.add("is-collapsible")
+    // The heading's name is the button; a tip's question mark can then sit beside it (not inside a button).
+    let toggleEl = title.querySelector(":scope > .settings-section-toggle")
+    if (!toggleEl) {
+      toggleEl = document.createElement("span")
+      toggleEl.className = "settings-section-toggle"
+      toggleEl.append(...[...title.childNodes].filter(node => !node.classList?.contains("settings-section-chevron")))
+      title.prepend(toggleEl)
+    }
     if (!title.querySelector(".settings-section-chevron")) {
       title.insertAdjacentHTML("beforeend", CHEVRON_SVG)
     }
-    title.setAttribute("data-settings-toggle", "")
-    title.setAttribute("role", "button")
-    title.setAttribute("tabindex", "0")
+    toggleEl.setAttribute("data-settings-toggle", "")
+    toggleEl.setAttribute("role", "button")
+    toggleEl.setAttribute("tabindex", "0")
 
     const applyState = isCollapsed => {
       section.classList.toggle("collapsed", isCollapsed)
-      title.setAttribute("aria-expanded", isCollapsed ? "false" : "true")
+      toggleEl.setAttribute("aria-expanded", isCollapsed ? "false" : "true")
     }
 
     applyState(collapsed.has(key))
@@ -619,8 +631,11 @@ function initCollapsibleSections() {
       saveCollapsedSections(collapsed)
     }
 
-    title.addEventListener("click", toggle)
-    title.addEventListener("keydown", e => {
+    title.addEventListener("click", e => {
+      if (e.target.closest(".tip-btn, .tip")) return
+      toggle()
+    })
+    toggleEl.addEventListener("keydown", e => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault()
         toggle()

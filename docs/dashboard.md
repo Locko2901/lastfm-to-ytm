@@ -30,7 +30,7 @@ The web dashboard is always included with the Docker setup. It provides a full m
     ![Playlists](screenshots/playlists.png)
 
 - **Cache management modal**: Header button (database icon) opens a dedicated modal with three tabs: **Search cache** (bulk select/delete entries, clear all not-found, clear everything), **Tag cache** (filter by artist/title/tag name, bulk delete), and **Playlist cache** (expand each cached playlist, remove individual tracks or whole playlist entries). Use this for surgical cleanup when a single bad cache entry is causing repeated wrong matches.
-- **Settings modal**: Edit all configuration (listen source, playlist options, search tuning, weekly settings, etc.) without touching `.env`. Changes take effect on the next sync.
+- **Settings modal**: Edit all configuration (listen source, playlist options, search tuning, weekly settings, etc.) without touching `.env`. Each setting shows its name and its control; the question mark beside the name explains it and links to its entry in these docs. Changes take effect on the next sync, a change to the [schedule](#integrated-scheduler) after a [restart](#restarting-the-server).
 
 ??? example "Screenshot: Settings modal"
     ![Settings Modal](screenshots/settings_modal.png)
@@ -128,13 +128,13 @@ The web dashboard includes a built-in scheduler (powered by APScheduler) so you 
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `AUTO_SYNC_ENABLED` | `false` | Enable the built-in scheduler |
-| `AUTO_SYNC_TYPE` | `interval` | `interval` or `cron` |
-| `AUTO_SYNC_INTERVAL_HOURS` | `6` | Hours between syncs (interval mode) |
-| `AUTO_SYNC_START_TIME` | | HH:MM anchor for interval start (e.g., `00:00`) |
-| `AUTO_SYNC_CRON` | `0 */6 * * *` | Cron expression (cron mode) |
-| `AUTO_TAG_SYNC_ENABLED` | `false` | Also sync custom playlists (tags & artists) after each scheduled run |
-| `AUTO_TAG_SYNC_FREQUENCY` | `1` | Run custom playlist sync every N main syncs (`1` = every time) |
+| <span id="auto-sync-enabled"></span>`AUTO_SYNC_ENABLED` | `false` | Enable the built-in scheduler |
+| <span id="auto-sync-type"></span>`AUTO_SYNC_TYPE` | `interval` | `interval` or `cron` |
+| <span id="auto-sync-interval-hours"></span>`AUTO_SYNC_INTERVAL_HOURS` | `6` | Hours between syncs (interval mode) |
+| <span id="auto-sync-start-time"></span>`AUTO_SYNC_START_TIME` | | HH:MM anchor for interval start (e.g., `00:00`) |
+| <span id="auto-sync-cron"></span>`AUTO_SYNC_CRON` | `0 */6 * * *` | Cron expression (cron mode) |
+| <span id="auto-tag-sync-enabled"></span>`AUTO_TAG_SYNC_ENABLED` | `false` | Also sync custom playlists (tags & artists) after each scheduled run |
+| <span id="auto-tag-sync-frequency"></span>`AUTO_TAG_SYNC_FREQUENCY` | `1` | Run custom playlist sync every N main syncs (`1` = every time) |
 
 The dashboard header shows a "Scheduled" indicator and the next run time when the scheduler is active.
 
@@ -143,15 +143,33 @@ A change to the schedule (the `AUTO_SYNC_*` settings) takes effect after a resta
 !!! info "For developers"
     Route handlers, panel endpoints, the scheduler implementation, and the SSE sync stream are documented in [Web Dashboard Internals](web-internals.md).
 
+## Restarting the server
+
+**Settings &rarr; Advanced &rarr; Restart server** restarts the web server and its scheduler. It asks first, and says so when a sync or a scrobbler poll is running, since a restart can cut it short. The page then shows the restart and reloads by itself once the server answers again, usually within seconds. In Docker the container keeps running: the server replaces its own process.
+
+Only a change to the [schedule](#integrated-scheduler) needs a restart; Settings shows a banner with **Restart Now** after you save one.
+
 ## PWA Support
 
 The dashboard is installable as a Progressive Web App. In supported browsers, you can add it to your home screen or install it as a standalone app for quick access.
+
+## Appearance
+
+**Settings &rarr; Appearance** holds what changes only how the dashboard looks. The theme, the language and the custom colors are kept in this browser, not in `.env`, so each browser has its own.
+
+### Theme
+
+Dark (the default) or light. [Custom colors](#custom-theme) can go on top of either.
+
+### Language
+
+The dashboard's language: English or German. The page reloads to switch.
 
 ## Custom Theme
 
 Override any of the dashboard's CSS color tokens to build your own color scheme on top of the built-in **Dark** or **Light** themes.
 
-- Open **Settings &rarr; Display &rarr; Customize colors** to launch the color picker modal.
+- Open **Settings &rarr; Appearance &rarr; Customize colors** to launch the color picker modal.
 - Each row exposes a swatch + hex input for one CSS variable (backgrounds, text, accent, semantic, borders).
 - Changes preview live as you edit; nothing is persisted until you click **Save**.
 - The **Use custom colors** checkbox in Settings toggles the entire override layer on or off without losing your saved values.

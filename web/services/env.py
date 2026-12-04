@@ -177,6 +177,83 @@ SETTINGS_RESTART: dict[str, str] = {
 ALL_SETTINGS = list(SETTINGS_RESTART)
 
 
+# The docs page that describes each setting. Its anchor there is made from the key (``docs_anchor``),
+# so a link stays when the setting's name changes. Settings links each setting's tip to it.
+_DOCS_PAGES: dict[str, tuple[str, ...]] = {
+    "configuration": (
+        "SCROBBLE_SOURCE",
+        "LISTENBRAINZ_USER",
+        "AUDIOSCROBBLER_USER",
+        "AUDIOSCROBBLER_API_KEY",
+        "AUDIOSCROBBLER_API_SECRET",
+        "PLAYLIST_NAME",
+        "PLAYLIST_DESCRIPTION",
+        "MAKE_PUBLIC",
+        "LIMIT",
+        "DEDUPLICATE",
+        "USE_RECENCY_WEIGHTING",
+        "RECENCY_HALF_LIFE_HOURS",
+        "RECENCY_PLAY_WEIGHT",
+        "RECENCY_MIN_PLAYS",
+        "RECENCY_NORMALIZATION",
+        "RECENCY_VELOCITY_WEIGHT",
+        "RECENCY_SESSION_WEIGHTING",
+        "RECENCY_SESSION_HOURS",
+        "RECENCY_SESSION_TIMEZONE",
+        "TIMEZONE",
+        "WEEKLY_ENABLED",
+        "WEEKLY_WEEK_START",
+        "WEEKLY_TIMEZONE",
+        "WEEKLY_KEEP_WEEKS",
+        "WEEKLY_PLAYLIST_PREFIX",
+        "WEEKLY_MAKE_PUBLIC",
+        "USE_ANON_SEARCH",
+        "EARLY_TERMINATION_SCORE",
+        "SLEEP_BETWEEN_SEARCHES",
+        "SEARCH_MAX_WORKERS",
+        "MAX_RAW_SCROBBLES",
+        "BACKFILL_PASSES",
+        "CACHE_SEARCH_TTL_DAYS",
+        "CACHE_NOTFOUND_TTL_DAYS",
+        "API_MAX_RETRIES",
+        "SOURCE_MAX_RETRIES",
+        "SOURCE_MAX_CONSECUTIVE_EMPTY",
+        "FORCE_IPV4",
+        "LOG_LEVEL",
+        "USE_24_HOUR_CLOCK",
+        "DATE_FORMAT",
+        "NOW_PLAYING_ENABLED",
+        "NOW_PLAYING_INTERVAL",
+        "DISPLAY_TIPS",
+    ),
+    "dashboard": (
+        "AUTO_SYNC_ENABLED",
+        "AUTO_SYNC_TYPE",
+        "AUTO_SYNC_INTERVAL_HOURS",
+        "AUTO_SYNC_START_TIME",
+        "AUTO_SYNC_CRON",
+        "AUTO_TAG_SYNC_ENABLED",
+        "AUTO_TAG_SYNC_FREQUENCY",
+    ),
+    "tag-playlists": ("CUSTOM_PLAYLISTS_PRIVACY", "TAG_CACHE_TTL_DAYS", "TAG_MIN_COUNT", "TAG_SLEEP_BETWEEN", "DISCOVERY_REDISCOVER_DAYS"),
+    "history": ("HISTORY_DB_ENABLED", "HISTORY_MAX_SIZE_MB", "HISTORY_RETENTION_DAYS"),
+    "local-history": ("USE_LOCAL_HISTORY_DB",),
+    "webhooks": ("APPRISE_URLS", "APPRISE_EVENTS", "WEBHOOK_URL", "WEBHOOK_EVENTS", "WEBHOOK_ALLOW_PRIVATE"),
+    "scrobbler": ("SCROBBLER_ENABLED", "SCROBBLER_DRY_RUN", "SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES", "SCROBBLER_DEFER_TO_REALTIME"),
+}
+SETTINGS_DOCS: dict[str, str] = {key: page for page, keys in _DOCS_PAGES.items() for key in keys}
+
+
+def docs_anchor(key: str) -> str:
+    """A setting's anchor in the docs, from its key: ``RECENCY_PLAY_WEIGHT`` is ``recency-play-weight``."""
+    return key.lower().replace("_", "-")
+
+
+def setting_docs(key: str) -> str:
+    """``<page>#<anchor>`` of a setting's entry in the docs (what a tip's "More in the docs" links to)."""
+    return f"{SETTINGS_DOCS[key]}#{docs_anchor(key)}"
+
+
 def restart_needed(keys: Iterable[str]) -> list[str]:
     """The saved settings among ``keys`` that take effect only after a restart."""
     return [key for key in keys if SETTINGS_RESTART.get(key)]
