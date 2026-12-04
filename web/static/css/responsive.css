@@ -257,7 +257,7 @@
   }
 
   .track-artist::after {
-    content: "–";
+    content: "·";
     margin-left: 0.375rem;
     color: var(--text-muted);
     font-weight: 400;

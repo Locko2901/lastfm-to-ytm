@@ -53,7 +53,7 @@ export function closeModal(id) {
 export function showBlacklistModal(artist, title, redirectTab) {
   document.getElementById("blacklist-artist").value = artist
   document.getElementById("blacklist-title").value = title
-  document.getElementById("blacklist-display").value = `${artist} – ${title}`
+  document.getElementById("blacklist-display").value = `${artist} · ${title}`
   document.getElementById("blacklist-redirect").value = redirectTab
   document.getElementById("blacklist-reason").value = ""
   showModal("blacklistModal")
@@ -70,7 +70,7 @@ export function showBlacklistArtistModal(artist, redirectTab) {
 export function showOverrideModal(artist, title, redirectTab, existingVideoId = "") {
   document.getElementById("override-artist").value = artist
   document.getElementById("override-title").value = title
-  document.getElementById("override-display").value = `${artist} – ${title}`
+  document.getElementById("override-display").value = `${artist} · ${title}`
   document.getElementById("override-redirect").value = redirectTab
   document.getElementById("override-video-id").value = existingVideoId
   showModal("overrideModal")
@@ -91,7 +91,7 @@ export function showAddBlacklistArtistModal() {
 export function showTagOverrideModal(artist, title, redirectTab, existingTags = "", sourceTags = "", hasOverride = "") {
   document.getElementById("tag-override-artist").value = artist
   document.getElementById("tag-override-title").value = title
-  document.getElementById("tag-override-display").value = `${artist} – ${title}`
+  document.getElementById("tag-override-display").value = `${artist} · ${title}`
   document.getElementById("tag-override-redirect").value = redirectTab
   document.getElementById("tag-override-source-tags").value = sourceTags
   setTagInputValue("tag-override-tags", existingTags)
@@ -781,7 +781,7 @@ export async function showTrackDetailModal(artist, title, tab) {
   _detailTitle = title
   _detailTab = tab || _detectCurrentTab() || "playlist"
 
-  document.getElementById("detail-track-name").textContent = `${artist} – ${title}`
+  document.getElementById("detail-track-name").textContent = `${artist} · ${title}`
   document.getElementById("detail-artist").textContent = artist
   document.getElementById("detail-title").textContent = title
 

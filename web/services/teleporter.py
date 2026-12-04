@@ -305,7 +305,7 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
                 json.loads(content)
             except (json.JSONDecodeError, TypeError):
                 skipped.append(key)
-                logger.warning("Teleporter: skipping %s – invalid JSON", key)
+                logger.warning("Teleporter: skipping %s: invalid JSON", key)
                 continue
 
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -760,7 +760,7 @@ class PlaylistFilterSpec:
 
     Every field is optional and independently combinable; a value of ``0`` (or an
     empty tuple) means "ignore this dimension". Templates are just pre-filled
-    instances of this spec, so new playlist ideas rarely need new code — only a
+    instances of this spec, so new playlist ideas rarely need new code: only a
     new preset. All ``*_days`` windows are measured against "now" at sync time.
     """
 
