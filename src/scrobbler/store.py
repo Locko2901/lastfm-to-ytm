@@ -197,11 +197,24 @@ class PlayRow:
         return max(0.0, self.detected_at - self.window_start)
 
 
-def _row_to_play(row: sqlite3.Row) -> PlayRow:
+def _json(raw: str | None, default: Any) -> Any:
+    """``raw`` parsed as JSON, or ``default`` when it is empty or not JSON."""
     try:
-        artists = tuple(str(a) for a in json.loads(row["artists"] or "[]"))
+        return json.loads(raw) if raw else default
     except (TypeError, ValueError):
-        artists = ()
+        return default
+
+
+def _tuple_of(raw: str | None, kind: type) -> tuple[Any, ...]:
+    """A stored JSON list as a tuple of ``kind``, or empty when it is unreadable."""
+    try:
+        return tuple(kind(v) for v in _json(raw, []))
+    except (TypeError, ValueError):
+        return ()
+
+
+def _row_to_play(row: sqlite3.Row) -> PlayRow:
+    artists = _tuple_of(row["artists"], str)
     return PlayRow(
         id=row["id"],
         video_id=row["video_id"],
@@ -222,27 +235,17 @@ def _row_to_play(row: sqlite3.Row) -> PlayRow:
         source_title=row["source_title"],
         position=row["position"],
         window_count=row["window_count"],
-        shared=_int_tuple(row["shared"]),
+        shared=_tuple_of(row["shared"], int),
         next_window_start=row["next_window_start"],
         next_window_end=row["next_window_end"],
         next_window_count=row["next_window_count"],
     )
 
 
-def _int_tuple(raw: str | None) -> tuple[int, ...]:
-    try:
-        return tuple(int(v) for v in json.loads(raw or "[]"))
-    except (TypeError, ValueError):
-        return ()
-
-
 def _play_dict(row: sqlite3.Row) -> dict[str, Any]:
     out = dict(row)
-    for key in ("detail", "artists"):
-        try:
-            out[key] = json.loads(out.get(key) or ("{}" if key == "detail" else "[]"))
-        except (TypeError, ValueError):
-            out[key] = {} if key == "detail" else []
+    out["detail"] = _json(out.get("detail"), {})
+    out["artists"] = _json(out.get("artists"), [])
     out["dry_run"] = bool(out.get("dry_run"))
     out["replay"] = bool(out.get("replay"))
     return out
@@ -294,7 +297,7 @@ class ScrobblerStore(SQLiteStore):
         if raw is None:
             return None, None
         try:
-            entries = [SnapshotEntry(str(e[0]), str(e[1])) for e in json.loads(raw)]
+            entries = [SnapshotEntry(str(e[0]), str(e[1])) for e in _json(raw, None)]
         except (TypeError, ValueError, IndexError):
             log.warning("Scrobbler snapshot is unreadable; starting from a new baseline")
             return None, None
@@ -328,7 +331,7 @@ class ScrobblerStore(SQLiteStore):
         """The change seen once and waiting for the next poll to confirm it, if any."""
         raw = self.get_meta(_META_PENDING)
         try:
-            data = json.loads(raw) if raw else None
+            data = _json(raw, None)
             if not isinstance(data, dict):
                 return None
             return Pending(
@@ -521,10 +524,7 @@ class ScrobblerStore(SQLiteStore):
             rows = cur.fetchall()
         result: list[tuple[PlayRow, dict[str, Any]]] = []
         for row in rows:
-            try:
-                detail = json.loads(row["detail"] or "{}")
-            except (TypeError, ValueError):
-                detail = {}
+            detail = _json(row["detail"], {})
             result.append((_row_to_play(row), detail if isinstance(detail, dict) else {}))
         return result
 
