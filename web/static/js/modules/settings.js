@@ -6,7 +6,8 @@ import { closeModal, showModal } from "./modals.js"
 import { refreshNotices } from "./notices.js"
 import { loadScrobblerData, offerDryRunPlays, refreshScrobblerAuthStatus, rerenderScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
 import { setTabVisibility } from "./tabs.js"
-import { bindTips, enhanceTips, hideTip } from "./tips.js"
+import { enhanceTips } from "./tips.js"
+import { closeRichTip } from "./tooltips.js"
 import {
   escapeHtml,
   fetchJson,
@@ -524,7 +525,6 @@ export function initSettings(switchTabFn) {
   initSettingsNav()
   initCollapsibleSections()
   enhanceTips(document.getElementById("settingsModal") || undefined)
-  bindTips()
   initConditionalSettings()
   initSourceSelect()
   initHistoryDbToggle()
@@ -564,7 +564,7 @@ function initSettingsNav() {
     }
     const scroller = document.querySelector(".settings-pages")
     if (scroller) scroller.scrollTop = 0
-    hideTip()
+    closeRichTip()
   }
 
   for (const item of items) {

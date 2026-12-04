@@ -5,9 +5,9 @@
   padding: 0.5rem 0.75rem;
   background: var(--bg-card);
   color: var(--text-primary);
-  font-size: 0.75rem;
-  font-weight: 500;
-  line-height: 1.4;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  line-height: 1.45;
   border: 1px solid var(--border-light);
   border-radius: var(--radius-sm);
   box-shadow:
@@ -68,4 +68,97 @@
   margin-top: -4px;
   border-top: none;
   border-right: none;
+}
+
+/* The rich tip: the same look, words that may hold a link, readable width for longer text (tooltips.js
+   sets max-width to fit the window and the dialog). It stays in the page beside its question mark, so
+   it is hidden from view and focus while closed, and it takes pointer events while open. */
+.tooltip.tooltip-rich {
+  top: 0;
+  left: 0;
+  max-width: 320px;
+  white-space: normal;
+  text-align: left;
+  text-transform: none;
+  letter-spacing: normal;
+  cursor: auto;
+  user-select: text;
+  visibility: hidden;
+  transition:
+    opacity 0.15s ease,
+    transform 0.15s ease,
+    visibility 0s linear 0.15s;
+}
+
+.tooltip.tooltip-rich.visible {
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.tooltip-rich .tip-words {
+  display: block;
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.tooltip-rich .tip-words a {
+  color: var(--accent);
+}
+
+.tooltip-rich .tip-more {
+  display: inline-block;
+  margin-top: 0.375rem;
+  color: var(--text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.tooltip-rich .tip-more:hover {
+  color: var(--text-primary);
+}
+
+/* The question mark that opens a rich tip (tips.js). */
+.tip-btn {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-muted);
+  line-height: normal;
+  cursor: help;
+  opacity: 0.75;
+}
+
+.tip-btn .tip-icon {
+  width: 15px;
+  height: 15px;
+  color: inherit;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.tip-btn:hover,
+.tip-btn[aria-expanded="true"] {
+  color: var(--text-primary);
+  opacity: 1;
+}
+
+.tip-btn.pinned {
+  color: var(--accent);
+}
+
+.tip-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  opacity: 1;
 }

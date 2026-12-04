@@ -116,7 +116,7 @@ def test_one_tip_at_a_time(page):
     expect(tip_of(page, second)).to_be_visible()
     expect(tip_of(page, first)).to_be_hidden()
     first.click()
-    expect(page.locator("#settingsModal .tip.open")).to_have_count(1)
+    expect(page.locator("#settingsModal .tip.visible")).to_have_count(1)
 
 
 def test_a_section_line_is_a_tip_beside_its_heading_and_its_click_keeps_the_section_open(page):
@@ -194,3 +194,44 @@ def test_every_docs_link_a_tip_makes_points_at_an_anchor_in_the_built_docs(page,
         if parsed.fragment and f'id="{parsed.fragment}"' not in html_file.read_text(encoding="utf-8"):
             missing.append(f"{link}: no anchor")
     assert missing == []
+
+
+# One tooltip component: the simple data-tooltip and the rich tip.
+
+VISIBLE = re.compile(r"\bvisible\b")
+
+
+def test_a_data_tooltip_still_shows_its_text_on_hover_after_its_delay(page):
+    simple = page.locator('.tooltip[role="tooltip"]')
+    page.locator("#systemClock").hover()
+    page.wait_for_timeout(150)
+    assert simple.count() == 0 or "visible" not in (simple.get_attribute("class") or "")
+    expect(simple).to_have_class(VISIBLE)
+    expect(simple).to_have_text("Server time")
+    page.mouse.move(5, 600)
+    expect(simple).not_to_have_class(VISIBLE)
+
+
+def test_a_rich_tip_and_a_simple_tooltip_are_never_open_at_once(page):
+    open_settings(page, "notifications")
+    simple = page.locator('.tooltip[role="tooltip"]')
+    test_button = page.locator('[data-action="appriseTestNew"]')
+    test_button.hover()
+    expect(simple).to_have_class(VISIBLE)
+
+    rich_button = tip_button(page, "APPRISE_EVENTS")
+    rich_button.click()
+    expect(tip_of(page, rich_button)).to_be_visible()
+    expect(simple).not_to_have_class(VISIBLE)
+
+    # While a rich tip is open, no simple tooltip shows.
+    test_button.hover()
+    page.wait_for_timeout(700)
+    expect(simple).not_to_have_class(VISIBLE)
+
+    page.keyboard.press("Escape")
+    expect(tip_of(page, rich_button)).to_be_hidden()
+    page.mouse.move(5, 600)
+    test_button.hover()
+    expect(simple).to_have_class(VISIBLE)
+    assert page.locator('.tooltip-rich[role="tooltip"]').count() == 0
