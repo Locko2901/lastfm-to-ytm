@@ -1134,33 +1134,6 @@
   padding-bottom: 0.875rem;
 }
 
-.custompl-form .form-group-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
-  align-items: center;
-  column-gap: 1.5rem;
-  row-gap: 0.25rem;
-}
-
-.custompl-form .form-group-row > label {
-  grid-column: 1;
-  grid-row: 1;
-  margin-bottom: 0;
-}
-
-.custompl-form .form-group-row > .form-hint {
-  grid-column: 1;
-  grid-row: 2;
-  margin-top: 0;
-}
-
-.custompl-form .form-group-row > select,
-.custompl-form .form-group-row > input {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-}
-
 .modal-lg {
   max-width: 720px;
 }

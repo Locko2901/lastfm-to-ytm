@@ -177,29 +177,31 @@
   margin-top: 0.35rem;
 }
 
-.settings-form .form-group:not(.form-group-checkbox) {
+/* One row grid for Settings and the custom playlist dialog: the name and its hint on the left, the
+   control on the right. Phones stack it in Settings (responsive.css). */
+:is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(160px, 240px);
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
   align-items: start;
   column-gap: 1.5rem;
   row-gap: 0.25rem;
 }
 
-.settings-form .form-group:not(.form-group-checkbox) > label {
+:is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > label {
   grid-column: 1;
   grid-row: 1;
   align-self: center;
   margin-bottom: 0;
 }
 
-.settings-form .form-group:not(.form-group-checkbox) > .form-hint {
+:is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > .form-hint {
   grid-column: 1;
   grid-row: 2;
   margin-top: 0;
 }
 
-.settings-form .form-group:not(.form-group-checkbox) > input,
-.settings-form .form-group:not(.form-group-checkbox) > select {
+:is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > input,
+:is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > select {
   grid-column: 2;
   grid-row: 1 / span 2;
   align-self: center;
