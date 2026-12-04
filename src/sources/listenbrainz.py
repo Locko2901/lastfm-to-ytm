@@ -67,6 +67,7 @@ CAPABILITIES = Capabilities(
     status=SUPPORTED,
     connect=CONNECT_TOKEN,
     batch_size=SUBMIT_BATCH_SIZE,
+    reports_stored_at=True,
 )
 
 
@@ -112,19 +113,24 @@ def session_transport(session: requests.Session) -> Transport:
     return send
 
 
+def _epoch(value: Any) -> int | None:
+    """A whole number of seconds from an API field, or None when it is missing or not a number."""
+    try:
+        return int(float(value))
+    except (TypeError, ValueError):
+        return None
+
+
 def listen_from_json(item: Mapping[str, Any]) -> Scrobble | None:
-    """A listen of the API or of an export line, or None without artist, title or time."""
+    """A listen of the API or of an export line, or None without artist, title or time; ``inserted_at`` becomes ``stored_at``."""
     meta = item.get("track_metadata") or {}
     artist = str(meta.get("artist_name") or "").strip()
     track = str(meta.get("track_name") or "").strip()
     album = str(meta.get("release_name") or "").strip()
-    try:
-        ts = int(float(item.get("listened_at") or 0))
-    except (TypeError, ValueError):
+    ts = _epoch(item.get("listened_at") or 0)
+    if ts is None or not artist or not track or ts <= 0:
         return None
-    if not artist or not track or ts <= 0:
-        return None
-    return Scrobble(artist=artist, track=track, album=album, ts=ts)
+    return Scrobble(artist=artist, track=track, album=album, ts=ts, stored_at=_epoch(item.get("inserted_at")))
 
 
 def _listens_of(payload: Any) -> list[Scrobble]:

@@ -100,6 +100,16 @@ def test_listens_between_include_both_ends_and_page_backwards(monkeypatch):
     assert [(c["params"].get("min_ts"), c["params"].get("max_ts")) for c in transport.calls] == [("99", "301"), ("99", "201"), ("99", "101")]
 
 
+def test_a_listen_says_when_listenbrainz_stored_it():
+    stored = {**listen(300, "c"), "inserted_at": 3900}
+    client, _, _ = make({LISTENS: [page(stored, listen(200, "b"))]})
+    newest, older = client.listens_between(100, 300)
+    assert (newest.ts, newest.stored_at) == (300, 3900)
+    assert older.stored_at is None
+    assert lb.listen_from_json({**listen(300), "inserted_at": "not a time"}).stored_at is None
+    assert lb.CAPABILITIES.reports_stored_at
+
+
 def test_listens_between_give_up_past_the_page_cap(monkeypatch):
     monkeypatch.setattr(lb, "PAGE_SIZE", 1)
     monkeypatch.setattr(lb, "MAX_RANGE_PAGES", 2)

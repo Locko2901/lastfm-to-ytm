@@ -108,6 +108,8 @@ Point the scrobblers you use (your desktop player, a browser extension such as W
 
 The history scrobbler in scrobble-sync matters here too: it decides whether a play from your phone was already scrobbled by looking at your recent listens at the source. If your other scrobblers only reach ListenBrainz through the late import, it can't see their plays in time and would scrobble some of them a second time. With every scrobbler sending to ListenBrainz directly, it works as before.
 
+ListenBrainz itself can run behind too: it shows a now playing at once, but stores a finished listen through a queue, which took about an hour in December 2026 when many people moved over from Last.fm. While it is behind, the history scrobbler holds a play that one of your real-time scrobblers may have sent until ListenBrainz has caught up, for up to 6 hours, and the Scrobbler tab says so on the play (see [waiting while the source is behind](scrobbler.md#waiting-while-the-source-is-behind)). That wait is not meant for the import: it ends after 6 hours, and the import is often later.
+
 ### 4. Switch scrobble-sync to ListenBrainz { #4-switch-scrobble-sync-to-listenbrainz }
 
 1. Open **Settings &rarr; General &rarr; Credentials**, set **Listen source** to *ListenBrainz*, enter your **ListenBrainz username**, and save. The Last.fm notice disappears.

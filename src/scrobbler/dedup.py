@@ -22,13 +22,14 @@ def window_seconds(duration: int | None, gap: float) -> int:
 
 @dataclass(frozen=True, slots=True)
 class Candidate:
-    """A listen already at the source, or the now playing track (timestamped at the poll)."""
+    """A listen already at the source, or the now playing track (timestamped at the poll); ``stored_at`` as the source said."""
 
     artist: str
     track: str
     album: str
     timestamp: int
     now_playing: bool = False
+    stored_at: int | None = None
 
     @property
     def key(self) -> TrackKey:

@@ -42,7 +42,11 @@ CONFIRM = 10
 
 
 class FakeSource:
-    """Stands in for a listen source (the Last.fm preset by default): serves recent listens and records what would be sent."""
+    """Stands in for a listen source (the Last.fm preset by default): serves recent listens and records what would be sent.
+
+    A listen with a ``stored_at`` shows from that time on; what it accepts is
+    stored ``lag`` seconds after it was sent.
+    """
 
     def __init__(self, capabilities=LASTFM.capabilities):
         self.capabilities = capabilities
@@ -57,6 +61,7 @@ class FakeSource:
         self.clock = None
         self.max_range = None
         self.ranges = []
+        self.lag = 0
 
     def listens_between(self, from_ts, end):
         self.reads += 1
@@ -65,7 +70,8 @@ class FakeSource:
         self.ranges.append((from_ts, end))
         if self.max_range is not None and end - from_ts > self.max_range:
             raise TooManyListens("too many pages")
-        return [s for s in sorted(self.scrobbles, key=lambda s: -s.ts) if from_ts <= s.ts <= end]
+        stored = [s for s in self.scrobbles if s.stored_at is None or self.clock is None or s.stored_at <= self.clock()]
+        return [s for s in sorted(stored, key=lambda s: -s.ts) if from_ts <= s.ts <= end]
 
     def now_playing(self):
         if self.read_error:
@@ -80,7 +86,8 @@ class FakeSource:
         for entry in entries:
             code = self.ignore.get(entry.track, 0)
             if code == 0:
-                self.scrobbles.append(Scrobble(entry.artist, entry.track, entry.album, entry.timestamp))
+                stored = round(self.clock()) + self.lag if self.clock is not None and self.capabilities.reports_stored_at else None
+                self.scrobbles.append(Scrobble(entry.artist, entry.track, entry.album, entry.timestamp, stored_at=stored))
             outcomes.append(SubmitOutcome(code == 0, code, "ignored" if code else "", entry.artist, entry.track))
         return outcomes
 
@@ -912,13 +919,17 @@ class Timeline:
     def stop(self):
         self.env.lastfm.playing = None
 
-    def scrobbled_on_pc(self, video_id, started):
-        self.env.lastfm.scrobbles.append(Scrobble("Artist", f"Song {video_id}", "", T0 + started))
+    def scrobbled_on_pc(self, video_id, started, *, stored=None, artist="Artist", title=None):
+        stored_at = None if stored is None else T0 + stored
+        self.env.lastfm.scrobbles.append(Scrobble(artist, title or f"Song {video_id}", "", T0 + started, stored_at=stored_at))
 
-    def poll_until(self, seconds):
+    def poll_until(self, seconds, step=60):
         while self.env.clock() < T0 + seconds:
-            self.env.clock.advance(60)
+            self.env.clock.advance(step)
             self.env.poll(**self.overrides)
+
+    def row(self, video_id):
+        return next(r for r in plays(self.env.store) if r["video_id"] == video_id)
 
     def decisions(self):
         return {r["video_id"]: (r["status"], r["reason"]) for r in plays(self.env.store)}
@@ -1279,26 +1290,33 @@ def test_no_maximum_age_means_every_dry_run_play_can_still_be_offered():
 
 
 def _as_2_8_db(path):
-    """A store file in 2.8's shape: schema v2, no revival column, the Last.fm names of 2.x."""
+    """A store file in 2.8's shape: schema v2, no revival column, no other track seen as now playing, the Last.fm names of 2.x."""
     import sqlite3
 
     ScrobblerStore(path).close()
     with sqlite3.connect(path) as conn:
         conn.execute("ALTER TABLE plays DROP COLUMN revived_at")
+        conn.execute("ALTER TABLE now_playing_seen DROP COLUMN other")
+        conn.execute("ALTER TABLE plays DROP COLUMN held_at")
         conn.execute("ALTER TABLE plays RENAME COLUMN source_artist TO lastfm_artist")
         conn.execute("ALTER TABLE plays RENAME COLUMN source_title TO lastfm_title")
         conn.execute("UPDATE schema_version SET version = 2")
 
 
-def test_a_2_8_scrobbler_db_gains_the_revival_column_on_open(tmp_path):
+def test_a_2_8_scrobbler_db_gains_the_newer_columns_on_open(tmp_path):
     path = tmp_path / "old.db"
     _as_2_8_db(path)
     store = ScrobblerStore(path)
     with store._cursor() as cur:
         cur.execute("SELECT version FROM schema_version")
-        assert cur.fetchone()[0] == 4
+        assert cur.fetchone()[0] == 5
         cur.execute("PRAGMA table_info(plays)")
-        assert "revived_at" in {row[1] for row in cur.fetchall()}
+        assert {"revived_at", "held_at"} <= {row[1] for row in cur.fetchall()}
+        cur.execute("PRAGMA table_info(now_playing_seen)")
+        assert "other" in {row[1] for row in cur.fetchall()}
+    store.record_now_playing(T0, False, other=True)
+    assert store.saw_now_playing_since(0, any_track=True)
+    assert not store.saw_now_playing_since(0)
     store.close()
 
 
@@ -1320,3 +1338,162 @@ def test_a_2_8_scrobbler_db_keeps_its_plays_under_the_v3_names(tmp_path):
     assert store.get_meta("error_kind") == "source_unavailable"
     store.close()
     ScrobblerStore(path).close()
+
+
+HOUR = 3600
+WAITING = (PENDING, "source_lag")
+
+
+def _late_listenbrainz(env, *, seen_before=None, **overrides):
+    """ListenBrainz with deferring on; ``seen_before`` is what the store knows from the day before: "listens" or "now playing"."""
+    _use_listenbrainz(env)
+    if seen_before == "listens":
+        env.store.record_others_seen(T0 - 24 * HOUR)
+    elif seen_before == "now playing":
+        env.store.record_now_playing(T0 - 24 * HOUR, False, other=True)
+    return Timeline(env, **{**LB, **overrides})
+
+
+def test_a_play_another_scrobbler_may_still_cover_waits_until_listenbrainz_caught_up(env):
+    t = _late_listenbrainz(env, seen_before="listens")
+    t.play("p1")
+    t.scrobbled_on_pc("p1", 30, stored=30 + HOUR)
+    t.poll_until(240)
+    t.play("p2")
+    t.poll_until(900)
+    assert t.row("p1")["status"] == PENDING
+    assert t.row("p1")["reason"] == "source_lag"
+    assert t.row("p1")["detail"]["source_lag"] == {"behind": None}
+    t.poll_until(HOUR + 120)
+    p1 = t.row("p1")
+    assert (p1["status"], p1["reason"]) == LEFT
+    assert p1["detail"]["source_lag"]["waited"] >= HOUR - 600
+    assert p1["detail"]["source_lag"]["capped"] is False
+    assert p1["held_at"] is not None
+
+
+def test_the_audioscrobbler_presets_never_wait(env):
+    t = Timeline(env)
+    env.store.record_others_seen(T0 - 24 * HOUR)
+    t.play("p1")
+    t.scrobbled_on_pc("p1", 30, stored=30 + HOUR)
+    t.poll_until(240)
+    t.play("p2")
+    t.poll_until(900)
+    assert t.decisions()["p1"] == (WOULD_SCROBBLE, "")
+    assert env.store.load_source_lag().lag is None
+
+
+def test_without_any_other_scrobbler_nothing_waits(env):
+    t = _late_listenbrainz(env)
+    t.play("x")
+    t.poll_until(240)
+    t.play("y")
+    t.poll_until(900)
+    assert t.decisions()["x"] == (WOULD_SCROBBLE, "")
+
+
+def test_polls_that_saw_nothing_playing_rule_a_now_playing_scrobbler_out(env):
+    t = _late_listenbrainz(env, seen_before="now playing")
+    t.poll_until(660)
+    t.play("x")
+    t.poll_until(900)
+    t.play("y")
+    t.poll_until(1500)
+    assert t.decisions()["x"] == (WOULD_SCROBBLE, "")
+    assert "source_lag" not in t.row("x")["detail"]
+
+
+def test_a_now_playing_of_another_name_is_a_sign_of_another_scrobbler(env):
+    t = _late_listenbrainz(env, seen_before="now playing")
+    t.play("p1")
+    env.lastfm.playing = NowPlaying("Channel", "Artist - Song p1", "")
+    t.scrobbled_on_pc("p1", 30, stored=110 + HOUR, artist="Channel", title="Artist - Song p1")
+    t.poll_until(240)
+    t.play("p2")
+    env.lastfm.playing = NowPlaying("Channel", "Artist - Song p2", "")
+    t.poll_until(420)
+    t.stop()
+    t.poll_until(900)
+    assert t.row("p1")["status"] == PENDING
+    t.poll_until(HOUR + 300)
+    assert t.decisions()["p1"] == LEFT
+
+
+def test_after_the_longest_wait_a_play_is_decided_anyway_and_says_so(env):
+    t = _late_listenbrainz(env, seen_before="listens")
+    t.play("p1")
+    t.poll_until(240)
+    t.play("p2")
+    t.poll_until(900)
+    held_at = t.row("p1")["held_at"]
+    assert t.row("p1")["status"] == PENDING
+    reads, polls = env.lastfm.reads, len(env.store.recent_polls(limit=10_000))
+    t.poll_until(held_at - T0 + 6 * HOUR - 60, step=600)
+    assert t.row("p1")["status"] == PENDING
+    assert env.lastfm.reads - reads == len(env.store.recent_polls(limit=10_000)) - polls
+    t.poll_until(held_at - T0 + 6 * HOUR + 600, step=600)
+    p1 = t.row("p1")
+    assert p1["status"] == WOULD_SCROBBLE
+    assert p1["detail"]["source_lag"]["capped"] is True
+    assert p1["detail"]["source_lag"]["waited"] >= 6 * HOUR
+
+
+def test_the_scrobbler_s_own_listen_shows_how_far_behind_listenbrainz_is(env):
+    t = _late_listenbrainz(env, seen_before="now playing", scrobbler_dry_run=False)
+    env.lastfm.lag = 600
+    t.play("p1", on_pc=True)
+    t.scrobbled_on_pc("p1", 30, stored=110 + HOUR)
+    t.poll_until(240)
+    t.stop()
+    t.play("q1")
+    t.poll_until(480)
+    t.play("q2")
+    t.poll_until(900)
+    assert t.decisions()["p1"] == LEFT
+    assert t.decisions()["q1"] == WAITING
+    t.poll_until(1800)
+    t.play("q3")
+    t.poll_until(2400)
+    assert t.decisions()["q1"] == WAITING
+    t.poll_until(3300)
+    assert t.decisions()["q1"] == (SCROBBLED, "")
+    lag = env.store.load_source_lag()
+    assert lag.lag == pytest.approx(600, abs=60)
+
+
+def test_a_waiting_play_reads_up_to_now_and_shows_how_far_behind_in_its_detail(env):
+    t = _late_listenbrainz(env, seen_before="listens")
+    t.scrobbled_on_pc("old", -500, stored=-500 + 900)
+    t.play("p1")
+    t.poll_until(240)
+    t.play("p2")
+    t.poll_until(900)
+    assert env.lastfm.ranges[-1][1] >= T0 + 900
+    assert t.row("p1")["detail"]["source_lag"] == {"behind": 900 + 30}
+
+
+def test_offline_plays_wait_only_until_they_could_have_ended_not_a_day(env):
+    t = _late_listenbrainz(env, seen_before="listens")
+    t.scrobbled_on_pc("old", -300, stored=-300 + 600)
+    t.rows = [song(f"o{i}") for i in range(15)] + t.rows
+    env.history.set(*t.rows)
+    t.poll_until(240)
+    assert t.decisions()["o1"] == WAITING
+    t.poll_until(1800)
+    decisions = t.decisions()
+    assert all(decisions[f"o{i}"][0] != PENDING for i in range(15))
+    o1 = t.row("o1")
+    assert o1["basis"] == "timing_unknown"
+    assert o1["detail"]["source_lag"]["capped"] is False
+    assert o1["detail"]["source_lag"]["waited"] < 1800
+
+
+def test_a_listenbrainz_api_server_without_stored_times_decides_as_before(env):
+    t = _late_listenbrainz(env, seen_before="listens")
+    t.scrobbled_on_pc("old", -300)
+    t.play("p1")
+    t.poll_until(240)
+    t.play("p2")
+    t.poll_until(900)
+    assert t.decisions()["p1"] == (WOULD_SCROBBLE, "")

@@ -285,6 +285,23 @@ def test_scrobbler_plays_keep_the_title_and_collapse_on_phones(page, width, colu
     assert len(row.evaluate("e => getComputedStyle(e).gridTemplateColumns").split()) == columns
 
 
+def test_scrobbler_plays_waiting_for_the_source_say_so_and_how_long_they_waited(page):
+    base = {"artist": "A", "title": "T", "timestamp": 1790000000, "reason": ""}
+    plays = [
+        {**base, "id": 1, "video_id": "v1", "status": "pending", "reason": "source_lag", "detail": {"source_lag": {"behind": 3720}}},
+        {**base, "id": 2, "video_id": "v2", "status": "pending", "reason": "source_lag", "detail": {"source_lag": {"behind": None}}},
+        {**base, "id": 3, "video_id": "v3", "status": "would_scrobble", "detail": {"source_lag": {"waited": 4500, "capped": False}}},
+        {**base, "id": 4, "video_id": "v4", "status": "would_scrobble", "detail": {"source_lag": {"waited": 21600, "capped": True}}},
+    ]
+    _show_scrobbler_tab(page, plays)
+    page.wait_for_selector("#scrobblerPlays .scrobbler-play:nth-child(4)")
+    texts = page.locator("#scrobblerPlays .scrobbler-play-decision").all_inner_texts()
+    assert "Waiting for ListenBrainz to catch up (about 62 min behind)" in texts[0]
+    assert "Waiting for ListenBrainz to catch up\n" in texts[1] + "\n"
+    assert "Decided after waiting 75 min for ListenBrainz to catch up" in texts[2]
+    assert "Decided after the longest wait (360 min), although ListenBrainz had not caught up" in texts[3]
+
+
 @pytest.mark.parametrize(
     ("chip", "text"),
     [
