@@ -582,12 +582,6 @@ class HistoryDB(SQLiteStore):
             )
             return [dict(row) for row in cur.fetchall()]
 
-    def get_recent_actions(self, limit: int = 20) -> list[dict[str, Any]]:
-        """Return most recent actions."""
-        with self._cursor() as cur:
-            cur.execute("SELECT * FROM actions ORDER BY timestamp DESC LIMIT ?", (limit,))
-            return [dict(row) for row in cur.fetchall()]
-
     def get_action_type_counts(self) -> dict[str, int]:
         """Return action counts grouped by type."""
         with self._cursor() as cur:
