@@ -152,6 +152,16 @@ def test_submit_sends_the_listens_with_the_token():
     assert transport.calls[1]["body"]["listen_type"] == "single"
 
 
+def test_the_client_sends_its_token_and_leaves_the_user_agent_to_the_transport():
+    client, transport, _ = make({LISTENS: page(listen(1)), "/1/validate-token": ok({"valid": False})})
+    client.listens_between(0, 10)
+    client.validate_token("OTHER")
+    assert [call["headers"] for call in transport.calls] == [{"Authorization": "Token TOKEN"}, {"Authorization": "Token OTHER"}]
+    client.token = ""
+    client.listens_between(0, 10)
+    assert transport.calls[-1]["headers"] == {}
+
+
 def test_submit_needs_the_token_and_reports_a_refused_one():
     client, _, _ = make({}, token="")
     with pytest.raises(SourceAuthError):

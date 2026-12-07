@@ -80,6 +80,7 @@ def test_listenbrainz_transport_keeps_its_response_and_streams_an_export_downloa
     assert resp.file is not None and resp.file.read() == b"zip bytes"
     resp.file.close()
     assert session.calls[0][0] == "GET" and session.calls[0][2]["stream"] is True
+    assert session.calls[0][2]["headers"]["User-Agent"] == user_agent()
     assert session.calls[0][2]["timeout"] == listenbrainz.EXPORT_TIMEOUT_SECONDS
 
     session = FakeSession(FakeResponse(404, {"error": "no export"}))

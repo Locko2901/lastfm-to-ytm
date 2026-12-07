@@ -100,8 +100,9 @@ def session_transport(session: requests.Session) -> Transport:
 
 
 def _download(session: requests.Session, method: str, url: str, params: Mapping[str, str], headers: Mapping[str, str]) -> JsonResponse:
-    """Stream an export archive into a temporary file (an error answer is read as JSON)."""
-    resp = session.request(method, url, params=dict(params) or None, headers=dict(headers), timeout=EXPORT_TIMEOUT_SECONDS, stream=True)
+    """Stream an export archive into a temporary file (an error answer is read as JSON); it sends the User-Agent ``send_json`` would."""
+    headers = {"User-Agent": user_agent(), **headers}
+    resp = session.request(method, url, params=dict(params) or None, headers=headers, timeout=EXPORT_TIMEOUT_SECONDS, stream=True)
     if resp.status_code == 200:
         spool = tempfile.TemporaryFile()  # noqa: SIM115 (closed by the caller that reads the archive)
         shutil.copyfileobj(resp.raw, spool)
@@ -177,11 +178,9 @@ class ListenBrainzClient:
         return self._user
 
     def _headers(self, token: str | None = None) -> dict[str, str]:
-        headers = {"User-Agent": user_agent()}
+        """The Authorization header of the client's token (or ``token``); the transport adds the User-Agent."""
         token = self.token if token is None else token
-        if token:
-            headers["Authorization"] = f"Token {token}"
-        return headers
+        return {"Authorization": f"Token {token}"} if token else {}
 
     def _request(
         self,
