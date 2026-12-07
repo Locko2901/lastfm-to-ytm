@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 17:01+0100\n"
+"POT-Creation-Date: 2026-12-07 11:59+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -30,8 +30,8 @@ msgstr ""
 msgid "At least one tag is required."
 msgstr ""
 
-#: web/routes/actions.py:261 web/routes/api.py:231 web/routes/api.py:370
-#: web/routes/api.py:1125
+#: web/routes/actions.py:261 web/routes/api.py:235 web/routes/api.py:374
+#: web/routes/api.py:1129
 msgid "No data provided"
 msgstr ""
 
@@ -40,180 +40,180 @@ msgstr ""
 msgid "Imported"
 msgstr ""
 
-#: web/routes/api.py:211
+#: web/routes/api.py:215
 msgid ".env already exists"
 msgstr ""
 
-#: web/routes/api.py:214 web/routes/api.py:471
+#: web/routes/api.py:218 web/routes/api.py:475
 msgid ".env.example not found"
 msgstr ""
 
-#: web/routes/api.py:223
+#: web/routes/api.py:227
 msgid "Failed to create configuration file"
 msgstr ""
 
-#: web/routes/api.py:238 web/routes/api.py:401
+#: web/routes/api.py:242 web/routes/api.py:405
 msgid "Unknown listen source"
 msgstr ""
 
-#: web/routes/api.py:240
+#: web/routes/api.py:244
 msgid "Username is required"
 msgstr ""
 
-#: web/routes/api.py:242
+#: web/routes/api.py:246
 msgid "Username and API key are required"
 msgstr ""
 
-#: web/routes/api.py:258 web/routes/auth.py:87 web/routes/scrobbler.py:153
+#: web/routes/api.py:262 web/routes/auth.py:87 web/routes/scrobbler.py:153
 #: web/routes/scrobbler.py:205 web/routes/scrobbler.py:245
 #: web/routes/scrobbler.py:268
 msgid "Failed to save credentials"
 msgstr ""
 
-#: web/routes/api.py:292
+#: web/routes/api.py:296
 #, python-format
 msgid ""
 "The fastest poll interval must be a whole number of minutes from %(min)s "
 "to %(max)s"
 msgstr ""
 
-#: web/routes/api.py:299
+#: web/routes/api.py:303
 #, python-format
 msgid ""
 "The idle poll interval must be a whole number of minutes from the fastest"
 " interval (%(fastest)s) to %(max)s"
 msgstr ""
 
-#: web/routes/api.py:320
+#: web/routes/api.py:324
 #, python-format
 msgid "Invalid cron expression: %(error)s"
 msgstr ""
 
-#: web/routes/api.py:328
+#: web/routes/api.py:332
 msgid "Invalid start time format. Use HH:MM."
 msgstr ""
 
-#: web/routes/api.py:330
+#: web/routes/api.py:334
 msgid "Invalid start time: hour must be 0-23, minute 0-59"
 msgstr ""
 
-#: web/routes/api.py:444 web/static/js/modules/settings.js:135
+#: web/routes/api.py:448 web/static/js/modules/settings.js:135
 #: web/static/js/modules/settings.js:189
 msgid "Failed to save settings"
 msgstr ""
 
-#: web/routes/api.py:474 web/static/js/modules/settings.js:328
+#: web/routes/api.py:478 web/static/js/modules/settings.js:328
 #: web/static/js/modules/settings.js:339
 msgid "Failed to import settings"
 msgstr ""
 
-#: web/routes/api.py:483 web/static/js/modules/settings.js:347
+#: web/routes/api.py:487 web/static/js/modules/settings.js:347
 #: web/static/js/modules/settings.js:352
 msgid "Could not download .env.example"
 msgstr ""
 
-#: web/routes/api.py:493
+#: web/routes/api.py:497
 msgid "No webhook URL provided"
 msgstr ""
 
-#: web/routes/api.py:508
+#: web/routes/api.py:512
 msgid "Webhook request failed. Check the URL and try again."
 msgstr ""
 
-#: web/routes/api.py:519
+#: web/routes/api.py:523
 msgid "No Apprise URL provided"
 msgstr ""
 
-#: web/routes/api.py:530
+#: web/routes/api.py:534
 msgid "Apprise test failed. Check the URL(s) and try again."
 msgstr ""
 
-#: web/routes/api.py:610
+#: web/routes/api.py:614
 msgid "Unknown panel"
 msgstr ""
 
-#: web/routes/api.py:667
+#: web/routes/api.py:671
 msgid "Invalid data: 'playlists' array required"
 msgstr ""
 
-#: web/routes/api.py:671
+#: web/routes/api.py:675
 msgid "'playlists' must be an array"
 msgstr ""
 
-#: web/routes/api.py:769
+#: web/routes/api.py:773
 msgid "Failed to save custom playlists"
 msgstr ""
 
-#: web/routes/api.py:859
+#: web/routes/api.py:863
 msgid ""
 "This server can't restart itself: it runs without Gunicorn or the "
 "reloader. Restart it by hand."
 msgstr ""
 
-#: web/routes/api.py:912
+#: web/routes/api.py:916
 msgid "Artist and title are required"
 msgstr ""
 
-#: web/routes/api.py:997 web/routes/scrobbler.py:92 web/routes/scrobbler.py:114
-#: web/routes/scrobbler.py:180
+#: web/routes/api.py:1001 web/routes/scrobbler.py:92
+#: web/routes/scrobbler.py:114 web/routes/scrobbler.py:180
 msgid "The listen source is not configured"
 msgstr ""
 
-#: web/routes/api.py:1003
+#: web/routes/api.py:1007
 #, python-format
 msgid "Failed to fetch from %(source)s"
 msgstr ""
 
-#: web/routes/api.py:1006
+#: web/routes/api.py:1010
 msgid "Internal error"
 msgstr ""
 
-#: web/routes/api.py:1150
+#: web/routes/api.py:1154
 msgid "Failed to configure scheduler. APScheduler may not be installed."
 msgstr ""
 
-#: web/routes/api.py:1153
+#: web/routes/api.py:1157
 #, python-format
 msgid "Invalid value: %(error)s"
 msgstr ""
 
-#: web/routes/api.py:1156
+#: web/routes/api.py:1160
 msgid "Failed to configure scheduler"
 msgstr ""
 
-#: web/routes/api.py:1173
+#: web/routes/api.py:1177
 msgid "Failed to save theme overrides"
 msgstr ""
 
-#: web/routes/api.py:1182 web/routes/api.py:1211 web/routes/api.py:1234
+#: web/routes/api.py:1186 web/routes/api.py:1215 web/routes/api.py:1238
 msgid "Password is required"
 msgstr ""
 
-#: web/routes/api.py:1186
+#: web/routes/api.py:1190
 msgid "Password must be at least 4 characters"
 msgstr ""
 
-#: web/routes/api.py:1201 web/static/js/modules/modals.js:609
+#: web/routes/api.py:1205 web/static/js/modules/modals.js:609
 #: web/static/js/modules/modals.js:620 web/static/js/modules/teleporter.js:91
 #: web/static/js/modules/teleporter.js:104
 msgid "Export failed"
 msgstr ""
 
-#: web/routes/api.py:1213 web/routes/api.py:1236
+#: web/routes/api.py:1217 web/routes/api.py:1240
 msgid "No file provided"
 msgstr ""
 
-#: web/routes/api.py:1221 web/routes/api.py:1244
+#: web/routes/api.py:1225 web/routes/api.py:1248
 msgid "Could not read the file: check your password and try again"
 msgstr ""
 
-#: web/routes/api.py:1224 web/static/js/modules/sync.js:117
+#: web/routes/api.py:1228 web/static/js/modules/sync.js:117
 #: web/static/js/modules/teleporter.js:183
 #: web/static/js/modules/teleporter.js:195
 msgid "Preview failed"
 msgstr ""
 
-#: web/routes/api.py:1247 web/static/js/modules/history.js:968
+#: web/routes/api.py:1251 web/static/js/modules/history.js:968
 #: web/static/js/modules/history.js:977 web/static/js/modules/modals.js:661
 #: web/static/js/modules/modals.js:680 web/static/js/modules/settings.js:867
 #: web/static/js/modules/settings.js:876
@@ -222,62 +222,62 @@ msgstr ""
 msgid "Import failed"
 msgstr ""
 
-#: web/routes/api.py:1278 web/routes/api.py:1301 web/routes/api.py:1321
-#: web/routes/api.py:1335 web/routes/api.py:1359 web/routes/api.py:1462
-#: web/routes/api.py:1485 web/routes/api.py:1495 web/routes/api.py:1522
-#: web/routes/api.py:1542 web/routes/api.py:1570 web/routes/api.py:1584
+#: web/routes/api.py:1282 web/routes/api.py:1305 web/routes/api.py:1325
+#: web/routes/api.py:1339 web/routes/api.py:1363 web/routes/api.py:1472
+#: web/routes/api.py:1495 web/routes/api.py:1505 web/routes/api.py:1532
+#: web/routes/api.py:1541 web/routes/api.py:1550 web/routes/api.py:1564
 msgid "History database is not enabled"
 msgstr ""
 
-#: web/routes/api.py:1325
+#: web/routes/api.py:1329
 msgid "Sync record not found"
 msgstr ""
 
-#: web/routes/api.py:1403 web/routes/api.py:1414 web/routes/api.py:1434
-msgid "The local history database is not enabled"
-msgstr ""
-
-#: web/routes/api.py:1438 web/routes/api.py:1546
+#: web/routes/api.py:1419
 msgid "No file uploaded"
 msgstr ""
 
-#: web/routes/api.py:1441 web/routes/api.py:1549
+#: web/routes/api.py:1422
 msgid "Invalid import mode"
 msgstr ""
 
-#: web/routes/api.py:1446 web/routes/api.py:1554
+#: web/routes/api.py:1427
 #, python-format
 msgid "Invalid JSON file: %(err)s"
 msgstr ""
 
-#: web/routes/api.py:1452 web/routes/api.py:1560
+#: web/routes/api.py:1433
 msgid "Invalid import file"
 msgstr ""
 
-#: web/routes/api.py:1671
+#: web/routes/api.py:1443 web/routes/api.py:1454 web/routes/api.py:1463
+msgid "The local history database is not enabled"
+msgstr ""
+
+#: web/routes/api.py:1651
 msgid "Unsupported export format"
 msgstr ""
 
-#: web/routes/api.py:1675
+#: web/routes/api.py:1655
 #, python-format
 msgid ""
 "The template output is not valid .%(ext)s. Choose a plain-text extension "
 "like txt, or use the built-in export."
 msgstr ""
 
-#: web/routes/api.py:1702
+#: web/routes/api.py:1682
 msgid "name is required"
 msgstr ""
 
-#: web/routes/api.py:1705 web/routes/api.py:1719
+#: web/routes/api.py:1685 web/routes/api.py:1699
 msgid "Playlist has no cached tracks to export"
 msgstr ""
 
-#: web/routes/api.py:1715
+#: web/routes/api.py:1695
 msgid "Invalid playlist index"
 msgstr ""
 
-#: web/routes/api.py:1748
+#: web/routes/api.py:1728
 msgid "formats must be a list"
 msgstr ""
 

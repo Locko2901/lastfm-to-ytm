@@ -7,7 +7,7 @@ import logging
 import os
 import secrets
 import threading
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import requests
 from flask import Blueprint, Response, jsonify, render_template, request
@@ -115,6 +115,10 @@ from ..services.scheduler import (
 )
 from ..services.teleporter import export_config, import_config, preview_config
 from ..services.theme import load_theme_overrides, save_theme_overrides
+
+if TYPE_CHECKING:
+    from src.history import HistoryDB
+    from src.listens import LocalScrobbleDB
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -1395,6 +1399,42 @@ def listen_history_db_status() -> ResponseReturnValue:
     return jsonify(stats)
 
 
+def _export_db(db: HistoryDB | LocalScrobbleDB, prefix: str) -> ResponseReturnValue:
+    """A history database's JSON dump as a download named ``<prefix>-<UTC time>.json``."""
+    from datetime import UTC, datetime
+
+    body = json.dumps(db.export_to_dict(), ensure_ascii=False, indent=2)
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    return Response(
+        body,
+        mimetype="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{prefix}-{stamp}.json"'},
+    )
+
+
+def _import_db(db: HistoryDB | LocalScrobbleDB, log_name: str) -> ResponseReturnValue:
+    """Import the uploaded JSON dump of a history database, merged or replacing what it holds."""
+    file = request.files.get("file")
+    if file is None:
+        return jsonify({"error": _("No file uploaded")}), 400
+    mode = (request.form.get("mode") or "merge").strip().lower()
+    if mode not in {"merge", "replace"}:
+        return jsonify({"error": _("Invalid import mode")}), 400
+
+    try:
+        payload = json.loads(file.read().decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        return jsonify({"error": _("Invalid JSON file: %(err)s", err=str(e))}), 400
+
+    try:
+        counts = db.import_from_dict(payload, mode=mode)
+    except ValueError:
+        logger.warning("%s import failed", log_name, exc_info=True)
+        return jsonify({"error": _("Invalid import file")}), 400
+
+    return jsonify({"status": "ok", "mode": mode, **counts})
+
+
 @api_bp.route("/listen-history/clear", methods=["POST"])
 def listen_history_db_clear() -> ResponseReturnValue:
     """Delete all locally stored listens (resets the sync watermark)."""
@@ -1412,18 +1452,7 @@ def listen_history_db_export() -> ResponseReturnValue:
     db = get_local_scrobble_db()
     if not db:
         return jsonify({"error": _("The local history database is not enabled")}), 400
-
-    from datetime import UTC, datetime
-
-    payload = db.export_to_dict()
-    body = json.dumps(payload, ensure_ascii=False, indent=2)
-    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    filename = f"listen-history-{stamp}.json"
-    return Response(
-        body,
-        mimetype="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return _export_db(db, "listen-history")
 
 
 @api_bp.route("/listen-history/import", methods=["POST"])
@@ -1432,26 +1461,7 @@ def listen_history_db_import() -> ResponseReturnValue:
     db = get_local_scrobble_db()
     if not db:
         return jsonify({"error": _("The local history database is not enabled")}), 400
-
-    file = request.files.get("file")
-    if file is None:
-        return jsonify({"error": _("No file uploaded")}), 400
-    mode = (request.form.get("mode") or "merge").strip().lower()
-    if mode not in {"merge", "replace"}:
-        return jsonify({"error": _("Invalid import mode")}), 400
-
-    try:
-        payload = json.loads(file.read().decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as e:
-        return jsonify({"error": _("Invalid JSON file: %(err)s", err=str(e))}), 400
-
-    try:
-        counts = db.import_from_dict(payload, mode=mode)
-    except ValueError:
-        logger.warning("Local history import failed", exc_info=True)
-        return jsonify({"error": _("Invalid import file")}), 400
-
-    return jsonify({"status": "ok", "mode": mode, **counts})
+    return _import_db(db, "Local history")
 
 
 @api_bp.route("/history/backfill", methods=["POST"])
@@ -1520,18 +1530,7 @@ def history_export() -> ResponseReturnValue:
     db = get_history_db()
     if not db:
         return jsonify({"error": _("History database is not enabled")}), 400
-
-    from datetime import UTC, datetime
-
-    payload = db.export_to_dict()
-    body = json.dumps(payload, ensure_ascii=False, indent=2)
-    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    filename = f"history-{stamp}.json"
-    return Response(
-        body,
-        mimetype="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return _export_db(db, "history")
 
 
 @api_bp.route("/history/import", methods=["POST"])
@@ -1540,26 +1539,7 @@ def history_import() -> ResponseReturnValue:
     db = get_history_db()
     if not db:
         return jsonify({"error": _("History database is not enabled")}), 400
-
-    file = request.files.get("file")
-    if file is None:
-        return jsonify({"error": _("No file uploaded")}), 400
-    mode = (request.form.get("mode") or "merge").strip().lower()
-    if mode not in {"merge", "replace"}:
-        return jsonify({"error": _("Invalid import mode")}), 400
-
-    try:
-        payload = json.loads(file.read().decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as e:
-        return jsonify({"error": _("Invalid JSON file: %(err)s", err=str(e))}), 400
-
-    try:
-        counts = db.import_from_dict(payload, mode=mode)
-    except ValueError:
-        logger.warning("History import failed", exc_info=True)
-        return jsonify({"error": _("Invalid import file")}), 400
-
-    return jsonify({"status": "ok", "mode": mode, **counts})
+    return _import_db(db, "History")
 
 
 @api_bp.route("/history/trend")
