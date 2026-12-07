@@ -33,7 +33,7 @@ from urllib.parse import urlencode
 
 import requests
 
-from ..cache import JSONCache
+from ..cache import JSONCache, key_of
 from ..scrobbler.matching import MATCH, artist_keys, compare, track_key
 from ..search.normalization import RE_ARTIST_SPLIT, match_key
 from ..search.queries import title_core
@@ -295,7 +295,8 @@ class MbidCache(JSONCache[Any]):
 
     @staticmethod
     def _key(kind: str, *parts: str) -> str:
-        return f"{kind}:" + "|".join(p.strip().lower() for p in parts)
+        # The names are trimmed as well: the keys on disk were written that way.
+        return f"{kind}:" + key_of(*(p.strip() for p in parts))
 
     @staticmethod
     def _fresh(kind: str, entry: Mapping[str, Any]) -> bool:

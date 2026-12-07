@@ -222,6 +222,22 @@ def test_misses_and_artists_from_before_the_lookup_version_are_searched_again(tm
     assert cache.lookup("recording", "A", "Old miss") == (True, cache._cache["recording:a|old miss"])
 
 
+def test_mbid_cache_keys_stay_what_is_on_disk(tmp_path):
+    at = datetime.now(UTC).isoformat()
+    on_disk = {
+        "recording:r\u00f6yksopp|\u00e5lesund": {"mbid": "rec1", "artists": [], "at": at, "version": LOOKUP_VERSION},
+        "artist:spaced name": {"mbid": "art1", "artists": [], "at": at, "version": LOOKUP_VERSION},
+        "recording:a|b|c | d": {"mbid": "rec2", "artists": [], "at": at, "version": LOOKUP_VERSION},
+    }
+    (tmp_path / "mbid.json").write_text(json.dumps(on_disk), encoding="utf-8")
+    cache = MbidCache(str(tmp_path / "mbid.json"))
+    assert cache.lookup("recording", " R\u00f6yksopp ", "\u00c5lesund  ")[1]["mbid"] == "rec1"
+    assert cache.lookup("artist", "  Spaced Name ")[1]["mbid"] == "art1"
+    assert cache.lookup("recording", "A|B", "C | D")[1]["mbid"] == "rec2"
+    cache.store("recording", ["  New  ", " Song "], None)
+    assert "recording:new|song" in cache._cache
+
+
 def test_tag_links_go_where_the_cache_knows_the_track_or_its_artist(tmp_path):
     cache = MbidCache(str(tmp_path / "mbid.json"))
     cache.store("recording", ["Known", "Song"], "rec1", ["art1", "art2"])
