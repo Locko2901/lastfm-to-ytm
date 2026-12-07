@@ -1,4 +1,5 @@
 {# j2lint: disable=operator-enclosed-by-spaces #}
+{% from "macros/_form.html" import auth_status %}
 <div class="modal-overlay setup-modal-overlay" id="setupModal">
   <div class="modal setup-modal">
     <div class="modal-header">
@@ -139,10 +140,7 @@
             </button>
           </div>
         </div>
-        <span class="auth-status" data-scrobbler-auth-status>
-          <span class="auth-status-dot"></span>
-          <span class="auth-status-text">{{ _('Checking...') }}</span>
-        </span>
+        {{ auth_status({'data-scrobbler-auth-status': ''}) }}
         <div class="auth-instructions" data-scrobbler-auth-steps hidden></div>
         <p class="form-hint">
           {{ _('Connecting turns nothing on: enable the history scrobbler in Settings, Automation. It starts in dry run, which shows every decision before anything is sent.') }}

@@ -1,0 +1,8 @@
+{# j2lint: disable=S7 #}
+{# A connection or wait state: a dot and its words. scrobbler.js, auth.js and settings.js set the state class and the words. #}
+{% macro auth_status(attrs={}, text=none, state=none) %}
+<span class="auth-status{{ ' ' ~ state if state else '' }}" {{ attrs | xmlattr }}>
+  <span class="auth-status-dot"></span>
+  <span class="auth-status-text">{{ text or _('Checking...') }}</span>
+</span>
+{% endmacro %}

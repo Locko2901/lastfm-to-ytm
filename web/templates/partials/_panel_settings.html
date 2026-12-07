@@ -1,3 +1,5 @@
+{% from "macros/_form.html" import auth_status %}
+{% from "macros/_source.html" import access_row %}
 <div class="modal-overlay settings-modal-overlay" id="settingsModal">
   <div class="modal settings-modal">
     <div class="modal-header">
@@ -140,10 +142,7 @@
                       <button type="button" class="btn btn-secondary" data-action="scrobblerDisconnect" data-scrobbler-disconnect
                         hidden>{{ _('Disconnect') }}</button>
                     </div>
-                    <span class="auth-status" data-scrobbler-auth-status>
-                      <span class="auth-status-dot"></span>
-                      <span class="auth-status-text">{{ _('Checking...') }}</span>
-                    </span>
+                    {{ auth_status({'data-scrobbler-auth-status': ''}) }}
                     <span class="form-hint" data-docs="configuration#listenbrainz-token">{{ _('Copy it from') }} <a
                         href="https://listenbrainz.org/settings/" target="_blank" rel="noopener noreferrer">listenbrainz.org/settings</a>.
                       {{ _('Needed for scrobbling and for the first download of your whole history, and it makes track lookups faster. It is stored in .env and never shown here.') }}</span>
@@ -181,10 +180,7 @@
                         </svg>
                         {{ _('Regenerate') }}
                       </button>
-                      <span id="ytmAuthStatus" class="auth-status">
-                        <span class="auth-status-dot"></span>
-                        <span class="auth-status-text">{{ _('Checking...') }}</span>
-                      </span>
+                      {{ auth_status({'id': 'ytmAuthStatus'}) }}
                     </div>
                     <span class="form-hint"
                       data-docs="configuration#youtube-music-ytmusicapi">{{ _('Update browser.json with new credentials from your browser') }}</span>
@@ -739,41 +735,22 @@
                       data-docs="configuration#audioscrobbler-api-secret">{{ _('Connecting to Last.fm needs the shared secret of your API account. Last.fm shows it only when the account is created; without it, create a new API account and enter its key and secret together under General, Credentials:') }}
                       <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a></span>
                   </div>
-                  <div class="form-group scrobbler-auth" data-show-if="SCROBBLE_SOURCE=listenbrainz">
-                    <label>{{ _('Scrobbling access') }}</label>
-                    <div class="auth-row">
-                      <button type="button" class="btn btn-secondary" data-action="showSettingsField" data-settings-page="general"
-                        data-field="listenbrainzTokenInput">{{ _('Connect the token under General, Credentials') }}</button>
-                      <span class="auth-status" data-scrobbler-auth-status>
-                        <span class="auth-status-dot"></span>
-                        <span class="auth-status-text">{{ _('Checking...') }}</span>
-                      </span>
-                    </div>
-                    <span class="form-hint"
-                      data-docs="scrobbler#setting-it-up">{{ _('ListenBrainz takes plays with your user token; nothing else needs approving.') }}</span>
-                  </div>
-                  <div class="form-group scrobbler-auth" data-show-if="SCROBBLE_SOURCE=librefm|lastfm">
-                    <label>{{ _('Scrobbling access') }}</label>
-                    <div class="auth-row">
-                      <button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="AUDIOSCROBBLER_API_SECRET">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                          stroke-linejoin="round">
-                          <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                          <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                        </svg>
-                        {{ _('Connect') }} <span data-source-name></span>
-                      </button>
-                      <button type="button" class="btn btn-secondary" data-action="scrobblerDisconnect" data-scrobbler-disconnect
-                        hidden>{{ _('Disconnect') }}</button>
-                      <span class="auth-status" data-scrobbler-auth-status>
-                        <span class="auth-status-dot"></span>
-                        <span class="auth-status-text">{{ _('Checking...') }}</span>
-                      </span>
-                    </div>
-                    <div class="auth-instructions" data-scrobbler-auth-steps hidden></div>
-                    <span class="form-hint"
-                      data-docs="scrobbler#setting-it-up">{{ _('Scrobbling needs your approval once, on the server\'s own page. The session key is stored in .env like your other credentials and is never shown here.') }}</span>
-                  </div>
+                  {% call access_row('SCROBBLE_SOURCE=listenbrainz', _('ListenBrainz takes plays with your user token; nothing else needs approving.')) %}
+                  <button type="button" class="btn btn-secondary" data-action="showSettingsField" data-settings-page="general"
+                    data-field="listenbrainzTokenInput">{{ _('Connect the token under General, Credentials') }}</button>
+                  {% endcall %}
+                  {% call access_row('SCROBBLE_SOURCE=librefm|lastfm', _('Scrobbling needs your approval once, on the server\'s own page. The session key is stored in .env like your other credentials and is never shown here.'), steps=true) %}
+                  <button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="AUDIOSCROBBLER_API_SECRET">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round">
+                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                    {{ _('Connect') }} <span data-source-name></span>
+                  </button>
+                  <button type="button" class="btn btn-secondary" data-action="scrobblerDisconnect" data-scrobbler-disconnect
+                    hidden>{{ _('Disconnect') }}</button>
+                  {% endcall %}
                 </div>
               </div>
             </div>
@@ -1156,10 +1133,7 @@
                     <div class="auth-row">
                       <button type="button" class="btn btn-secondary" id="restartServerBtn"
                         data-action="restartServer">{{ _('Restart server') }}</button>
-                      <span class="auth-status checking" data-restart-state hidden>
-                        <span class="auth-status-dot"></span>
-                        <span class="auth-status-text">{{ _('Waiting for the server to come back...') }}</span>
-                      </span>
+                      {{ auth_status({'data-restart-state': '', 'hidden': ''}, _('Waiting for the server to come back...'), 'checking') }}
                     </div>
                     <span class="form-hint" data-docs="dashboard#restarting-the-server"
                       data-tip-for='#restartServerBtn'>{{ _('Restarts the web server and the scheduler, for example when a saved change asks for a restart. The page reloads by itself once the server is back.') }}</span>

@@ -1,0 +1,16 @@
+{# j2lint: disable=S7 #}
+{% from "macros/_form.html" import auth_status %}
+{# Settings, Automation: whether the history scrobbler may send plays to the listen source, with what connects it (the caller's buttons). #}
+{% macro access_row(show_if, hint, steps=false) %}
+<div class="form-group scrobbler-auth" data-show-if="{{ show_if }}">
+  <label>{{ _('Scrobbling access') }}</label>
+  <div class="auth-row">
+    {{ caller() }}
+    {{ auth_status({'data-scrobbler-auth-status': ''}) }}
+  </div>
+  {% if steps %}
+  <div class="auth-instructions" data-scrobbler-auth-steps hidden></div>
+  {% endif %}
+  <span class="form-hint" data-docs="scrobbler#setting-it-up">{{ hint }}</span>
+</div>
+{% endmacro %}
