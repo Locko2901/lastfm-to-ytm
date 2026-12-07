@@ -6,6 +6,8 @@ import {
   formatDateTime,
   getDateTimePrefs,
   getDateTimePrefsSync,
+  NA,
+  orNA,
   readJsonFile,
   refreshPanel,
   setPagination,
@@ -206,11 +208,11 @@ async function loadHistoryStats() {
     setText("histStatFound", data.found_tracks)
     setText("histStatMissed", data.not_found_tracks)
     setText("histStatSyncs", data.total_syncs)
-    setText("histStatAvgDuration", data.avg_duration != null ? `${data.avg_duration}s` : _("n/a"))
-    setText("histStatCacheRate", data.cache_hit_rate != null ? `${data.cache_hit_rate}%` : _("n/a"))
+    setText("histStatAvgDuration", data.avg_duration, v => `${v}s`)
+    setText("histStatCacheRate", data.cache_hit_rate, v => `${v}%`)
     setText("histStatApiCalls", data.total_api_searches)
     setText("histStatActions", data.total_actions)
-    setText("histStatNearMisses", data.near_misses != null ? data.near_misses : _("n/a"))
+    setText("histStatNearMisses", data.near_misses)
 
     updateBackfillSection(data)
   } catch (_e) {}
@@ -324,7 +326,7 @@ async function loadHistorySyncs() {
       .map(s => {
         const statusMap = { success: "success", error: "danger" }
         const statusBadge = statusMap[s.status] ?? "warning"
-        const duration = s.duration_secs != null ? `${s.duration_secs.toFixed(1)}s` : _("n/a")
+        const duration = orNA(s.duration_secs, v => `${v.toFixed(1)}s`)
         const date = formatShortDate(s.started_at, prefs)
         return `
         <div class="track-item" data-action="showHistorySyncModal" data-sync-id="${s.id}" style="cursor: pointer;">
@@ -660,15 +662,14 @@ function renderTrendCanvas(container, trend) {
       if (d.avg_cache_rate != null) dot(ctx, cx, yRight(d.avg_cache_rate, 100), colCache, 5)
       if (d.avg_duration != null) dot(ctx, cx, yRight(d.avg_duration, maxDur), colDuration, 5)
 
-      const na = _("n/a")
       tooltip.innerHTML = `
         <div class="trend-tip-date">${escapeHtml(formatTrendTipDate(d.date))}</div>
         <div class="trend-tip-row"><span style="color:${colSuccess}">${_("Success")}</span> ${d.success}</div>
         <div class="trend-tip-row"><span style="color:${colError}">${_("Error")}</span> ${d.error}</div>
-        <div class="trend-tip-row"><span style="color:${colCache}">${_("Cache Rate")}</span> ${d.avg_cache_rate == null ? na : `${d.avg_cache_rate}%`}</div>
-        <div class="trend-tip-row"><span style="color:${colDuration}">${_("Avg Duration")}</span> ${d.avg_duration == null ? na : `${d.avg_duration}s`}</div>
-        <div class="trend-tip-row"><span>${_("Avg Resolved")}</span> ${d.avg_resolved ?? na}</div>
-        <div class="trend-tip-row"><span>${_("Avg Missed")}</span> ${d.avg_missed ?? na}</div>
+        <div class="trend-tip-row"><span style="color:${colCache}">${_("Cache Rate")}</span> ${orNA(d.avg_cache_rate, v => `${v}%`)}</div>
+        <div class="trend-tip-row"><span style="color:${colDuration}">${_("Avg Duration")}</span> ${orNA(d.avg_duration, v => `${v}s`)}</div>
+        <div class="trend-tip-row"><span>${_("Avg Resolved")}</span> ${orNA(d.avg_resolved)}</div>
+        <div class="trend-tip-row"><span>${_("Avg Missed")}</span> ${orNA(d.avg_missed)}</div>
       `
       tooltip.classList.add("visible")
     }
@@ -1008,7 +1009,7 @@ function actionLabel(type) {
 }
 
 function formatShortDate(isoStr, prefs) {
-  if (!isoStr) return _("n/a")
+  if (!isoStr) return NA
   try {
     return formatDateTime(new Date(isoStr), prefs)
   } catch (_e) {

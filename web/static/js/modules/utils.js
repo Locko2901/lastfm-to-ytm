@@ -797,9 +797,18 @@ export function trackLabel(artist, title) {
   return `${artist} · ${title}`
 }
 
-export function setText(id, val) {
+/** The one text for a missing value. */
+export const NA = _("n/a")
+
+/** ``value`` as shown (through ``format``), or NA when it is null or undefined. */
+export function orNA(value, format = v => v) {
+  return value == null ? NA : format(value)
+}
+
+/** Show ``val`` (through ``format``) in the element with this id, or NA when it is missing. */
+export function setText(id, val, format) {
   const el = document.getElementById(id)
-  if (el) el.textContent = val ?? _("n/a")
+  if (el) el.textContent = orNA(val, format)
 }
 
 export function setPagination(containerId, total, currentPage, pageSize, onPageChange) {

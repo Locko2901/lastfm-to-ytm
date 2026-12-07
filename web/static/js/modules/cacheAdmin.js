@@ -1,7 +1,7 @@
 import { confirmAction } from "./confirm.js"
 import { _ } from "./i18n.js"
 import { showModal } from "./modals.js"
-import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, getDateTimePrefsSync, refreshPanel, refreshStats, showToast } from "./utils.js"
+import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, getDateTimePrefsSync, NA, refreshPanel, refreshStats, showToast } from "./utils.js"
 
 const PANELS = ["search", "tags", "playlists"]
 
@@ -256,7 +256,7 @@ function renderPlaylistsList() {
   list.innerHTML = visible
     .map(p => {
       const safeName = escapeHtml(p.name)
-      const updated = p.last_updated ? formatDateTime(new Date(p.last_updated), getDateTimePrefsSync()) : "-"
+      const updated = p.last_updated ? formatDateTime(new Date(p.last_updated), getDateTimePrefsSync()) : NA
       const expanded = state.playlists.expanded.has(p.name)
       const tracksHtml = expanded ? renderPlaylistTracksHtml(p.name) : ""
       return `<div class="cache-admin-playlist" data-pl-name="${safeName}">

@@ -1,4 +1,4 @@
-"""Display helpers the dashboard shares: track labels."""
+"""Display helpers the dashboard shares: track labels and the text for a missing value."""
 
 from __future__ import annotations
 
@@ -36,3 +36,43 @@ def test_a_track_label_joins_artist_and_title_with_a_middle_dot(page):
     expect(option).to_have_text(["Jay-Z · 99 Problems"])
     option.dispatch_event("mousedown")
     expect(page.locator("#custompl-seed-pills .tag-input-pill")).to_have_text(["Jay-Z · 99 Problems"])
+
+
+def test_a_missing_value_shows_n_a_and_a_present_one_its_format(page):
+    texts = page.evaluate(
+        """async () => {
+          const { orNA, setText } = await import('/static/js/modules/utils.js')
+          const el = document.createElement('span')
+          el.id = 'testText'
+          document.body.appendChild(el)
+          setText('testText', null, v => `${v}s`)
+          const missing = el.textContent
+          setText('testText', 1.5, v => `${v}s`)
+          return [missing, el.textContent, orNA(undefined), orNA(0), orNA('')]
+        }"""
+    )
+    assert texts == ["n/a", "1.5s", "n/a", 0, ""]
+
+
+def test_the_track_details_show_n_a_for_what_is_missing_and_when_they_fail(page):
+    detail = {"video_id": None, "yt_title": None, "source": None, "tags": [], "history_times_found": None}
+    page.route("**/api/track-detail*", _json(detail))
+    page.evaluate("window.showTrackDetailModal('Ada', 'One', 'playlist')")
+    for field in ["video-id", "yt-title", "source", "status"]:
+        expect(page.locator(f"#detail-{field}")).to_have_text("n/a")
+
+    page.unroute("**/api/track-detail*")
+    page.route("**/api/track-detail*", _json({"error": "broken"}, status=500))
+    page.evaluate("window.showTrackDetailModal('Ada', 'One', 'history')")
+    expect(page.locator("#detail-video-id")).to_have_text("Error loading details")
+    for field in ["yt-title", "source", "tags", "status", "history-seen", "history-first", "history-last", "history-actions"]:
+        expect(page.locator(f"#detail-{field}")).to_have_text("n/a")
+
+
+def test_a_sync_without_a_status_or_a_duration_shows_n_a(page):
+    sync = {"sync_type": "main", "trigger": "manual", "status": None, "duration_secs": None, "started_at": None}
+    sync |= {"tracks_resolved": 1, "tracks_total": 2, "cache_hits": 0, "cache_misses": 0}
+    page.route("**/api/history/syncs/7", _json(sync))
+    page.evaluate("window.showHistorySyncModal(7)")
+    for field in ["status", "duration", "started", "finished"]:
+        expect(page.locator(f"#history-sync-{field}")).to_have_text("n/a")

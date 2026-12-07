@@ -7,6 +7,8 @@ import {
   formatDateTime,
   getDateTimePrefs,
   isSuccessRedirect,
+  NA,
+  orNA,
   postFormData,
   readJsonFile,
   refreshPanel,
@@ -776,8 +778,8 @@ export async function showTrackDetailModal(artist, title, tab) {
     const d = await resp.json()
     const prefs = await getDateTimePrefs()
 
-    document.getElementById("detail-video-id").textContent = d.video_id || "-"
-    document.getElementById("detail-yt-title").textContent = d.yt_title || "-"
+    document.getElementById("detail-video-id").textContent = d.video_id || NA
+    document.getElementById("detail-yt-title").textContent = d.yt_title || NA
 
     const sourceEl = document.getElementById("detail-source")
     if (d.source) {
@@ -785,7 +787,7 @@ export async function showTrackDetailModal(artist, title, tab) {
       const label = _sourceLabels[d.source] || d.source
       sourceEl.innerHTML = `<span class="badge ${badgeClass}">${escapeHtml(label)}</span>`
     } else {
-      sourceEl.textContent = "-"
+      sourceEl.textContent = NA
     }
 
     const scoreRow = document.getElementById("detail-score-row")
@@ -814,12 +816,12 @@ export async function showTrackDetailModal(artist, title, tab) {
     if (d.is_overridden) badges.push(`<span class="badge badge-override">${_("Override")}</span>`)
     if (d.is_blacklisted) badges.push(`<span class="badge badge-blacklist">${_("Blacklisted")}</span>`)
     if (d.cache_timestamp) badges.push(`<span class="text-muted">${_("Cached:")} ${_formatCacheDate(d.cache_timestamp, prefs)}</span>`)
-    statusEl.innerHTML = badges.join(" ") || "-"
+    statusEl.innerHTML = badges.join(" ") || escapeHtml(NA)
 
-    document.getElementById("detail-history-seen").textContent = d.history_times_found != null ? `${d.history_times_found}×` : "-"
+    document.getElementById("detail-history-seen").textContent = orNA(d.history_times_found, v => `${v}×`)
     document.getElementById("detail-history-first").textContent = _formatDetailTimestamp(d.history_first_seen, prefs)
     document.getElementById("detail-history-last").textContent = _formatDetailTimestamp(d.history_last_seen, prefs)
-    document.getElementById("detail-history-actions").textContent = d.history_action_count != null ? String(d.history_action_count) : "-"
+    document.getElementById("detail-history-actions").textContent = orNA(d.history_action_count, String)
 
     const linksEl = document.getElementById("detail-links")
     const links = []
@@ -838,19 +840,19 @@ export async function showTrackDetailModal(artist, title, tab) {
     }
   } catch (_err) {
     document.getElementById("detail-video-id").textContent = _("Error loading details")
-    document.getElementById("detail-yt-title").textContent = "-"
-    document.getElementById("detail-source").textContent = "-"
-    document.getElementById("detail-tags").textContent = "-"
-    document.getElementById("detail-status").textContent = "-"
-    document.getElementById("detail-history-seen").textContent = "-"
-    document.getElementById("detail-history-first").textContent = "-"
-    document.getElementById("detail-history-last").textContent = "-"
-    document.getElementById("detail-history-actions").textContent = "-"
+    document.getElementById("detail-yt-title").textContent = NA
+    document.getElementById("detail-source").textContent = NA
+    document.getElementById("detail-tags").textContent = NA
+    document.getElementById("detail-status").textContent = NA
+    document.getElementById("detail-history-seen").textContent = NA
+    document.getElementById("detail-history-first").textContent = NA
+    document.getElementById("detail-history-last").textContent = NA
+    document.getElementById("detail-history-actions").textContent = NA
   }
 }
 
 function _formatDetailTimestamp(isoStr, prefs) {
-  if (!isoStr) return "-"
+  if (!isoStr) return NA
   try {
     return formatDateTime(new Date(isoStr), prefs)
   } catch (_e) {
@@ -859,7 +861,7 @@ function _formatDetailTimestamp(isoStr, prefs) {
 }
 
 function _formatCacheDate(isoStr, prefs) {
-  if (!isoStr) return "-"
+  if (!isoStr) return NA
   try {
     const date = new Date(isoStr)
     if (prefs.dateFormat === "DMY") {
@@ -913,10 +915,10 @@ export async function showHistorySyncModal(syncId) {
     const cacheRate = cacheTotal > 0 ? `${((sync.cache_hits / cacheTotal) * 100).toFixed(1)}%` : "0.0%"
 
     document.getElementById("history-sync-title").textContent = `${sync.sync_type} · ${sync.trigger}`
-    document.getElementById("history-sync-status").innerHTML = `<span class="badge badge-${statusBadge}">${escapeHtml(sync.status || "-")}</span>`
+    document.getElementById("history-sync-status").innerHTML = `<span class="badge badge-${statusBadge}">${escapeHtml(sync.status || NA)}</span>`
     document.getElementById("history-sync-started").textContent = _formatDetailTimestamp(sync.started_at, prefs)
     document.getElementById("history-sync-finished").textContent = _formatDetailTimestamp(sync.finished_at, prefs)
-    document.getElementById("history-sync-duration").textContent = sync.duration_secs != null ? `${sync.duration_secs.toFixed(1)}s` : "-"
+    document.getElementById("history-sync-duration").textContent = orNA(sync.duration_secs, v => `${v.toFixed(1)}s`)
     document.getElementById("history-sync-resolved").textContent = `${sync.tracks_resolved}/${sync.tracks_total}`
     document.getElementById("history-sync-missed").textContent = String(sync.tracks_missed ?? 0)
     document.getElementById("history-sync-cache").textContent = `${sync.cache_hits}/${cacheTotal} (${cacheRate})`
@@ -930,22 +932,22 @@ export async function showHistorySyncModal(syncId) {
       errorEl.textContent = sync.error_message
       errorRow.style.display = "flex"
     } else {
-      errorEl.textContent = "-"
+      errorEl.textContent = NA
       errorRow.style.display = "none"
     }
   } catch (_err) {
     document.getElementById("history-sync-title").textContent = _("Sync details")
     document.getElementById("history-sync-status").textContent = _("Error loading sync details")
-    document.getElementById("history-sync-started").textContent = "-"
-    document.getElementById("history-sync-finished").textContent = "-"
-    document.getElementById("history-sync-duration").textContent = "-"
-    document.getElementById("history-sync-resolved").textContent = "-"
-    document.getElementById("history-sync-missed").textContent = "-"
-    document.getElementById("history-sync-cache").textContent = "-"
-    document.getElementById("history-sync-overrides").textContent = "-"
-    document.getElementById("history-sync-api-searches").textContent = "-"
-    document.getElementById("history-sync-api-playlist").textContent = "-"
-    document.getElementById("history-sync-error").textContent = "-"
+    document.getElementById("history-sync-started").textContent = NA
+    document.getElementById("history-sync-finished").textContent = NA
+    document.getElementById("history-sync-duration").textContent = NA
+    document.getElementById("history-sync-resolved").textContent = NA
+    document.getElementById("history-sync-missed").textContent = NA
+    document.getElementById("history-sync-cache").textContent = NA
+    document.getElementById("history-sync-overrides").textContent = NA
+    document.getElementById("history-sync-api-searches").textContent = NA
+    document.getElementById("history-sync-api-playlist").textContent = NA
+    document.getElementById("history-sync-error").textContent = NA
   }
 }
 
