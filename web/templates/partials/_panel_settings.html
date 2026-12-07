@@ -739,7 +739,7 @@
                       data-docs="configuration#audioscrobbler-api-secret">{{ _('Connecting to Last.fm needs the shared secret of your API account. Last.fm shows it only when the account is created; without it, create a new API account and enter its key and secret together under General, Credentials:') }}
                       <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a></span>
                   </div>
-                  <div class="form-group scrobbler-auth" style="grid-column: 1 / -1;" data-show-if="SCROBBLE_SOURCE=listenbrainz">
+                  <div class="form-group scrobbler-auth" data-show-if="SCROBBLE_SOURCE=listenbrainz">
                     <label>{{ _('Scrobbling access') }}</label>
                     <div class="auth-row">
                       <button type="button" class="btn btn-secondary" data-action="showSettingsField" data-settings-page="general"
@@ -752,7 +752,7 @@
                     <span class="form-hint"
                       data-docs="scrobbler#setting-it-up">{{ _('ListenBrainz takes plays with your user token; nothing else needs approving.') }}</span>
                   </div>
-                  <div class="form-group scrobbler-auth" style="grid-column: 1 / -1;" data-show-if="SCROBBLE_SOURCE=librefm|lastfm">
+                  <div class="form-group scrobbler-auth" data-show-if="SCROBBLE_SOURCE=librefm|lastfm">
                     <label>{{ _('Scrobbling access') }}</label>
                     <div class="auth-row">
                       <button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="AUDIOSCROBBLER_API_SECRET">
@@ -789,7 +789,7 @@
                   {{ _('Notifications (Apprise)') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group apprise-group" style="grid-column: 1 / -1;">
+                  <div class="form-group apprise-group">
                     <label for="appriseNewUrl">{{ _('Apprise URLs') }}</label>
                     <input type="hidden" id="APPRISE_URLS" name="APPRISE_URLS">
                     <div class="apprise-add-row">
@@ -839,7 +839,7 @@
                   {{ _('Deprecated: the generic webhook is superseded by Apprise above. It still works for existing setups but will be removed in a future release. Leave the URL blank to disable it.') }}
                 </p>
                 <div class="settings-grid">
-                  <div class="form-group" style="grid-column: 1 / -1;">
+                  <div class="form-group">
                     <label for="WEBHOOK_URL">{{ _('Webhook URL') }}</label>
                     <input type="url" id="WEBHOOK_URL" name="WEBHOOK_URL" placeholder="https://ntfy.sh/mytopic">
                     <span class="form-hint"
@@ -864,7 +864,7 @@
                     <span class="form-hint"
                       data-docs="{{ setting_docs('WEBHOOK_EVENTS') }}">{{ _('Choose when to send webhook notifications') }}</span>
                   </div>
-                  <div class="form-group form-group-checkbox" style="grid-column: 1 / -1;">
+                  <div class="form-group form-group-checkbox">
                     <label>
                       <input type="checkbox" id="WEBHOOK_ALLOW_PRIVATE" name="WEBHOOK_ALLOW_PRIVATE">
                       <span>{{ _('Allow private/LAN webhook URLs') }}</span>
@@ -1152,7 +1152,7 @@
                   {{ _('Server') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group" style="grid-column: 1 / -1;">
+                  <div class="form-group">
                     <div class="auth-row">
                       <button type="button" class="btn btn-secondary" id="restartServerBtn"
                         data-action="restartServer">{{ _('Restart server') }}</button>
