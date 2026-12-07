@@ -415,24 +415,24 @@
   }
 
   /* Settings and the custom playlist dialog stack their rows: the name, the control, the hint. */
-  :is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) {
+  .form-row {
     grid-template-columns: 1fr;
   }
 
-  :is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > label {
+  .form-row > label {
     grid-column: 1;
     grid-row: 1;
     align-self: start;
     margin-bottom: 0.375rem;
   }
 
-  :is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > input,
-  :is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > select {
+  .form-row > input,
+  .form-row > select {
     grid-column: 1;
     grid-row: 2;
   }
 
-  :is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > .form-hint {
+  .form-row > .form-hint {
     grid-column: 1;
     grid-row: 3;
     margin-top: 0.25rem;

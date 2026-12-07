@@ -2769,7 +2769,7 @@ msgstr "Cache-Verwaltung"
 msgid "Settings"
 msgstr "Einstellungen"
 
-#: web/templates/macros/_form.html:80
+#: web/templates/macros/_form.html:81
 msgid "Checking..."
 msgstr "Wird geprüft..."
 

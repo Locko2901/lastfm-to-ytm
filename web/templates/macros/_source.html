@@ -9,7 +9,7 @@
 
 {# A field for ``sources`` (one, or several joined by |). #}
 {% macro source_row(sources, select_id, id, label, control, hint=none, settings=false) %}
-{{ row(id, label, control, hint, setting_docs(id) if settings and hint else none, id if settings else none, select_id ~ '=' ~ sources) }}
+{{ row(id, label, control, hint, setting_docs(id) if settings and hint else none, id if settings else none, select_id ~ '=' ~ sources, stacked=not settings) }}
 {% endmacro %}
 
 {# A saved secret's control in Settings: its value shows as dots. #}
@@ -18,7 +18,7 @@
 {# The picker, and a note for the picked source. ``listenbrainz_note`` adds one for ListenBrainz too (the setup wizard's choice). #}
 {% macro source_select(select_id, hint=none, settings=false, listenbrainz_note=false) %}
 {% set sources = [('listenbrainz', 'ListenBrainz'), ('librefm', _('Libre.fm (experimental)')), ('lastfm', _('Last.fm (unsupported)'))] %}
-{% call row(select_id, _('Listen source'), sources, hint, setting_docs(select_id) if settings and hint else none, select_id if settings else none) %}
+{% call row(select_id, _('Listen source'), sources, hint, setting_docs(select_id) if settings and hint else none, select_id if settings else none, stacked=not settings) %}
 {% if listenbrainz_note %}
 <span class="form-hint" data-show-if="{{ select_id }}=listenbrainz"
   data-stays>{{ _('ListenBrainz is free and open. It can import an existing listening history: Connect services in its settings.') }}</span>

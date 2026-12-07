@@ -2609,7 +2609,7 @@ msgstr ""
 msgid "Settings"
 msgstr ""
 
-#: web/templates/macros/_form.html:80
+#: web/templates/macros/_form.html:81
 msgid "Checking..."
 msgstr ""
 

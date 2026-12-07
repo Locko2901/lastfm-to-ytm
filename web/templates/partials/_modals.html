@@ -93,7 +93,7 @@
         </div>
         <div data-show-if="setup-source=listenbrainz">
           <p class="form-hint">{{ token_hint() }}</p>
-          {{ row('setup-listenbrainz-token', _('ListenBrainz user token'), token_input('setup-listenbrainz-token')) }}
+          {{ row('setup-listenbrainz-token', _('ListenBrainz user token'), token_input('setup-listenbrainz-token'), stacked=true) }}
           <div class="setup-auth-actions auth-row">
             {{ token_connect_button('setup-listenbrainz-token', 'setup-listenbrainz-user') }}
           </div>
@@ -406,7 +406,7 @@
         <div class="tag-input-dropdown" id="custompl-seed-dropdown"></div>
       </div>
       {% endset %}
-      {% call row('custompl-seed-search', _('Choose seeds'), seed_picker, show_if='custompl-kind=discovery !custompl-discovery-auto', group_id='custompl-discovery-manual-group') %}
+      {% call row('custompl-seed-search', _('Choose seeds'), seed_picker, show_if='custompl-kind=discovery !custompl-discovery-auto', group_id='custompl-discovery-manual-group', stacked=true) %}
       <span class="form-hint" id="custompl-seed-hint"
         data-docs="tag-playlists#choosing-your-own-seeds">{{ _('Pick one or more seeds from your listening history. Recommendations are built from tracks similar to these.') }}</span>
       {% endcall %}
