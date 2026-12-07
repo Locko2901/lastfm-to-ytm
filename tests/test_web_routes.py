@@ -255,7 +255,7 @@ def test_history_status_does_not_clobber_total_tracks(client, monkeypatch, tmp_p
     assert "total_plays" not in body
 
 
-def test_history_status_without_local_lastfm(client, monkeypatch):
+def test_history_status_without_local_history(client, monkeypatch):
     """Only History DB enabled: no library_* keys, local flag False."""
     from web.routes import api
 

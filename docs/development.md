@@ -38,7 +38,6 @@ Prefer [uv](https://docs.astral.sh/uv/)? Use `uv pip install -e ".[dev,web]"` (a
 │   └── ytm/            # YouTube Music API wrapper
 ├── web/                # Web dashboard of scrobble-sync
 │   ├── app.py          # Flask web dashboard application
-│   ├── run_log.py      # Run log utilities for saving last run's mappings
 │   ├── i18n/           # Internationalization helpers - Babel extractors and translation utilities
 │   ├── routes/         # Web dashboard route blueprints
 │   ├── services/       # Web dashboard services
