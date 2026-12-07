@@ -1,5 +1,5 @@
 {# j2lint: disable=operator-enclosed-by-spaces #}
-{% from "macros/_form.html" import auth_status %}
+{% from "macros/_form.html" import auth_status, playlist_row, playlist_switch, row with context %}
 <div class="modal-overlay setup-modal-overlay" id="setupModal">
   <div class="modal setup-modal">
     <div class="modal-header">
@@ -425,202 +425,52 @@
     </div>
     <div class="modal-body custompl-form">
       <input type="hidden" id="custompl-edit-index" value="-1">
-      <div class="form-group form-group-row">
-        <label for="custompl-name">{{ _('Playlist Name') }}</label>
-        <input type="text" id="custompl-name" placeholder="{{ _('My Rock Playlist') }}" required>
-      </div>
-      <div class="form-group form-group-row">
-        <label for="custompl-kind">{{ _('Playlist Type') }}</label>
-        <select id="custompl-kind">
-          <option value="tags">{{ _('Genre tags') }}</option>
-          <option value="artists">{{ _('Artists') }}</option>
-          <option value="discovery">{{ _('Discovery') }}</option>
-          <option value="filter">{{ _('Template / Filter') }}</option>
-        </select>
-        <span class="form-hint"
-          data-docs="{{ playlist_docs('kind') }}">{{ _('Genre tags and Artists filter your history; Discovery finds new songs you have never scrobbled; Template builds smart playlists from listening patterns') }}</span>
-      </div>
-      <div class="form-group form-group-row">
-        <label for="custompl-description">{{ _('Description') }}</label>
-        <input type="text" id="custompl-description" placeholder="{{ _('Custom description') }}">
-        <span class="form-hint" data-docs="{{ playlist_docs('description') }}">{{ _('Leave empty to auto-generate') }}</span>
-      </div>
-      <div class="form-group form-group-row">
-        <label for="custompl-privacy">{{ _('Visibility') }}</label>
-        <select id="custompl-privacy">
-          <option value="">{{ _('Inherit from default') }}</option>
-          <option value="PUBLIC">{{ _('Public') }}</option>
-          <option value="UNLISTED">{{ _('Unlisted') }}</option>
-          <option value="PRIVATE">{{ _('Private') }}</option>
-        </select>
-        <span class="form-hint"
-          data-docs="{{ playlist_docs('privacy') }}">{{ _('Inherit uses the global Custom Playlist Visibility setting') }}</span>
-      </div>
-      <div class="form-group" id="custompl-tags-group" data-show-if="custompl-kind=tags">
-        <label for="custompl-tags">{{ _('Tags (comma-separated)') }}</label>
-        <input type="text" id="custompl-tags" placeholder="{{ _('rock, alternative, indie') }}">
-        <span class="form-hint" data-docs="{{ playlist_docs('tags') }}">{{ _('Tracks with these tags will be included') }}</span>
-      </div>
-      <div class="form-group" id="custompl-artists-group" data-show-if="custompl-kind=artists">
-        <label for="custompl-artists">{{ _('Artists') }}</label>
-        <input type="text" id="custompl-artists" placeholder="{{ _('Artist Name') }}">
-        <span class="form-hint" data-docs="{{ playlist_docs('artists') }}">{{ _('All found tracks by these artists will be included') }}</span>
-      </div>
-      <div class="form-group form-group-row" id="custompl-discovery-group" data-show-if="custompl-kind=discovery">
-        <label for="custompl-discovery-seed">{{ _('Discover from') }}</label>
-        <select id="custompl-discovery-seed">
-          <option value="artists">{{ _('Your top artists') }}</option>
-          <option value="tracks">{{ _('Your top tracks') }}</option>
-        </select>
-        <span class="form-hint"
-          data-docs="{{ playlist_docs('discovery_seed') }}">{{ _('Seeds recommendations from what you listen to most, then fills with similar songs you have not scrobbled') }}</span>
-      </div>
-      <div class="form-group form-group-checkbox" id="custompl-discovery-auto-group" data-show-if="custompl-kind=discovery">
-        <label for="custompl-discovery-auto">
-          <input type="checkbox" id="custompl-discovery-auto" checked>
-          <span>{{ _('Auto-choose seeds') }}</span>
-        </label>
-        <span class="form-hint"
-          data-docs="{{ playlist_docs('discovery_seed_auto') }}">{{ _('On: seed from your most-played artists/tracks automatically. Off: pick the seeds yourself below.') }}</span>
-      </div>
-      <div class="form-group" id="custompl-discovery-manual-group" data-show-if="custompl-kind=discovery !custompl-discovery-auto">
-        <label for="custompl-seed-search">{{ _('Choose seeds') }}</label>
-        <div class="tag-input-wrapper">
-          <div class="tag-input-pills" id="custompl-seed-pills">
-            <input type="text" class="tag-input-field" id="custompl-seed-search" placeholder="{{ _('Search your artists and tracks...') }}"
-              autocomplete="off">
-          </div>
-          <div class="tag-input-dropdown" id="custompl-seed-dropdown"></div>
+      {{ playlist_row(none, 'custompl-name', _('Playlist Name'), {'type': 'text', 'placeholder': _('My Rock Playlist'), 'required': ''}) }}
+      {{ playlist_row('kind', 'custompl-kind', _('Playlist Type'), [('tags', _('Genre tags')), ('artists', _('Artists')), ('discovery', _('Discovery')), ('filter', _('Template / Filter'))], _('Genre tags and Artists filter your history; Discovery finds new songs you have never scrobbled; Template builds smart playlists from listening patterns')) }}
+      {{ playlist_row('description', 'custompl-description', _('Description'), {'type': 'text', 'placeholder': _('Custom description')}, _('Leave empty to auto-generate')) }}
+      {{ playlist_row('privacy', 'custompl-privacy', _('Visibility'), [('', _('Inherit from default')), ('PUBLIC', _('Public')), ('UNLISTED', _('Unlisted')), ('PRIVATE', _('Private'))], _('Inherit uses the global Custom Playlist Visibility setting')) }}
+      {{ playlist_row('tags', 'custompl-tags', _('Tags (comma-separated)'), {'type': 'text', 'placeholder': _('rock, alternative, indie')}, _('Tracks with these tags will be included'), show_if='custompl-kind=tags', group_id='custompl-tags-group', stacked=true) }}
+      {{ playlist_row('artists', 'custompl-artists', _('Artists'), {'type': 'text', 'placeholder': _('Artist Name')}, _('All found tracks by these artists will be included'), show_if='custompl-kind=artists', group_id='custompl-artists-group', stacked=true) }}
+      {{ playlist_row('discovery_seed', 'custompl-discovery-seed', _('Discover from'), [('artists', _('Your top artists')), ('tracks', _('Your top tracks'))], _('Seeds recommendations from what you listen to most, then fills with similar songs you have not scrobbled'), show_if='custompl-kind=discovery', group_id='custompl-discovery-group') }}
+      {{ playlist_switch('discovery_seed_auto', 'custompl-discovery-auto', _('Auto-choose seeds'), _('On: seed from your most-played artists/tracks automatically. Off: pick the seeds yourself below.'), show_if='custompl-kind=discovery', group_id='custompl-discovery-auto-group', checked=true) }}
+      {% set seed_picker %}
+      <div class="tag-input-wrapper">
+        <div class="tag-input-pills" id="custompl-seed-pills">
+          <input type="text" class="tag-input-field" id="custompl-seed-search" placeholder="{{ _('Search your artists and tracks...') }}"
+            autocomplete="off">
         </div>
-        <span class="form-hint" id="custompl-seed-hint"
-          data-docs="tag-playlists#choosing-your-own-seeds">{{ _('Pick one or more seeds from your listening history. Recommendations are built from tracks similar to these.') }}</span>
+        <div class="tag-input-dropdown" id="custompl-seed-dropdown"></div>
       </div>
-      <div class="form-group form-group-checkbox" id="custompl-discovery-exclude-group" data-show-if="custompl-kind=discovery">
-        <label for="custompl-discovery-exclude">
-          <input type="checkbox" id="custompl-discovery-exclude" checked>
-          <span>{{ _('Exclude tracks I have already scrobbled') }}</span>
-        </label>
-        <span class="form-hint"
-          data-docs="{{ playlist_docs('discovery_exclude_scrobbled') }}">{{ _('On (recommended): only recommend songs you have never played. Off: allow songs from your listening history back into the playlist.') }}</span>
-      </div>
-      <div class="form-group form-group-row" id="custompl-filter-group" data-show-if="custompl-kind=filter">
-        <label for="custompl-filter-template">{{ _('Template') }}</label>
-        <select id="custompl-filter-template">
-          <option value="top_tracks_7d">{{ _('Top tracks, last 7 days') }}</option>
-          <option value="top_tracks_30d">{{ _('Top tracks, last 30 days') }}</option>
-          <option value="top_tracks_90d">{{ _('Top tracks, last 90 days') }}</option>
-          <option value="forgotten_favorites">{{ _('Forgotten favorites') }}</option>
-          <option value="not_played_6mo">{{ _('Not played in 6 months') }}</option>
-          <option value="active_artists">{{ _('Recently active artists') }}</option>
-          <option value="rediscovered_artists">{{ _('Recently rediscovered artists') }}</option>
-          <option value="new_to_me">{{ _('New to me') }}</option>
-          <option value="seasonal">{{ _('Seasonal (this time of year)') }}</option>
-          <option value="custom">{{ _('Custom filters (advanced)') }}</option>
-        </select>
-        <span class="form-hint"
-          data-docs="{{ playlist_docs('filter_template') }}">{{ _('Time-based templates work best with the local history database enabled') }}</span>
-      </div>
+      {% endset %}
+      {% call row('custompl-seed-search', _('Choose seeds'), seed_picker, show_if='custompl-kind=discovery !custompl-discovery-auto', group_id='custompl-discovery-manual-group') %}
+      <span class="form-hint" id="custompl-seed-hint"
+        data-docs="tag-playlists#choosing-your-own-seeds">{{ _('Pick one or more seeds from your listening history. Recommendations are built from tracks similar to these.') }}</span>
+      {% endcall %}
+      {{ playlist_switch('discovery_exclude_scrobbled', 'custompl-discovery-exclude', _('Exclude tracks I have already scrobbled'), _('On (recommended): only recommend songs you have never played. Off: allow songs from your listening history back into the playlist.'), show_if='custompl-kind=discovery', group_id='custompl-discovery-exclude-group', checked=true) }}
+      {{ playlist_row('filter_template', 'custompl-filter-template', _('Template'), [('top_tracks_7d', _('Top tracks, last 7 days')), ('top_tracks_30d', _('Top tracks, last 30 days')), ('top_tracks_90d', _('Top tracks, last 90 days')), ('forgotten_favorites', _('Forgotten favorites')), ('not_played_6mo', _('Not played in 6 months')), ('active_artists', _('Recently active artists')), ('rediscovered_artists', _('Recently rediscovered artists')), ('new_to_me', _('New to me')), ('seasonal', _('Seasonal (this time of year)')), ('custom', _('Custom filters (advanced)'))], _('Time-based templates work best with the local history database enabled'), show_if='custompl-kind=filter', group_id='custompl-filter-group') }}
       <div id="custompl-filter-custom-group" data-show-if="custompl-kind=filter custompl-filter-template=custom">
-        <div class="form-group form-group-row">
-          <label for="custompl-filter-sort">{{ _('Sort by') }}</label>
-          <select id="custompl-filter-sort">
-            <option value="plays">{{ _('Most played') }}</option>
-            <option value="recent">{{ _('Most recently played') }}</option>
-            <option value="stale">{{ _('Least recently played') }}</option>
-            <option value="first_seen">{{ _('Newest discoveries first') }}</option>
-            <option value="random">{{ _('Random') }}</option>
-          </select>
-        </div>
-        <div class="form-group form-group-row">
-          <label for="custompl-filter-min-plays">{{ _('Minimum plays') }}</label>
-          <input type="number" id="custompl-filter-min-plays" min="0" max="100000" value="0">
-          <span class="form-hint" data-docs="{{ playlist_docs('filters.min_plays') }}">{{ _('0 = no minimum') }}</span>
-        </div>
-        <div class="form-group form-group-row">
-          <label for="custompl-filter-max-plays">{{ _('Maximum plays') }}</label>
-          <input type="number" id="custompl-filter-max-plays" min="0" max="100000" value="0">
-          <span class="form-hint" data-docs="{{ playlist_docs('filters.max_plays') }}">{{ _('0 = no maximum') }}</span>
-        </div>
-        <div class="form-group form-group-row">
-          <label for="custompl-filter-played-within">{{ _('Played within (days)') }}</label>
-          <input type="number" id="custompl-filter-played-within" min="0" max="36500" value="0">
-          <span class="form-hint"
-            data-docs="{{ playlist_docs('filters.played_within_days') }}">{{ _('Only tracks last played within N days. 0 = ignore') }}</span>
-        </div>
-        <div class="form-group form-group-row">
-          <label for="custompl-filter-not-played-within">{{ _('Not played within (days)') }}</label>
-          <input type="number" id="custompl-filter-not-played-within" min="0" max="36500" value="0">
-          <span class="form-hint"
-            data-docs="{{ playlist_docs('filters.not_played_within_days') }}">{{ _('Only tracks NOT played for at least N days. 0 = ignore') }}</span>
-        </div>
-        <div class="form-group form-group-row">
-          <label for="custompl-filter-first-within">{{ _('First heard within (days)') }}</label>
-          <input type="number" id="custompl-filter-first-within" min="0" max="36500" value="0">
-          <span class="form-hint"
-            data-docs="{{ playlist_docs('filters.first_played_within_days') }}">{{ _('Only tracks first scrobbled within N days. 0 = ignore') }}</span>
-        </div>
-        <div class="form-group form-group-row">
-          <label for="custompl-filter-first-before">{{ _('First heard before (days)') }}</label>
-          <input type="number" id="custompl-filter-first-before" min="0" max="36500" value="0">
-          <span class="form-hint"
-            data-docs="{{ playlist_docs('filters.first_played_before_days') }}">{{ _('Only tracks first scrobbled more than N days ago. 0 = ignore') }}</span>
-        </div>
-        <div class="form-group form-group-row">
-          <label for="custompl-filter-per-artist">{{ _('Max per artist') }}</label>
-          <input type="number" id="custompl-filter-per-artist" min="0" max="1000" value="0">
-          <span class="form-hint" data-docs="{{ playlist_docs('filters.per_artist_limit') }}">{{ _('Cap tracks per artist. 0 = no cap') }}</span>
-        </div>
-        <div class="form-group form-group-row">
-          <label for="custompl-filter-months">{{ _('Months') }}</label>
-          <input type="text" id="custompl-filter-months" placeholder="{{ _('e.g. 12, 1, 2') }}">
-          <span class="form-hint"
-            data-docs="{{ playlist_docs('filters.months') }}">{{ _('Comma-separated month numbers (1-12) a track was last played in. Empty = any') }}</span>
-        </div>
+        {{ playlist_row(none, 'custompl-filter-sort', _('Sort by'), [('plays', _('Most played')), ('recent', _('Most recently played')), ('stale', _('Least recently played')), ('first_seen', _('Newest discoveries first')), ('random', _('Random'))]) }}
+        {% set filter_numbers = [
+        ('filters.min_plays', 'custompl-filter-min-plays', _('Minimum plays'), 100000, _('0 = no minimum')),
+        ('filters.max_plays', 'custompl-filter-max-plays', _('Maximum plays'), 100000, _('0 = no maximum')),
+        ('filters.played_within_days', 'custompl-filter-played-within', _('Played within (days)'), 36500, _('Only tracks last played within N days. 0 = ignore')),
+        ('filters.not_played_within_days', 'custompl-filter-not-played-within', _('Not played within (days)'), 36500, _('Only tracks NOT played for at least N days. 0 = ignore')),
+        ('filters.first_played_within_days', 'custompl-filter-first-within', _('First heard within (days)'), 36500, _('Only tracks first scrobbled within N days. 0 = ignore')),
+        ('filters.first_played_before_days', 'custompl-filter-first-before', _('First heard before (days)'), 36500, _('Only tracks first scrobbled more than N days ago. 0 = ignore')),
+        ('filters.per_artist_limit', 'custompl-filter-per-artist', _('Max per artist'), 1000, _('Cap tracks per artist. 0 = no cap')),
+        ] %}
+        {% for field, id, label, max, hint in filter_numbers %}
+        {{ playlist_row(field, id, label, {'type': 'number', 'min': 0, 'max': max, 'value': 0}, hint) }}
+        {% endfor %}
+        {{ playlist_row('filters.months', 'custompl-filter-months', _('Months'), {'type': 'text', 'placeholder': _('e.g. 12, 1, 2')}, _('Comma-separated month numbers (1-12) a track was last played in. Empty = any')) }}
       </div>
-      <div class="form-group form-group-row" id="custompl-match-group" data-show-if="custompl-kind=tags">
-        <label for="custompl-match">{{ _('Match Mode') }}</label>
-        <select id="custompl-match">
-          <option value="any">{{ _('Any') }}</option>
-          <option value="all">{{ _('All') }}</option>
-        </select>
-        <span class="form-hint" data-docs="{{ playlist_docs('match') }}">{{ _('Any = track has at least one tag; All = track has every tag') }}</span>
-      </div>
-      <div class="form-group form-group-checkbox">
-        <label for="custompl-no-limit">
-          <input type="checkbox" id="custompl-no-limit">
-          <span>{{ _('No Limit') }}</span>
-        </label>
-        <span class="form-hint" data-docs="{{ playlist_docs('limit') }}">{{ _('Include as many matching tracks as possible') }}</span>
-      </div>
-      <div class="form-group form-group-row" id="custompl-limit-group" data-show-if="!custompl-no-limit">
-        <label for="custompl-limit">{{ _('Track Limit') }}</label>
-        <input type="number" id="custompl-limit" min="1" max="5000" value="50">
-      </div>
-      <div class="form-group form-group-checkbox" id="custompl-backfill-group" data-show-if="!custompl-kind=discovery|filter">
-        <label for="custompl-backfill">
-          <input type="checkbox" id="custompl-backfill" checked>
-          <span>{{ _('Backfill') }}</span>
-        </label>
-        <span class="form-hint" data-docs="{{ playlist_docs('backfill') }}">{{ _('Fetch more scrobbles if the limit is not met') }}</span>
-      </div>
-      <div class="form-group form-group-checkbox">
-        <label for="custompl-auto-sync">
-          <input type="checkbox" id="custompl-auto-sync" checked>
-          <span>{{ _('Include in auto-sync') }}</span>
-        </label>
-        <span class="form-hint" data-docs="{{ playlist_docs('auto_sync') }}">{{ _('Sync this playlist during scheduled runs') }}</span>
-      </div>
-      <div class="form-group">
-        <label for="custompl-blacklist">{{ _('Blacklist (optional)') }}</label>
-        <textarea id="custompl-blacklist" rows="3" placeholder="{{ _('artist|title (one per line)') }}"></textarea>
-        <span class="form-hint" data-docs="{{ playlist_docs('blacklist') }}">{{ _('Exclude specific tracks from this playlist') }}</span>
-      </div>
-      <div class="form-group">
-        <label for="custompl-blacklist-artists">{{ _('Artist Blacklist (optional)') }}</label>
-        <textarea id="custompl-blacklist-artists" rows="3" placeholder="{{ _('artist name (one per line)') }}"></textarea>
-        <span class="form-hint"
-          data-docs="{{ playlist_docs('blacklist_artists') }}">{{ _('Exclude all tracks by these artists from this playlist') }}</span>
-      </div>
+      {{ playlist_row('match', 'custompl-match', _('Match Mode'), [('any', _('Any')), ('all', _('All'))], _('Any = track has at least one tag; All = track has every tag'), show_if='custompl-kind=tags', group_id='custompl-match-group') }}
+      {{ playlist_switch('limit', 'custompl-no-limit', _('No Limit'), _('Include as many matching tracks as possible')) }}
+      {{ playlist_row(none, 'custompl-limit', _('Track Limit'), {'type': 'number', 'min': '1', 'max': '5000', 'value': '50'}, show_if='!custompl-no-limit', group_id='custompl-limit-group') }}
+      {{ playlist_switch('backfill', 'custompl-backfill', _('Backfill'), _('Fetch more scrobbles if the limit is not met'), show_if='!custompl-kind=discovery|filter', group_id='custompl-backfill-group', checked=true) }}
+      {{ playlist_switch('auto_sync', 'custompl-auto-sync', _('Include in auto-sync'), _('Sync this playlist during scheduled runs'), checked=true) }}
+      {{ playlist_row('blacklist', 'custompl-blacklist', _('Blacklist (optional)'), {'rows': 3, 'placeholder': _('artist|title (one per line)')}, _('Exclude specific tracks from this playlist'), stacked=true) }}
+      {{ playlist_row('blacklist_artists', 'custompl-blacklist-artists', _('Artist Blacklist (optional)'), {'rows': 3, 'placeholder': _('artist name (one per line)')}, _('Exclude all tracks by these artists from this playlist'), stacked=true) }}
     </div>
     <div class="modal-footer">
       <button type="button" class="btn btn-secondary" data-action="closeModal" data-modal="customPlaylistModal">{{ _('Cancel') }}</button>

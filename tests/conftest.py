@@ -96,3 +96,23 @@ def flask_app(web_paths, monkeypatch):
 def client(flask_app):
     """A Flask test client backed by the hermetic ``web_paths`` fixture."""
     return flask_app.test_client()
+
+
+@pytest.fixture
+def rendered(client):
+    """An element of the dashboard as the server renders it, by id (``rendered("settingsModal")``), up to its end tag."""
+    import re
+
+    page = client.get("/").get_data(as_text=True)
+
+    def element(element_id: str) -> str:
+        start = page.rindex("<", 0, page.index(f'id="{element_id}"'))
+        tag = re.match(r"<(\w+)", page[start:]).group(1)
+        depth = 0
+        for match in re.finditer(rf"<(/?){tag}\b", page[start:]):
+            depth += -1 if match.group(1) else 1
+            if depth == 0:
+                return page[start : start + match.end()]
+        raise AssertionError(f"no end tag for #{element_id}")
+
+    return element

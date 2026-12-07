@@ -3,16 +3,13 @@
 from __future__ import annotations
 
 import re
-from pathlib import Path
 
 from web.services import env
 from web.services.env import ALL_SETTINGS, SETTINGS_RESTART, restart_needed
 
-SETTINGS_FORM = Path(__file__).resolve().parent.parent / "web" / "templates" / "partials" / "_panel_settings.html"
 
-
-def test_every_setting_the_form_can_save_says_whether_it_waits_for_a_restart():
-    form = set(re.findall(r'\bname="([A-Z0-9_]+)"', SETTINGS_FORM.read_text(encoding="utf-8")))
+def test_every_setting_the_form_can_save_says_whether_it_waits_for_a_restart(rendered):
+    form = set(re.findall(r'\bname="([A-Z0-9_]+)"', rendered("settingsForm")))
     assert form - set(SETTINGS_RESTART) == set(), "add these to SETTINGS_RESTART in web/services/env.py, FRESH or with the reason"
     assert set(SETTINGS_RESTART) - form == set(), "SETTINGS_RESTART lists settings the form no longer has"
     assert list(SETTINGS_RESTART) == ALL_SETTINGS

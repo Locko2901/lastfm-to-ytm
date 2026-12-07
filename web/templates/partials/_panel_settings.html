@@ -1,4 +1,4 @@
-{% from "macros/_form.html" import auth_status %}
+{% from "macros/_form.html" import auth_status, row, setting_row, switch, switch_row with context %}
 {% from "macros/_source.html" import access_row %}
 <div class="modal-overlay settings-modal-overlay" id="settingsModal">
   <div class="modal settings-modal">
@@ -126,13 +126,7 @@
                     <span class="form-hint source-unsupported" data-stays
                       data-show-if="SCROBBLE_SOURCE=lastfm">{{ _('Unsupported: reading from Last.fm needs an API key whose owner pays for Last.fm Pro. It stays for those who have one, without fixes or help. ListenBrainz is free.') }}</span>
                   </div>
-                  <div class="form-group" data-show-if="SCROBBLE_SOURCE=listenbrainz">
-                    <label for="LISTENBRAINZ_USER">{{ _('ListenBrainz username') }}</label>
-                    <input type="text" id="LISTENBRAINZ_USER" name="LISTENBRAINZ_USER" placeholder="{{ _('Your ListenBrainz username') }}"
-                      autocomplete="off">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('LISTENBRAINZ_USER') }}">{{ _('Your listens are public on ListenBrainz, so reading them needs no token.') }}</span>
-                  </div>
+                  {{ setting_row('LISTENBRAINZ_USER', _('ListenBrainz username'), {'type': 'text', 'placeholder': _('Your ListenBrainz username'), 'autocomplete': 'off'}, _('Your listens are public on ListenBrainz, so reading them needs no token.'), show_if='SCROBBLE_SOURCE=listenbrainz') }}
                   <div class="form-group scrobbler-auth" data-show-if="SCROBBLE_SOURCE=listenbrainz">
                     <label for="listenbrainzTokenInput">{{ _('ListenBrainz user token') }}</label>
                     <div class="auth-row">
@@ -147,12 +141,7 @@
                         href="https://listenbrainz.org/settings/" target="_blank" rel="noopener noreferrer">listenbrainz.org/settings</a>.
                       {{ _('Needed for scrobbling and for the first download of your whole history, and it makes track lookups faster. It is stored in .env and never shown here.') }}</span>
                   </div>
-                  <div class="form-group" data-show-if="SCROBBLE_SOURCE=librefm|lastfm">
-                    <label for="AUDIOSCROBBLER_USER">{{ _('Username') }}</label>
-                    <input type="text" id="AUDIOSCROBBLER_USER" name="AUDIOSCROBBLER_USER" placeholder="{{ _('Your username') }}" autocomplete="off">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('AUDIOSCROBBLER_USER') }}">{{ _('Your username on the server you picked as the listen source') }}</span>
-                  </div>
+                  {{ setting_row('AUDIOSCROBBLER_USER', _('Username'), {'type': 'text', 'placeholder': _('Your username'), 'autocomplete': 'off'}, _('Your username on the server you picked as the listen source'), show_if='SCROBBLE_SOURCE=librefm|lastfm') }}
                   <div class="form-group" data-show-if="SCROBBLE_SOURCE=lastfm">
                     <label for="AUDIOSCROBBLER_API_KEY">{{ _('Last.fm API Key') }}</label>
                     <input type="text" id="AUDIOSCROBBLER_API_KEY" name="AUDIOSCROBBLER_API_KEY" placeholder="••••••••" autocomplete="off"
@@ -168,23 +157,21 @@
                       data-docs="{{ setting_docs('AUDIOSCROBBLER_API_SECRET') }}">{{ _('Only needed for the history scrobbler (Automation). Last.fm shows an API account\'s shared secret only when the account is created; without it, create a new API account and use its key and secret together:') }}
                       <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a></span>
                   </div>
-                  <div class="form-group">
-                    <label>{{ _('YouTube Music Auth') }}</label>
-                    <div class="auth-row">
-                      <button type="button" class="btn btn-secondary" data-action="showModal" data-modal="authModal">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                          stroke-linejoin="round">
-                          <path
-                            d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4">
-                          </path>
-                        </svg>
-                        {{ _('Regenerate') }}
-                      </button>
-                      {{ auth_status({'id': 'ytmAuthStatus'}) }}
-                    </div>
-                    <span class="form-hint"
-                      data-docs="configuration#youtube-music-ytmusicapi">{{ _('Update browser.json with new credentials from your browser') }}</span>
+                  {% set ytm_control %}
+                  <div class="auth-row">
+                    <button type="button" class="btn btn-secondary" data-action="showModal" data-modal="authModal">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <path
+                          d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4">
+                        </path>
+                      </svg>
+                      {{ _('Regenerate') }}
+                    </button>
+                    {{ auth_status({'id': 'ytmAuthStatus'}) }}
                   </div>
+                  {% endset %}
+                  {{ row(none, _('YouTube Music Auth'), ytm_control, _('Update browser.json with new credentials from your browser'), 'configuration#youtube-music-ytmusicapi') }}
                 </div>
               </div>
             </div>
@@ -205,77 +192,17 @@
                   {{ _('Theme & Language') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group">
-                    <label for="theme-select">{{ _('Theme') }}</label>
-                    <select id="theme-select">
-                      <option value="dark">{{ _('Dark (Default)') }}</option>
-                      <option value="light">{{ _('Light') }}</option>
-                    </select>
-                    <span class="form-hint" data-docs="dashboard#theme">
-                      {{ _('Color scheme for the interface') }}
-                    </span>
-                  </div>
-                  <div class="form-group">
-                    <label for="locale-select">{{ _('Language') }}</label>
-                    <select id="locale-select">
-                      {% for code, name in available_locales %}
-                      <option value="{{ code }}">{{ name }}</option>
-                      {% endfor %}
-                    </select>
-                    <span class="form-hint" data-docs="dashboard#language">{{ _('Interface language (requires reload)') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="DATE_FORMAT">{{ _('Date format') }}</label>
-                    <select id="DATE_FORMAT" name="DATE_FORMAT">
-                      <option value="auto">{{ _('Auto (browser locale)') }}</option>
-                      <option value="DMY">{{ _('Day/Month (31/12)') }}</option>
-                      <option value="MDY">{{ _('Month/Day (12/31)') }}</option>
-                    </select>
-                    <span class="form-hint" data-docs="{{ setting_docs('DATE_FORMAT') }}">{{ _('How dates are displayed in the interface') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="TIMEZONE">{{ _('Timezone') }}</label>
-                    <input type="text" id="TIMEZONE" name="TIMEZONE" placeholder="UTC">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('TIMEZONE') }}">{{ _('Default IANA timezone (e.g. Europe/Berlin, America/New_York) used for weekly-playlist week boundaries and session hours. Weekly and session timezones inherit this unless overridden.') }}</span>
-                  </div>
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="custom-theme-toggle">
-                      <span>{{ _('Use custom colors') }}</span>
-                    </label>
-                    <span class="form-hint"
-                      data-docs="dashboard#custom-theme">{{ _('Apply your saved custom colors on top of the selected theme.') }}</span>
-                    <button type="button" class="link-button form-action" data-action="showCustomThemeModal">{{ _('Customize colors') }}</button>
-                  </div>
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="USE_24_HOUR_CLOCK" name="USE_24_HOUR_CLOCK">
-                      <span>{{ _('Use 24-hour clock') }}</span>
-                    </label>
-                  </div>
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="DISPLAY_TIPS" name="DISPLAY_TIPS">
-                      <span>{{ _('Display tips') }}</span>
-                    </label>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('DISPLAY_TIPS') }}">{{ _('Show the helper info banners at the top of each tab') }}</span>
-                  </div>
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="NOW_PLAYING_ENABLED" name="NOW_PLAYING_ENABLED">
-                      <span>{{ _('Show "Now Playing" from the listen source') }}</span>
-                    </label>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('NOW_PLAYING_ENABLED') }}">{{ _('Display currently playing track in the header') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="NOW_PLAYING_ENABLED">
-                    <label for="NOW_PLAYING_INTERVAL">{{ _('Now Playing Poll Interval (seconds)') }}</label>
-                    <input type="number" id="NOW_PLAYING_INTERVAL" name="NOW_PLAYING_INTERVAL" min="5" max="120" step="1" placeholder="15">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('NOW_PLAYING_INTERVAL') }}">{{ _('How often to check for currently playing track (5-120 seconds)') }}</span>
-                  </div>
+                  {{ row('theme-select', _('Theme'), [('dark', _('Dark (Default)')), ('light', _('Light'))], _('Color scheme for the interface'), 'dashboard#theme') }}
+                  {{ row('locale-select', _('Language'), available_locales, _('Interface language (requires reload)'), 'dashboard#language') }}
+                  {{ setting_row('DATE_FORMAT', _('Date format'), [('auto', _('Auto (browser locale)')), ('DMY', _('Day/Month (31/12)')), ('MDY', _('Month/Day (12/31)'))], _('How dates are displayed in the interface')) }}
+                  {{ setting_row('TIMEZONE', _('Timezone'), {'type': 'text', 'placeholder': 'UTC'}, _('Default IANA timezone (e.g. Europe/Berlin, America/New_York) used for weekly-playlist week boundaries and session hours. Weekly and session timezones inherit this unless overridden.')) }}
+                  {% call switch('custom-theme-toggle', _('Use custom colors'), _('Apply your saved custom colors on top of the selected theme.'), 'dashboard#custom-theme') %}
+                  <button type="button" class="link-button form-action" data-action="showCustomThemeModal">{{ _('Customize colors') }}</button>
+                  {% endcall %}
+                  {{ switch_row('USE_24_HOUR_CLOCK', _('Use 24-hour clock')) }}
+                  {{ switch_row('DISPLAY_TIPS', _('Display tips'), _('Show the helper info banners at the top of each tab')) }}
+                  {{ switch_row('NOW_PLAYING_ENABLED', _('Show "Now Playing" from the listen source'), _('Display currently playing track in the header')) }}
+                  {{ setting_row('NOW_PLAYING_INTERVAL', _('Now Playing Poll Interval (seconds)'), {'type': 'number', 'min': '5', 'max': '120', 'step': '1', 'placeholder': '15'}, _('How often to check for currently playing track (5-120 seconds)'), show_if='NOW_PLAYING_ENABLED') }}
                 </div>
               </div>
             </div>
@@ -294,35 +221,11 @@
                   {{ _('Main Playlist') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group">
-                    <label for="PLAYLIST_NAME">{{ _('Playlist Name') }}</label>
-                    <input type="text" id="PLAYLIST_NAME" name="PLAYLIST_NAME" placeholder="{{ _('Recents (auto)') }}">
-                  </div>
-                  <div class="form-group">
-                    <label for="PLAYLIST_DESCRIPTION">{{ _('Playlist Description') }}</label>
-                    <input type="text" id="PLAYLIST_DESCRIPTION" name="PLAYLIST_DESCRIPTION" placeholder="{{ _('Custom description') }}">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('PLAYLIST_DESCRIPTION') }}">{{ _('Leave empty to auto-generate based on your username and ranking mode') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="LIMIT">{{ _('Track Limit') }}</label>
-                    <input type="number" id="LIMIT" name="LIMIT" min="1" max="5000" placeholder="100">
-                    <span class="form-hint" data-docs="{{ setting_docs('LIMIT') }}">{{ _('Target number of tracks in playlist') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="MAKE_PUBLIC">{{ _('Playlist Visibility') }}</label>
-                    <select id="MAKE_PUBLIC" name="MAKE_PUBLIC">
-                      <option value="PRIVATE">{{ _('Private') }}</option>
-                      <option value="UNLISTED">{{ _('Unlisted') }}</option>
-                      <option value="PUBLIC">{{ _('Public') }}</option>
-                    </select>
-                  </div>
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="DEDUPLICATE" name="DEDUPLICATE">
-                      <span>{{ _('Deduplicate tracks') }}</span>
-                    </label>
-                  </div>
+                  {{ setting_row('PLAYLIST_NAME', _('Playlist Name'), {'type': 'text', 'placeholder': _('Recents (auto)')}) }}
+                  {{ setting_row('PLAYLIST_DESCRIPTION', _('Playlist Description'), {'type': 'text', 'placeholder': _('Custom description')}, _('Leave empty to auto-generate based on your username and ranking mode')) }}
+                  {{ setting_row('LIMIT', _('Track Limit'), {'type': 'number', 'min': '1', 'max': '5000', 'placeholder': '100'}, _('Target number of tracks in playlist')) }}
+                  {{ setting_row('MAKE_PUBLIC', _('Playlist Visibility'), [('PRIVATE', _('Private')), ('UNLISTED', _('Unlisted')), ('PUBLIC', _('Public'))]) }}
+                  {{ switch_row('DEDUPLICATE', _('Deduplicate tracks')) }}
                 </div>
               </div>
 
@@ -338,51 +241,12 @@
                   {{ _('Weekly Playlists') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="WEEKLY_ENABLED" name="WEEKLY_ENABLED">
-                      <span>{{ _('Enable weekly playlists') }}</span>
-                    </label>
-                  </div>
-                  <div class="form-group" data-show-if="WEEKLY_ENABLED">
-                    <label for="WEEKLY_MAKE_PUBLIC">{{ _('Weekly Playlist Visibility') }}</label>
-                    <select id="WEEKLY_MAKE_PUBLIC" name="WEEKLY_MAKE_PUBLIC">
-                      <option value="">{{ _('Inherit from main') }}</option>
-                      <option value="PRIVATE">{{ _('Private') }}</option>
-                      <option value="UNLISTED">{{ _('Unlisted') }}</option>
-                      <option value="PUBLIC">{{ _('Public') }}</option>
-                    </select>
-                  </div>
-                  <div class="form-group" data-show-if="WEEKLY_ENABLED">
-                    <label for="WEEKLY_WEEK_START">{{ _('Week Start Day') }}</label>
-                    <select id="WEEKLY_WEEK_START" name="WEEKLY_WEEK_START">
-                      <option value="MON">{{ _('Monday') }}</option>
-                      <option value="TUE">{{ _('Tuesday') }}</option>
-                      <option value="WED">{{ _('Wednesday') }}</option>
-                      <option value="THU">{{ _('Thursday') }}</option>
-                      <option value="FRI">{{ _('Friday') }}</option>
-                      <option value="SAT">{{ _('Saturday') }}</option>
-                      <option value="SUN">{{ _('Sunday') }}</option>
-                    </select>
-                  </div>
-                  <div class="form-group" data-show-if="WEEKLY_ENABLED">
-                    <label for="WEEKLY_KEEP_WEEKS">{{ _('Keep Weeks') }}</label>
-                    <input type="number" id="WEEKLY_KEEP_WEEKS" name="WEEKLY_KEEP_WEEKS" min="0" placeholder="2">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('WEEKLY_KEEP_WEEKS') }}">{{ _('How many weeks to keep (0 = keep all)') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="WEEKLY_ENABLED">
-                    <label for="WEEKLY_PLAYLIST_PREFIX">{{ _('Playlist Prefix') }}</label>
-                    <input type="text" id="WEEKLY_PLAYLIST_PREFIX" name="WEEKLY_PLAYLIST_PREFIX" placeholder="{{ _('(derived from main name)') }}">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('WEEKLY_PLAYLIST_PREFIX') }}">{{ _('Override weekly playlist name prefix') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="WEEKLY_ENABLED">
-                    <label for="WEEKLY_TIMEZONE">{{ _('Timezone') }}</label>
-                    <input type="text" id="WEEKLY_TIMEZONE" name="WEEKLY_TIMEZONE" placeholder="UTC">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('WEEKLY_TIMEZONE') }}">{{ _('E.g., Europe/Berlin, America/New_York. Leave blank to inherit the general timezone.') }}</span>
-                  </div>
+                  {{ switch_row('WEEKLY_ENABLED', _('Enable weekly playlists')) }}
+                  {{ setting_row('WEEKLY_MAKE_PUBLIC', _('Weekly Playlist Visibility'), [('', _('Inherit from main')), ('PRIVATE', _('Private')), ('UNLISTED', _('Unlisted')), ('PUBLIC', _('Public'))], show_if='WEEKLY_ENABLED') }}
+                  {{ setting_row('WEEKLY_WEEK_START', _('Week Start Day'), [('MON', _('Monday')), ('TUE', _('Tuesday')), ('WED', _('Wednesday')), ('THU', _('Thursday')), ('FRI', _('Friday')), ('SAT', _('Saturday')), ('SUN', _('Sunday'))], show_if='WEEKLY_ENABLED') }}
+                  {{ setting_row('WEEKLY_KEEP_WEEKS', _('Keep Weeks'), {'type': 'number', 'min': '0', 'placeholder': '2'}, _('How many weeks to keep (0 = keep all)'), show_if='WEEKLY_ENABLED') }}
+                  {{ setting_row('WEEKLY_PLAYLIST_PREFIX', _('Playlist Prefix'), {'type': 'text', 'placeholder': _('(derived from main name)')}, _('Override weekly playlist name prefix'), show_if='WEEKLY_ENABLED') }}
+                  {{ setting_row('WEEKLY_TIMEZONE', _('Timezone'), {'type': 'text', 'placeholder': 'UTC'}, _('E.g., Europe/Berlin, America/New_York. Leave blank to inherit the general timezone.'), show_if='WEEKLY_ENABLED') }}
                 </div>
               </div>
 
@@ -396,33 +260,10 @@
                   {{ _('Custom Playlists') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group">
-                    <label for="CUSTOM_PLAYLISTS_PRIVACY">{{ _('Custom Playlist Visibility') }}</label>
-                    <select id="CUSTOM_PLAYLISTS_PRIVACY" name="CUSTOM_PLAYLISTS_PRIVACY">
-                      <option value="">{{ _('Inherit from main') }}</option>
-                      <option value="PRIVATE">{{ _('Private') }}</option>
-                      <option value="UNLISTED">{{ _('Unlisted') }}</option>
-                      <option value="PUBLIC">{{ _('Public') }}</option>
-                    </select>
-                  </div>
-                  <div class="form-group">
-                    <label for="TAG_MIN_COUNT">{{ _('Minimum tag share (%%)') }}</label>
-                    <input type="number" id="TAG_MIN_COUNT" name="TAG_MIN_COUNT" min="1" placeholder="10">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('TAG_MIN_COUNT') }}">{{ _('Minimum share of the top tag\'s votes to include, in percent') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="TAG_SLEEP_BETWEEN">{{ _('Sleep Between Tag Fetches (seconds)') }}</label>
-                    <input type="text" id="TAG_SLEEP_BETWEEN" name="TAG_SLEEP_BETWEEN" inputmode="decimal" placeholder="0.25">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('TAG_SLEEP_BETWEEN') }}">{{ _('Delay between tag API calls to avoid rate limiting') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="DISCOVERY_REDISCOVER_DAYS">{{ _('Discovery Rediscover Window (days)') }}</label>
-                    <input type="number" id="DISCOVERY_REDISCOVER_DAYS" name="DISCOVERY_REDISCOVER_DAYS" min="0" step="1" placeholder="0">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('DISCOVERY_REDISCOVER_DAYS') }}">{{ _('For discovery playlists that exclude already-heard tracks: only treat tracks played within the last N days as "already heard". Older favourites become eligible to resurface. 0 = exclude your entire history. Works with both recent scrobbles and the local database.') }}</span>
-                  </div>
+                  {{ setting_row('CUSTOM_PLAYLISTS_PRIVACY', _('Custom Playlist Visibility'), [('', _('Inherit from main')), ('PRIVATE', _('Private')), ('UNLISTED', _('Unlisted')), ('PUBLIC', _('Public'))]) }}
+                  {{ setting_row('TAG_MIN_COUNT', _('Minimum tag share (%%)'), {'type': 'number', 'min': '1', 'placeholder': '10'}, _('Minimum share of the top tag\'s votes to include, in percent')) }}
+                  {{ setting_row('TAG_SLEEP_BETWEEN', _('Sleep Between Tag Fetches (seconds)'), {'type': 'text', 'inputmode': 'decimal', 'placeholder': '0.25'}, _('Delay between tag API calls to avoid rate limiting')) }}
+                  {{ setting_row('DISCOVERY_REDISCOVER_DAYS', _('Discovery Rediscover Window (days)'), {'type': 'number', 'min': '0', 'step': '1', 'placeholder': '0'}, _('For discovery playlists that exclude already-heard tracks: only treat tracks played within the last N days as "already heard". Older favourites become eligible to resurface. 0 = exclude your entire history. Works with both recent scrobbles and the local database.')) }}
                 </div>
               </div>
 
@@ -467,68 +308,15 @@
                   {{ _('Track Ranking') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="USE_RECENCY_WEIGHTING" name="USE_RECENCY_WEIGHTING">
-                      <span>{{ _('Use recency weighting') }}</span>
-                    </label>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('USE_RECENCY_WEIGHTING') }}">{{ _('Rank by play count + recency (off = most recent first)') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="USE_RECENCY_WEIGHTING">
-                    <label for="RECENCY_HALF_LIFE_HOURS">{{ _('Recency Half-Life (hours)') }}</label>
-                    <input type="text" id="RECENCY_HALF_LIFE_HOURS" name="RECENCY_HALF_LIFE_HOURS" inputmode="decimal" placeholder="48.0">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('RECENCY_HALF_LIFE_HOURS') }}">{{ _('How fast recency decays (lower = favor newer tracks)') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="USE_RECENCY_WEIGHTING">
-                    <label for="RECENCY_PLAY_WEIGHT">{{ _('Play Weight (0.0-1.0)') }}</label>
-                    <input type="text" id="RECENCY_PLAY_WEIGHT" name="RECENCY_PLAY_WEIGHT" inputmode="decimal" placeholder="0.7">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('RECENCY_PLAY_WEIGHT') }}">{{ _('0.0 = pure recency, 1.0 = pure play count') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="USE_RECENCY_WEIGHTING">
-                    <label for="RECENCY_MIN_PLAYS">{{ _('Minimum Plays') }}</label>
-                    <input type="text" id="RECENCY_MIN_PLAYS" name="RECENCY_MIN_PLAYS" inputmode="numeric" placeholder="1">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('RECENCY_MIN_PLAYS') }}">{{ _('Gate tracks: must be scrobbled at least this many times in the fetched window (1 = no gate)') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="USE_RECENCY_WEIGHTING">
-                    <label for="RECENCY_NORMALIZATION">{{ _('Play-count normalization') }}</label>
-                    <select id="RECENCY_NORMALIZATION" name="RECENCY_NORMALIZATION">
-                      <option value="linear">{{ _('Linear (default)') }}</option>
-                      <option value="log">{{ _('Logarithmic') }}</option>
-                      <option value="rank">{{ _('Percentile rank') }}</option>
-                    </select>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('RECENCY_NORMALIZATION') }}">{{ _('How play counts convert to a score. Linear divides by the top track (one 500-play outlier flattens everything else). Logarithmic compresses big outliers so heavy hitters do not dominate. Rank ignores absolute counts and scores by position, giving the most balanced spread.') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="USE_RECENCY_WEIGHTING">
-                    <label for="RECENCY_VELOCITY_WEIGHT">{{ _('Velocity Weight (0.0-1.0)') }}</label>
-                    <input type="text" id="RECENCY_VELOCITY_WEIGHT" name="RECENCY_VELOCITY_WEIGHT" inputmode="decimal" placeholder="0.0">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('RECENCY_VELOCITY_WEIGHT') }}">{{ _('Blends in a trending signal based on plays-per-day (how tightly a track\u2019s plays cluster in time). 0.0 = off. Raise it to favor tracks you are bingeing right now over ones played the same number of times spread across months.') }}</span>
-                  </div>
-                  <div class="form-group form-group-checkbox" data-show-if="USE_RECENCY_WEIGHTING">
-                    <label>
-                      <input type="checkbox" id="RECENCY_SESSION_WEIGHTING" name="RECENCY_SESSION_WEIGHTING">
-                      <span>{{ _('Session weighting') }}</span>
-                    </label>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('RECENCY_SESSION_WEIGHTING') }}">{{ _('Give extra weight to plays that happened during your preferred listening hours (e.g. an evening session) over background/late-night scrobbles. Only applies when scoring from the fetched scrobble window, not the local history DB.') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="USE_RECENCY_WEIGHTING RECENCY_SESSION_WEIGHTING">
-                    <label for="RECENCY_SESSION_HOURS">{{ _('Session Hours') }}</label>
-                    <input type="text" id="RECENCY_SESSION_HOURS" name="RECENCY_SESSION_HOURS" placeholder="9-23">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('RECENCY_SESSION_HOURS') }}">{{ _('Preferred listening window as START-END in 24h local time (half-open, may wrap past midnight, e.g. 22-4). Used only when session weighting is on.') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="USE_RECENCY_WEIGHTING RECENCY_SESSION_WEIGHTING">
-                    <label for="RECENCY_SESSION_TIMEZONE">{{ _('Session Timezone') }}</label>
-                    <input type="text" id="RECENCY_SESSION_TIMEZONE" name="RECENCY_SESSION_TIMEZONE" placeholder="UTC">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('RECENCY_SESSION_TIMEZONE') }}">{{ _('IANA timezone for the session window (e.g. America/New_York). Leave blank to inherit the general timezone.') }}</span>
-                  </div>
+                  {{ switch_row('USE_RECENCY_WEIGHTING', _('Use recency weighting'), _('Rank by play count + recency (off = most recent first)')) }}
+                  {{ setting_row('RECENCY_HALF_LIFE_HOURS', _('Recency Half-Life (hours)'), {'type': 'text', 'inputmode': 'decimal', 'placeholder': '48.0'}, _('How fast recency decays (lower = favor newer tracks)'), show_if='USE_RECENCY_WEIGHTING') }}
+                  {{ setting_row('RECENCY_PLAY_WEIGHT', _('Play Weight (0.0-1.0)'), {'type': 'text', 'inputmode': 'decimal', 'placeholder': '0.7'}, _('0.0 = pure recency, 1.0 = pure play count'), show_if='USE_RECENCY_WEIGHTING') }}
+                  {{ setting_row('RECENCY_MIN_PLAYS', _('Minimum Plays'), {'type': 'text', 'inputmode': 'numeric', 'placeholder': '1'}, _('Gate tracks: must be scrobbled at least this many times in the fetched window (1 = no gate)'), show_if='USE_RECENCY_WEIGHTING') }}
+                  {{ setting_row('RECENCY_NORMALIZATION', _('Play-count normalization'), [('linear', _('Linear (default)')), ('log', _('Logarithmic')), ('rank', _('Percentile rank'))], _('How play counts convert to a score. Linear divides by the top track (one 500-play outlier flattens everything else). Logarithmic compresses big outliers so heavy hitters do not dominate. Rank ignores absolute counts and scores by position, giving the most balanced spread.'), show_if='USE_RECENCY_WEIGHTING') }}
+                  {{ setting_row('RECENCY_VELOCITY_WEIGHT', _('Velocity Weight (0.0-1.0)'), {'type': 'text', 'inputmode': 'decimal', 'placeholder': '0.0'}, _('Blends in a trending signal based on plays-per-day (how tightly a track\u2019s plays cluster in time). 0.0 = off. Raise it to favor tracks you are bingeing right now over ones played the same number of times spread across months.'), show_if='USE_RECENCY_WEIGHTING') }}
+                  {{ switch_row('RECENCY_SESSION_WEIGHTING', _('Session weighting'), _('Give extra weight to plays that happened during your preferred listening hours (e.g. an evening session) over background/late-night scrobbles. Only applies when scoring from the fetched scrobble window, not the local history DB.'), show_if='USE_RECENCY_WEIGHTING') }}
+                  {{ setting_row('RECENCY_SESSION_HOURS', _('Session Hours'), {'type': 'text', 'placeholder': '9-23'}, _('Preferred listening window as START-END in 24h local time (half-open, may wrap past midnight, e.g. 22-4). Used only when session weighting is on.'), show_if='USE_RECENCY_WEIGHTING RECENCY_SESSION_WEIGHTING') }}
+                  {{ setting_row('RECENCY_SESSION_TIMEZONE', _('Session Timezone'), {'type': 'text', 'placeholder': 'UTC'}, _('IANA timezone for the session window (e.g. America/New_York). Leave blank to inherit the general timezone.'), show_if='USE_RECENCY_WEIGHTING RECENCY_SESSION_WEIGHTING') }}
                 </div>
               </div>
 
@@ -542,31 +330,10 @@
                   {{ _('Search Behavior') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="USE_ANON_SEARCH" name="USE_ANON_SEARCH">
-                      <span>{{ _('Use anonymous search') }}</span>
-                    </label>
-                    <span class="form-hint" data-docs="{{ setting_docs('USE_ANON_SEARCH') }}">{{ _('Recommended for better search results') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="EARLY_TERMINATION_SCORE">{{ _('Early Termination Score (0.0-1.0)') }}</label>
-                    <input type="text" id="EARLY_TERMINATION_SCORE" name="EARLY_TERMINATION_SCORE" inputmode="decimal" placeholder="0.9">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('EARLY_TERMINATION_SCORE') }}">{{ _('Stop search early if match score exceeds this') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="SLEEP_BETWEEN_SEARCHES">{{ _('Sleep Between Searches (seconds)') }}</label>
-                    <input type="text" id="SLEEP_BETWEEN_SEARCHES" name="SLEEP_BETWEEN_SEARCHES" inputmode="decimal" placeholder="0.25">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('SLEEP_BETWEEN_SEARCHES') }}">{{ _('Delay between searches to avoid rate limiting') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="SEARCH_MAX_WORKERS">{{ _('Max Search Workers') }}</label>
-                    <input type="number" id="SEARCH_MAX_WORKERS" name="SEARCH_MAX_WORKERS" min="1" max="10" placeholder="2">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('SEARCH_MAX_WORKERS') }}">{{ _('Parallel search threads (higher = faster but more API load)') }}</span>
-                  </div>
+                  {{ switch_row('USE_ANON_SEARCH', _('Use anonymous search'), _('Recommended for better search results')) }}
+                  {{ setting_row('EARLY_TERMINATION_SCORE', _('Early Termination Score (0.0-1.0)'), {'type': 'text', 'inputmode': 'decimal', 'placeholder': '0.9'}, _('Stop search early if match score exceeds this')) }}
+                  {{ setting_row('SLEEP_BETWEEN_SEARCHES', _('Sleep Between Searches (seconds)'), {'type': 'text', 'inputmode': 'decimal', 'placeholder': '0.25'}, _('Delay between searches to avoid rate limiting')) }}
+                  {{ setting_row('SEARCH_MAX_WORKERS', _('Max Search Workers'), {'type': 'number', 'min': '1', 'max': '10', 'placeholder': '2'}, _('Parallel search threads (higher = faster but more API load)')) }}
                 </div>
               </div>
 
@@ -582,18 +349,8 @@
                   {{ _('Backfill') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group">
-                    <label for="MAX_RAW_SCROBBLES">{{ _('Max Raw Scrobbles') }}</label>
-                    <input type="number" id="MAX_RAW_SCROBBLES" name="MAX_RAW_SCROBBLES" min="0" placeholder="2000">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('MAX_RAW_SCROBBLES') }}">{{ _('Max scrobbles to fetch (0 = unlimited)') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="BACKFILL_PASSES">{{ _('Backfill Passes') }}</label>
-                    <input type="number" id="BACKFILL_PASSES" name="BACKFILL_PASSES" min="0" placeholder="3">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('BACKFILL_PASSES') }}">{{ _('Additional fetch attempts if below LIMIT (0 = disabled)') }}</span>
-                  </div>
+                  {{ setting_row('MAX_RAW_SCROBBLES', _('Max Raw Scrobbles'), {'type': 'number', 'min': '0', 'placeholder': '2000'}, _('Max scrobbles to fetch (0 = unlimited)')) }}
+                  {{ setting_row('BACKFILL_PASSES', _('Backfill Passes'), {'type': 'number', 'min': '0', 'placeholder': '3'}, _('Additional fetch attempts if below LIMIT (0 = disabled)')) }}
                 </div>
               </div>
             </div>
@@ -615,53 +372,13 @@
                   </div>
                 </div>
                 <div class="settings-grid">
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="AUTO_SYNC_ENABLED" name="AUTO_SYNC_ENABLED">
-                      <span>{{ _('Enable automated sync') }}</span>
-                    </label>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('AUTO_SYNC_ENABLED') }}">{{ _('Automatically run sync at scheduled intervals') }}</span>
-                  </div>
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="AUTO_TAG_SYNC_ENABLED" name="AUTO_TAG_SYNC_ENABLED">
-                      <span>{{ _('Include custom playlists') }}</span>
-                    </label>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('AUTO_TAG_SYNC_ENABLED') }}">{{ _('Also sync custom tag & artist playlists after each scheduled run') }}</span>
-                  </div>
-                  <div class="form-group" id="tagSyncFrequencyGroup" data-show-if="AUTO_TAG_SYNC_ENABLED">
-                    <label for="AUTO_TAG_SYNC_FREQUENCY">{{ _('Custom sync frequency') }}</label>
-                    <input type="number" id="AUTO_TAG_SYNC_FREQUENCY" name="AUTO_TAG_SYNC_FREQUENCY" min="1" max="100" placeholder="1" value="1">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('AUTO_TAG_SYNC_FREQUENCY') }}">{{ _('Run custom playlist sync every N main syncs (1 = every time, 3 = every 3rd sync)') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="AUTO_SYNC_ENABLED">
-                    <label for="AUTO_SYNC_TYPE">{{ _('Schedule Type') }}</label>
-                    <select id="AUTO_SYNC_TYPE" name="AUTO_SYNC_TYPE">
-                      <option value="interval">{{ _('Interval (every N hours)') }}</option>
-                      <option value="cron">{{ _('Cron Expression') }}</option>
-                    </select>
-                  </div>
-                  <div class="form-group auto-sync-interval" id="intervalHoursGroup" data-show-if="AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=interval">
-                    <label for="AUTO_SYNC_INTERVAL_HOURS">{{ _('Interval (hours)') }}</label>
-                    <input type="text" id="AUTO_SYNC_INTERVAL_HOURS" name="AUTO_SYNC_INTERVAL_HOURS" inputmode="decimal" placeholder="6">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('AUTO_SYNC_INTERVAL_HOURS') }}">{{ _('How often to sync (e.g., 6 = every 6 hours)') }}</span>
-                  </div>
-                  <div class="form-group auto-sync-interval" id="startTimeGroup" data-show-if="AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=interval">
-                    <label for="AUTO_SYNC_START_TIME">{{ _('Starting at (optional)') }}</label>
-                    <input type="time" id="AUTO_SYNC_START_TIME" name="AUTO_SYNC_START_TIME" placeholder="00:00">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('AUTO_SYNC_START_TIME') }}">{{ _('Anchor time for intervals (e.g., 00:00 → 0, 6, 12, 18h)') }}</span>
-                  </div>
-                  <div class="form-group auto-sync-cron" id="cronExpressionGroup" data-show-if="AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=cron">
-                    <label for="AUTO_SYNC_CRON">{{ _('Cron Expression') }}</label>
-                    <input type="text" id="AUTO_SYNC_CRON" name="AUTO_SYNC_CRON" placeholder="0 */6 * * *">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('AUTO_SYNC_CRON') }}">{{ _('Standard cron format: minute hour day month weekday (server time)') }}</span>
-                  </div>
+                  {{ switch_row('AUTO_SYNC_ENABLED', _('Enable automated sync'), _('Automatically run sync at scheduled intervals')) }}
+                  {{ switch_row('AUTO_TAG_SYNC_ENABLED', _('Include custom playlists'), _('Also sync custom tag & artist playlists after each scheduled run')) }}
+                  {{ setting_row('AUTO_TAG_SYNC_FREQUENCY', _('Custom sync frequency'), {'type': 'number', 'min': '1', 'max': '100', 'placeholder': '1', 'value': '1'}, _('Run custom playlist sync every N main syncs (1 = every time, 3 = every 3rd sync)'), show_if='AUTO_TAG_SYNC_ENABLED', group_id='tagSyncFrequencyGroup') }}
+                  {{ setting_row('AUTO_SYNC_TYPE', _('Schedule Type'), [('interval', _('Interval (every N hours)')), ('cron', _('Cron Expression'))], show_if='AUTO_SYNC_ENABLED') }}
+                  {{ setting_row('AUTO_SYNC_INTERVAL_HOURS', _('Interval (hours)'), {'type': 'text', 'inputmode': 'decimal', 'placeholder': '6'}, _('How often to sync (e.g., 6 = every 6 hours)'), show_if='AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=interval', group_id='intervalHoursGroup', classes='auto-sync-interval') }}
+                  {{ setting_row('AUTO_SYNC_START_TIME', _('Starting at (optional)'), {'type': 'time', 'placeholder': '00:00'}, _('Anchor time for intervals (e.g., 00:00 → 0, 6, 12, 18h)'), show_if='AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=interval', group_id='startTimeGroup', classes='auto-sync-interval') }}
+                  {{ setting_row('AUTO_SYNC_CRON', _('Cron Expression'), {'type': 'text', 'placeholder': '0 */6 * * *'}, _('Standard cron format: minute hour day month weekday (server time)'), show_if='AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=cron', group_id='cronExpressionGroup', classes='auto-sync-cron') }}
                 </div>
                 <div id="nextRunInfo" class="scheduler-next-run" style="display: none;">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
@@ -689,44 +406,11 @@
                   {{ _('Scrobbles what you play in the YouTube Music apps (for example on a phone, where no scrobbler runs) by reading your YouTube Music history every few minutes. Plays a real-time scrobbler already sent are skipped. Decisions show on the Scrobbler tab.') }}
                 </p>
                 <div class="settings-grid">
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="SCROBBLER_ENABLED" name="SCROBBLER_ENABLED">
-                      <span>{{ _('Enable history scrobbler') }}</span>
-                    </label>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('SCROBBLER_ENABLED') }}">{{ _('Poll the YouTube Music history on the built-in scheduler') }}</span>
-                  </div>
-                  <div class="form-group form-group-checkbox" data-show-if="SCROBBLER_ENABLED">
-                    <label>
-                      <input type="checkbox" id="SCROBBLER_DRY_RUN" name="SCROBBLER_DRY_RUN">
-                      <span>{{ _('Dry run') }}</span>
-                    </label>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('SCROBBLER_DRY_RUN') }}">{{ _('Record every decision without sending anything. Turn off to scrobble for real.') }}</span>
-                  </div>
-                  <div class="form-group form-group-checkbox" data-show-if="SCROBBLER_ENABLED">
-                    <label>
-                      <input type="checkbox" id="SCROBBLER_DEFER_TO_REALTIME" name="SCROBBLER_DEFER_TO_REALTIME">
-                      <span>{{ _('Leave plays to a real-time scrobbler') }}</span>
-                    </label>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('SCROBBLER_DEFER_TO_REALTIME') }}">{{ _('YouTube Music plays on one device at a time: a play from while another scrobbler was active (now playing, or scrobbling around it) happened on its device, so it is left to that scrobbler, skips included. Turn off if that scrobbler also scrobbles other players.') }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="SCROBBLER_ENABLED">
-                    <label for="SCROBBLER_POLL_MINUTES">{{ _('Fastest poll interval (minutes)') }}</label>
-                    <input type="number" id="SCROBBLER_POLL_MINUTES" name="SCROBBLER_POLL_MINUTES" min="{{ scrobbler_intervals.min }}"
-                      max="{{ scrobbler_intervals.max }}" step="1" placeholder="{{ scrobbler_intervals.fastest }}">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('SCROBBLER_POLL_MINUTES') }}">{{ _('How often to read the history while it changes (%(min)s-%(max)s). A shorter interval bounds listening times more tightly, so more decisions are certain. The documentation has the numbers.', min=scrobbler_intervals.min, max=scrobbler_intervals.max) }}</span>
-                  </div>
-                  <div class="form-group" data-show-if="SCROBBLER_ENABLED">
-                    <label for="SCROBBLER_IDLE_MINUTES">{{ _('Idle poll interval (minutes)') }}</label>
-                    <input type="number" id="SCROBBLER_IDLE_MINUTES" name="SCROBBLER_IDLE_MINUTES" min="{{ scrobbler_intervals.min }}"
-                      max="{{ scrobbler_intervals.max }}" step="1" placeholder="{{ scrobbler_intervals.idle }}">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('SCROBBLER_IDLE_MINUTES') }}">{{ _('How often to read the history after 30 minutes without a change (from the fastest interval up to %(max)s). A shorter one finds the first play after a quiet spell more precisely, at more requests a day; failed reads slow polling down further.', max=scrobbler_intervals.max) }}</span>
-                  </div>
+                  {{ switch_row('SCROBBLER_ENABLED', _('Enable history scrobbler'), _('Poll the YouTube Music history on the built-in scheduler')) }}
+                  {{ switch_row('SCROBBLER_DRY_RUN', _('Dry run'), _('Record every decision without sending anything. Turn off to scrobble for real.'), show_if='SCROBBLER_ENABLED') }}
+                  {{ switch_row('SCROBBLER_DEFER_TO_REALTIME', _('Leave plays to a real-time scrobbler'), _('YouTube Music plays on one device at a time: a play from while another scrobbler was active (now playing, or scrobbling around it) happened on its device, so it is left to that scrobbler, skips included. Turn off if that scrobbler also scrobbles other players.'), show_if='SCROBBLER_ENABLED') }}
+                  {{ setting_row('SCROBBLER_POLL_MINUTES', _('Fastest poll interval (minutes)'), {'type': 'number', 'min': scrobbler_intervals.min, 'max': scrobbler_intervals.max, 'step': '1', 'placeholder': scrobbler_intervals.fastest}, _('How often to read the history while it changes (%(min)s-%(max)s). A shorter interval bounds listening times more tightly, so more decisions are certain. The documentation has the numbers.', min=scrobbler_intervals.min, max=scrobbler_intervals.max), show_if='SCROBBLER_ENABLED') }}
+                  {{ setting_row('SCROBBLER_IDLE_MINUTES', _('Idle poll interval (minutes)'), {'type': 'number', 'min': scrobbler_intervals.min, 'max': scrobbler_intervals.max, 'step': '1', 'placeholder': scrobbler_intervals.idle}, _('How often to read the history after 30 minutes without a change (from the fastest interval up to %(max)s). A shorter one finds the first play after a quiet spell more precisely, at more requests a day; failed reads slow polling down further.', max=scrobbler_intervals.max), show_if='SCROBBLER_ENABLED') }}
                   <div class="form-group" data-show-if="SCROBBLE_SOURCE=lastfm">
                     <label>{{ _('Last.fm API Secret') }}</label>
                     <button type="button" class="btn btn-secondary" data-action="showSettingsField" data-settings-page="general"
@@ -766,40 +450,31 @@
                   {{ _('Notifications (Apprise)') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group apprise-group">
-                    <label for="appriseNewUrl">{{ _('Apprise URLs') }}</label>
-                    <input type="hidden" id="APPRISE_URLS" name="APPRISE_URLS">
-                    <div class="apprise-add-row">
-                      <input type="text" id="appriseNewUrl" class="apprise-new-input" placeholder="discord://webhook_id/webhook_token">
-                      <button type="button" class="btn btn-sm btn-icon" data-action="appriseTestNew" data-tooltip="{{ _('Send a test to this URL') }}"
-                        aria-label="{{ _('Send a test to this URL') }}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                          aria-hidden="true">
-                          <line x1="22" y1="2" x2="11" y2="13"></line>
-                          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                        </svg>
-                      </button>
-                      <button type="button" class="btn btn-sm btn-icon apprise-btn-add" data-action="appriseAdd" data-tooltip="{{ _('Add URL') }}"
-                        aria-label="{{ _('Add URL') }}">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
-                          aria-hidden="true">
-                          <line x1="12" y1="5" x2="12" y2="19"></line>
-                          <line x1="5" y1="12" x2="19" y2="12"></line>
-                        </svg>
-                      </button>
-                    </div>
-                    <div id="appriseList" class="apprise-list"></div>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('APPRISE_URLS') }}">{{ _('Add one or more Apprise service URLs. Supports Discord, ntfy, Slack, Telegram, Gotify, and 100+ services. Double-click a saved URL to edit it. See the Apprise docs (appriseit.com) for URL formats.') }}</span>
+                  {% set apprise_control %}
+                  <input type="hidden" id="APPRISE_URLS" name="APPRISE_URLS">
+                  <div class="apprise-add-row">
+                    <input type="text" id="appriseNewUrl" class="apprise-new-input" placeholder="discord://webhook_id/webhook_token">
+                    <button type="button" class="btn btn-sm btn-icon" data-action="appriseTestNew" data-tooltip="{{ _('Send a test to this URL') }}"
+                      aria-label="{{ _('Send a test to this URL') }}">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                      </svg>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-icon apprise-btn-add" data-action="appriseAdd" data-tooltip="{{ _('Add URL') }}"
+                      aria-label="{{ _('Add URL') }}">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                        aria-hidden="true">
+                        <line x1="12" y1="5" x2="12" y2="19"></line>
+                        <line x1="5" y1="12" x2="19" y2="12"></line>
+                      </svg>
+                    </button>
                   </div>
-                  <div class="form-group">
-                    <label for="APPRISE_EVENTS">{{ _('Send notifications for') }}</label>
-                    <select id="APPRISE_EVENTS" name="APPRISE_EVENTS">
-                      <option value="error">{{ _('Errors only') }}</option>
-                      <option value="all">{{ _('All syncs') }}</option>
-                    </select>
-                    <span class="form-hint" data-docs="{{ setting_docs('APPRISE_EVENTS') }}">{{ _('Choose when to send notifications') }}</span>
-                  </div>
+                  <div id="appriseList" class="apprise-list"></div>
+                  {% endset %}
+                  {{ row('appriseNewUrl', _('Apprise URLs'), apprise_control, _('Add one or more Apprise service URLs. Supports Discord, ntfy, Slack, Telegram, Gotify, and 100+ services. Double-click a saved URL to edit it. See the Apprise docs (appriseit.com) for URL formats.'), setting_docs('APPRISE_URLS'), classes='apprise-group') }}
+                  {{ setting_row('APPRISE_EVENTS', _('Send notifications for'), [('error', _('Errors only')), ('all', _('All syncs'))], _('Choose when to send notifications')) }}
                 </div>
               </div>
 
@@ -816,39 +491,25 @@
                   {{ _('Deprecated: the generic webhook is superseded by Apprise above. It still works for existing setups but will be removed in a future release. Leave the URL blank to disable it.') }}
                 </p>
                 <div class="settings-grid">
-                  <div class="form-group">
-                    <label for="WEBHOOK_URL">{{ _('Webhook URL') }}</label>
-                    <input type="url" id="WEBHOOK_URL" name="WEBHOOK_URL" placeholder="https://ntfy.sh/mytopic">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('WEBHOOK_URL') }}">{{ _('Receives a JSON POST with sync results. Works with ntfy, Discord, Slack, or any HTTP endpoint.') }}</span>
+                  {{ setting_row('WEBHOOK_URL', _('Webhook URL'), {'type': 'url', 'placeholder': 'https://ntfy.sh/mytopic'}, _('Receives a JSON POST with sync results. Works with ntfy, Discord, Slack, or any HTTP endpoint.')) }}
+                  {% set events_control %}
+                  <div style="display: flex; gap: 0.5rem; align-items: center;">
+                    <select id="WEBHOOK_EVENTS" name="WEBHOOK_EVENTS" style="flex: 1;">
+                      <option value="error">{{ _('Errors only') }}</option>
+                      <option value="all">{{ _('All syncs') }}</option>
+                    </select>
+                    <button type="button" class="btn btn-secondary" data-action="testWebhook">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                        stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                      </svg>
+                      {{ _('Test') }}
+                    </button>
                   </div>
-                  <div class="form-group">
-                    <label for="WEBHOOK_EVENTS">{{ _('Send notifications for') }}</label>
-                    <div style="display: flex; gap: 0.5rem; align-items: center;">
-                      <select id="WEBHOOK_EVENTS" name="WEBHOOK_EVENTS" style="flex: 1;">
-                        <option value="error">{{ _('Errors only') }}</option>
-                        <option value="all">{{ _('All syncs') }}</option>
-                      </select>
-                      <button type="button" class="btn btn-secondary" data-action="testWebhook">
-                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                          stroke-linejoin="round">
-                          <line x1="22" y1="2" x2="11" y2="13"></line>
-                          <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                        </svg>
-                        {{ _('Test') }}
-                      </button>
-                    </div>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('WEBHOOK_EVENTS') }}">{{ _('Choose when to send webhook notifications') }}</span>
-                  </div>
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="WEBHOOK_ALLOW_PRIVATE" name="WEBHOOK_ALLOW_PRIVATE">
-                      <span>{{ _('Allow private/LAN webhook URLs') }}</span>
-                    </label>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('WEBHOOK_ALLOW_PRIVATE') }}">{{ _('Enable only if your webhook points to a local address (e.g. a self-hosted ntfy or Gotify on your network). Off by default to prevent server-side request forgery.') }}</span>
-                  </div>
+                  {% endset %}
+                  {{ setting_row('WEBHOOK_EVENTS', _('Send notifications for'), events_control, _('Choose when to send webhook notifications')) }}
+                  {{ switch_row('WEBHOOK_ALLOW_PRIVATE', _('Allow private/LAN webhook URLs'), _('Enable only if your webhook points to a local address (e.g. a self-hosted ntfy or Gotify on your network). Off by default to prevent server-side request forgery.')) }}
                 </div>
               </div>
             </div>
@@ -871,14 +532,7 @@
                 <div class="settings-subsection">
                   <h4 class="settings-subsection-title">{{ _('Local History') }}</h4>
                   <div class="settings-grid">
-                    <div class="form-group form-group-checkbox">
-                      <label>
-                        <input type="checkbox" id="USE_LOCAL_HISTORY_DB" name="USE_LOCAL_HISTORY_DB">
-                        <span>{{ _('Use local history database') }}</span>
-                      </label>
-                      <span class="form-hint"
-                        data-docs="{{ setting_docs('USE_LOCAL_HISTORY_DB') }}">{{ _('Read your full listening history into a local database and rank playlists by lifetime plays + recency. The first sync downloads your entire history (may take a while); later syncs only fetch new scrobbles.') }}</span>
-                    </div>
+                    {{ switch_row('USE_LOCAL_HISTORY_DB', _('Use local history database'), _('Read your full listening history into a local database and rank playlists by lifetime plays + recency. The first sync downloads your entire history (may take a while); later syncs only fetch new scrobbles.')) }}
                   </div>
                   <p class="settings-help" style="color: var(--warning, #b58900);" data-stays>
                     {{ _('Heads up: enabling this changes how the main playlist is built (lifetime plays instead of recent tracks), so the resulting playlist may look noticeably different.') }}
@@ -903,29 +557,12 @@
                 <div class="settings-subsection">
                   <h4 class="settings-subsection-title">{{ _('History Database') }}</h4>
                   <div class="settings-grid">
-                    <div class="form-group form-group-checkbox">
-                      <label>
-                        <input type="checkbox" id="HISTORY_DB_ENABLED" name="HISTORY_DB_ENABLED">
-                        <span>{{ _('Enable history database') }}</span>
-                      </label>
-                      <span class="form-hint"
-                        data-docs="{{ setting_docs('HISTORY_DB_ENABLED') }}">{{ _('Store track lookups, sync runs, and actions in a local SQLite database for analytics') }}</span>
-                    </div>
+                    {{ switch_row('HISTORY_DB_ENABLED', _('Enable history database'), _('Store track lookups, sync runs, and actions in a local SQLite database for analytics')) }}
                   </div>
                   <div id="historyBackfillSection" class="history-backfill-section" style="display: none; margin-top: 1rem;">
                     <div class="settings-grid" style="margin-bottom: 1rem;">
-                      <div class="form-group">
-                        <label for="HISTORY_MAX_SIZE_MB">{{ _('Max DB Size (MB)') }}</label>
-                        <input type="number" id="HISTORY_MAX_SIZE_MB" name="HISTORY_MAX_SIZE_MB" min="0" step="1" placeholder="0">
-                        <span class="form-hint"
-                          data-docs="{{ setting_docs('HISTORY_MAX_SIZE_MB') }}">{{ _('Auto-prune oldest records when exceeded. 0 = unlimited.') }}</span>
-                      </div>
-                      <div class="form-group">
-                        <label for="HISTORY_RETENTION_DAYS">{{ _('Retention (days)') }}</label>
-                        <input type="number" id="HISTORY_RETENTION_DAYS" name="HISTORY_RETENTION_DAYS" min="0" step="1" placeholder="0">
-                        <span class="form-hint"
-                          data-docs="{{ setting_docs('HISTORY_RETENTION_DAYS') }}">{{ _('Auto-delete syncs &amp; actions older than N days after each sync. 0 = keep forever.') }}</span>
-                      </div>
+                      {{ setting_row('HISTORY_MAX_SIZE_MB', _('Max DB Size (MB)'), {'type': 'number', 'min': '0', 'step': '1', 'placeholder': '0'}, _('Auto-prune oldest records when exceeded. 0 = unlimited.')) }}
+                      {{ setting_row('HISTORY_RETENTION_DAYS', _('Retention (days)'), {'type': 'number', 'min': '0', 'step': '1', 'placeholder': '0'}, _('Auto-delete syncs &amp; actions older than N days after each sync. 0 = keep forever.')) }}
                     </div>
                     <div id="historyDbStatus" class="form-hint" style="margin-top: 0.5rem; margin-bottom: 0.75rem;" data-stays>
                     </div>
@@ -978,24 +615,9 @@
                   {{ _('Caching') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group">
-                    <label for="CACHE_SEARCH_TTL_DAYS">{{ _('Search Cache TTL (days)') }}</label>
-                    <input type="number" id="CACHE_SEARCH_TTL_DAYS" name="CACHE_SEARCH_TTL_DAYS" min="0" placeholder="30">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('CACHE_SEARCH_TTL_DAYS') }}">{{ _('Days before cached searches expire (0 = never)') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="CACHE_NOTFOUND_TTL_DAYS">{{ _('Not-Found Cache TTL (days)') }}</label>
-                    <input type="number" id="CACHE_NOTFOUND_TTL_DAYS" name="CACHE_NOTFOUND_TTL_DAYS" min="0" placeholder="7">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('CACHE_NOTFOUND_TTL_DAYS') }}">{{ _('Days before "not found" results are retried') }}</span>
-                  </div>
-                  <div class="form-group">
-                    <label for="TAG_CACHE_TTL_DAYS">{{ _('Tag Cache TTL (days)') }}</label>
-                    <input type="number" id="TAG_CACHE_TTL_DAYS" name="TAG_CACHE_TTL_DAYS" min="0" placeholder="90">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('TAG_CACHE_TTL_DAYS') }}">{{ _('Days before cached tags expire (0 = never)') }}</span>
-                  </div>
+                  {{ setting_row('CACHE_SEARCH_TTL_DAYS', _('Search Cache TTL (days)'), {'type': 'number', 'min': '0', 'placeholder': '30'}, _('Days before cached searches expire (0 = never)')) }}
+                  {{ setting_row('CACHE_NOTFOUND_TTL_DAYS', _('Not-Found Cache TTL (days)'), {'type': 'number', 'min': '0', 'placeholder': '7'}, _('Days before "not found" results are retried')) }}
+                  {{ setting_row('TAG_CACHE_TTL_DAYS', _('Tag Cache TTL (days)'), {'type': 'number', 'min': '0', 'placeholder': '90'}, _('Days before cached tags expire (0 = never)')) }}
                 </div>
               </div>
 
@@ -1093,27 +715,10 @@
                   {{ _('Reliability & Retries') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group">
-                    <label for="API_MAX_RETRIES">{{ _('YTM API Max Retries') }}</label>
-                    <input type="number" id="API_MAX_RETRIES" name="API_MAX_RETRIES" min="0" placeholder="3">
-                  </div>
-                  <div class="form-group">
-                    <label for="SOURCE_MAX_RETRIES">{{ _('Listen Source Max Retries') }}</label>
-                    <input type="number" id="SOURCE_MAX_RETRIES" name="SOURCE_MAX_RETRIES" min="0" placeholder="5">
-                  </div>
-                  <div class="form-group">
-                    <label for="SOURCE_MAX_CONSECUTIVE_EMPTY">{{ _('Max Consecutive Empty Pages') }}</label>
-                    <input type="number" id="SOURCE_MAX_CONSECUTIVE_EMPTY" name="SOURCE_MAX_CONSECUTIVE_EMPTY" min="1" placeholder="3">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('SOURCE_MAX_CONSECUTIVE_EMPTY') }}">{{ _('Stop after N pages with no new tracks') }}</span>
-                  </div>
-                  <div class="form-group form-group-checkbox">
-                    <label>
-                      <input type="checkbox" id="FORCE_IPV4" name="FORCE_IPV4">
-                      <span>{{ _('Force IPv4') }}</span>
-                    </label>
-                    <span class="form-hint" data-docs="{{ setting_docs('FORCE_IPV4') }}">{{ _('Helps with flaky IPv6 connections') }}</span>
-                  </div>
+                  {{ setting_row('API_MAX_RETRIES', _('YTM API Max Retries'), {'type': 'number', 'min': '0', 'placeholder': '3'}) }}
+                  {{ setting_row('SOURCE_MAX_RETRIES', _('Listen Source Max Retries'), {'type': 'number', 'min': '0', 'placeholder': '5'}) }}
+                  {{ setting_row('SOURCE_MAX_CONSECUTIVE_EMPTY', _('Max Consecutive Empty Pages'), {'type': 'number', 'min': '1', 'placeholder': '3'}, _('Stop after N pages with no new tracks')) }}
+                  {{ switch_row('FORCE_IPV4', _('Force IPv4'), _('Helps with flaky IPv6 connections')) }}
                 </div>
               </div>
 
@@ -1154,16 +759,7 @@
                   {{ _('Logging') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group">
-                    <label for="LOG_LEVEL">{{ _('Log Level') }}</label>
-                    <select id="LOG_LEVEL" name="LOG_LEVEL">
-                      <option value="DEBUG">DEBUG</option>
-                      <option value="INFO">INFO</option>
-                      <option value="WARNING">WARNING</option>
-                      <option value="ERROR">ERROR</option>
-                      <option value="CRITICAL">CRITICAL</option>
-                    </select>
-                  </div>
+                  {{ setting_row('LOG_LEVEL', _('Log Level'), [('DEBUG', 'DEBUG'), ('INFO', 'INFO'), ('WARNING', 'WARNING'), ('ERROR', 'ERROR'), ('CRITICAL', 'CRITICAL')]) }}
                 </div>
               </div>
             </div>
