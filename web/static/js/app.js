@@ -389,8 +389,7 @@ document.addEventListener("DOMContentLoaded", () => {
   reattachRunningSync()
   initTeleporter()
 
-  const enhancedSwitchTab = initSettings(switchTab)
-  window.switchTab = enhancedSwitchTab
+  initSettings()
 
   initAuth()
   initSetup()

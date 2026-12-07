@@ -166,3 +166,21 @@ def test_the_not_found_search_hides_what_does_not_match(page):
     assert items.evaluate_all(_VISIBLE) == 0
     page.fill("#notfoundSearch", items.first.get_attribute("data-artist"))
     assert 0 < items.evaluate_all(_VISIBLE) <= total
+
+
+@pytest.mark.parametrize(
+    ("switch", "listed"),
+    [
+        ("document.querySelector('.tab[data-tab=\"history\"]').click()", "/api/history/tracks"),
+        ("window.switchTab('history')", "/api/history/tracks"),
+        ("window.switchHistoryView('syncs')", "/api/history/syncs"),
+    ],
+)
+def test_one_switch_to_history_loads_it_once(page, switch, listed):
+    sent = []
+    page.on("request", lambda request: sent.append(request.url) if "/api/history/" in request.url else None)
+    with page.expect_response(lambda response: listed in response.url):
+        page.evaluate(f"() => {{ {switch} }}")
+    page.wait_for_timeout(500)
+    assert len([url for url in sent if "/api/history/status" in url]) == 1
+    assert len([url for url in sent if listed in url]) == 1

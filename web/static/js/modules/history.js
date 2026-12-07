@@ -1,5 +1,6 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
+import { switchTab } from "./tabs.js"
 import {
   bindFileDropzone,
   escapeHtml,
@@ -180,12 +181,8 @@ export function switchHistoryView(tab = "tracks", filter = "all") {
   }
 
   applyHistorySubtab(tab)
-
-  if (window.switchTab) {
-    window.switchTab("history")
-  } else {
-    loadHistoryData()
-  }
+  // Switching to the tab loads it (filterByTab).
+  switchTab("history")
 }
 
 export async function loadHistoryData() {
