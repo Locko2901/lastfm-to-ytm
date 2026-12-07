@@ -12,6 +12,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from .env import SCHEDULER_SWITCH_DEFAULTS
+
 try:
     from apscheduler.schedulers.background import BackgroundScheduler
     from apscheduler.triggers.cron import CronTrigger
@@ -29,7 +31,6 @@ SCROBBLER_FIRST_POLL_DELAY_SECONDS = 30
 _RUNTIME_DIR = Path(os.environ.get("RUNTIME_DIR") or os.environ.get("CACHE_DIR") or str(Path(__file__).parent.parent.parent / "runtime"))
 _TAG_SYNC_COUNTER_FILE = _RUNTIME_DIR / ".tag_sync_counter.json"
 
-SCHEDULER_SWITCH_DEFAULTS = {"AUTO_SYNC_ENABLED": False, "AUTO_TAG_SYNC_ENABLED": False}
 
 _scheduler: BackgroundScheduler | None = None
 _scheduler_lock = threading.Lock()

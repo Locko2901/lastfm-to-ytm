@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import dataclasses
-import functools
 from collections.abc import Iterable
 
 from src.config import LOG_LEVEL_DEFAULT, PROJECT_ROOT, RUNTIME_DIR, Settings
@@ -15,58 +14,18 @@ BROWSER_JSON_FILE = PROJECT_ROOT / "browser.json"
 
 _PRESERVED_HEADER = "# ---- Custom / unrecognised settings (preserved) ----"
 
-BOOL_SETTINGS = {
-    "DEDUPLICATE",
-    "USE_ANON_SEARCH",
-    "USE_RECENCY_WEIGHTING",
-    "RECENCY_SESSION_WEIGHTING",
-    "WEEKLY_ENABLED",
-    "FORCE_IPV4",
-    "AUTO_SYNC_ENABLED",
-    "AUTO_TAG_SYNC_ENABLED",
-    "USE_24_HOUR_CLOCK",
-    "NOW_PLAYING_ENABLED",
-    "HISTORY_DB_ENABLED",
-    "USE_LOCAL_HISTORY_DB",
-    "DISPLAY_TIPS",
-    "WEBHOOK_ALLOW_PRIVATE",
-    "SCROBBLER_ENABLED",
-    "SCROBBLER_DRY_RUN",
-    "SCROBBLER_DEFER_TO_REALTIME",
+# The switches the app reads outside ``Settings``, with their defaults: the dashboard reads
+# ``DISPLAY_TIPS`` and hands ``NOW_PLAYING_ENABLED`` and ``USE_24_HOUR_CLOCK`` to the browser with the
+# page; the scheduler reads ``AUTO_SYNC_ENABLED`` and ``AUTO_TAG_SYNC_ENABLED``.
+DASHBOARD_SWITCH_DEFAULTS = {"DISPLAY_TIPS": True, "NOW_PLAYING_ENABLED": True, "USE_24_HOUR_CLOCK": True}
+SCHEDULER_SWITCH_DEFAULTS = {"AUTO_SYNC_ENABLED": False, "AUTO_TAG_SYNC_ENABLED": False}
+
+# Every switch's default: a switch with a ``Settings`` field has that field's default.
+SWITCH_DEFAULTS: dict[str, bool] = {
+    **{field.name.upper(): field.default for field in dataclasses.fields(Settings) if isinstance(field.default, bool)},
+    **DASHBOARD_SWITCH_DEFAULTS,
+    **SCHEDULER_SWITCH_DEFAULTS,
 }
-
-# The automated sync's schedule: a save puts the running scheduler on it (``apply_saved_schedule``).
-SYNC_SCHEDULE_SETTINGS = {
-    "AUTO_SYNC_ENABLED",
-    "AUTO_SYNC_TYPE",
-    "AUTO_SYNC_INTERVAL_HOURS",
-    "AUTO_SYNC_START_TIME",
-    "AUTO_SYNC_CRON",
-}
-
-SCROBBLER_SETTINGS = {
-    "SCROBBLER_ENABLED",
-    "SCROBBLER_DRY_RUN",
-    "SCROBBLER_POLL_MINUTES",
-    "SCROBBLER_IDLE_MINUTES",
-    "SCROBBLER_DEFER_TO_REALTIME",
-}
-
-
-@functools.cache
-def _switch_defaults() -> dict[str, bool]:
-    """Every switch's default, taken from where the app reads it.
-
-    A switch with a ``Settings`` field has that field's default. The dashboard
-    reads ``DISPLAY_TIPS`` and hands ``NOW_PLAYING_ENABLED`` and
-    ``USE_24_HOUR_CLOCK`` to the browser with the page; the scheduler reads
-    ``AUTO_SYNC_ENABLED`` and ``AUTO_TAG_SYNC_ENABLED``.
-    """
-    from .dashboard import DASHBOARD_SWITCH_DEFAULTS
-    from .scheduler import SCHEDULER_SWITCH_DEFAULTS
-
-    fields = {field.name.upper(): field.default for field in dataclasses.fields(Settings) if isinstance(field.default, bool)}
-    return {**fields, **DASHBOARD_SWITCH_DEFAULTS, **SCHEDULER_SWITCH_DEFAULTS}
 
 
 # What the app uses when .env leaves one of these out or empty, for a control that has no empty
@@ -76,7 +35,7 @@ VALUE_DEFAULTS = {"LOG_LEVEL": LOG_LEVEL_DEFAULT}
 
 def missing_setting_value(key: str) -> str:
     """The value a key missing from ``.env`` stands for: the switch's default, the app's default value, else empty."""
-    default = _switch_defaults().get(key)
+    default = SWITCH_DEFAULTS.get(key)
     if default is None:
         return VALUE_DEFAULTS.get(key, "")
     return "true" if default else "false"
@@ -103,151 +62,92 @@ PRIVACY_SETTINGS = {
 # history databases. No setting waits for a restart today; one that will gets its reason here.
 FRESH = ""
 
-# Every setting the dashboard can save, with why a change waits for a restart. The server answers a
-# save with the ones that wait (``restart_needed``) and the Settings page shows its restart banner
-# from that answer, so the two can't drift apart. ``tests/test_settings_restart.py`` fails when the
-# Settings form has a setting that is missing here.
-SETTINGS_RESTART: dict[str, str] = {
-    "SCROBBLE_SOURCE": FRESH,
-    "LISTENBRAINZ_USER": FRESH,
-    "AUDIOSCROBBLER_USER": FRESH,
-    "AUDIOSCROBBLER_API_KEY": FRESH,
-    "AUDIOSCROBBLER_API_SECRET": FRESH,
-    "PLAYLIST_NAME": FRESH,
-    "PLAYLIST_DESCRIPTION": FRESH,
-    "MAKE_PUBLIC": FRESH,
-    "LIMIT": FRESH,
-    "DEDUPLICATE": FRESH,
-    "USE_RECENCY_WEIGHTING": FRESH,
-    "RECENCY_HALF_LIFE_HOURS": FRESH,
-    "RECENCY_PLAY_WEIGHT": FRESH,
-    "RECENCY_MIN_PLAYS": FRESH,
-    "RECENCY_NORMALIZATION": FRESH,
-    "RECENCY_VELOCITY_WEIGHT": FRESH,
-    "RECENCY_SESSION_WEIGHTING": FRESH,
-    "RECENCY_SESSION_HOURS": FRESH,
-    "RECENCY_SESSION_TIMEZONE": FRESH,
-    "TIMEZONE": FRESH,
-    "WEEKLY_ENABLED": FRESH,
-    "WEEKLY_WEEK_START": FRESH,
-    "WEEKLY_TIMEZONE": FRESH,
-    "WEEKLY_KEEP_WEEKS": FRESH,
-    "WEEKLY_PLAYLIST_PREFIX": FRESH,
-    "WEEKLY_MAKE_PUBLIC": FRESH,
-    "USE_ANON_SEARCH": FRESH,
-    "EARLY_TERMINATION_SCORE": FRESH,
-    "SLEEP_BETWEEN_SEARCHES": FRESH,
-    "SEARCH_MAX_WORKERS": FRESH,
-    "MAX_RAW_SCROBBLES": FRESH,
-    "BACKFILL_PASSES": FRESH,
-    "CACHE_SEARCH_TTL_DAYS": FRESH,
-    "CACHE_NOTFOUND_TTL_DAYS": FRESH,
-    "API_MAX_RETRIES": FRESH,
-    "SOURCE_MAX_RETRIES": FRESH,
-    "SOURCE_MAX_CONSECUTIVE_EMPTY": FRESH,
-    "FORCE_IPV4": FRESH,
-    "LOG_LEVEL": FRESH,
-    "AUTO_SYNC_ENABLED": FRESH,
-    "AUTO_SYNC_TYPE": FRESH,
-    "AUTO_SYNC_INTERVAL_HOURS": FRESH,
-    "AUTO_SYNC_START_TIME": FRESH,
-    "AUTO_SYNC_CRON": FRESH,
-    "AUTO_TAG_SYNC_ENABLED": FRESH,
-    "AUTO_TAG_SYNC_FREQUENCY": FRESH,
-    "USE_24_HOUR_CLOCK": FRESH,
-    "DATE_FORMAT": FRESH,
-    "NOW_PLAYING_ENABLED": FRESH,
-    "NOW_PLAYING_INTERVAL": FRESH,
-    "DISPLAY_TIPS": FRESH,
-    "CUSTOM_PLAYLISTS_PRIVACY": FRESH,
-    "TAG_CACHE_TTL_DAYS": FRESH,
-    "TAG_MIN_COUNT": FRESH,
-    "TAG_SLEEP_BETWEEN": FRESH,
-    "HISTORY_DB_ENABLED": FRESH,
-    "HISTORY_MAX_SIZE_MB": FRESH,
-    "HISTORY_RETENTION_DAYS": FRESH,
-    "USE_LOCAL_HISTORY_DB": FRESH,
-    "DISCOVERY_REDISCOVER_DAYS": FRESH,
-    "WEBHOOK_URL": FRESH,
-    "WEBHOOK_EVENTS": FRESH,
-    "WEBHOOK_ALLOW_PRIVATE": FRESH,
-    "APPRISE_URLS": FRESH,
-    "APPRISE_EVENTS": FRESH,
-    "SCROBBLER_ENABLED": FRESH,
-    "SCROBBLER_DRY_RUN": FRESH,
-    "SCROBBLER_POLL_MINUTES": FRESH,
-    "SCROBBLER_IDLE_MINUTES": FRESH,
-    "SCROBBLER_DEFER_TO_REALTIME": FRESH,
+# Every setting the dashboard can save: the docs page that describes it, and why a change waits for a
+# restart. The setting's anchor on its page is made from the key (``docs_anchor``), so a link stays
+# when the setting's name changes; Settings links each setting's tip to it. The server answers a save
+# with the settings that wait (``restart_needed``) and the Settings page shows its restart banner from
+# that answer, so the two can't drift apart. ``tests/test_settings_restart.py`` fails when the
+# Settings form has a setting that is missing here. The other tables below are made from this one.
+SETTINGS_REGISTRY: dict[str, tuple[str, str]] = {
+    "SCROBBLE_SOURCE": ("configuration", FRESH),
+    "LISTENBRAINZ_USER": ("configuration", FRESH),
+    "AUDIOSCROBBLER_USER": ("configuration", FRESH),
+    "AUDIOSCROBBLER_API_KEY": ("configuration", FRESH),
+    "AUDIOSCROBBLER_API_SECRET": ("configuration", FRESH),
+    "PLAYLIST_NAME": ("configuration", FRESH),
+    "PLAYLIST_DESCRIPTION": ("configuration", FRESH),
+    "MAKE_PUBLIC": ("configuration", FRESH),
+    "LIMIT": ("configuration", FRESH),
+    "DEDUPLICATE": ("configuration", FRESH),
+    "USE_RECENCY_WEIGHTING": ("configuration", FRESH),
+    "RECENCY_HALF_LIFE_HOURS": ("configuration", FRESH),
+    "RECENCY_PLAY_WEIGHT": ("configuration", FRESH),
+    "RECENCY_MIN_PLAYS": ("configuration", FRESH),
+    "RECENCY_NORMALIZATION": ("configuration", FRESH),
+    "RECENCY_VELOCITY_WEIGHT": ("configuration", FRESH),
+    "RECENCY_SESSION_WEIGHTING": ("configuration", FRESH),
+    "RECENCY_SESSION_HOURS": ("configuration", FRESH),
+    "RECENCY_SESSION_TIMEZONE": ("configuration", FRESH),
+    "TIMEZONE": ("configuration", FRESH),
+    "WEEKLY_ENABLED": ("configuration", FRESH),
+    "WEEKLY_WEEK_START": ("configuration", FRESH),
+    "WEEKLY_TIMEZONE": ("configuration", FRESH),
+    "WEEKLY_KEEP_WEEKS": ("configuration", FRESH),
+    "WEEKLY_PLAYLIST_PREFIX": ("configuration", FRESH),
+    "WEEKLY_MAKE_PUBLIC": ("configuration", FRESH),
+    "USE_ANON_SEARCH": ("configuration", FRESH),
+    "EARLY_TERMINATION_SCORE": ("configuration", FRESH),
+    "SLEEP_BETWEEN_SEARCHES": ("configuration", FRESH),
+    "SEARCH_MAX_WORKERS": ("configuration", FRESH),
+    "MAX_RAW_SCROBBLES": ("configuration", FRESH),
+    "BACKFILL_PASSES": ("configuration", FRESH),
+    "CACHE_SEARCH_TTL_DAYS": ("configuration", FRESH),
+    "CACHE_NOTFOUND_TTL_DAYS": ("configuration", FRESH),
+    "API_MAX_RETRIES": ("configuration", FRESH),
+    "SOURCE_MAX_RETRIES": ("configuration", FRESH),
+    "SOURCE_MAX_CONSECUTIVE_EMPTY": ("configuration", FRESH),
+    "FORCE_IPV4": ("configuration", FRESH),
+    "LOG_LEVEL": ("configuration", FRESH),
+    "AUTO_SYNC_ENABLED": ("dashboard", FRESH),
+    "AUTO_SYNC_TYPE": ("dashboard", FRESH),
+    "AUTO_SYNC_INTERVAL_HOURS": ("dashboard", FRESH),
+    "AUTO_SYNC_START_TIME": ("dashboard", FRESH),
+    "AUTO_SYNC_CRON": ("dashboard", FRESH),
+    "AUTO_TAG_SYNC_ENABLED": ("dashboard", FRESH),
+    "AUTO_TAG_SYNC_FREQUENCY": ("dashboard", FRESH),
+    "USE_24_HOUR_CLOCK": ("configuration", FRESH),
+    "DATE_FORMAT": ("configuration", FRESH),
+    "NOW_PLAYING_ENABLED": ("configuration", FRESH),
+    "NOW_PLAYING_INTERVAL": ("configuration", FRESH),
+    "DISPLAY_TIPS": ("configuration", FRESH),
+    "CUSTOM_PLAYLISTS_PRIVACY": ("tag-playlists", FRESH),
+    "TAG_CACHE_TTL_DAYS": ("tag-playlists", FRESH),
+    "TAG_MIN_COUNT": ("tag-playlists", FRESH),
+    "TAG_SLEEP_BETWEEN": ("tag-playlists", FRESH),
+    "HISTORY_DB_ENABLED": ("history", FRESH),
+    "HISTORY_MAX_SIZE_MB": ("history", FRESH),
+    "HISTORY_RETENTION_DAYS": ("history", FRESH),
+    "USE_LOCAL_HISTORY_DB": ("local-history", FRESH),
+    "DISCOVERY_REDISCOVER_DAYS": ("tag-playlists", FRESH),
+    "WEBHOOK_URL": ("webhooks", FRESH),
+    "WEBHOOK_EVENTS": ("webhooks", FRESH),
+    "WEBHOOK_ALLOW_PRIVATE": ("webhooks", FRESH),
+    "APPRISE_URLS": ("webhooks", FRESH),
+    "APPRISE_EVENTS": ("webhooks", FRESH),
+    "SCROBBLER_ENABLED": ("scrobbler", FRESH),
+    "SCROBBLER_DRY_RUN": ("scrobbler", FRESH),
+    "SCROBBLER_POLL_MINUTES": ("scrobbler", FRESH),
+    "SCROBBLER_IDLE_MINUTES": ("scrobbler", FRESH),
+    "SCROBBLER_DEFER_TO_REALTIME": ("scrobbler", FRESH),
 }
 
-ALL_SETTINGS = list(SETTINGS_RESTART)
-
-
-# The docs page that describes each setting. Its anchor there is made from the key (``docs_anchor``),
-# so a link stays when the setting's name changes. Settings links each setting's tip to it.
-_DOCS_PAGES: dict[str, tuple[str, ...]] = {
-    "configuration": (
-        "SCROBBLE_SOURCE",
-        "LISTENBRAINZ_USER",
-        "AUDIOSCROBBLER_USER",
-        "AUDIOSCROBBLER_API_KEY",
-        "AUDIOSCROBBLER_API_SECRET",
-        "PLAYLIST_NAME",
-        "PLAYLIST_DESCRIPTION",
-        "MAKE_PUBLIC",
-        "LIMIT",
-        "DEDUPLICATE",
-        "USE_RECENCY_WEIGHTING",
-        "RECENCY_HALF_LIFE_HOURS",
-        "RECENCY_PLAY_WEIGHT",
-        "RECENCY_MIN_PLAYS",
-        "RECENCY_NORMALIZATION",
-        "RECENCY_VELOCITY_WEIGHT",
-        "RECENCY_SESSION_WEIGHTING",
-        "RECENCY_SESSION_HOURS",
-        "RECENCY_SESSION_TIMEZONE",
-        "TIMEZONE",
-        "WEEKLY_ENABLED",
-        "WEEKLY_WEEK_START",
-        "WEEKLY_TIMEZONE",
-        "WEEKLY_KEEP_WEEKS",
-        "WEEKLY_PLAYLIST_PREFIX",
-        "WEEKLY_MAKE_PUBLIC",
-        "USE_ANON_SEARCH",
-        "EARLY_TERMINATION_SCORE",
-        "SLEEP_BETWEEN_SEARCHES",
-        "SEARCH_MAX_WORKERS",
-        "MAX_RAW_SCROBBLES",
-        "BACKFILL_PASSES",
-        "CACHE_SEARCH_TTL_DAYS",
-        "CACHE_NOTFOUND_TTL_DAYS",
-        "API_MAX_RETRIES",
-        "SOURCE_MAX_RETRIES",
-        "SOURCE_MAX_CONSECUTIVE_EMPTY",
-        "FORCE_IPV4",
-        "LOG_LEVEL",
-        "USE_24_HOUR_CLOCK",
-        "DATE_FORMAT",
-        "NOW_PLAYING_ENABLED",
-        "NOW_PLAYING_INTERVAL",
-        "DISPLAY_TIPS",
-    ),
-    "dashboard": (
-        "AUTO_SYNC_ENABLED",
-        "AUTO_SYNC_TYPE",
-        "AUTO_SYNC_INTERVAL_HOURS",
-        "AUTO_SYNC_START_TIME",
-        "AUTO_SYNC_CRON",
-        "AUTO_TAG_SYNC_ENABLED",
-        "AUTO_TAG_SYNC_FREQUENCY",
-    ),
-    "tag-playlists": ("CUSTOM_PLAYLISTS_PRIVACY", "TAG_CACHE_TTL_DAYS", "TAG_MIN_COUNT", "TAG_SLEEP_BETWEEN", "DISCOVERY_REDISCOVER_DAYS"),
-    "history": ("HISTORY_DB_ENABLED", "HISTORY_MAX_SIZE_MB", "HISTORY_RETENTION_DAYS"),
-    "local-history": ("USE_LOCAL_HISTORY_DB",),
-    "webhooks": ("APPRISE_URLS", "APPRISE_EVENTS", "WEBHOOK_URL", "WEBHOOK_EVENTS", "WEBHOOK_ALLOW_PRIVATE"),
-    "scrobbler": ("SCROBBLER_ENABLED", "SCROBBLER_DRY_RUN", "SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES", "SCROBBLER_DEFER_TO_REALTIME"),
-}
-SETTINGS_DOCS: dict[str, str] = {key: page for page, keys in _DOCS_PAGES.items() for key in keys}
+ALL_SETTINGS = list(SETTINGS_REGISTRY)
+SETTINGS_RESTART: dict[str, str] = {key: restart for key, (_page, restart) in SETTINGS_REGISTRY.items()}
+SETTINGS_DOCS: dict[str, str] = {key: page for key, (page, _restart) in SETTINGS_REGISTRY.items()}
+SCROBBLER_SETTINGS = {key for key, page in SETTINGS_DOCS.items() if page == "scrobbler"}
+# The automated sync's schedule: a save puts the running scheduler on it (``apply_saved_schedule``).
+SYNC_SCHEDULE_SETTINGS = {key for key in SETTINGS_REGISTRY if key.startswith("AUTO_SYNC_")}
+BOOL_SETTINGS = {key for key in SETTINGS_REGISTRY if key in SWITCH_DEFAULTS}
 
 
 def docs_anchor(key: str) -> str:

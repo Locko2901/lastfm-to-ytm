@@ -36,7 +36,7 @@ from .data import (
     is_scrobbler_enabled,
     load_custom_playlists_config,
 )
-from .env import parse_env_file
+from .env import DASHBOARD_SWITCH_DEFAULTS, parse_env_file
 from .notices import dashboard_notices
 from .state import sync_state
 
@@ -44,7 +44,6 @@ DOCS_URL = "https://locko2901.github.io/scrobble-sync/"
 
 _FALSY_VALUES = frozenset({"false", "0", "no", "off", "f", "n"})
 
-DASHBOARD_SWITCH_DEFAULTS = {"DISPLAY_TIPS": True, "NOW_PLAYING_ENABLED": True, "USE_24_HOUR_CLOCK": True}
 SCROBBLER_INTERVALS = {
     "min": SCROBBLER_POLL_MINUTES_MIN,
     "max": SCROBBLER_POLL_MINUTES_MAX,
