@@ -19,7 +19,7 @@ import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlsplit
 
 import requests
 
@@ -39,7 +39,7 @@ from .base import (
     TooManyListens,
     unique_new,
 )
-from .http import HttpSender, Retry, doubling, retry_call, send_json
+from .http import HttpSender, Pacer, Retry, doubling, header_seconds, pacer_for, retry_call, send_json
 
 log = logging.getLogger(__name__)
 
@@ -117,7 +117,7 @@ class HttpResponse:
 
     status: int
     payload: dict[str, Any] | None
-    retry_after: int | None = None
+    retry_after: float | None = None
 
 
 Transport = Callable[[str, Mapping[str, str]], HttpResponse]
@@ -129,9 +129,8 @@ def session_transport(session: HttpSender, api_url: str) -> Transport:
     def send(http_method: str, params: Mapping[str, str]) -> HttpResponse:
         post = http_method == "POST"
         resp = send_json(session, http_method, api_url, params=None if post else dict(params), data=dict(params) if post else None)
-        retry_after_raw = str(resp.headers.get("Retry-After", ""))
-        retry_after = int(retry_after_raw) if retry_after_raw.isdigit() else None
-        return HttpResponse(resp.status, resp.payload if isinstance(resp.payload, dict) else None, retry_after)
+        payload = resp.payload if isinstance(resp.payload, dict) else None
+        return HttpResponse(resp.status, payload, header_seconds(resp.headers, "Retry-After"))
 
     return send
 
@@ -236,7 +235,11 @@ def _image_url(track: Mapping[str, Any]) -> str:
 
 
 class AudioscrobblerClient:
-    """A user's history at one Audioscrobbler server, with the scrobbler's writes; retries and pacing included."""
+    """A user's history at one Audioscrobbler server, with the scrobbler's writes; retries and pacing included.
+
+    Calls to one server go out at least ``MIN_CALL_INTERVAL_SECONDS`` apart,
+    whichever client of the process sends them.
+    """
 
     def __init__(
         self,
@@ -248,8 +251,8 @@ class AudioscrobblerClient:
         *,
         max_retries: int = 5,
         transport: Transport | None = None,
+        pacer: Pacer | None = None,
         sleep: Callable[[float], None] = time.sleep,
-        clock: Callable[[], float] = time.monotonic,
     ):
         self.preset = preset
         self._user = user
@@ -258,9 +261,8 @@ class AudioscrobblerClient:
         self.session_key = session_key
         self.max_retries = max(1, max_retries)
         self._transport = transport or session_transport(requests, preset.api_url)
+        self._pacer = pacer or pacer_for(urlsplit(preset.api_url).netloc, MIN_CALL_INTERVAL_SECONDS)
         self._sleep = sleep
-        self._clock = clock
-        self._last_call: float | None = None
 
     @property
     def capabilities(self) -> Capabilities:
@@ -271,15 +273,6 @@ class AudioscrobblerClient:
     def user(self) -> str:
         """The account whose listens are read."""
         return self._user
-
-    def _pace(self) -> None:
-        """Keep at least ``MIN_CALL_INTERVAL_SECONDS`` between calls."""
-        now = self._clock()
-        if self._last_call is not None:
-            wait = MIN_CALL_INTERVAL_SECONDS - (now - self._last_call)
-            if wait > 0:
-                self._sleep(wait)
-        self._last_call = self._clock()
 
     def _explain(self, code: int, message: str) -> str:
         if code == PRO_REQUIRED_CODE:
@@ -347,7 +340,7 @@ class AudioscrobblerClient:
             judge,
             network_error=lambda e, backoff: again(f"network error: {e}", isinstance(e, requests.ConnectTimeout), backoff),
             backoff=doubling(1.0),
-            pace=self._pace,
+            pace=self._pacer.wait,
             sleep=self._sleep,
             max_retries=self.max_retries,
             label=f"{label} {method}",

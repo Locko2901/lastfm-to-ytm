@@ -92,6 +92,10 @@ def test_audioscrobbler_transport_keeps_retry_after_and_only_dict_bodies():
     resp = audioscrobbler.session_transport(session, "https://libre.fm/2.0/")("GET", {"method": "x"})
     assert (resp.status, resp.payload, resp.retry_after) == (429, None, 7)
     assert session.calls[0][2]["params"] == {"method": "x"} and session.calls[0][2]["data"] is None
+    session = FakeSession(FakeResponse(429, None, {"Retry-After": "1.5"}))
+    assert audioscrobbler.session_transport(session, "https://libre.fm/2.0/")("GET", {}).retry_after == 1.5
+    session = FakeSession(FakeResponse(429, None, {"Retry-After": "soon"}))
+    assert audioscrobbler.session_transport(session, "https://libre.fm/2.0/")("GET", {}).retry_after is None
 
 
 def test_musicbrainz_transport_asks_for_json():

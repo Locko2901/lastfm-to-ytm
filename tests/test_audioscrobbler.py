@@ -27,6 +27,7 @@ from src.sources.base import (
     TooManyListens,
     iter_batches,
 )
+from src.sources.http import Pacer, pacer_for
 
 pytestmark = pytest.mark.usefixtures("no_network")
 
@@ -66,7 +67,8 @@ def ok(payload):
 def client(transport, clock=None, preset=LASTFM, **kwargs):
     clock = clock or Clock()
     kwargs.setdefault("max_retries", 3)
-    return AudioscrobblerClient(preset, "user", "KEY", "SECRET", "SK", transport=transport, sleep=clock.sleep, clock=clock.now, **kwargs)
+    pacer = Pacer(MIN_CALL_INTERVAL_SECONDS, clock=clock.now, sleep=clock.sleep)
+    return AudioscrobblerClient(preset, "user", "KEY", "SECRET", "SK", transport=transport, pacer=pacer, sleep=clock.sleep, **kwargs)
 
 
 def accepted(artist, track, ts):
@@ -217,6 +219,10 @@ def test_rate_limit_honours_retry_after():
     transport = FakeTransport(HttpResponse(429, {"error": 29, "message": "Rate limit exceeded"}, retry_after=7), ok({"token": "T"}))
     client(transport, clock).get_token()
     assert 7 in clock.sleeps
+    clock = Clock()
+    transport = FakeTransport(HttpResponse(429, {"error": 29, "message": "Rate limit exceeded"}, retry_after=1.5), ok({"token": "T"}))
+    client(transport, clock).get_token()
+    assert clock.sleeps == [1.5]
 
 
 def test_network_errors_are_retried_then_reported_unavailable():
@@ -276,6 +282,14 @@ def test_calls_are_paced_to_stay_under_the_rate_limit():
     c.get_token()
     c.get_token()
     assert clock.sleeps == [MIN_CALL_INTERVAL_SECONDS]
+
+
+def test_every_client_of_one_server_shares_its_pacer():
+    shared = pacer_for("libre.fm", MIN_CALL_INTERVAL_SECONDS)
+    assert AudioscrobblerClient(LIBREFM, "a")._pacer is shared
+    assert AudioscrobblerClient(LIBREFM, "b")._pacer is shared
+    assert AudioscrobblerClient(LASTFM, "a")._pacer is pacer_for("ws.audioscrobbler.com", MIN_CALL_INTERVAL_SECONDS)
+    assert AudioscrobblerClient(LASTFM, "a")._pacer is not shared
 
 
 def recent_page(tracks, page, total_pages):
