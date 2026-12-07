@@ -5,8 +5,9 @@ from __future__ import annotations
 import fcntl
 import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import IO, Any, Generic, TypeVar
 
@@ -27,6 +28,26 @@ def track_id(artist: str, title: str) -> tuple[str, str]:
 def track_id_key(artist: str, title: str) -> str:
     """``track_id`` as the "artist|title" text the caches and config files store as keys (never change it: it is on disk)."""
     return "|".join(track_id(artist, title))
+
+
+def older_than(stamp: object, days: float) -> bool:
+    """Whether the ISO time ``stamp`` is more than ``days`` old: the one TTL rule of the caches.
+
+    A missing or unparseable stamp counts as expired, and a stamp without a
+    time zone is read as UTC. ``days`` of 0 or less sets no age limit (only a
+    missing or unparseable stamp is expired then).
+    """
+    if not isinstance(stamp, str):
+        return True
+    try:
+        at = datetime.fromisoformat(stamp)
+    except ValueError:
+        return True
+    if days <= 0:
+        return False
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=UTC)
+    return at < datetime.now(UTC) - timedelta(days=days)
 
 
 class CacheMetrics:
@@ -171,6 +192,15 @@ class JSONCache(Generic[T]):
             raise
         except Exception as e:
             log.error("Unexpected error saving cache to %s: %s", self.cache_file.name, e)
+
+    def _drop_where(self, pred: Callable[[Any], bool]) -> int:
+        """Delete every entry ``pred`` is true for (saving when any went); returns how many went."""
+        keys = [key for key, entry in self._cache.items() if pred(entry)]
+        for key in keys:
+            del self._cache[key]
+        if keys:
+            self._save()
+        return len(keys)
 
     def clear(self) -> None:
         """Clear all cache entries."""

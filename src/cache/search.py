@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import builtins
 import logging
-from datetime import UTC, datetime, timedelta
+from collections.abc import Mapping
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import JSONCache, track_id_key
+from . import JSONCache, older_than, track_id_key
 
 log = logging.getLogger(__name__)
 
@@ -26,40 +27,20 @@ class SearchCache(JSONCache[Any]):
         self._load()
         self._clean_expired()
 
+    def _expired(self, entry: Mapping[str, Any]) -> bool:
+        """Whether an entry is past its TTL: ``ttl_days`` for a found video, ``notfound_ttl_days`` for a miss.
+
+        A TTL below 0 (or 0 for found videos) keeps entries for good; misses
+        with a TTL of 0 are not kept at all.
+        """
+        if not entry.get("video_id") and self.notfound_ttl_days == 0:
+            return True
+        return older_than(entry.get("timestamp"), self.ttl_days if entry.get("video_id") else self.notfound_ttl_days)
+
     def _clean_expired(self) -> None:
-        now = datetime.now(UTC)
-        expired_keys = []
-
-        for key, entry in self._cache.items():
-            timestamp_str = entry.get("timestamp")
-            if not timestamp_str:
-                expired_keys.append(key)
-                continue
-
-            try:
-                timestamp = datetime.fromisoformat(timestamp_str)
-            except Exception:
-                expired_keys.append(key)
-                continue
-
-            video_id = entry.get("video_id")
-            if video_id:
-                if self.ttl_days > 0:
-                    cutoff = now - timedelta(days=self.ttl_days)
-                    if timestamp < cutoff:
-                        expired_keys.append(key)
-            elif self.notfound_ttl_days > 0:
-                cutoff = now - timedelta(days=self.notfound_ttl_days)
-                if timestamp < cutoff:
-                    expired_keys.append(key)
-            elif self.notfound_ttl_days == 0:
-                expired_keys.append(key)
-
-        if expired_keys:
-            for key in expired_keys:
-                del self._cache[key]
-            log.info("Cleaned %d expired/invalid cache entries", len(expired_keys))
-            self._save()
+        dropped = self._drop_where(self._expired)
+        if dropped:
+            log.info("Cleaned %d expired/invalid cache entries", dropped)
 
     def _make_key(self, artist: str, title: str) -> str:
         return track_id_key(artist, title)
@@ -69,38 +50,17 @@ class SearchCache(JSONCache[Any]):
         key = self._make_key(artist, title)
         entry = self._cache.get(key)
 
-        if not entry:
+        if not entry or self._expired(entry):
             self._metrics.record_miss()
             return None
 
-        now = datetime.now(UTC)
-        timestamp_str = entry.get("timestamp")
-        if timestamp_str:
-            try:
-                timestamp = datetime.fromisoformat(timestamp_str)
-            except Exception:
-                self._metrics.record_miss()
-                return None
-
-            video_id = entry.get("video_id")
-            if video_id:
-                if self.ttl_days > 0:
-                    cutoff = now - timedelta(days=self.ttl_days)
-                    if timestamp < cutoff:
-                        self._metrics.record_miss()
-                        return None
-                self._metrics.record_hit()
-                return str(video_id)
-            if self.notfound_ttl_days > 0:
-                cutoff = now - timedelta(days=self.notfound_ttl_days)
-                if timestamp < cutoff:
-                    self._metrics.record_miss()
-                    return None
-                self._metrics.record_hit()
-                return NOT_FOUND
-            self._metrics.record_miss()
-            return None
-
+        video_id = entry.get("video_id")
+        if video_id:
+            self._metrics.record_hit()
+            return str(video_id)
+        if self.notfound_ttl_days > 0:
+            self._metrics.record_hit()
+            return NOT_FOUND
         self._metrics.record_miss()
         return None
 
@@ -159,8 +119,7 @@ class SearchCache(JSONCache[Any]):
 
     def clear_notfound(self) -> int:
         """Delete all entries with no video_id. Returns count deleted."""
-        keys = [k for k, e in self._cache.items() if not e.get("video_id")]
-        return self.delete_keys(keys)
+        return self._drop_where(lambda e: not e.get("video_id"))
 
     def stats(self) -> dict[str, int]:
         """Get cache statistics."""

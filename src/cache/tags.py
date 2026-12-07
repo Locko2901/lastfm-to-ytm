@@ -2,11 +2,11 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from . import JSONCache, track_id_key
+from . import JSONCache, older_than, track_id_key
 
 log = logging.getLogger(__name__)
 
@@ -45,44 +45,15 @@ class TagCache(JSONCache[Any]):
         self._clean_expired()
 
     def _clean_expired(self) -> None:
-        now = datetime.now(UTC)
-        expired_keys = []
-
-        for key, entry in self._cache.items():
-            timestamp_str = entry.get("timestamp")
-            if not timestamp_str:
-                expired_keys.append(key)
-                continue
-
-            try:
-                timestamp = datetime.fromisoformat(timestamp_str)
-            except Exception:
-                expired_keys.append(key)
-                continue
-
-            if self.ttl_days > 0:
-                cutoff = now - timedelta(days=self.ttl_days)
-                if timestamp < cutoff:
-                    expired_keys.append(key)
-
-        if expired_keys:
-            for key in expired_keys:
-                del self._cache[key]
-            log.info("Cleaned %d expired tag cache entries", len(expired_keys))
-            self._save()
+        dropped = self._drop_where(self._expired)
+        if dropped:
+            log.info("Cleaned %d expired tag cache entries", dropped)
 
     def _make_key(self, artist: str, title: str) -> str:
         return track_id_key(artist, title)
 
     def _expired(self, entry: Mapping[str, Any]) -> bool:
-        timestamp_str = entry.get("timestamp")
-        if not timestamp_str or self.ttl_days <= 0:
-            return False
-        try:
-            timestamp = datetime.fromisoformat(timestamp_str)
-            return timestamp < datetime.now(UTC) - timedelta(days=self.ttl_days)
-        except Exception:
-            return True
+        return older_than(entry.get("timestamp"), self.ttl_days)
 
     def get(self, artist: str, title: str, current: Callable[[Mapping[str, Any]], bool] | None = None) -> list[dict[str, Any]] | None:
         """Get tags, or None when missing, expired, or not ``current`` (a check of the whole entry, e.g. its provider)."""
