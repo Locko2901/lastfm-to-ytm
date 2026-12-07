@@ -6,7 +6,7 @@
 
 Based on `python:3.14-slim`, this stage compiles everything:
 
-1. **Python venv**: installs all dependencies (`gunicorn`, `flask`, `flask-babel`, `apscheduler`, `cryptography`, `argon2-cffi`) into `/opt/venv`
+1. **Python venv**: installs the app with its `web` extra (the dashboard dependencies, pinned in `pyproject.toml`) into `/opt/venv`
 2. **Babel compilation**: `pybabel compile -d web/translations` compiles `.po` &rarr; `.mo` catalogs
 3. **esbuild**: downloads architecture-aware binary (`linux-x64` or `linux-arm64`), bundles and minifies:
     - `web/static/js/app.js` &rarr; `web/static/dist/app.min.js` (ESM format)
