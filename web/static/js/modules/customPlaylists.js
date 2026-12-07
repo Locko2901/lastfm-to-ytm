@@ -269,7 +269,10 @@ export function showCustomPlaylistModal(editIndex = -1) {
     document.getElementById("custompl-discovery-exclude").checked = pl.discovery_exclude_scrobbled !== false
     selectedSeedArtists = [...(pl.discovery_seed_artists || [])]
     selectedSeedTracks = (pl.discovery_seed_tracks || []).map(t => ({ artist: t.artist, track: t.track }))
-    document.getElementById("custompl-filter-template").value = pl.filter_template || "custom"
+    const template = document.getElementById("custompl-filter-template")
+    template.value = pl.filter_template || ""
+    // A template the select does not offer (or none) is "custom", as the server reads it.
+    if (template.selectedIndex < 0) template.value = "custom"
     setFilterInputs(pl.filters)
     const isNoLimit = pl.limit === 0
     noLimitCheckbox.checked = isNoLimit

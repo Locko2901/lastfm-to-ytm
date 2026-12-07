@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 pytest.importorskip("playwright.sync_api")
@@ -212,3 +214,29 @@ def test_editing_a_playlist_shows_the_fields_of_its_kind(page):
     assert page.locator("#custompl-kind").input_value() == "artists"
     shown = fields(page, "#customPlaylistModal")
     assert {group for group, on in shown.items() if on} == {"custompl-artists-group", "custompl-backfill-group", "custompl-limit-group"}
+
+
+@pytest.mark.parametrize(
+    ("stored", "shown", "custom_fields"),
+    [("no_such_template", "custom", True), (None, "custom", True), ("top_tracks_30d", "top_tracks_30d", False)],
+)
+def test_a_playlist_opens_with_the_template_the_server_uses(page, stored, shown, custom_fields):
+    """A template the dialog does not offer (hand-edited custom_playlists.json) is "custom", as the server reads it."""
+    playlist = {"name": "Hand edited", "kind": "filter", "limit": 25, "filters": {"min_plays": 3}}
+    if stored:
+        playlist["filter_template"] = stored
+    body = json.dumps({"playlists": [playlist]})
+
+    def playlists(route, request):
+        if request.method == "GET":
+            route.fulfill(status=200, content_type="application/json", body=body)
+        else:
+            route.fallback()
+
+    page.route("**/api/custom-playlists", playlists)
+    page.evaluate("() => window.loadPlaylistsData()")
+    page.evaluate("() => { window.editCustomPlaylist(0) }")
+    page.wait_for_selector("#customPlaylistModal.active", state="visible")
+    assert page.locator("#custompl-filter-template").input_value() == shown
+    assert fields(page, "#customPlaylistModal")["custompl-filter-custom-group"] is custom_fields
+    assert page.locator("#custompl-filter-min-plays").input_value() == "3"

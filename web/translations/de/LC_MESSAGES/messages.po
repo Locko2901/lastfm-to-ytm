@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 12:15+0100\n"
+"POT-Creation-Date: 2026-12-07 13:26+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -912,104 +912,104 @@ msgstr ""
 msgid "Edit Custom Playlist"
 msgstr "Benutzerdefinierte Playlist bearbeiten"
 
-#: web/static/js/modules/customPlaylists.js:283
+#: web/static/js/modules/customPlaylists.js:286
 #: web/templates/partials/_modals.html:381
 msgid "Add Custom Playlist"
 msgstr "Benutzerdefinierte Playlist hinzufügen"
 
-#: web/static/js/modules/customPlaylists.js:336
+#: web/static/js/modules/customPlaylists.js:339
 msgid "Please enter a playlist name"
 msgstr "Bitte einen Playlist-Namen eingeben"
 
-#: web/static/js/modules/customPlaylists.js:341
+#: web/static/js/modules/customPlaylists.js:344
 msgid "Please enter at least one artist"
 msgstr "Bitte mindestens einen Künstler eingeben"
 
-#: web/static/js/modules/customPlaylists.js:346
+#: web/static/js/modules/customPlaylists.js:349
 #: web/static/js/modules/modals.js:500
 msgid "Please enter at least one tag"
 msgstr "Bitte mindestens einen Tag eingeben"
 
-#: web/static/js/modules/customPlaylists.js:425
+#: web/static/js/modules/customPlaylists.js:428
 msgid "Custom playlist saved!"
 msgstr "Benutzerdefinierte Playlist gespeichert!"
 
-#: web/static/js/modules/customPlaylists.js:429
+#: web/static/js/modules/customPlaylists.js:432
 msgid "Failed to save custom playlist"
 msgstr "Benutzerdefinierte Playlist konnte nicht gespeichert werden"
 
-#: web/static/js/modules/customPlaylists.js:464
+#: web/static/js/modules/customPlaylists.js:467
 msgid "Custom playlist deleted"
 msgstr "Benutzerdefinierte Playlist gelöscht"
 
-#: web/static/js/modules/customPlaylists.js:468
+#: web/static/js/modules/customPlaylists.js:471
 msgid "Failed to delete custom playlist"
 msgstr "Benutzerdefinierte Playlist konnte nicht gelöscht werden"
 
-#: web/static/js/modules/customPlaylists.js:509
+#: web/static/js/modules/customPlaylists.js:512
 #: web/static/js/modules/history.js:298
 msgid "Failed to load tracks"
 msgstr "Tracks konnten nicht geladen werden"
 
-#: web/static/js/modules/customPlaylists.js:521
+#: web/static/js/modules/customPlaylists.js:524
 #: web/templates/partials/_panel_custompl.html:72
 msgid "blacklisted"
 msgstr "auf Sperrliste"
 
-#: web/static/js/modules/customPlaylists.js:531
+#: web/static/js/modules/customPlaylists.js:534
 msgid "Track already blacklisted"
 msgstr "Track steht bereits auf der Sperrliste"
 
-#: web/static/js/modules/customPlaylists.js:541
-#: web/static/js/modules/customPlaylists.js:610
+#: web/static/js/modules/customPlaylists.js:544
+#: web/static/js/modules/customPlaylists.js:613
 msgid "blacklisted from"
 msgstr "gesperrt aus"
 
-#: web/static/js/modules/customPlaylists.js:546
+#: web/static/js/modules/customPlaylists.js:549
 #: web/static/js/modules/modals.js:475 web/static/js/modules/modals.js:484
 msgid "Failed to blacklist track"
 msgstr "Track konnte nicht auf die Sperrliste gesetzt werden"
 
-#: web/static/js/modules/customPlaylists.js:565
-#: web/static/js/modules/customPlaylists.js:632
+#: web/static/js/modules/customPlaylists.js:568
+#: web/static/js/modules/customPlaylists.js:635
 msgid "restored in"
 msgstr "wiederhergestellt in"
 
-#: web/static/js/modules/customPlaylists.js:570
+#: web/static/js/modules/customPlaylists.js:573
 msgid "Failed to restore track"
 msgstr "Track konnte nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:601
+#: web/static/js/modules/customPlaylists.js:604
 msgid "Artist already blacklisted"
 msgstr "Künstler ist bereits gesperrt"
 
-#: web/static/js/modules/customPlaylists.js:614
+#: web/static/js/modules/customPlaylists.js:617
 msgid "Failed to blacklist artist"
 msgstr "Künstler konnte nicht gesperrt werden"
 
-#: web/static/js/modules/customPlaylists.js:636
+#: web/static/js/modules/customPlaylists.js:639
 msgid "Failed to restore artist"
 msgstr "Künstler konnte nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:676
-#: web/static/js/modules/customPlaylists.js:735
+#: web/static/js/modules/customPlaylists.js:679
+#: web/static/js/modules/customPlaylists.js:738
 msgid "Syncing"
 msgstr "Synchronisiere"
 
-#: web/static/js/modules/customPlaylists.js:683
-#: web/static/js/modules/customPlaylists.js:735
+#: web/static/js/modules/customPlaylists.js:686
+#: web/static/js/modules/customPlaylists.js:738
 msgid "Previewing"
 msgstr "Vorschau läuft"
 
-#: web/static/js/modules/customPlaylists.js:731
+#: web/static/js/modules/customPlaylists.js:734
 msgid "Previewing all custom playlists..."
 msgstr "Vorschau für alle benutzerdefinierten Playlists..."
 
-#: web/static/js/modules/customPlaylists.js:731
+#: web/static/js/modules/customPlaylists.js:734
 msgid "Syncing all custom playlists..."
 msgstr "Synchronisiere alle benutzerdefinierten Playlists..."
 
-#: web/static/js/modules/customPlaylists.js:735
+#: web/static/js/modules/customPlaylists.js:738
 msgid "playlist(s)"
 msgstr "Playlist(s)"
 
