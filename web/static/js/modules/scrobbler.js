@@ -1,7 +1,7 @@
 import { confirmDialog } from "./confirm.js"
 import { onEvent } from "./events.js"
 import { _ } from "./i18n.js"
-import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, setPagination, setText, showToast } from "./utils.js"
+import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, setPagination, setText, showToast, trackLabel } from "./utils.js"
 
 const PAGE_SIZE = 50
 const AUTH_POLL_MS = 3000
@@ -46,7 +46,7 @@ function reasonText(play, prefs) {
   const detail = play.detail || {}
   if (play.reason === "duplicate" && detail.duplicate_of) {
     const d = detail.duplicate_of
-    const what = `${d.artist} - ${d.track}`
+    const what = trackLabel(d.artist, d.track)
     if (d.now_playing) return _("Already shown as now playing: %(track)s", { track: what })
     return _("Already scrobbled: %(track)s, %(minutes)s min apart", { track: what, minutes: wholeMinutes(d.distance) })
   }
@@ -120,7 +120,7 @@ function dryRunChoiceText(play) {
 function nearMissText(detail) {
   const near = detail?.near_miss
   if (!near) return ""
-  const what = `${near.artist} - ${near.track}`
+  const what = trackLabel(near.artist, near.track)
   if (near.reason === "version_differs") return _("Near miss, another version: %(track)s", { track: what })
   return _("Near miss, other artist: %(track)s", { track: what })
 }
@@ -254,7 +254,7 @@ function renderPlay(play, prefs) {
   const replay = play.replay ? `<span class="badge badge-muted">${_("played again")}</span>` : ""
   const corrected =
     play.status === "scrobbled" && play.source_title && (play.source_title !== play.title || play.source_artist !== play.artist)
-      ? `<span class="scrobbler-note">${escapeHtml(_("The server corrected it to %(track)s", { track: `${play.source_artist} - ${play.source_title}` }))}</span>`
+      ? `<span class="scrobbler-note">${escapeHtml(_("The server corrected it to %(track)s", { track: trackLabel(play.source_artist, play.source_title) }))}</span>`
       : ""
   const link = `https://music.youtube.com/watch?v=${encodeURIComponent(play.video_id)}`
   return `

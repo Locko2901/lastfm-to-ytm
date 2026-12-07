@@ -11,6 +11,7 @@ import {
   setPagination,
   setText,
   showToast,
+  trackLabel,
 } from "./utils.js"
 
 let currentSubtab = "tracks"
@@ -377,7 +378,7 @@ async function loadHistoryActions() {
     list.innerHTML = data.actions
       .map(a => {
         const date = formatShortDate(a.timestamp, prefs)
-        const trackInfo = a.artist ? `${escapeHtml(a.artist)} · ${escapeHtml(a.title || "")}` : ""
+        const trackInfo = a.artist ? escapeHtml(trackLabel(a.artist, a.title || "")) : ""
         const trackAttrs =
           a.artist && a.title
             ? ` data-artist="${escapeHtml(a.artist.toLowerCase())}" data-title="${escapeHtml(a.title.toLowerCase())}" data-original-artist="${escapeHtml(a.artist)}" data-original-title="${escapeHtml(a.title)}"`

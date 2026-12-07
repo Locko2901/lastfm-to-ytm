@@ -80,7 +80,7 @@
           {% if pl.discovery_seed_auto is defined and not pl.discovery_seed_auto %}
           {% if pl.discovery_seed == 'tracks' %}
           {% for t in pl.discovery_seed_tracks %}
-          <span class="tag-pill">{{ t.artist }} - {{ t.track }}</span>
+          <span class="tag-pill">{{ t.artist }} · {{ t.track }}</span>
           {% endfor %}
           {% else %}
           {% for a in pl.discovery_seed_artists %}

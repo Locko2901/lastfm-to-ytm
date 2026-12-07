@@ -792,6 +792,11 @@ export async function fetchJson(url, opts = {}, { withStatus = false } = {}) {
   return withStatus ? { status: r.status, data } : data
 }
 
+/** A track's label: artist and title with the app's one separator, a middle dot (a dash can be part of a title). */
+export function trackLabel(artist, title) {
+  return `${artist} · ${title}`
+}
+
 export function setText(id, val) {
   const el = document.getElementById(id)
   if (el) el.textContent = val ?? _("n/a")

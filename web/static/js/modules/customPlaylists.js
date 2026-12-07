@@ -3,7 +3,7 @@ import { closeModal, showModal } from "./modals.js"
 import { runSyncCustomPlaylists } from "./sync.js"
 import { getTagInputValue, moveOptionSelection, setTagInputValue } from "./tagInput.js"
 import { enhanceTips } from "./tips.js"
-import { refreshPanel, refreshStats, showToast } from "./utils.js"
+import { refreshPanel, refreshStats, showToast, trackLabel } from "./utils.js"
 
 let playlistsData = []
 const loadedPreviews = new Set()
@@ -69,7 +69,7 @@ function renderSelectedSeeds() {
   } else {
     selectedSeedTracks.forEach((t, idx) => {
       pills.insertBefore(
-        makeSeedPill(`${t.artist} - ${t.track}`, () => {
+        makeSeedPill(trackLabel(t.artist, t.track), () => {
           selectedSeedTracks.splice(idx, 1)
           renderSelectedSeeds()
           renderSeedDropdown(seedSearchValue())
@@ -117,7 +117,7 @@ function seedCandidates(filter) {
       return !selected.has(key) && (!needle || hay.includes(needle))
     })
     .slice(0, 60)
-    .map(t => ({ label: `${t.artist} - ${t.title}`, add: () => selectedSeedTracks.push({ artist: t.artist, track: t.title }) }))
+    .map(t => ({ label: trackLabel(t.artist, t.title), add: () => selectedSeedTracks.push({ artist: t.artist, track: t.title }) }))
 }
 
 function closeSeedDropdown() {
