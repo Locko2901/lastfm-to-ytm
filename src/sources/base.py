@@ -9,7 +9,7 @@ tells the callers what differs between them.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -142,6 +142,31 @@ class ListenSource(Protocol):
 
     def submit(self, entries: Sequence[SubmitEntry]) -> list[SubmitOutcome]:
         """Send up to ``capabilities.batch_size`` plays; one outcome per play, in order."""
+
+
+def capped(pages: Iterable[list[Scrobble]], max_listens: int) -> Iterator[list[Scrobble]]:
+    """``pages`` cut to ``max_listens`` listens in all (0: no cap), empty pages left out; no page is read past the cap."""
+    yielded = 0
+    for page in pages:
+        chunk = page[: max_listens - yielded] if max_listens > 0 and yielded + len(page) > max_listens else page
+        if chunk:
+            yielded += len(chunk)
+            yield chunk
+        if max_listens > 0 and yielded >= max_listens:
+            return
+
+
+def between(pages: Iterable[list[Scrobble]], start: int, end: int) -> list[Scrobble]:
+    """The listens of ``pages`` from ``start`` to ``end`` (both included), newest first."""
+    found = [s for page in pages for s in page if start <= s.ts <= end]
+    return sorted(found, key=lambda s: -s.ts)
+
+
+def check_batch(entries: Sequence[SubmitEntry], size: int, call: str) -> bool:
+    """Whether a submit has plays to send; more than ``size`` plays is a ``ValueError`` (``call`` names the API call)."""
+    if len(entries) > size:
+        raise ValueError(f"{call} takes at most {size} plays per call")
+    return bool(entries)
 
 
 def iter_batches(items: Sequence[Any], size: int) -> list[Sequence[Any]]:

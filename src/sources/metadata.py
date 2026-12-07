@@ -38,7 +38,7 @@ from ..scrobbler.matching import MATCH, artist_keys, compare, track_key
 from ..search.normalization import RE_ARTIST_SPLIT, match_key
 from ..search.queries import title_core
 from .base import SourceError, SourceUnavailable
-from .http import Pacer, Retry, header_seconds, pacer_for, retry_call, send_json
+from .http import JsonResponse, Pacer, Retry, header_seconds, pacer_for, retry_call, send_json
 from .listenbrainz import ListenBrainzClient
 
 log = logging.getLogger(__name__)
@@ -134,17 +134,16 @@ def same_track(artist: str, title: str, other_artists: Sequence[str], other_titl
     return compare(track_key(artist, title), track_key(list(other_artists), other_title)) == MATCH
 
 
-MbTransport = Callable[[str, Mapping[str, str]], tuple[int, Any, Mapping[str, str]]]
-"""``(url, params) -> (status, payload, headers)``."""
+MbTransport = Callable[[str, Mapping[str, str]], JsonResponse]
+"""``(url, params) -> JsonResponse``."""
 
 
 def requests_mb_transport(session: requests.Session | None = None) -> MbTransport:
     """A MusicBrainz transport through ``session`` (a new one when None)."""
     sender = session or requests.Session()
 
-    def send(url: str, params: Mapping[str, str]) -> tuple[int, Any, Mapping[str, str]]:
-        resp = send_json(sender, "GET", url, params=dict(params), headers={"Accept": "application/json"})
-        return resp.status, resp.payload, resp.headers
+    def send(url: str, params: Mapping[str, str]) -> JsonResponse:
+        return send_json(sender, "GET", url, params=dict(params), headers={"Accept": "application/json"})
 
     return send
 
@@ -193,18 +192,17 @@ class MusicBrainzSearch:
         params = {"query": query, "limit": str(SEARCH_LIMIT), "fmt": "json"}
         shed = False
 
-        def judge(answer: tuple[int, Any, Mapping[str, str]], backoff: float) -> dict[str, Any] | Retry:
+        def judge(resp: JsonResponse, backoff: float) -> dict[str, Any] | Retry:
             nonlocal shed
-            status, payload, headers = answer
-            if status == 200 and isinstance(payload, dict):
-                return payload
-            if status in (429, 503) or status >= 500:
-                shed = bool((headers or {}).get("X-RateLimit-Zone"))
-                wait = header_seconds(headers, "Retry-After") or backoff
+            if resp.status == 200 and isinstance(resp.payload, dict):
+                return resp.payload
+            if resp.status in (429, 503) or resp.status >= 500:
+                shed = bool((resp.headers or {}).get("X-RateLimit-Zone"))
+                wait = header_seconds(resp.headers, "Retry-After") or backoff
                 self._pacer.hold(wait)
-                return Retry(f"HTTP {status}", wait)
+                return Retry(f"HTTP {resp.status}", wait)
             self._failed_in_a_row = 0
-            raise SourceError(f"MusicBrainz answered HTTP {status}", status)
+            raise SourceError(f"MusicBrainz answered HTTP {resp.status}", resp.status)
 
         def network_error(e: requests.RequestException, backoff: float) -> Retry:
             nonlocal shed

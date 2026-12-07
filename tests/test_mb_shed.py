@@ -21,8 +21,8 @@ from src.config import Settings
 from src.context import RuntimeContext
 from src.listens import Scrobble
 from src.sources.base import SourceError
-from src.sources.http import Pacer
-from src.sources.listenbrainz import ListenBrainzClient, Response
+from src.sources.http import JsonResponse, Pacer
+from src.sources.listenbrainz import ListenBrainzClient
 from src.sources.metadata import PROVIDER, MbidCache, Metadata, MusicBrainzSearch, SearchesStopped, current_entry
 from src.tags.resolver import resolve_tags_for_tracks
 
@@ -46,7 +46,7 @@ class FakeMusicBrainz:
         answer = self.answer(params["query"])
         if isinstance(answer, Exception):
             raise answer
-        return answer
+        return JsonResponse(*answer)
 
 
 def in_order(*answers):
@@ -86,7 +86,7 @@ def listenbrainz(token="", mapped=None, recording_tags=None, artist_tags=None):
     def transport(method, url, params, body, headers):  # noqa: ARG001
         if url.endswith("/1/metadata/lookup/"):
             pairs = [(r["artist_name"], r["recording_name"]) for r in body["recordings"]]
-            return Response(
+            return JsonResponse(
                 200,
                 [
                     {"index": i, "recording_mbid": mapped[p], "recording_name": p[1], "artist_credit_name": p[0]}
@@ -95,9 +95,11 @@ def listenbrainz(token="", mapped=None, recording_tags=None, artist_tags=None):
                 ],
             )
         if url.endswith("/1/metadata/recording/"):
-            return Response(200, {m: {"tag": {"recording": recording_tags[m]}} for m in params["recording_mbids"].split(",") if m in recording_tags})
+            return JsonResponse(
+                200, {m: {"tag": {"recording": recording_tags[m]}} for m in params["recording_mbids"].split(",") if m in recording_tags}
+            )
         if url.endswith("/1/metadata/artist/"):
-            return Response(
+            return JsonResponse(
                 200, [{"artist_mbid": m, "tag": {"artist": artist_tags[m]}} for m in params["artist_mbids"].split(",") if m in artist_tags]
             )
         raise AssertionError(f"unexpected ListenBrainz call {url}")

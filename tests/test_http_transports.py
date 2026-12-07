@@ -87,21 +87,19 @@ def test_listenbrainz_transport_keeps_its_response_and_streams_an_export_downloa
     assert (resp.status, resp.payload, resp.file) == (404, {"error": "no export"}, None)
 
 
-def test_audioscrobbler_transport_keeps_retry_after_and_only_dict_bodies():
+def test_audioscrobbler_transport_sends_a_get_as_a_query_and_a_post_as_a_form():
     session = FakeSession(FakeResponse(429, ["not", "a", "dict"], {"Retry-After": "7"}))
     resp = audioscrobbler.session_transport(session, "https://libre.fm/2.0/")("GET", {"method": "x"})
-    assert (resp.status, resp.payload, resp.retry_after) == (429, None, 7)
+    assert (resp.status, resp.payload, resp.headers) == (429, ["not", "a", "dict"], {"Retry-After": "7"})
     assert session.calls[0][2]["params"] == {"method": "x"} and session.calls[0][2]["data"] is None
-    session = FakeSession(FakeResponse(429, None, {"Retry-After": "1.5"}))
-    assert audioscrobbler.session_transport(session, "https://libre.fm/2.0/")("GET", {}).retry_after == 1.5
-    session = FakeSession(FakeResponse(429, None, {"Retry-After": "soon"}))
-    assert audioscrobbler.session_transport(session, "https://libre.fm/2.0/")("GET", {}).retry_after is None
+    audioscrobbler.session_transport(session, "https://libre.fm/2.0/")("POST", {"method": "y"})
+    assert session.calls[1][2]["params"] is None and session.calls[1][2]["data"] == {"method": "y"}
 
 
 def test_musicbrainz_transport_asks_for_json():
     session = FakeSession(FakeResponse(200, {"recordings": []}, {"Retry-After": "2"}))
-    status, payload, headers = metadata.requests_mb_transport(session)("https://musicbrainz.org/ws/2/recording", {"query": "q"})
-    assert (status, payload, headers) == (200, {"recordings": []}, {"Retry-After": "2"})
+    resp = metadata.requests_mb_transport(session)("https://musicbrainz.org/ws/2/recording", {"query": "q"})
+    assert (resp.status, resp.payload, resp.headers) == (200, {"recordings": []}, {"Retry-After": "2"})
     assert session.calls[0][2]["headers"] == {"User-Agent": user_agent(), "Accept": "application/json"}
     assert session.calls[0][2]["timeout"] == HTTP_TIMEOUT_SECONDS
 

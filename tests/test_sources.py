@@ -24,6 +24,7 @@ from src.sources import (
     recent_with_diversity,
     source_label,
 )
+from src.sources.base import SubmitEntry, between, capped, check_batch
 from src.sources.http import Pacer, header_seconds, user_agent
 from src.sources.listenbrainz import LABS_URL
 
@@ -152,6 +153,31 @@ def test_recent_with_diversity_stops_at_enough_tracks_listens_or_repeats():
     assert len(recent_with_diversity(Pages([s("A", "1")] * 5, [s("A", "2")]), max_raw_limit=3)) == 3
     repeats = Pages([s("A", "1")], [s("A", "1")], [s("A", "1")], [s("A", "1")], [s("A", "9")])
     assert [x.track for x in recent_with_diversity(repeats, max_consecutive_empty=2)] == ["1", "1", "1"]
+
+
+def test_capped_cuts_the_total_and_reads_no_page_past_it():
+    read = []
+
+    def pages():
+        for page in ([s("A", "1"), s("A", "2")], [], [s("A", "3"), s("A", "4")], [s("A", "5")]):
+            read.append(len(page))
+            yield page
+
+    assert [[x.track for x in p] for p in capped(pages(), 3)] == [["1", "2"], ["3"]]
+    assert read == [2, 0, 2]
+    assert [len(p) for p in capped(pages(), 0)] == [2, 2, 1]
+
+
+def test_between_keeps_both_ends_newest_first():
+    pages = [[s("A", "late", 30), s("A", "end", 20)], [s("A", "start", 10), s("A", "early", 5)]]
+    assert [x.track for x in between(pages, 10, 20)] == ["end", "start"]
+
+
+def test_check_batch_tells_an_empty_submit_and_refuses_too_many():
+    assert check_batch([], 2, "submit") is False
+    assert check_batch([SubmitEntry("A", "T", 1)] * 2, 2, "submit") is True
+    with pytest.raises(ValueError, match=r"track\.scrobble takes at most 2 plays per call"):
+        check_batch([SubmitEntry("A", "T", 1)] * 3, 2, "track.scrobble")
 
 
 def test_the_pacer_spaces_calls_and_holds_them():

@@ -9,7 +9,6 @@ from src.sources.audioscrobbler import (
     MIN_CALL_INTERVAL_SECONDS,
     SCROBBLE_BATCH_SIZE,
     AudioscrobblerClient,
-    HttpResponse,
     api_signature,
     as_list,
     error_of,
@@ -27,7 +26,7 @@ from src.sources.base import (
     TooManyListens,
     iter_batches,
 )
-from src.sources.http import Pacer, pacer_for
+from src.sources.http import JsonResponse, Pacer, pacer_for
 
 pytestmark = pytest.mark.usefixtures("no_network")
 
@@ -61,7 +60,7 @@ class Clock:
 
 
 def ok(payload):
-    return HttpResponse(200, payload)
+    return JsonResponse(200, payload)
 
 
 def client(transport, clock=None, preset=LASTFM, **kwargs):
@@ -111,14 +110,14 @@ def test_get_session_returns_key_and_name():
 
 
 def test_unapproved_token_raises_pending_without_retrying():
-    transport = FakeTransport(HttpResponse(403, {"error": 14, "message": "This token has not been authorized"}))
+    transport = FakeTransport(JsonResponse(403, {"error": 14, "message": "This token has not been authorized"}))
     with pytest.raises(TokenPending):
         client(transport).get_session("TOKEN")
     assert len(transport.calls) == 1
 
 
 def test_expired_token_is_a_plain_error():
-    transport = FakeTransport(HttpResponse(403, {"error": 15, "message": "This token has expired"}))
+    transport = FakeTransport(JsonResponse(403, {"error": 15, "message": "This token has expired"}))
     with pytest.raises(SourceError) as info:
         client(transport).get_session("TOKEN")
     assert info.value.code == 15
@@ -192,7 +191,7 @@ def test_response_with_the_wrong_number_of_results_is_an_error():
 
 def test_server_errors_are_retried_with_backoff():
     clock = Clock()
-    transport = FakeTransport(HttpResponse(503, None), HttpResponse(502, None), ok({"token": "T"}))
+    transport = FakeTransport(JsonResponse(503, None), JsonResponse(502, None), ok({"token": "T"}))
     assert client(transport, clock).get_token() == "T"
     assert len(transport.calls) == 3
     backoffs = [s for s in clock.sleeps if s >= 1]
@@ -201,7 +200,7 @@ def test_server_errors_are_retried_with_backoff():
 
 def test_the_backoff_doubles_from_one_second_up_to_a_minute():
     clock = Clock()
-    transport = FakeTransport(*[HttpResponse(503, None)] * 8)
+    transport = FakeTransport(*[JsonResponse(503, None)] * 8)
     with pytest.raises(SourceUnavailable, match="failed after 8 attempts: HTTP 503"):
         client(transport, clock, max_retries=8).get_token()
     assert clock.sleeps == [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 60.0]
@@ -209,18 +208,18 @@ def test_the_backoff_doubles_from_one_second_up_to_a_minute():
 
 @pytest.mark.parametrize("code", [8, 11, 16, 29])
 def test_temporary_error_codes_are_retried(code):
-    transport = FakeTransport(HttpResponse(200, {"error": code, "message": "try later"}), ok({"token": "T"}))
+    transport = FakeTransport(JsonResponse(200, {"error": code, "message": "try later"}), ok({"token": "T"}))
     assert client(transport).get_token() == "T"
     assert len(transport.calls) == 2
 
 
 def test_rate_limit_honours_retry_after():
     clock = Clock()
-    transport = FakeTransport(HttpResponse(429, {"error": 29, "message": "Rate limit exceeded"}, retry_after=7), ok({"token": "T"}))
+    transport = FakeTransport(JsonResponse(429, {"error": 29, "message": "Rate limit exceeded"}, {"Retry-After": "7"}), ok({"token": "T"}))
     client(transport, clock).get_token()
     assert 7 in clock.sleeps
     clock = Clock()
-    transport = FakeTransport(HttpResponse(429, {"error": 29, "message": "Rate limit exceeded"}, retry_after=1.5), ok({"token": "T"}))
+    transport = FakeTransport(JsonResponse(429, {"error": 29, "message": "Rate limit exceeded"}, {"Retry-After": "1.5"}), ok({"token": "T"}))
     client(transport, clock).get_token()
     assert clock.sleeps == [1.5]
 
@@ -232,15 +231,24 @@ def test_network_errors_are_retried_then_reported_unavailable():
     assert len(transport.calls) == 3
 
 
+def test_a_body_that_is_not_an_object_is_unreadable():
+    transport = FakeTransport(JsonResponse(200, ["not", "an", "object"]), ok({"token": "T"}))
+    assert client(transport).get_token() == "T"
+    transport = FakeTransport(JsonResponse(200, ["not", "an", "object"]))
+    with pytest.raises(SourceUnavailable, match="unreadable response"):
+        client(transport).submit([SubmitEntry("A", "T", 1)])
+    assert len(transport.calls) == 1
+
+
 def test_invalid_session_is_not_retried():
-    transport = FakeTransport(HttpResponse(403, {"error": 9, "message": "Invalid session key"}))
+    transport = FakeTransport(JsonResponse(403, {"error": 9, "message": "Invalid session key"}))
     with pytest.raises(SourceAuthError):
         client(transport).submit([SubmitEntry("A", "T", 1)])
     assert len(transport.calls) == 1
 
 
 def test_bad_request_errors_are_not_retried():
-    transport = FakeTransport(HttpResponse(400, {"error": 6, "message": "Invalid parameters"}))
+    transport = FakeTransport(JsonResponse(400, {"error": 6, "message": "Invalid parameters"}))
     with pytest.raises(SourceError) as info:
         client(transport).submit([SubmitEntry("A", "T", 1)])
     assert info.value.code == 6
@@ -250,7 +258,7 @@ def test_bad_request_errors_are_not_retried():
 
 @pytest.mark.parametrize(
     "failure",
-    [requests.ReadTimeout("no answer"), requests.ConnectionError("reset"), HttpResponse(502, None), HttpResponse(200, None)],
+    [requests.ReadTimeout("no answer"), requests.ConnectionError("reset"), JsonResponse(502, None), JsonResponse(200, None)],
 )
 def test_scrobble_is_never_resent_after_an_ambiguous_failure(failure):
     transport = FakeTransport(failure, ok({"scrobbles": {"scrobble": accepted("A", "T", 1)}}))
@@ -263,9 +271,9 @@ def test_scrobble_is_never_resent_after_an_ambiguous_failure(failure):
     "failure",
     [
         requests.ConnectTimeout("no connection"),
-        HttpResponse(429, {"error": 29, "message": "Rate limit exceeded"}),
-        HttpResponse(503, {"error": 16, "message": "Temporarily unavailable"}),
-        HttpResponse(200, {"error": 11, "message": "Service offline"}),
+        JsonResponse(429, {"error": 29, "message": "Rate limit exceeded"}),
+        JsonResponse(503, {"error": 16, "message": "Temporarily unavailable"}),
+        JsonResponse(200, {"error": 11, "message": "Service offline"}),
     ],
 )
 def test_scrobble_is_retried_when_the_server_did_not_process_it(failure):
@@ -355,7 +363,7 @@ def test_errors_come_as_numbers_or_as_dicts():
 
 
 def test_pro_required_names_the_reason():
-    transport = FakeTransport(HttpResponse(403, {"error": 33, "message": "Pro Required"}))
+    transport = FakeTransport(JsonResponse(403, {"error": 33, "message": "Pro Required"}))
     with pytest.raises(SourceError) as info:
         client(transport).listens_between(0, 1)
     assert "Pro" in str(info.value)

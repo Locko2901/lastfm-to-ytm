@@ -37,9 +37,12 @@ from .base import (
     SubmitOutcome,
     TokenPending,
     TooManyListens,
+    between,
+    capped,
+    check_batch,
     unique_new,
 )
-from .http import HttpSender, Pacer, Retry, doubling, header_seconds, pacer_for, retry_call, send_json
+from .http import HttpSender, JsonResponse, Pacer, Retry, doubling, header_seconds, pacer_for, retry_call, send_json
 from .names import SOURCE_LASTFM, SOURCE_LIBREFM
 
 log = logging.getLogger(__name__)
@@ -112,26 +115,16 @@ LASTFM = Preset(
 PRESETS = {p.capabilities.name: p for p in (LIBREFM, LASTFM)}
 
 
-@dataclass(frozen=True, slots=True)
-class HttpResponse:
-    """The parts of an HTTP response the client looks at."""
-
-    status: int
-    payload: dict[str, Any] | None
-    retry_after: float | None = None
-
-
-Transport = Callable[[str, Mapping[str, str]], HttpResponse]
+Transport = Callable[[str, Mapping[str, str]], JsonResponse]
+"""``(http_method, params) -> JsonResponse``."""
 
 
 def session_transport(session: HttpSender, api_url: str) -> Transport:
     """A transport that sends to ``api_url`` through ``session`` (e.g. an IPv4-only one): GET with query parameters, POST with a form."""
 
-    def send(http_method: str, params: Mapping[str, str]) -> HttpResponse:
+    def send(http_method: str, params: Mapping[str, str]) -> JsonResponse:
         post = http_method == "POST"
-        resp = send_json(session, http_method, api_url, params=None if post else dict(params), data=dict(params) if post else None)
-        payload = resp.payload if isinstance(resp.payload, dict) else None
-        return HttpResponse(resp.status, payload, header_seconds(resp.headers, "Retry-After"))
+        return send_json(session, http_method, api_url, params=None if post else dict(params), data=dict(params) if post else None)
 
     return send
 
@@ -180,19 +173,32 @@ def error_of(payload: Mapping[str, Any]) -> tuple[int | None, str]:
     return None, ""
 
 
+def _cleaner(unescape: bool) -> Callable[[str], str]:
+    """How a server's names are read: HTML-unescaped (Libre.fm escapes them), or as they are."""
+    return html.unescape if unescape else str
+
+
+def _now_playing(track: Mapping[str, Any]) -> bool:
+    """Whether a ``user.getRecentTracks`` item is the now playing row."""
+    return (track.get("@attr") or {}).get("nowplaying") == "true"
+
+
+def _track_names(track: Mapping[str, Any], clean: Callable[[str], str]) -> tuple[str, str, str]:
+    """The artist, title and album of a ``user.getRecentTracks`` item, cleaned and trimmed."""
+    return clean(field_text(track.get("artist"))).strip(), clean(str(track.get("name") or "")).strip(), clean(field_text(track.get("album"))).strip()
+
+
 def parse_tracks(tracks: list[dict[str, Any]], *, unescape: bool = False) -> list[Scrobble]:
     """Parse the ``track`` items of ``user.getRecentTracks`` into listens (the now playing row is left out)."""
-    clean = html.unescape if unescape else (lambda text: text)
+    clean = _cleaner(unescape)
     scrobbles: list[Scrobble] = []
     for t in tracks:
-        if (t.get("@attr") or {}).get("nowplaying") == "true":
+        if _now_playing(t):
             continue
         uts = (t.get("date") or {}).get("uts")
         if not uts:
             continue
-        artist = clean(field_text(t.get("artist"))).strip()
-        track = clean(str(t.get("name") or "")).strip()
-        album = clean(field_text(t.get("album"))).strip()
+        artist, track, album = _track_names(t, clean)
         if artist and track:
             scrobbles.append(Scrobble(artist=artist, track=track, album=album, ts=int(uts)))
     return scrobbles
@@ -200,7 +206,7 @@ def parse_tracks(tracks: list[dict[str, Any]], *, unescape: bool = False) -> lis
 
 def parse_scrobble_response(payload: Mapping[str, Any], count: int, *, unescape: bool = False) -> list[SubmitOutcome]:
     """Turn a ``track.scrobble`` response into one outcome per submitted play."""
-    clean = html.unescape if unescape else (lambda text: text)
+    clean = _cleaner(unescape)
     items = as_list((payload.get("scrobbles") or {}).get("scrobble"))
     if len(items) != count:
         raise SourceError(f"The server answered {len(items)} results for {count} scrobbles")
@@ -315,10 +321,10 @@ class AudioscrobblerClient:
                 raise SourceUnavailable(f"{label} {method} got no clear answer ({problem}); not sent again")
             return Retry(problem, wait)
 
-        def judge(resp: HttpResponse, backoff: float) -> dict[str, Any] | Retry:
-            payload = resp.payload or {}
-            code, message = error_of(payload)
-            wait = max(backoff, float(resp.retry_after or 0))
+        def judge(resp: JsonResponse, backoff: float) -> dict[str, Any] | Retry:
+            payload = resp.payload if isinstance(resp.payload, dict) else None
+            code, message = error_of(payload or {})
+            wait = max(backoff, header_seconds(resp.headers, "Retry-After") or 0.0)
             if code == INVALID_SESSION_CODE:
                 raise SourceAuthError(message or "Invalid session key", code)
             if code == TOKEN_NOT_AUTHORIZED_CODE:
@@ -332,9 +338,9 @@ class AudioscrobblerClient:
                 raise SourceError(self._explain(code, message), code)
             if resp.status >= 400:
                 raise SourceError(f"{label} returned HTTP {resp.status}")
-            if resp.payload is None:
+            if payload is None:
                 return again("unreadable response", False, wait)
-            return resp.payload
+            return payload
 
         return retry_call(
             lambda: self._transport(http_method, full),
@@ -389,14 +395,7 @@ class AudioscrobblerClient:
 
     def history(self, since: int | None = None, *, max_listens: int = 0) -> Iterator[list[Scrobble]]:
         """Yield the listens newer than ``since`` (everything when None), newest first, in pages."""
-        yielded = 0
-        for page in self._windows(None if since is None else since + 1, None):
-            chunk = page[: max_listens - yielded] if max_listens > 0 and yielded + len(page) > max_listens else page
-            if chunk:
-                yielded += len(chunk)
-                yield chunk
-            if max_listens > 0 and yielded >= max_listens:
-                return
+        yield from capped(self._windows(None if since is None else since + 1, None), max_listens)
 
     def recent(self) -> Iterator[list[Scrobble]]:
         """Yield pages of listens from the newest backwards."""
@@ -404,29 +403,22 @@ class AudioscrobblerClient:
 
     def listens_between(self, start: int, end: int) -> list[Scrobble]:
         """Every listen from ``start`` to ``end``, newest first; ``TooManyListens`` past 25 pages."""
-        found: list[Scrobble] = []
-        for page in self._windows(max(0, start), max(0, end), MAX_RANGE_PAGES):
-            found.extend(s for s in page if start <= s.ts <= end)
-        return sorted(found, key=lambda s: -s.ts)
+        return between(self._windows(max(0, start), max(0, end), MAX_RANGE_PAGES), start, end)
 
     def now_playing(self) -> NowPlaying | None:
         """The user's now playing track, if the server shows one."""
         data = self._call("user.getRecentTracks", {"user": self._user, "limit": "1"}, signed=False, empty_codes=frozenset({INVALID_RESOURCE_CODE}))
-        clean = html.unescape if self.preset.html_escaped else (lambda text: text)
         for item in as_list((data.get("recenttracks") or {}).get("track")):
-            if (item.get("@attr") or {}).get("nowplaying") == "true":
-                artist = clean(field_text(item.get("artist"))).strip()
-                track = clean(str(item.get("name") or "")).strip()
+            if _now_playing(item):
+                artist, track, album = _track_names(item, _cleaner(self.preset.html_escaped))
                 if artist and track:
-                    return NowPlaying(artist=artist, track=track, album=clean(field_text(item.get("album"))).strip(), image=_image_url(item))
+                    return NowPlaying(artist=artist, track=track, album=album, image=_image_url(item))
         return None
 
     def submit(self, entries: Sequence[SubmitEntry]) -> list[SubmitOutcome]:
         """Send up to 50 plays in one ``track.scrobble`` call."""
-        if not entries:
+        if not check_batch(entries, SCROBBLE_BATCH_SIZE, "track.scrobble"):
             return []
-        if len(entries) > SCROBBLE_BATCH_SIZE:
-            raise ValueError(f"track.scrobble takes at most {SCROBBLE_BATCH_SIZE} plays per call")
         if not self.session_key:
             raise SourceAuthError(f"Not connected to {self.preset.capabilities.label}: no session key")
         params: dict[str, str] = {"sk": self.session_key}

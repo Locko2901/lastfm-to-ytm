@@ -8,9 +8,9 @@ import socket
 import threading
 import time
 from collections.abc import Callable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Protocol, TypeVar
+from typing import IO, Any, Protocol, TypeVar
 
 import requests
 
@@ -96,11 +96,16 @@ class HttpSender(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class JsonResponse:
-    """A response's status, its JSON body (None when the body is not JSON) and its headers."""
+    """What every source's transport answers: the status, the JSON body (None when it is not JSON) and the headers.
+
+    ``file`` holds a download spooled to a temporary file (a ListenBrainz
+    export), else None.
+    """
 
     status: int
     payload: Any
-    headers: Mapping[str, str]
+    headers: Mapping[str, str] = field(default_factory=dict)
+    file: IO[bytes] | None = None
 
 
 def json_of(resp: requests.Response) -> Any:

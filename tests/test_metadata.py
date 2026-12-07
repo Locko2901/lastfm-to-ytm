@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from src.sources.base import SourceError
-from src.sources.http import Pacer
+from src.sources.http import JsonResponse, Pacer
 from src.sources.metadata import (
     ARTIST,
     LOOKUP_VERSION,
@@ -40,7 +40,7 @@ class MbTransport:
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):
             raise answer
-        return answer
+        return JsonResponse(*answer)
 
 
 def search(*answers, sleeps=None):
@@ -101,7 +101,7 @@ def test_the_search_waits_five_seconds_times_the_try_and_a_long_retry_after_hold
 
     def transport(_url, _params):
         sent_at.append(clock["t"])
-        return answers.pop(0)
+        return JsonResponse(*answers.pop(0))
 
     mb = MusicBrainzSearch(transport=transport, pacer=Pacer(0.0, clock=lambda: clock["t"], sleep=sleep), sleep=sleep, max_retries=4)
     assert mb.artist("Name") is None
