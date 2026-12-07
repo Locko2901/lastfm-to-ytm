@@ -20,13 +20,10 @@ from src.config import (
     SCROBBLER_FASTEST,
     SCROBBLER_POLL_MINUTES_MAX,
     SCROBBLER_POLL_MINUTES_MIN,
-    SOURCE_LASTFM,
-    SOURCE_LISTENBRAINZ,
-    SOURCE_NAMES,
     invalid_scrobbler_interval,
     resolve_source,
 )
-from src.sources import SourceError, build_source, source_label
+from src.sources import SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, SourceError, build_source, source_label
 from src.sources.http import user_agent
 
 from ..services import (

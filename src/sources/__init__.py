@@ -36,9 +36,9 @@ from .base import (
     recent_with_diversity,
 )
 from .listenbrainz import CAPABILITIES as LISTENBRAINZ
-from .listenbrainz import DEFAULT_API_URL as LISTENBRAINZ_API_URL
 from .listenbrainz import ListenBrainzClient
 from .listenbrainz import session_transport as listenbrainz_transport
+from .names import DEFAULT_SOURCE, LISTENBRAINZ_API_URL, SOURCE_LASTFM, SOURCE_LIBREFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES
 
 if TYPE_CHECKING:
     from ..config import Settings
@@ -49,7 +49,6 @@ SOURCES: dict[str, Capabilities] = {
     LIBREFM.capabilities.name: LIBREFM.capabilities,
     LASTFM.capabilities.name: LASTFM.capabilities,
 }
-DEFAULT_SOURCE = LISTENBRAINZ.name
 
 
 def source_label(name: str) -> str:
@@ -129,6 +128,10 @@ __all__ = [
     "LISTENBRAINZ",
     "LISTENBRAINZ_API_URL",
     "SOURCES",
+    "SOURCE_LASTFM",
+    "SOURCE_LIBREFM",
+    "SOURCE_LISTENBRAINZ",
+    "SOURCE_NAMES",
     "SUPPORTED",
     "UNSUPPORTED",
     "AudioscrobblerClient",

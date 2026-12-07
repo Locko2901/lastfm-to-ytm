@@ -40,6 +40,7 @@ from .base import (
     unique_new,
 )
 from .http import HttpSender, Pacer, Retry, doubling, header_seconds, pacer_for, retry_call, send_json
+from .names import SOURCE_LASTFM, SOURCE_LIBREFM
 
 log = logging.getLogger(__name__)
 
@@ -78,7 +79,7 @@ class Preset:
 
 LIBREFM = Preset(
     capabilities=Capabilities(
-        name="librefm",
+        name=SOURCE_LIBREFM,
         label="Libre.fm",
         status=EXPERIMENTAL,
         connect=CONNECT_WEB,
@@ -94,7 +95,7 @@ LIBREFM = Preset(
 
 LASTFM = Preset(
     capabilities=Capabilities(
-        name="lastfm",
+        name=SOURCE_LASTFM,
         label="Last.fm",
         status=UNSUPPORTED,
         connect=CONNECT_WEB,

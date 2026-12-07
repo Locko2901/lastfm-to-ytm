@@ -6,7 +6,21 @@ import pytest
 
 from src.config import Settings, missing_source_settings, resolve_source
 from src.listens import Scrobble
-from src.sources import LASTFM, LIBREFM, AudioscrobblerClient, ListenBrainzClient, build_source, recent_with_diversity, source_label
+from src.sources import (
+    DEFAULT_SOURCE,
+    LASTFM,
+    LIBREFM,
+    LISTENBRAINZ,
+    LISTENBRAINZ_API_URL,
+    SOURCE_LISTENBRAINZ,
+    SOURCE_NAMES,
+    SOURCES,
+    AudioscrobblerClient,
+    ListenBrainzClient,
+    build_source,
+    recent_with_diversity,
+    source_label,
+)
 from src.sources.http import Pacer, header_seconds, user_agent
 
 pytestmark = pytest.mark.usefixtures("no_network")
@@ -75,6 +89,12 @@ def test_the_factory_builds_the_client_of_the_source():
     last = build_source(Settings(audioscrobbler_user="me", audioscrobbler_api_key="KEY", scrobble_source="lastfm"))
     assert last.preset is LASTFM
     assert [source_label(n) for n in ("listenbrainz", "librefm", "lastfm", "x")] == ["ListenBrainz", "Libre.fm", "Last.fm", "x"]
+
+
+def test_the_settings_and_the_clients_share_one_set_of_names():
+    assert tuple(SOURCES) == SOURCE_NAMES == (LISTENBRAINZ.name, LIBREFM.capabilities.name, LASTFM.capabilities.name)
+    assert Settings().scrobble_source == DEFAULT_SOURCE == SOURCE_LISTENBRAINZ
+    assert Settings().listenbrainz_api_url == ListenBrainzClient("me").api_url == LISTENBRAINZ_API_URL
 
 
 class Pages:

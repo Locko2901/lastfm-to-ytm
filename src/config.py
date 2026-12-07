@@ -11,6 +11,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from .notify import parse_apprise_urls
+from .sources.names import DEFAULT_SOURCE, LISTENBRAINZ_API_URL, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES
 
 PROJECT_ROOT = Path(__file__).parent.parent
 
@@ -77,14 +78,6 @@ def _remap_legacy_path(value: str) -> str:
 def _runtime_file(env_name: str, filename: str) -> str:
     """Resolve a runtime file path from an env var, remapping legacy cache/ paths."""
     return _remap_legacy_path(_getenv(env_name) or str(RUNTIME_DIR / filename))
-
-
-SOURCE_LISTENBRAINZ = "listenbrainz"
-SOURCE_LIBREFM = "librefm"
-SOURCE_LASTFM = "lastfm"
-SOURCE_NAMES = (SOURCE_LISTENBRAINZ, SOURCE_LIBREFM, SOURCE_LASTFM)
-DEFAULT_SOURCE = SOURCE_LISTENBRAINZ
-LISTENBRAINZ_DEFAULT_API_URL = "https://api.listenbrainz.org"
 
 
 def resolve_source(raw: str | None, *, audioscrobbler_user: str, audioscrobbler_api_key: str, listenbrainz_user: str) -> str:
@@ -517,7 +510,7 @@ class Settings:
     listenbrainz_user: str = ""
     listenbrainz_token: str = field(default="", repr=False)
     listenbrainz_token_user: str = ""
-    listenbrainz_api_url: str = LISTENBRAINZ_DEFAULT_API_URL
+    listenbrainz_api_url: str = LISTENBRAINZ_API_URL
     mbid_cache_file: str = str(RUNTIME_DIR / ".mbid_cache.json")
 
     @property
@@ -657,7 +650,7 @@ class Settings:
         scrobbler_db_file = _runtime_file("SCROBBLER_DB_FILE", "scrobbler.db")
         listenbrainz_token = (_strip_inline_comment(os.getenv("LISTENBRAINZ_TOKEN")) or "").strip()
         listenbrainz_token_user = (_strip_inline_comment(os.getenv("LISTENBRAINZ_TOKEN_USER")) or "").strip()
-        listenbrainz_api_url = (_strip_inline_comment(os.getenv("LISTENBRAINZ_API_URL")) or "").strip().rstrip("/") or LISTENBRAINZ_DEFAULT_API_URL
+        listenbrainz_api_url = (_strip_inline_comment(os.getenv("LISTENBRAINZ_API_URL")) or "").strip().rstrip("/") or LISTENBRAINZ_API_URL
         mbid_cache_file = _runtime_file("MBID_CACHE_FILE", ".mbid_cache.json")
 
         return Settings(

@@ -14,7 +14,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field, replace
 from typing import Any
 
-from ..config import SOURCE_LASTFM, Settings
+from ..config import Settings
 from ..listens.scrobble import Scrobble
 from ..observability.http_status import describe_sync_error, extract_http_status
 from ..sources.base import (
@@ -28,6 +28,7 @@ from ..sources.base import (
     TooManyListens,
     iter_batches,
 )
+from ..sources.names import SOURCE_LASTFM
 from .dedup import Candidate, find_duplicate, window_seconds
 from .detect import BASELINE, RESET, Pending, SnapshotEntry, Step, confirm_step
 from .history import HistoryItem, HistorySignedOut

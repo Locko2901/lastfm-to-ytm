@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 17:01+0100\n"
+"POT-Creation-Date: 2026-12-07 11:59+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -32,8 +32,8 @@ msgstr "Künstler und Titel sind erforderlich."
 msgid "At least one tag is required."
 msgstr "Mindestens ein Tag ist erforderlich."
 
-#: web/routes/actions.py:261 web/routes/api.py:231 web/routes/api.py:370
-#: web/routes/api.py:1125
+#: web/routes/actions.py:261 web/routes/api.py:228 web/routes/api.py:367
+#: web/routes/api.py:1122
 msgid "No data provided"
 msgstr "Keine Daten übermittelt"
 
@@ -42,37 +42,37 @@ msgstr "Keine Daten übermittelt"
 msgid "Imported"
 msgstr "Importiert"
 
-#: web/routes/api.py:211
+#: web/routes/api.py:208
 msgid ".env already exists"
 msgstr ".env existiert bereits"
 
-#: web/routes/api.py:214 web/routes/api.py:471
+#: web/routes/api.py:211 web/routes/api.py:468
 msgid ".env.example not found"
 msgstr ".env.example nicht gefunden"
 
-#: web/routes/api.py:223
+#: web/routes/api.py:220
 msgid "Failed to create configuration file"
 msgstr "Konfigurationsdatei konnte nicht erstellt werden"
 
-#: web/routes/api.py:238 web/routes/api.py:401
+#: web/routes/api.py:235 web/routes/api.py:398
 msgid "Unknown listen source"
 msgstr "Unbekannte Hörquelle"
 
-#: web/routes/api.py:240
+#: web/routes/api.py:237
 msgid "Username is required"
 msgstr "Benutzername ist erforderlich"
 
-#: web/routes/api.py:242
+#: web/routes/api.py:239
 msgid "Username and API key are required"
 msgstr "Benutzername und API-Schlüssel sind erforderlich"
 
-#: web/routes/api.py:258 web/routes/auth.py:87 web/routes/scrobbler.py:153
-#: web/routes/scrobbler.py:205 web/routes/scrobbler.py:245
-#: web/routes/scrobbler.py:268
+#: web/routes/api.py:255 web/routes/auth.py:87 web/routes/scrobbler.py:164
+#: web/routes/scrobbler.py:216 web/routes/scrobbler.py:256
+#: web/routes/scrobbler.py:279
 msgid "Failed to save credentials"
 msgstr "Zugangsdaten konnten nicht gespeichert werden"
 
-#: web/routes/api.py:292
+#: web/routes/api.py:289
 #, python-format
 msgid ""
 "The fastest poll interval must be a whole number of minutes from %(min)s "
@@ -81,7 +81,7 @@ msgstr ""
 "Das schnellste Abfrageintervall muss eine ganze Zahl von Minuten zwischen"
 " %(min)s und %(max)s sein"
 
-#: web/routes/api.py:299
+#: web/routes/api.py:296
 #, python-format
 msgid ""
 "The idle poll interval must be a whole number of minutes from the fastest"
@@ -90,67 +90,67 @@ msgstr ""
 "Das Ruhe-Abfrageintervall muss eine ganze Zahl von Minuten zwischen dem "
 "schnellsten Intervall (%(fastest)s) und %(max)s sein"
 
-#: web/routes/api.py:320
+#: web/routes/api.py:317
 #, python-format
 msgid "Invalid cron expression: %(error)s"
 msgstr "Ungültiger Cron-Ausdruck: %(error)s"
 
-#: web/routes/api.py:328
+#: web/routes/api.py:325
 msgid "Invalid start time format. Use HH:MM."
 msgstr "Ungültiges Startzeit-Format. Verwende HH:MM."
 
-#: web/routes/api.py:330
+#: web/routes/api.py:327
 msgid "Invalid start time: hour must be 0-23, minute 0-59"
 msgstr "Ungültige Startzeit: Stunde muss 0-23, Minute 0-59 sein"
 
-#: web/routes/api.py:444 web/static/js/modules/settings.js:135
+#: web/routes/api.py:441 web/static/js/modules/settings.js:135
 #: web/static/js/modules/settings.js:189
 msgid "Failed to save settings"
 msgstr "Einstellungen konnten nicht gespeichert werden"
 
-#: web/routes/api.py:474 web/static/js/modules/settings.js:328
+#: web/routes/api.py:471 web/static/js/modules/settings.js:328
 #: web/static/js/modules/settings.js:339
 msgid "Failed to import settings"
 msgstr "Einstellungen konnten nicht importiert werden"
 
-#: web/routes/api.py:483 web/static/js/modules/settings.js:347
+#: web/routes/api.py:480 web/static/js/modules/settings.js:347
 #: web/static/js/modules/settings.js:352
 msgid "Could not download .env.example"
 msgstr ".env.example konnte nicht heruntergeladen werden"
 
-#: web/routes/api.py:493
+#: web/routes/api.py:490
 msgid "No webhook URL provided"
 msgstr "Keine Webhook-URL angegeben"
 
-#: web/routes/api.py:508
+#: web/routes/api.py:505
 msgid "Webhook request failed. Check the URL and try again."
 msgstr "Webhook-Anfrage fehlgeschlagen. URL prüfen und erneut versuchen."
 
-#: web/routes/api.py:519
+#: web/routes/api.py:516
 msgid "No Apprise URL provided"
 msgstr "Keine Apprise-URL angegeben"
 
-#: web/routes/api.py:530
+#: web/routes/api.py:527
 msgid "Apprise test failed. Check the URL(s) and try again."
 msgstr "Apprise-Test fehlgeschlagen. URL(s) prüfen und erneut versuchen."
 
-#: web/routes/api.py:610
+#: web/routes/api.py:607
 msgid "Unknown panel"
 msgstr "Unbekanntes Panel"
 
-#: web/routes/api.py:667
+#: web/routes/api.py:664
 msgid "Invalid data: 'playlists' array required"
 msgstr "Ungültige Daten: 'playlists'-Array erforderlich"
 
-#: web/routes/api.py:671
+#: web/routes/api.py:668
 msgid "'playlists' must be an array"
 msgstr "'playlists' muss ein Array sein"
 
-#: web/routes/api.py:769
+#: web/routes/api.py:766
 msgid "Failed to save custom playlists"
 msgstr "Benutzerdefinierte Playlists konnten nicht gespeichert werden"
 
-#: web/routes/api.py:859
+#: web/routes/api.py:856
 msgid ""
 "This server can't restart itself: it runs without Gunicorn or the "
 "reloader. Restart it by hand."
@@ -158,74 +158,74 @@ msgstr ""
 "Dieser Server kann sich nicht selbst neu starten: Er läuft ohne Gunicorn "
 "oder den Reloader. Starte ihn von Hand neu."
 
-#: web/routes/api.py:912
+#: web/routes/api.py:909
 msgid "Artist and title are required"
 msgstr "Künstler und Titel sind erforderlich"
 
-#: web/routes/api.py:997 web/routes/scrobbler.py:92 web/routes/scrobbler.py:114
-#: web/routes/scrobbler.py:180
+#: web/routes/api.py:994 web/routes/scrobbler.py:103
+#: web/routes/scrobbler.py:125 web/routes/scrobbler.py:191
 msgid "The listen source is not configured"
 msgstr "Die Hörquelle ist nicht eingerichtet"
 
-#: web/routes/api.py:1003
+#: web/routes/api.py:1000
 #, python-format
 msgid "Failed to fetch from %(source)s"
 msgstr "Abruf von %(source)s fehlgeschlagen"
 
-#: web/routes/api.py:1006
+#: web/routes/api.py:1003
 msgid "Internal error"
 msgstr "Interner Fehler"
 
-#: web/routes/api.py:1150
+#: web/routes/api.py:1147
 msgid "Failed to configure scheduler. APScheduler may not be installed."
 msgstr ""
 "Scheduler konnte nicht konfiguriert werden. APScheduler ist "
 "möglicherweise nicht installiert."
 
-#: web/routes/api.py:1153
+#: web/routes/api.py:1150
 #, python-format
 msgid "Invalid value: %(error)s"
 msgstr "Ungültiger Wert: %(error)s"
 
-#: web/routes/api.py:1156
+#: web/routes/api.py:1153
 msgid "Failed to configure scheduler"
 msgstr "Scheduler konnte nicht konfiguriert werden"
 
-#: web/routes/api.py:1173
+#: web/routes/api.py:1170
 msgid "Failed to save theme overrides"
 msgstr "Theme-Anpassungen konnten nicht gespeichert werden"
 
-#: web/routes/api.py:1182 web/routes/api.py:1211 web/routes/api.py:1234
+#: web/routes/api.py:1179 web/routes/api.py:1208 web/routes/api.py:1231
 msgid "Password is required"
 msgstr "Passwort ist erforderlich"
 
-#: web/routes/api.py:1186
+#: web/routes/api.py:1183
 msgid "Password must be at least 4 characters"
 msgstr "Passwort muss mindestens 4 Zeichen lang sein"
 
-#: web/routes/api.py:1201 web/static/js/modules/modals.js:609
+#: web/routes/api.py:1198 web/static/js/modules/modals.js:609
 #: web/static/js/modules/modals.js:620 web/static/js/modules/teleporter.js:91
 #: web/static/js/modules/teleporter.js:104
 msgid "Export failed"
 msgstr "Export fehlgeschlagen"
 
-#: web/routes/api.py:1213 web/routes/api.py:1236
+#: web/routes/api.py:1210 web/routes/api.py:1233
 msgid "No file provided"
 msgstr "Keine Datei angegeben"
 
-#: web/routes/api.py:1221 web/routes/api.py:1244
+#: web/routes/api.py:1218 web/routes/api.py:1241
 msgid "Could not read the file: check your password and try again"
 msgstr ""
 "Die Datei konnte nicht gelesen werden: Passwort prüfen und erneut "
 "versuchen"
 
-#: web/routes/api.py:1224 web/static/js/modules/sync.js:117
+#: web/routes/api.py:1221 web/static/js/modules/sync.js:117
 #: web/static/js/modules/teleporter.js:183
 #: web/static/js/modules/teleporter.js:195
 msgid "Preview failed"
 msgstr "Vorschau fehlgeschlagen"
 
-#: web/routes/api.py:1247 web/static/js/modules/history.js:968
+#: web/routes/api.py:1244 web/static/js/modules/history.js:968
 #: web/static/js/modules/history.js:977 web/static/js/modules/modals.js:661
 #: web/static/js/modules/modals.js:680 web/static/js/modules/settings.js:867
 #: web/static/js/modules/settings.js:876
@@ -234,43 +234,43 @@ msgstr "Vorschau fehlgeschlagen"
 msgid "Import failed"
 msgstr "Import fehlgeschlagen"
 
-#: web/routes/api.py:1278 web/routes/api.py:1301 web/routes/api.py:1321
-#: web/routes/api.py:1335 web/routes/api.py:1359 web/routes/api.py:1462
-#: web/routes/api.py:1485 web/routes/api.py:1495 web/routes/api.py:1522
-#: web/routes/api.py:1542 web/routes/api.py:1570 web/routes/api.py:1584
+#: web/routes/api.py:1275 web/routes/api.py:1298 web/routes/api.py:1318
+#: web/routes/api.py:1332 web/routes/api.py:1356 web/routes/api.py:1459
+#: web/routes/api.py:1482 web/routes/api.py:1492 web/routes/api.py:1519
+#: web/routes/api.py:1539 web/routes/api.py:1567 web/routes/api.py:1581
 msgid "History database is not enabled"
 msgstr "Verlaufsdatenbank ist nicht aktiviert"
 
-#: web/routes/api.py:1325
+#: web/routes/api.py:1322
 msgid "Sync record not found"
 msgstr "Sync-Eintrag nicht gefunden"
 
-#: web/routes/api.py:1403 web/routes/api.py:1414 web/routes/api.py:1434
+#: web/routes/api.py:1400 web/routes/api.py:1411 web/routes/api.py:1431
 msgid "The local history database is not enabled"
 msgstr "Die lokale Verlaufsdatenbank ist nicht aktiviert"
 
-#: web/routes/api.py:1438 web/routes/api.py:1546
+#: web/routes/api.py:1435 web/routes/api.py:1543
 msgid "No file uploaded"
 msgstr "Keine Datei hochgeladen"
 
-#: web/routes/api.py:1441 web/routes/api.py:1549
+#: web/routes/api.py:1438 web/routes/api.py:1546
 msgid "Invalid import mode"
 msgstr "Ungültiger Importmodus"
 
-#: web/routes/api.py:1446 web/routes/api.py:1554
+#: web/routes/api.py:1443 web/routes/api.py:1551
 #, python-format
 msgid "Invalid JSON file: %(err)s"
 msgstr "Ungültige JSON-Datei: %(err)s"
 
-#: web/routes/api.py:1452 web/routes/api.py:1560
+#: web/routes/api.py:1449 web/routes/api.py:1557
 msgid "Invalid import file"
 msgstr "Ungültige Importdatei"
 
-#: web/routes/api.py:1671
+#: web/routes/api.py:1668
 msgid "Unsupported export format"
 msgstr "Nicht unterstütztes Exportformat"
 
-#: web/routes/api.py:1675
+#: web/routes/api.py:1672
 #, python-format
 msgid ""
 "The template output is not valid .%(ext)s. Choose a plain-text extension "
@@ -279,19 +279,19 @@ msgstr ""
 "Die Ausgabe der Vorlage ist keine gültige .%(ext)s-Datei. Wähle eine "
 "Textendung wie txt oder nutze den eingebauten Export."
 
-#: web/routes/api.py:1702
+#: web/routes/api.py:1699
 msgid "name is required"
 msgstr "Name ist erforderlich"
 
-#: web/routes/api.py:1705 web/routes/api.py:1719
+#: web/routes/api.py:1702 web/routes/api.py:1716
 msgid "Playlist has no cached tracks to export"
 msgstr "Die Playlist hat keine gecachten Tracks zum Exportieren"
 
-#: web/routes/api.py:1715
+#: web/routes/api.py:1712
 msgid "Invalid playlist index"
 msgstr "Ungültiger Playlist-Index"
 
-#: web/routes/api.py:1748
+#: web/routes/api.py:1745
 msgid "formats must be a list"
 msgstr "formats muss eine Liste sein"
 
@@ -375,26 +375,26 @@ msgstr "Ungültige Benachrichtigungsdaten"
 msgid "Notification not found"
 msgstr "Benachrichtigung nicht gefunden"
 
-#: web/routes/scrobbler.py:55
+#: web/routes/scrobbler.py:66
 msgid "Invalid paging parameters"
 msgstr "Ungültige Seitenparameter"
 
-#: web/routes/scrobbler.py:78
+#: web/routes/scrobbler.py:89
 msgid "The history scrobbler is disabled. Enable it in Settings first."
 msgstr ""
 "Der Verlaufs-Scrobbler ist deaktiviert. Aktiviere ihn zuerst in den "
 "Einstellungen."
 
-#: web/routes/scrobbler.py:80 web/routes/scrobbler.py:83
-#: web/routes/scrobbler.py:94 web/routes/scrobbler.py:119
+#: web/routes/scrobbler.py:91 web/routes/scrobbler.py:94
+#: web/routes/scrobbler.py:105 web/routes/scrobbler.py:130
 msgid "A poll is already running."
 msgstr "Eine Abfrage läuft bereits."
 
-#: web/routes/scrobbler.py:116
+#: web/routes/scrobbler.py:127
 msgid "Turn the dry run off before sending its plays."
 msgstr "Schalte den Probelauf aus, bevor seine Wiedergaben gesendet werden."
 
-#: web/routes/scrobbler.py:146
+#: web/routes/scrobbler.py:157
 #, python-format
 msgid ""
 "Save %(source)s as the listen source first, then connect: the approval is"
@@ -403,31 +403,31 @@ msgstr ""
 "Speichere zuerst %(source)s als Hörquelle und verbinde dann: Die Freigabe"
 " gilt für die gespeicherte Quelle."
 
-#: web/routes/scrobbler.py:156
+#: web/routes/scrobbler.py:167
 msgid "Save your username first."
 msgstr "Speichere zuerst deinen Benutzernamen."
 
-#: web/routes/scrobbler.py:158
+#: web/routes/scrobbler.py:169
 msgid "ListenBrainz connects with your user token, not with an approval page."
 msgstr ""
 "ListenBrainz wird mit deinem Benutzer-Token verbunden, nicht über eine "
 "Freigabeseite."
 
-#: web/routes/scrobbler.py:161 web/routes/scrobbler.py:183
+#: web/routes/scrobbler.py:172 web/routes/scrobbler.py:194
 msgid "Enter the API secret of your Last.fm API account first."
 msgstr "Gib zuerst das API-Secret deines Last.fm-API-Kontos ein."
 
-#: web/routes/scrobbler.py:167 web/routes/scrobbler.py:190
-#: web/routes/scrobbler.py:228
+#: web/routes/scrobbler.py:178 web/routes/scrobbler.py:201
+#: web/routes/scrobbler.py:239
 #, python-format
 msgid "%(source)s refused the request: %(error)s"
 msgstr "%(source)s hat die Anfrage abgelehnt: %(error)s"
 
-#: web/routes/scrobbler.py:177
+#: web/routes/scrobbler.py:188
 msgid "No token provided"
 msgstr "Kein Token angegeben"
 
-#: web/routes/scrobbler.py:195
+#: web/routes/scrobbler.py:206
 #, python-format
 msgid ""
 "You approved access as %(name)s, but the username in Settings is "
@@ -436,11 +436,11 @@ msgstr ""
 "Du hast den Zugriff als %(name)s freigegeben, aber der Benutzername in "
 "den Einstellungen ist %(user)s. Verbinde dich erneut als %(user)s."
 
-#: web/routes/scrobbler.py:220 web/static/js/modules/scrobbler.js:522
+#: web/routes/scrobbler.py:231 web/static/js/modules/scrobbler.js:522
 msgid "Paste your ListenBrainz user token first."
 msgstr "Füge zuerst deinen ListenBrainz-Benutzer-Token ein."
 
-#: web/routes/scrobbler.py:230
+#: web/routes/scrobbler.py:241
 msgid ""
 "ListenBrainz says this token is not valid. Copy it again from "
 "listenbrainz.org/settings."
@@ -448,7 +448,7 @@ msgstr ""
 "ListenBrainz sagt, dieser Token ist ungültig. Kopiere ihn erneut von "
 "listenbrainz.org/settings."
 
-#: web/routes/scrobbler.py:235
+#: web/routes/scrobbler.py:246
 #, python-format
 msgid ""
 "This token belongs to %(name)s, but the username in Settings is %(user)s."

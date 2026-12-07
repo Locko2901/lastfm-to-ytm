@@ -41,10 +41,10 @@ from .base import (
     unique_new,
 )
 from .http import CLIENT_NAME, Pacer, Retry, app_version, doubling, header_seconds, json_of, pacer_for, retry_call, send_json, user_agent
+from .names import LISTENBRAINZ_API_URL, SOURCE_LISTENBRAINZ
 
 log = logging.getLogger(__name__)
 
-DEFAULT_API_URL = "https://api.listenbrainz.org"
 PAGE_SIZE = 1000
 SUBMIT_BATCH_SIZE = 50
 MAX_RANGE_PAGES = 25
@@ -60,7 +60,7 @@ MUSIC_SERVICE = "music.youtube.com"
 MEDIA_PLAYER = "YouTube Music"
 
 CAPABILITIES = Capabilities(
-    name="listenbrainz",
+    name=SOURCE_LISTENBRAINZ,
     label="ListenBrainz",
     status=SUPPORTED,
     connect=CONNECT_TOKEN,
@@ -140,7 +140,7 @@ class ListenBrainzClient:
         user: str,
         token: str = "",
         *,
-        api_url: str = DEFAULT_API_URL,
+        api_url: str = LISTENBRAINZ_API_URL,
         max_retries: int = 5,
         transport: Transport | None = None,
         pacer: Pacer | None = None,
