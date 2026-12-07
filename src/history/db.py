@@ -97,31 +97,11 @@ CREATE INDEX IF NOT EXISTS idx_near_misses_rank ON near_misses(rank);
 class HistoryDB(SQLiteStore):
     """Thread-safe SQLite history database."""
 
+    _NAME = "History DB"
+
     def __init__(self, db_path: str | Path):
         super().__init__(db_path, foreign_keys=True)
-        self._init_schema()
-
-    def _init_schema(self) -> None:
-        conn = self._get_conn()
-        cur = conn.cursor()
-        cur.executescript(_SCHEMA_SQL)
-
-        cur.execute("SELECT COUNT(*) FROM schema_version")
-        if cur.fetchone()[0] == 0:
-            cur.execute("INSERT INTO schema_version (version) VALUES (?)", (_SCHEMA_VERSION,))
-            conn.commit()
-        else:
-            cur.execute("SELECT version FROM schema_version LIMIT 1")
-            current = cur.fetchone()[0]
-            if current < _SCHEMA_VERSION:
-                if current < 2:
-                    self._migrate_v1_to_v2(conn)
-                if current < 3:
-                    self._migrate_v2_to_v3(conn)
-                if current < 4:
-                    self._migrate_v3_to_v4(conn)
-                conn.commit()
-        log.debug("History DB initialized at %s (schema v%d)", self._db_path, _SCHEMA_VERSION)
+        self._init_schema(_SCHEMA_SQL, _SCHEMA_VERSION, {2: self._migrate_v1_to_v2, 3: self._migrate_v2_to_v3, 4: self._migrate_v3_to_v4})
 
     def _migrate_v1_to_v2(self, conn: sqlite3.Connection) -> None:
         """Migrate schema v1 → v2: add COLLATE NOCASE to tracks."""
@@ -672,13 +652,6 @@ class HistoryDB(SQLiteStore):
         log.info("Backfilled %d entries from overrides into history DB", count)
         return count
 
-    def get_db_size_bytes(self) -> int:
-        """Return the database file size in bytes."""
-        try:
-            return self._db_path.stat().st_size
-        except OSError:
-            return 0
-
     def prune_if_oversized(self, max_size_mb: float) -> int:
         """Delete oldest actions and syncs if DB exceeds *max_size_mb*.
 
@@ -689,12 +662,12 @@ class HistoryDB(SQLiteStore):
         if max_size_mb <= 0:
             return 0
         max_bytes = int(max_size_mb * 1024 * 1024)
-        if self.get_db_size_bytes() <= max_bytes:
+        if self.db_size_bytes() <= max_bytes:
             return 0
 
         deleted = 0
         with self._cursor() as cur:
-            while self.get_db_size_bytes() > max_bytes:
+            while self.db_size_bytes() > max_bytes:
                 cur.execute("DELETE FROM actions WHERE id IN (SELECT id FROM actions ORDER BY timestamp ASC LIMIT 100)")
                 batch = cur.rowcount
                 cur.execute("DELETE FROM syncs WHERE id IN (SELECT id FROM syncs ORDER BY started_at ASC LIMIT 50)")
@@ -706,11 +679,6 @@ class HistoryDB(SQLiteStore):
             self.vacuum()
             log.info("Pruned %d rows to stay under %s MB limit", deleted, max_size_mb)
         return deleted
-
-    def vacuum(self) -> None:
-        """Reclaim free space in the database file."""
-        conn = self._get_conn()
-        conn.execute("VACUUM")
 
     def prune_by_age(self, retention_days: int) -> dict[str, int]:
         """Delete actions and syncs older than *retention_days* days.

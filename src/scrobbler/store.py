@@ -287,35 +287,21 @@ def _play_dict(row: sqlite3.Row) -> dict[str, Any]:
 class ScrobblerStore(SQLiteStore):
     """Thread-safe SQLite store for the history scrobbler."""
 
+    _NAME = "Scrobbler DB"
+
     def __init__(self, db_path: str | Path):
         super().__init__(db_path)
-        self._init_schema()
+        self._init_schema(
+            _SCHEMA_SQL,
+            _SCHEMA_VERSION,
+            {2: self._migrate_v1_to_v2, 3: self._migrate_v2_to_v3, 4: self._migrate_v3_to_v4, 5: self._migrate_v4_to_v5},
+            then="CREATE INDEX IF NOT EXISTS idx_plays_open ON plays(next_window_end)",
+        )
 
     @property
     def path(self) -> Path:
         """Location of the database file."""
         return self._db_path
-
-    def _init_schema(self) -> None:
-        conn = self._get_conn()
-        cur = conn.cursor()
-        cur.executescript(_SCHEMA_SQL)
-        cur.execute("SELECT version FROM schema_version LIMIT 1")
-        row = cur.fetchone()
-        if row is None:
-            cur.execute("INSERT INTO schema_version (version) VALUES (?)", (_SCHEMA_VERSION,))
-        else:
-            if row[0] < 2:
-                self._migrate_v1_to_v2(conn)
-            if row[0] < 3:
-                self._migrate_v2_to_v3(conn)
-            if row[0] < 4:
-                self._migrate_v3_to_v4(conn)
-            if row[0] < 5:
-                self._migrate_v4_to_v5(conn)
-        cur.execute("CREATE INDEX IF NOT EXISTS idx_plays_open ON plays(next_window_end)")
-        conn.commit()
-        log.debug("Scrobbler DB initialized at %s (schema v%d)", self._db_path, _SCHEMA_VERSION)
 
     def _migrate_v1_to_v2(self, conn: sqlite3.Connection) -> None:
         """Migrate schema v1 to v2: the poll evidence, listening bounds, certainty, dry-run choice and basis of each play."""

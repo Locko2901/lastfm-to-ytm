@@ -1257,7 +1257,7 @@ def history_status() -> ResponseReturnValue:
         return jsonify({"enabled": False})
     stats = db.get_overview_stats()
     stats["enabled"] = True
-    stats["db_size_bytes"] = db.get_db_size_bytes()
+    stats["db_size_bytes"] = db.db_size_bytes()
     stats["near_misses"] = db.get_near_miss_count()
 
     local_db = get_local_scrobble_db()
