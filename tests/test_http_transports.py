@@ -184,3 +184,12 @@ def test_retry_call_raises_a_final_error_at_once_and_lets_say_replace_the_warnin
     assert said == [("HTTP 503", 5.0)]
     assert not caplog.records
     assert sent() == 200
+
+
+@pytest.mark.parametrize("force_ipv4", [True, False])
+def test_the_dashboard_sends_through_the_ipv4_session_only_when_force_ipv4_is_on(force_ipv4):
+    from src.config import Settings
+    from web.services import http
+
+    session = http.source_session(Settings(force_ipv4=force_ipv4))
+    assert session is (http.ipv4_session() if force_ipv4 else None)

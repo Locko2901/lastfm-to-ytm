@@ -5,7 +5,6 @@ from __future__ import annotations
 import logging
 from dataclasses import asdict
 
-import requests
 from flask import Blueprint, jsonify, request
 from flask.typing import ResponseReturnValue
 from flask_babel import gettext as _
@@ -29,7 +28,7 @@ from src.sources.listenbrainz import ListenBrainzClient
 from ..services import scrobbler as service
 from ..services.data import load_settings
 from ..services.env import parse_env_file, update_env_file
-from ..services.http import ipv4_session
+from ..services.http import source_session
 from ..services.scheduler import scrobbler_next_poll
 
 scrobbler_bp = Blueprint("scrobbler", __name__, url_prefix="/api/scrobbler")
@@ -131,16 +130,11 @@ def dry_run_plays_choice() -> ResponseReturnValue:
     return jsonify(result)
 
 
-def _http_session(settings: Settings) -> requests.Session | None:
-    """The IPv4-only session when ``FORCE_IPV4`` is on."""
-    return ipv4_session() if settings.force_ipv4 else None
-
-
 def _token_checker(settings: Settings | None) -> ListenBrainzClient:
     """A ListenBrainz client to check tokens with, also before any username is saved (the defaults and the address in ``.env``)."""
     if settings is None:
         return build_listenbrainz(Settings(), token="", api_url=listenbrainz_api_url(parse_env_file().get("LISTENBRAINZ_API_URL")))
-    return build_listenbrainz(settings, _http_session(settings), token="")
+    return build_listenbrainz(settings, source_session(settings), token="")
 
 
 @scrobbler_bp.route("/auth/start", methods=["POST"])
@@ -169,7 +163,7 @@ def auth_start() -> ResponseReturnValue:
     label = source_label(settings.scrobble_source)
     if settings.scrobble_source == SOURCE_LASTFM and not settings.audioscrobbler_api_secret:
         return jsonify({"error": _("Enter the API secret of your Last.fm API account first.")}), 400
-    client = build_audioscrobbler(settings, _http_session(settings))
+    client = build_audioscrobbler(settings, source_session(settings))
     try:
         token = client.get_token()
     except SourceError as e:
@@ -192,7 +186,7 @@ def auth_finish() -> ResponseReturnValue:
     if settings.scrobble_source == SOURCE_LASTFM and not settings.audioscrobbler_api_secret:
         return jsonify({"error": _("Enter the API secret of your Last.fm API account first.")}), 400
     try:
-        session_key, name = build_audioscrobbler(settings, _http_session(settings)).get_session(token)
+        session_key, name = build_audioscrobbler(settings, source_session(settings)).get_session(token)
     except TokenPending:
         return jsonify({"status": "pending"}), 202
     except SourceError as e:

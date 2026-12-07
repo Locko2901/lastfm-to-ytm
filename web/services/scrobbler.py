@@ -20,7 +20,7 @@ from . import events as bus
 from . import notifications
 from .data import load_settings
 from .env import parse_env_file
-from .http import ipv4_session
+from .http import source_session
 
 logger = logging.getLogger(__name__)
 
@@ -53,8 +53,8 @@ def reset_store() -> None:
 
 
 def build_client(settings: Settings) -> ListenSource:
-    """The configured listen source, through the IPv4-only session when ``FORCE_IPV4`` is on."""
-    return build_source(settings, ipv4_session() if settings.force_ipv4 else None)
+    """The configured listen source, through the IPv4-only session when ``FORCE_IPV4`` is on (``source_session``)."""
+    return build_source(settings, source_session(settings))
 
 
 def max_age(settings: Settings) -> int | None:
