@@ -5,12 +5,13 @@ from __future__ import annotations
 import logging
 import os
 import stat
+from datetime import UTC, datetime
 
 import pytest
 
 import src.config as config_mod
 from src.config import Settings
-from src.envfile import missing_keys, read_env, set_value, split_line, write_env
+from src.envfile import backup_env, missing_keys, read_env, set_value, split_line, write_env
 from src.migration import migrate_install
 
 
@@ -136,3 +137,38 @@ def test_the_start_warning_counts_export_lines(tmp_path, monkeypatch, caplog):
     with caplog.at_level(logging.WARNING):
         config_mod.warn_env_incomplete()
     assert not caplog.records
+
+
+def _stamp(name: str) -> datetime:
+    return datetime.strptime(name.rsplit("-", 2)[-2] + name.rsplit("-", 1)[-1], "%Y%m%d%H%M%S").replace(tzinfo=UTC)
+
+
+def test_backup_env_goes_to_runtime_backups_for_its_owner_only(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("A=1\n", encoding="utf-8")
+
+    backup = backup_env(env, tmp_path / "runtime", "env-before-v3")
+
+    assert backup.parent == tmp_path / "runtime" / "backups"
+    assert backup.name.startswith("env-before-v3-")
+    assert abs((_stamp(backup.name) - datetime.now(UTC)).total_seconds()) < 120, "the time in the name is UTC"
+    assert backup.read_text(encoding="utf-8") == "A=1\n"
+    assert stat.S_IMODE(backup.stat().st_mode) == 0o600
+    assert stat.S_IMODE(backup.parent.stat().st_mode) == 0o700
+
+
+def test_backup_env_falls_back_next_to_env(tmp_path):
+    env = tmp_path / ".env"
+    env.write_text("A=1\n", encoding="utf-8")
+    (tmp_path / "runtime").write_text("not a folder", encoding="utf-8")
+
+    backup = backup_env(env, tmp_path / "runtime", ".env.bak")
+
+    assert backup.parent == tmp_path
+    assert backup.name.startswith(".env.bak-")
+    assert backup.read_text(encoding="utf-8") == "A=1\n"
+
+
+def test_backup_env_raises_when_nothing_can_be_written(tmp_path):
+    with pytest.raises(OSError):
+        backup_env(tmp_path / "missing" / ".env", tmp_path / "runtime", ".env.bak")

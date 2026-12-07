@@ -13,14 +13,12 @@ import contextlib
 import fcntl
 import logging
 import os
-import shutil
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from pathlib import Path
 
 from .config import ENV_RENAMES, LISTEN_HISTORY_DB_NAME, PROJECT_ROOT, RUNTIME_DIR, migrate_env_to_runtime, resolve_source
-from .envfile import read_env, split_line, write_env
+from .envfile import backup_env, read_env, split_line, write_env
 
 log = logging.getLogger(__name__)
 
@@ -121,22 +119,11 @@ def migrate_env(env_file: Path, runtime_dir: Path, report: MigrationReport) -> N
 
     if not report.changed:
         return
-    report.backup = _backup(env_file, runtime_dir)
-    write_env(env_file, "".join(out))
-
-
-def _backup(env_file: Path, runtime_dir: Path) -> str | None:
-    backups = runtime_dir / "backups"
     try:
-        backups.mkdir(parents=True, exist_ok=True)
-        backups.chmod(0o700)
-        target = backups / f"env-before-v3-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}"
-        shutil.copy2(env_file, target)
-        target.chmod(0o600)
+        report.backup = str(backup_env(env_file, runtime_dir, "env-before-v3"))
     except OSError as e:
         log.warning("Could not back up .env before the v3 migration: %s", e)
-        return None
-    return str(target)
+    write_env(env_file, "".join(out))
 
 
 def _resolve_db_path(value: str, runtime_dir: Path) -> Path:

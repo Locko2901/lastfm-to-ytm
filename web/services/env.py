@@ -2,15 +2,12 @@
 
 from __future__ import annotations
 
-import contextlib
 import dataclasses
-import datetime
 import functools
-import shutil
 from collections.abc import Iterable
 
 from src.config import LOG_LEVEL_DEFAULT, PROJECT_ROOT, RUNTIME_DIR, Settings
-from src.envfile import missing_keys, read_env, set_value, split_line, write_env
+from src.envfile import backup_env, missing_keys, read_env, set_value, split_line, write_env
 
 ENV_FILE = PROJECT_ROOT / ".env"
 ENV_EXAMPLE_FILE = PROJECT_ROOT / ".env.example"
@@ -382,29 +379,20 @@ def reconcile_env_file() -> dict[str, object]:
 def _backup_env_file() -> str | None:
     """Copy the current ``.env`` to a timestamped backup, returning its path.
 
-    Backups live in ``runtime/backups/`` - a writable location that works both
-    for standalone installs and Docker (where ``/app`` is read-only but the
-    ``runtime`` volume is mounted read-write). Falls back to a backup alongside
-    ``.env`` if the runtime directory is not writable. Returns a path relative
-    to the project root when possible, or ``None`` when there is no ``.env`` to
-    back up.
+    The copy is ``backup_env``'s (``runtime/backups/``, else next to
+    ``.env``). Returns a path relative to the project root when possible, or
+    ``None`` when there is no ``.env`` to back up or it could not be copied.
     """
     if not ENV_FILE.exists():
         return None
-    filename = f".env.bak-{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}"
-    for dest in (RUNTIME_DIR / "backups" / filename, ENV_FILE.with_name(filename)):
-        try:
-            dest.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(ENV_FILE, dest)
-        except OSError:
-            continue
-        with contextlib.suppress(OSError):
-            dest.chmod(0o600)
-        try:
-            return str(dest.relative_to(PROJECT_ROOT))
-        except ValueError:
-            return str(dest)
-    return None
+    try:
+        dest = backup_env(ENV_FILE, RUNTIME_DIR, ".env.bak")
+    except OSError:
+        return None
+    try:
+        return str(dest.relative_to(PROJECT_ROOT))
+    except ValueError:
+        return str(dest)
 
 
 def _resolve_example_ref() -> str:

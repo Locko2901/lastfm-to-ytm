@@ -13,7 +13,7 @@ Your playlists, overrides, blacklists, caches and settings carry over. The updat
 
 The first start of v3 migrates the install in place, and every later start checks again, so nothing is left half done. It only touches what still has a 2.x name, and it logs one line saying what it changed.
 
-- **`.env`**: every 2.x setting is renamed in its own line; values, comments, order and line endings stay as they are. Before the first change the file is copied to `runtime/backups/env-before-v3-<time>` (readable only by you). Settings that are set under their old names in a compose file's `environment:` keep working too.
+- **`.env`**: every 2.x setting is renamed in its own line; values, comments, order and line endings stay as they are. Before the first change the file is copied to `runtime/backups/env-before-v3-<time>` (the time in UTC, readable only by you; next to `.env` when `runtime/backups/` can't be written). Settings that are set under their old names in a compose file's `environment:` keep working too.
 - **The listen source** is written down as `SCROBBLE_SOURCE`: an install with Last.fm credentials stays on Last.fm, now the [unsupported option](sources.md#lastfm-unsupported), and the dashboard shows a notice about it until you switch. Without Last.fm credentials it becomes ListenBrainz.
 - **The playlist name**: v3's default is `Recents (auto)`. If your `.env` had no `PLAYLIST_NAME`, the update writes 2.x's default `Last.fm Recents (auto)` into it, so your existing playlist keeps syncing instead of a second one appearing. Rename it in Settings whenever you like.
 - **The local history database** `runtime/lastfm_history.db` becomes `runtime/listen_history.db` (a custom path is left alone).

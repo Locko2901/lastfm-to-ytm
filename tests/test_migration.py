@@ -203,6 +203,19 @@ def test_a_custom_history_db_path_is_kept(install, tmp_path):
     assert custom.exists()
 
 
+def test_the_backup_goes_next_to_env_when_runtime_backups_cannot_be_written(install):
+    env, runtime = install
+    env.write_text("LASTFM_USER=bob\n", encoding="utf-8")
+    (runtime / "backups").write_text("not a folder", encoding="utf-8")
+
+    report = migrate_install(env_file=env, runtime_dir=runtime)
+
+    backup = Path(report.backup)
+    assert backup.parent == env.parent
+    assert backup.name.startswith("env-before-v3-")
+    assert backup.read_text(encoding="utf-8") == "LASTFM_USER=bob\n"
+
+
 def test_an_env_that_cannot_be_written_is_reported_not_raised(install, monkeypatch):
     env, runtime = install
     env.write_text("LASTFM_USER=bob\n", encoding="utf-8")

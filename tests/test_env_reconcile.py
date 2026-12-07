@@ -7,6 +7,11 @@ needed here, but the module lives under ``web`` so we guard the import.
 
 from __future__ import annotations
 
+import shutil
+import stat
+import time
+from datetime import UTC, datetime
+
 import pytest
 
 env = pytest.importorskip("web.services.env")
@@ -112,9 +117,24 @@ def test_reconcile_backs_up_before_writing(env_paths):
     env_file.write_text("A=original\n", encoding="utf-8")
     example_file.write_text("A=default\nB=new\n", encoding="utf-8")
     result = env.reconcile_env_file()
-    assert result["backup"].startswith("runtime/backups/")
+    assert result["backup"].startswith("runtime/backups/.env.bak-")
     backup = env_file.parent / result["backup"]
     assert backup.read_text(encoding="utf-8") == "A=original\n"
+    assert stat.S_IMODE(backup.stat().st_mode) == 0o600
+    assert stat.S_IMODE(backup.parent.stat().st_mode) == 0o700
+
+
+def test_reconcile_backup_is_named_by_utc_time(env_paths, monkeypatch):
+    env_file, example_file = env_paths
+    env_file.write_text("A=original\n", encoding="utf-8")
+    example_file.write_text("A=default\n", encoding="utf-8")
+    with monkeypatch.context() as m:
+        m.setenv("TZ", "Pacific/Kiritimati")  # UTC+14: a local time can't pass for UTC
+        time.tzset()
+        result = env.reconcile_env_file()
+    time.tzset()
+    stamp = datetime.strptime(result["backup"].rsplit("-", 2)[-2] + result["backup"].rsplit("-", 1)[-1], "%Y%m%d%H%M%S")
+    assert abs((stamp.replace(tzinfo=UTC) - datetime.now(UTC)).total_seconds()) < 120
 
 
 def test_reconcile_writes_in_place_without_temp_file(env_paths):
@@ -131,14 +151,14 @@ def test_reconcile_backup_falls_back_when_runtime_unwritable(env_paths, monkeypa
     example_file.write_text("A=default\nB=new\n", encoding="utf-8")
 
     runtime = tmp_path / "runtime"
-    real_copy = env.shutil.copy2
+    real_copy = shutil.copy2
 
     def fake_copy(src, dst, *args, **kwargs):
         if runtime in dst.parents:
             raise PermissionError("read-only directory")
         return real_copy(src, dst, *args, **kwargs)
 
-    monkeypatch.setattr(env.shutil, "copy2", fake_copy)
+    monkeypatch.setattr(shutil, "copy2", fake_copy)
 
     result = env.reconcile_env_file()
     assert result["backup"] is not None

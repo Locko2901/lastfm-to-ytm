@@ -38,7 +38,7 @@ When you update to a newer version, new settings may be added to `.env.example` 
 - Missing keys are inserted in their correct position with the project's optimized defaults.
 - Inline comments are refreshed to match the current template.
 - Any custom keys not in the template are kept at the bottom under a preserved section.
-- A timestamped backup (`runtime/backups/.env.bak-YYYYMMDD-HHMMSS`) of your previous `.env` is always created first.
+- A timestamped backup (`runtime/backups/.env.bak-YYYYMMDD-HHMMSS`, the time in UTC) of your previous `.env` is always created first, readable only by you. Where `runtime/backups/` can't be written, the backup goes next to `.env`.
 
 Imported defaults take effect after the next restart, so a restart banner follows the import.
 

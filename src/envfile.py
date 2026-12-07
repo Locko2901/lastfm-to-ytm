@@ -14,6 +14,8 @@ from __future__ import annotations
 
 import contextlib
 import re
+import shutil
+from datetime import UTC, datetime
 from pathlib import Path
 
 _COMMENT = re.compile(r"[ \t]#")
@@ -95,3 +97,24 @@ def missing_keys(env_file: Path, example_file: Path) -> list[str]:
         return [key for key in read_env(example_file) if key not in current]
     except OSError:
         return []
+
+
+def backup_env(env_file: Path, runtime_dir: Path, label: str) -> Path:
+    """Copy ``env_file`` to ``<runtime_dir>/backups/<label>-<UTC time>`` and return the copy.
+
+    The folder is readable by its owner only (0700), and so is the copy (0600):
+    ``.env`` holds secrets. Where that folder can't be written (Docker's
+    ``runtime`` volume is the writable place, but a CLI install may differ), the
+    copy goes next to ``env_file``. Raises ``OSError`` when neither works.
+    """
+    name = f"{label}-{datetime.now(UTC):%Y%m%d-%H%M%S}"
+    backups = runtime_dir / "backups"
+    try:
+        backups.mkdir(parents=True, exist_ok=True)
+        backups.chmod(0o700)
+        target = Path(shutil.copy2(env_file, backups / name))
+    except OSError:
+        target = Path(shutil.copy2(env_file, env_file.with_name(name)))
+    with contextlib.suppress(OSError):
+        target.chmod(0o600)
+    return target
