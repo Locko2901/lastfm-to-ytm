@@ -523,8 +523,9 @@
   color: var(--text-primary);
 }
 
-.settings-form .form-group.setting-hidden,
-.settings-form .form-hint.setting-hidden {
+/* A field whose data-show-if does not hold (settings.js updateConditional), in Settings, the setup wizard
+   and the playlist dialog. */
+:is(.settings-form, .setup-modal, .custompl-form) [data-show-if].setting-hidden {
   display: none;
 }
 

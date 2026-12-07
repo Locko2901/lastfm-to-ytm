@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-04 17:01+0100\n"
+"POT-Creation-Date: 2026-12-07 12:15+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -847,120 +847,120 @@ msgstr ""
 msgid "Failed to restore defaults"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:90
+#: web/static/js/modules/customPlaylists.js:87
 #: web/static/js/modules/tagInput.js:129
 #: web/templates/partials/_panel_overrides.html:51
 msgid "Remove"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:150
+#: web/static/js/modules/customPlaylists.js:147
 msgid ""
 "No listening history available yet. Enable the local history database or "
 "run a sync to populate options."
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:306
+#: web/static/js/modules/customPlaylists.js:259
 msgid "Edit Custom Playlist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:330
+#: web/static/js/modules/customPlaylists.js:283
 #: web/templates/partials/_modals.html:419
 msgid "Add Custom Playlist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:383
+#: web/static/js/modules/customPlaylists.js:336
 msgid "Please enter a playlist name"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:388
+#: web/static/js/modules/customPlaylists.js:341
 msgid "Please enter at least one artist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:393
+#: web/static/js/modules/customPlaylists.js:346
 #: web/static/js/modules/modals.js:500
 msgid "Please enter at least one tag"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:472
+#: web/static/js/modules/customPlaylists.js:425
 msgid "Custom playlist saved!"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:476
+#: web/static/js/modules/customPlaylists.js:429
 msgid "Failed to save custom playlist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:511
+#: web/static/js/modules/customPlaylists.js:464
 msgid "Custom playlist deleted"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:515
+#: web/static/js/modules/customPlaylists.js:468
 msgid "Failed to delete custom playlist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:556
+#: web/static/js/modules/customPlaylists.js:509
 #: web/static/js/modules/history.js:298
 msgid "Failed to load tracks"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:568
+#: web/static/js/modules/customPlaylists.js:521
 #: web/templates/partials/_panel_custompl.html:72
 msgid "blacklisted"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:578
+#: web/static/js/modules/customPlaylists.js:531
 msgid "Track already blacklisted"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:588
-#: web/static/js/modules/customPlaylists.js:657
+#: web/static/js/modules/customPlaylists.js:541
+#: web/static/js/modules/customPlaylists.js:610
 msgid "blacklisted from"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:593
+#: web/static/js/modules/customPlaylists.js:546
 #: web/static/js/modules/modals.js:475 web/static/js/modules/modals.js:484
 msgid "Failed to blacklist track"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:612
-#: web/static/js/modules/customPlaylists.js:679
+#: web/static/js/modules/customPlaylists.js:565
+#: web/static/js/modules/customPlaylists.js:632
 msgid "restored in"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:617
+#: web/static/js/modules/customPlaylists.js:570
 msgid "Failed to restore track"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:648
+#: web/static/js/modules/customPlaylists.js:601
 msgid "Artist already blacklisted"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:661
+#: web/static/js/modules/customPlaylists.js:614
 msgid "Failed to blacklist artist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:683
+#: web/static/js/modules/customPlaylists.js:636
 msgid "Failed to restore artist"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:722
-#: web/static/js/modules/customPlaylists.js:781
+#: web/static/js/modules/customPlaylists.js:676
+#: web/static/js/modules/customPlaylists.js:735
 msgid "Syncing"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:729
-#: web/static/js/modules/customPlaylists.js:781
+#: web/static/js/modules/customPlaylists.js:683
+#: web/static/js/modules/customPlaylists.js:735
 msgid "Previewing"
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:777
+#: web/static/js/modules/customPlaylists.js:731
 msgid "Previewing all custom playlists..."
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:777
+#: web/static/js/modules/customPlaylists.js:731
 msgid "Syncing all custom playlists..."
 msgstr ""
 
-#: web/static/js/modules/customPlaylists.js:781
+#: web/static/js/modules/customPlaylists.js:735
 msgid "playlist(s)"
 msgstr ""
 
@@ -1342,7 +1342,7 @@ msgid "Override via web dashboard"
 msgstr ""
 
 #: web/static/js/modules/modals.js:340 web/static/js/modules/modals.js:467
-#: web/static/js/modules/modals.js:535 web/static/js/modules/setup.js:131
+#: web/static/js/modules/modals.js:535 web/static/js/modules/setup.js:130
 msgid "Saving..."
 msgstr ""
 
@@ -2215,91 +2215,91 @@ msgstr ""
 msgid "Automation Disabled"
 msgstr ""
 
-#: web/static/js/modules/setup.js:78 web/static/js/modules/setup.js:92
-#: web/static/js/modules/setup.js:151 web/static/js/modules/utils.js:811
+#: web/static/js/modules/setup.js:77 web/static/js/modules/setup.js:91
+#: web/static/js/modules/setup.js:150 web/static/js/modules/utils.js:811
 #: web/templates/partials/_modals.html:154
 msgid "Next"
 msgstr ""
 
-#: web/static/js/modules/setup.js:78
+#: web/static/js/modules/setup.js:77
 msgid "Skip for Now"
 msgstr ""
 
-#: web/static/js/modules/setup.js:84
+#: web/static/js/modules/setup.js:83
 msgid "Reconnect YouTube Music"
 msgstr ""
 
-#: web/static/js/modules/setup.js:84 web/templates/partials/_modals.html:111
+#: web/static/js/modules/setup.js:83 web/templates/partials/_modals.html:111
 #: web/templates/partials/_modals.html:731
 msgid "Connect YouTube Music"
 msgstr ""
 
-#: web/static/js/modules/setup.js:88
+#: web/static/js/modules/setup.js:87
 msgid "Finish Setup"
 msgstr ""
 
-#: web/static/js/modules/setup.js:121
+#: web/static/js/modules/setup.js:120
 msgid "Please enter both username and API key"
 msgstr ""
 
-#: web/static/js/modules/setup.js:121
+#: web/static/js/modules/setup.js:120
 msgid "Please enter your username"
 msgstr ""
 
-#: web/static/js/modules/setup.js:144
+#: web/static/js/modules/setup.js:143
 msgid "Listen source saved!"
 msgstr ""
 
-#: web/static/js/modules/setup.js:162
+#: web/static/js/modules/setup.js:161
 msgid "Setup complete! You can now run a sync."
 msgstr ""
 
-#: web/static/js/modules/setup.js:164
+#: web/static/js/modules/setup.js:163
 msgid "Setup saved. You can authenticate with YouTube Music later in Settings."
 msgstr ""
 
-#: web/static/js/modules/setup.js:206
+#: web/static/js/modules/setup.js:205
 msgid "YouTube Music is connected!"
 msgstr ""
 
-#: web/static/js/modules/setup.js:216
+#: web/static/js/modules/setup.js:215
 msgid "Not connected yet. Click the button below to authenticate."
 msgstr ""
 
-#: web/static/js/modules/setup.js:236
+#: web/static/js/modules/setup.js:235
 msgid "YouTube Music session expired: reconnect."
 msgstr ""
 
-#: web/static/js/modules/setup.js:236
+#: web/static/js/modules/setup.js:235
 msgid "YouTube Music authentication is missing."
 msgstr ""
 
-#: web/static/js/modules/setup.js:248
+#: web/static/js/modules/setup.js:247
 msgid "Set Up Auth"
 msgstr ""
 
-#: web/static/js/modules/setup.js:318 web/templates/partials/_modals.html:716
+#: web/static/js/modules/setup.js:317 web/templates/partials/_modals.html:716
 #: web/templates/partials/_panel_custompl.html:107
 msgid "Sync"
 msgstr ""
 
-#: web/static/js/modules/setup.js:320
+#: web/static/js/modules/setup.js:319
 msgid "Custom playlist"
 msgstr ""
 
-#: web/static/js/modules/setup.js:320
+#: web/static/js/modules/setup.js:319
 msgid "Custom playlist sync"
 msgstr ""
 
-#: web/static/js/modules/setup.js:322
+#: web/static/js/modules/setup.js:321
 msgid "failed"
 msgstr ""
 
-#: web/static/js/modules/setup.js:335
+#: web/static/js/modules/setup.js:334
 msgid "Unknown error"
 msgstr ""
 
-#: web/static/js/modules/setup.js:338
+#: web/static/js/modules/setup.js:337
 msgid "View Details"
 msgstr ""
 

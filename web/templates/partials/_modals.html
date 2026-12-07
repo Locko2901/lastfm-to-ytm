@@ -65,27 +65,27 @@
             <option value="lastfm">{{ _('Last.fm (unsupported)') }}</option>
           </select>
           <span class="form-hint"
-            data-setup-source="listenbrainz">{{ _('ListenBrainz is free and open. It can import an existing listening history: Connect services in its settings.') }}</span>
+            data-show-if="setup-source=listenbrainz">{{ _('ListenBrainz is free and open. It can import an existing listening history: Connect services in its settings.') }}</span>
           <span class="form-hint"
-            data-setup-source="librefm">{{ _('Experimental: Libre.fm often takes 5 to 30 seconds per request, so syncs are slow.') }}</span>
+            data-show-if="setup-source=librefm">{{ _('Experimental: Libre.fm often takes 5 to 30 seconds per request, so syncs are slow.') }}</span>
           <span class="form-hint source-unsupported"
-            data-setup-source="lastfm">{{ _('Unsupported: reading from Last.fm needs an API key whose owner pays for Last.fm Pro. It stays for those who have one, without fixes or help.') }}</span>
+            data-show-if="setup-source=lastfm">{{ _('Unsupported: reading from Last.fm needs an API key whose owner pays for Last.fm Pro. It stays for those who have one, without fixes or help.') }}</span>
         </div>
-        <div class="form-group" data-setup-source="listenbrainz">
+        <div class="form-group" data-show-if="setup-source=listenbrainz">
           <label for="setup-listenbrainz-user">{{ _('ListenBrainz username') }}</label>
           <input type="text" id="setup-listenbrainz-user" placeholder="{{ _('Your ListenBrainz username') }}" autocomplete="off">
         </div>
-        <div class="form-group" data-setup-source="librefm lastfm">
+        <div class="form-group" data-show-if="setup-source=librefm|lastfm">
           <label for="setup-audioscrobbler-user">{{ _('Username') }}</label>
           <input type="text" id="setup-audioscrobbler-user" placeholder="{{ _('Your username') }}" autocomplete="off">
         </div>
-        <div class="form-group" data-setup-source="lastfm">
+        <div class="form-group" data-show-if="setup-source=lastfm">
           <label for="setup-audioscrobbler-key">{{ _('Last.fm API Key') }}</label>
           <input type="text" id="setup-audioscrobbler-key" placeholder="{{ _('Your API key') }}" autocomplete="off">
           <span class="form-hint"><a href="https://www.last.fm/api/account/create" target="_blank"
               rel="noopener noreferrer">{{ _('Create an API key') }}</a></span>
         </div>
-        <div class="form-group" data-setup-source="lastfm">
+        <div class="form-group" data-show-if="setup-source=lastfm">
           <label for="setup-audioscrobbler-secret">{{ _('Last.fm API Secret (optional)') }}</label>
           <input type="text" id="setup-audioscrobbler-secret" placeholder="{{ _('Shared secret of your API account') }}" autocomplete="off">
           <span
@@ -119,7 +119,7 @@
             {{ _('Optional: scrobble what you play in the YouTube Music apps, for example on your phone. You can skip this and do it later in Settings, Automation.') }}
           </p>
         </div>
-        <div data-setup-source="listenbrainz">
+        <div data-show-if="setup-source=listenbrainz">
           <p class="form-hint">{{ _('Paste your ListenBrainz user token, from') }} <a href="https://listenbrainz.org/settings/" target="_blank"
               rel="noopener noreferrer">listenbrainz.org/settings</a>.</p>
           <div class="form-group">
@@ -131,8 +131,8 @@
               data-user-input="setup-listenbrainz-user">{{ _('Connect') }}</button>
           </div>
         </div>
-        <div data-setup-source="librefm lastfm">
-          <p class="form-hint" data-setup-source="lastfm">{{ _('Connecting uses the API secret from step 1.') }}</p>
+        <div data-show-if="setup-source=librefm|lastfm">
+          <p class="form-hint" data-show-if="setup-source=lastfm">{{ _('Connecting uses the API secret from step 1.') }}</p>
           <div class="setup-auth-actions auth-row">
             <button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="setup-audioscrobbler-secret">
               {{ _('Connect') }} <span data-source-name></span>
@@ -458,17 +458,17 @@
         <span class="form-hint"
           data-docs="{{ playlist_docs('privacy') }}">{{ _('Inherit uses the global Custom Playlist Visibility setting') }}</span>
       </div>
-      <div class="form-group" id="custompl-tags-group">
+      <div class="form-group" id="custompl-tags-group" data-show-if="custompl-kind=tags">
         <label for="custompl-tags">{{ _('Tags (comma-separated)') }}</label>
         <input type="text" id="custompl-tags" placeholder="{{ _('rock, alternative, indie') }}">
         <span class="form-hint" data-docs="{{ playlist_docs('tags') }}">{{ _('Tracks with these tags will be included') }}</span>
       </div>
-      <div class="form-group" id="custompl-artists-group" style="display:none">
+      <div class="form-group" id="custompl-artists-group" data-show-if="custompl-kind=artists">
         <label for="custompl-artists">{{ _('Artists') }}</label>
         <input type="text" id="custompl-artists" placeholder="{{ _('Artist Name') }}">
         <span class="form-hint" data-docs="{{ playlist_docs('artists') }}">{{ _('All found tracks by these artists will be included') }}</span>
       </div>
-      <div class="form-group form-group-row" id="custompl-discovery-group" style="display:none">
+      <div class="form-group form-group-row" id="custompl-discovery-group" data-show-if="custompl-kind=discovery">
         <label for="custompl-discovery-seed">{{ _('Discover from') }}</label>
         <select id="custompl-discovery-seed">
           <option value="artists">{{ _('Your top artists') }}</option>
@@ -477,7 +477,7 @@
         <span class="form-hint"
           data-docs="{{ playlist_docs('discovery_seed') }}">{{ _('Seeds recommendations from what you listen to most, then fills with similar songs you have not scrobbled') }}</span>
       </div>
-      <div class="form-group form-group-checkbox" id="custompl-discovery-auto-group" style="display:none">
+      <div class="form-group form-group-checkbox" id="custompl-discovery-auto-group" data-show-if="custompl-kind=discovery">
         <label for="custompl-discovery-auto">
           <input type="checkbox" id="custompl-discovery-auto" checked>
           <span>{{ _('Auto-choose seeds') }}</span>
@@ -485,7 +485,7 @@
         <span class="form-hint"
           data-docs="{{ playlist_docs('discovery_seed_auto') }}">{{ _('On: seed from your most-played artists/tracks automatically. Off: pick the seeds yourself below.') }}</span>
       </div>
-      <div class="form-group" id="custompl-discovery-manual-group" style="display:none">
+      <div class="form-group" id="custompl-discovery-manual-group" data-show-if="custompl-kind=discovery !custompl-discovery-auto">
         <label for="custompl-seed-search">{{ _('Choose seeds') }}</label>
         <div class="tag-input-wrapper">
           <div class="tag-input-pills" id="custompl-seed-pills">
@@ -497,7 +497,7 @@
         <span class="form-hint" id="custompl-seed-hint"
           data-docs="tag-playlists#choosing-your-own-seeds">{{ _('Pick one or more seeds from your listening history. Recommendations are built from tracks similar to these.') }}</span>
       </div>
-      <div class="form-group form-group-checkbox" id="custompl-discovery-exclude-group" style="display:none">
+      <div class="form-group form-group-checkbox" id="custompl-discovery-exclude-group" data-show-if="custompl-kind=discovery">
         <label for="custompl-discovery-exclude">
           <input type="checkbox" id="custompl-discovery-exclude" checked>
           <span>{{ _('Exclude tracks I have already scrobbled') }}</span>
@@ -505,7 +505,7 @@
         <span class="form-hint"
           data-docs="{{ playlist_docs('discovery_exclude_scrobbled') }}">{{ _('On (recommended): only recommend songs you have never played. Off: allow songs from your listening history back into the playlist.') }}</span>
       </div>
-      <div class="form-group form-group-row" id="custompl-filter-group" style="display:none">
+      <div class="form-group form-group-row" id="custompl-filter-group" data-show-if="custompl-kind=filter">
         <label for="custompl-filter-template">{{ _('Template') }}</label>
         <select id="custompl-filter-template">
           <option value="top_tracks_7d">{{ _('Top tracks, last 7 days') }}</option>
@@ -522,7 +522,7 @@
         <span class="form-hint"
           data-docs="{{ playlist_docs('filter_template') }}">{{ _('Time-based templates work best with the local history database enabled') }}</span>
       </div>
-      <div id="custompl-filter-custom-group" style="display:none">
+      <div id="custompl-filter-custom-group" data-show-if="custompl-kind=filter custompl-filter-template=custom">
         <div class="form-group form-group-row">
           <label for="custompl-filter-sort">{{ _('Sort by') }}</label>
           <select id="custompl-filter-sort">
@@ -579,7 +579,7 @@
             data-docs="{{ playlist_docs('filters.months') }}">{{ _('Comma-separated month numbers (1-12) a track was last played in. Empty = any') }}</span>
         </div>
       </div>
-      <div class="form-group form-group-row" id="custompl-match-group">
+      <div class="form-group form-group-row" id="custompl-match-group" data-show-if="custompl-kind=tags">
         <label for="custompl-match">{{ _('Match Mode') }}</label>
         <select id="custompl-match">
           <option value="any">{{ _('Any') }}</option>
@@ -594,11 +594,11 @@
         </label>
         <span class="form-hint" data-docs="{{ playlist_docs('limit') }}">{{ _('Include as many matching tracks as possible') }}</span>
       </div>
-      <div class="form-group form-group-row" id="custompl-limit-group">
+      <div class="form-group form-group-row" id="custompl-limit-group" data-show-if="!custompl-no-limit">
         <label for="custompl-limit">{{ _('Track Limit') }}</label>
         <input type="number" id="custompl-limit" min="1" max="5000" value="50">
       </div>
-      <div class="form-group form-group-checkbox" id="custompl-backfill-group">
+      <div class="form-group form-group-checkbox" id="custompl-backfill-group" data-show-if="!custompl-kind=discovery|filter">
         <label for="custompl-backfill">
           <input type="checkbox" id="custompl-backfill" checked>
           <span>{{ _('Backfill') }}</span>
