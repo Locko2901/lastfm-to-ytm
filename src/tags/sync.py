@@ -12,6 +12,7 @@ from ..cache import track_id
 from ..config import load_custom_playlists
 from ..observability import clip_error, fire_webhook, get_history_db, save_dry_run_preview, save_failure_log, sync_trigger
 from ..playlist import build_sync_preview, current_tracks_from_playlist, upsert_playlist
+from ..playlist.descriptions import ARTIST_DESC_MARKER, DISCOVERY_DESC_MARKER, FILTER_DESC_MARKER, TAG_DESC_MARKER
 from ..playlist.sync import InvalidVideoIDsError, _evict_from_cache
 from ..search import resolve_tracks_to_video_ids
 from ..sources import build_metadata, recent_listens
@@ -28,6 +29,18 @@ if TYPE_CHECKING:
     from ..recency import WeightedTrack
 
 log = logging.getLogger(__name__)
+
+
+def default_description(config: CustomPlaylistConfig) -> str:
+    """The description of a custom playlist that sets none: its kind's marker, then what it is made of."""
+    if config.kind == "artists":
+        return f"{ARTIST_DESC_MARKER} ({', '.join(config.artists)})"
+    if config.kind == "discovery":
+        return f"{DISCOVERY_DESC_MARKER} (similar to your top {config.discovery_seed})"
+    if config.kind == "filter":
+        template_label = config.filter_template.replace("_", " ") if config.filter_template != "custom" else "custom filters"
+        return f"{FILTER_DESC_MARKER} ({template_label})"
+    return f"{TAG_DESC_MARKER} ({', '.join(config.tags)})"
 
 
 def _custom_playlist_role(config: CustomPlaylistConfig) -> str:
@@ -308,16 +321,7 @@ def sync_custom_playlists(
             )
             continue
 
-        if config.kind == "artists":
-            default_desc = f"Auto-generated artist playlist ({', '.join(config.artists)})"
-        elif config.kind == "discovery":
-            default_desc = f"Auto-generated discovery playlist (similar to your top {config.discovery_seed})"
-        elif config.kind == "filter":
-            template_label = config.filter_template.replace("_", " ") if config.filter_template != "custom" else "custom filters"
-            default_desc = f"Auto-generated filter playlist ({template_label})"
-        else:
-            default_desc = f"Auto-generated tag playlist ({', '.join(config.tags)})"
-        desc = config.description or default_desc
+        desc = config.description or default_description(config)
         privacy = config.privacy or default_privacy
         try:
             upsert_playlist(

@@ -85,3 +85,36 @@ def test_track_id_preserves_template(tmp_path):
     pc.track_id("Recents", "PLY")
     assert pc.get_id("Recents") == "PLY"
     assert pc.get_video_ids("Recents") == ["a", "b"]
+
+
+def _custom(kind, **fields):
+    from src.config import CustomPlaylistConfig
+
+    return CustomPlaylistConfig(name="Mix", kind=kind, **fields)
+
+
+def test_the_default_custom_descriptions_stay_what_they_were():
+    from src.tags.sync import default_description
+
+    assert default_description(_custom("tags", tags=("breakcore", "jungle"))) == "Auto-generated tag playlist (breakcore, jungle)"
+    assert default_description(_custom("artists", artists=("Sewerslvt",))) == "Auto-generated artist playlist (Sewerslvt)"
+    assert default_description(_custom("discovery", discovery_seed="tracks")) == "Auto-generated discovery playlist (similar to your top tracks)"
+    assert default_description(_custom("filter", filter_template="forgotten_favorites")) == "Auto-generated filter playlist (forgotten favorites)"
+    assert default_description(_custom("filter", filter_template="custom")) == "Auto-generated filter playlist (custom filters)"
+
+
+def test_every_renamed_custom_playlist_is_found_by_its_default_description():
+    from src.tags.sync import default_description
+
+    for config in (_custom("tags", tags=("rock",)), _custom("artists", artists=("A",)), _custom("discovery"), _custom("filter")):
+        assert classify_playlist("Renamed", default_description(config), _settings(), set()) == ("custom", True, 0.7)
+
+
+def test_a_renamed_weekly_is_found_by_its_description():
+    from datetime import UTC, datetime
+
+    from src.playlist.weekly import _build_weekly_desc
+
+    desc = _build_weekly_desc("Mine", "bob", datetime(2026, 7, 6, tzinfo=UTC), "Europe/Berlin", "monday")
+    assert desc == "Mine\nWeekly rolling mirror for bob. Week of 2026-07-06 (start=monday, tz=Europe/Berlin)."
+    assert classify_playlist("Renamed", desc, _settings(), set())[0] == "weekly"
