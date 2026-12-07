@@ -168,11 +168,10 @@ def index() -> ResponseReturnValue:
 
 def main() -> None:
     """Run the Flask development server."""
-    from src.config import migrate_env_to_runtime, warn_env_incomplete
-    from src.migration import migrate_install
+    from src.config import warn_env_incomplete
+    from src.migration import prepare_install
 
-    migrate_env_to_runtime()
-    migrate_install()
+    prepare_install()
     warn_env_incomplete()
     logger.info("Starting web dashboard at http://127.0.0.1:2002")
     debug = os.getenv("FLASK_DEBUG", "").strip().lower() in ("1", "true", "yes", "on")

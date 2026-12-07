@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .config import ENV_RENAMES, LISTEN_HISTORY_DB_NAME, PROJECT_ROOT, RUNTIME_DIR, resolve_source
+from .config import ENV_RENAMES, LISTEN_HISTORY_DB_NAME, PROJECT_ROOT, RUNTIME_DIR, migrate_env_to_runtime, resolve_source
 from .envfile import read_env, split_line, write_env
 
 log = logging.getLogger(__name__)
@@ -189,3 +189,13 @@ def migrate_install(env_file: Path | None = None, runtime_dir: Path | None = Non
             report.backup or "none",
         )
     return report
+
+
+def prepare_install() -> None:
+    """Bring this install's ``.env`` and runtime files up to date; every process calls it on start, before it reads the settings.
+
+    Rewrites 2.x's ``cache/`` paths in ``.env`` to ``runtime/``, then runs the
+    v3 migration. Each step logs what it changed.
+    """
+    migrate_env_to_runtime()
+    migrate_install()
