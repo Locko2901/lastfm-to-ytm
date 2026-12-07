@@ -39,7 +39,7 @@ from ..search.normalization import RE_ARTIST_SPLIT, match_key
 from ..search.queries import title_core
 from .base import SourceError, SourceUnavailable
 from .http import Pacer, Retry, header_seconds, pacer_for, retry_call, send_json
-from .listenbrainz import LABS_URL, ListenBrainzClient
+from .listenbrainz import ListenBrainzClient
 
 log = logging.getLogger(__name__)
 
@@ -395,13 +395,13 @@ class Metadata:
         musicbrainz: MusicBrainzSearch,
         cache: MbidCache,
         *,
-        labs: ListenBrainzClient | None = None,
+        labs: ListenBrainzClient,
         min_share: float = 0.10,
     ):
         self.lb = listenbrainz
         self.mb = musicbrainz
         self.cache = cache
-        self.labs = labs or ListenBrainzClient("", api_url=LABS_URL)
+        self.labs = labs
         self.min_share = min_share
 
     def recordings(self, tracks: Sequence[tuple[str, str]], progress: Callable[[], None] | None = None) -> dict[tuple[str, str], Recording | None]:

@@ -64,9 +64,9 @@ msgstr ""
 msgid "Username and API key are required"
 msgstr ""
 
-#: web/routes/api.py:255 web/routes/auth.py:87 web/routes/scrobbler.py:164
-#: web/routes/scrobbler.py:216 web/routes/scrobbler.py:256
-#: web/routes/scrobbler.py:279
+#: web/routes/api.py:255 web/routes/auth.py:87 web/routes/scrobbler.py:163
+#: web/routes/scrobbler.py:215 web/routes/scrobbler.py:255
+#: web/routes/scrobbler.py:278
 msgid "Failed to save credentials"
 msgstr ""
 
@@ -155,7 +155,7 @@ msgid "Artist and title are required"
 msgstr ""
 
 #: web/routes/api.py:994 web/routes/scrobbler.py:103
-#: web/routes/scrobbler.py:125 web/routes/scrobbler.py:191
+#: web/routes/scrobbler.py:125 web/routes/scrobbler.py:190
 msgid "The listen source is not configured"
 msgstr ""
 
@@ -370,53 +370,53 @@ msgstr ""
 msgid "Turn the dry run off before sending its plays."
 msgstr ""
 
-#: web/routes/scrobbler.py:157
+#: web/routes/scrobbler.py:156
 #, python-format
 msgid ""
 "Save %(source)s as the listen source first, then connect: the approval is"
 " for the saved source."
 msgstr ""
 
-#: web/routes/scrobbler.py:167
+#: web/routes/scrobbler.py:166
 msgid "Save your username first."
 msgstr ""
 
-#: web/routes/scrobbler.py:169
+#: web/routes/scrobbler.py:168
 msgid "ListenBrainz connects with your user token, not with an approval page."
 msgstr ""
 
-#: web/routes/scrobbler.py:172 web/routes/scrobbler.py:194
+#: web/routes/scrobbler.py:171 web/routes/scrobbler.py:193
 msgid "Enter the API secret of your Last.fm API account first."
 msgstr ""
 
-#: web/routes/scrobbler.py:178 web/routes/scrobbler.py:201
-#: web/routes/scrobbler.py:239
+#: web/routes/scrobbler.py:177 web/routes/scrobbler.py:200
+#: web/routes/scrobbler.py:238
 #, python-format
 msgid "%(source)s refused the request: %(error)s"
 msgstr ""
 
-#: web/routes/scrobbler.py:188
+#: web/routes/scrobbler.py:187
 msgid "No token provided"
 msgstr ""
 
-#: web/routes/scrobbler.py:206
+#: web/routes/scrobbler.py:205
 #, python-format
 msgid ""
 "You approved access as %(name)s, but the username in Settings is "
 "%(user)s. Connect again as %(user)s."
 msgstr ""
 
-#: web/routes/scrobbler.py:231 web/static/js/modules/scrobbler.js:522
+#: web/routes/scrobbler.py:230 web/static/js/modules/scrobbler.js:522
 msgid "Paste your ListenBrainz user token first."
 msgstr ""
 
-#: web/routes/scrobbler.py:241
+#: web/routes/scrobbler.py:240
 msgid ""
 "ListenBrainz says this token is not valid. Copy it again from "
 "listenbrainz.org/settings."
 msgstr ""
 
-#: web/routes/scrobbler.py:246
+#: web/routes/scrobbler.py:245
 #, python-format
 msgid ""
 "This token belongs to %(name)s, but the username in Settings is %(user)s."

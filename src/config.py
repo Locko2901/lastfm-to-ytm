@@ -11,7 +11,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 from .notify import parse_apprise_urls
-from .sources.names import DEFAULT_SOURCE, LISTENBRAINZ_API_URL, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES
+from .sources.names import DEFAULT_SOURCE, LISTENBRAINZ_API_URL, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, listenbrainz_api_url
 
 PROJECT_ROOT = Path(__file__).parent.parent
 
@@ -650,7 +650,6 @@ class Settings:
         scrobbler_db_file = _runtime_file("SCROBBLER_DB_FILE", "scrobbler.db")
         listenbrainz_token = (_strip_inline_comment(os.getenv("LISTENBRAINZ_TOKEN")) or "").strip()
         listenbrainz_token_user = (_strip_inline_comment(os.getenv("LISTENBRAINZ_TOKEN_USER")) or "").strip()
-        listenbrainz_api_url = (_strip_inline_comment(os.getenv("LISTENBRAINZ_API_URL")) or "").strip().rstrip("/") or LISTENBRAINZ_API_URL
         mbid_cache_file = _runtime_file("MBID_CACHE_FILE", ".mbid_cache.json")
 
         return Settings(
@@ -728,7 +727,7 @@ class Settings:
             listenbrainz_user=listenbrainz_user,
             listenbrainz_token=listenbrainz_token,
             listenbrainz_token_user=listenbrainz_token_user,
-            listenbrainz_api_url=listenbrainz_api_url,
+            listenbrainz_api_url=listenbrainz_api_url(_strip_inline_comment(os.getenv("LISTENBRAINZ_API_URL"))),
             mbid_cache_file=mbid_cache_file,
         )
 

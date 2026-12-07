@@ -598,20 +598,22 @@ def test_the_token_of_another_account_than_the_form_names_is_refused(scrobbler):
 
 
 def test_a_token_is_checked_at_the_address_in_env_when_no_settings_are_saved(scrobbler, monkeypatch):
+    import src.sources
     from web.routes import scrobbler as routes
 
     scrobbler.env_file.write_text("LISTENBRAINZ_API_URL=http://127.0.0.1:9/lb/\n", encoding="utf-8")
     monkeypatch.setattr(routes, "load_settings", lambda **_kw: None)
     built = []
 
-    def client(user, token="", *, api_url, **_kwargs):
-        built.append((user, token, api_url))
+    def client(user, token="", *, api_url, max_retries, **_kwargs):
+        built.append((user, token, api_url, max_retries))
         return scrobbler.fake
 
-    monkeypatch.setattr(routes, "ListenBrainzClient", client)
+    monkeypatch.setattr(src.sources, "ListenBrainzClient", client)
+    monkeypatch.setattr(routes, "build_listenbrainz", src.sources.build_listenbrainz)
     resp = scrobbler.client.post("/api/scrobbler/auth/token", json={"token": "TKN", "user": ""})
     assert resp.get_json()["filled_user"] is True
-    assert built == [("", "", "http://127.0.0.1:9/lb")]
+    assert built == [("", "", "http://127.0.0.1:9/lb", 5)]
 
 
 def test_the_web_flow_connects_only_the_saved_source(scrobbler):

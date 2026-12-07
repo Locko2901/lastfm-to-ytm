@@ -74,6 +74,11 @@ def musicbrainz(transport):
     return MusicBrainzSearch(transport=transport, pacer=no_wait, sleep=lambda _s: None)
 
 
+def metadata_of(lb, transport, mbids):
+    """Metadata from the fake ListenBrainz (Labs too) and the fake MusicBrainz."""
+    return Metadata(lb, musicbrainz(transport), mbids, labs=lb)
+
+
 def listenbrainz(token="", mapped=None, recording_tags=None, artist_tags=None):
     """ListenBrainz through a fake transport: the mapper finds ``mapped`` ({(artist, title): mbid}); tags by MBID."""
     mapped, recording_tags, artist_tags = mapped or {}, recording_tags or {}, artist_tags or {}
@@ -170,7 +175,7 @@ def test_tracks_left_keep_their_known_tags_and_nothing_is_stored_as_missing(tmp_
     tag_cache.set("C", "Sea", [{"name": "jungle", "count": 60}, {"name": "seen live", "count": 5}])  # Last.fm's, of 2.x
     before = dict(tag_cache.items())
     transport = shedding_but({"Song": "m1"})
-    metadata = Metadata(listenbrainz(recording_tags={"m1": [BREAKCORE]}), musicbrainz(transport), MbidCache(str(tmp_path / "mbid.json")))
+    metadata = metadata_of(listenbrainz(recording_tags={"m1": [BREAKCORE]}), transport, MbidCache(str(tmp_path / "mbid.json")))
     tracks = scrobbles(("Known", "Song"), ("B", "Bee"), ("C", "Sea"), ("D", "Dee"), ("E", "Eee"))
 
     with caplog.at_level(logging.INFO):
@@ -194,7 +199,7 @@ def test_tracks_left_keep_their_known_tags_and_nothing_is_stored_as_missing(tmp_
 
     # The next run, with MusicBrainz answering again, looks the four up (and only them).
     transport = shedding_but({"Bee": "m2", "Sea": "m3", "Dee": "m4", "Eee": "m5"})
-    metadata = Metadata(listenbrainz(), musicbrainz(transport), MbidCache(str(tmp_path / "mbid.json")))
+    metadata = metadata_of(listenbrainz(), transport, MbidCache(str(tmp_path / "mbid.json")))
     resolve_tags_for_tracks(tracks, tag_cache, metadata)
     assert [q.split('"')[1] for q in transport.queries] == ["Bee", "Sea", "Dee", "Eee"]
     assert all(current_entry(e) for _k, e in tag_cache.items())
@@ -213,7 +218,7 @@ def test_listenbrainz_and_what_the_cache_knows_go_on_after_the_searches_stop(tmp
         artist_tags={"a-gone": [{"tag": "jungle", "count": 4}]},
     )
     transport = shedding_but({})
-    metadata = Metadata(lb, musicbrainz(transport), mbids)
+    metadata = metadata_of(lb, transport, mbids)
 
     tags = metadata.tags([("X", "One"), ("Y", "Two"), ("Z", "Three"), ("Mapped", "Song"), ("Gone", "Unknown"), ("Lost", "Unknown"), ("W", "Four")])
 
@@ -244,9 +249,7 @@ def test_the_custom_playlist_sync_goes_on_with_the_tags_already_known(tmp_path, 
     monkeypatch.setattr(
         tag_sync,
         "build_metadata",
-        lambda _settings, **_k: Metadata(
-            listenbrainz(recording_tags={"m1": [BREAKCORE]}), musicbrainz(transport), MbidCache(str(tmp_path / "mbid.json"))
-        ),
+        lambda _settings, **_k: metadata_of(listenbrainz(recording_tags={"m1": [BREAKCORE]}), transport, MbidCache(str(tmp_path / "mbid.json"))),
     )
     monkeypatch.setattr(tag_sync, "recent_listens", lambda *_a, **_k: list(recents))  # backfill finds nothing more
     monkeypatch.setattr(tag_sync, "get_existing_playlist_by_name", lambda *_a, **_k: None)

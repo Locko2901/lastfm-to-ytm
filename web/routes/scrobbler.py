@@ -14,7 +14,6 @@ from src.config import Settings
 from src.scrobbler.store import ALL_STATUSES, FAILED, OPEN_STATUSES, SCROBBLED, SKIPPED, WOULD_SCROBBLE
 from src.sources import (
     LISTENBRAINZ,
-    LISTENBRAINZ_API_URL,
     SOURCE_LASTFM,
     SOURCE_LISTENBRAINZ,
     SOURCE_NAMES,
@@ -22,9 +21,10 @@ from src.sources import (
     TokenPending,
     build_audioscrobbler,
     build_listenbrainz,
+    listenbrainz_api_url,
     source_label,
 )
-from src.sources.listenbrainz import ListenBrainzClient, session_transport
+from src.sources.listenbrainz import ListenBrainzClient
 
 from ..services import scrobbler as service
 from ..services.data import load_settings
@@ -137,11 +137,10 @@ def _http_session(settings: Settings) -> requests.Session | None:
 
 
 def _token_checker(settings: Settings | None) -> ListenBrainzClient:
-    """A ListenBrainz client to check tokens with, also before any username is saved (address from ``.env``)."""
-    if settings is not None:
-        return build_listenbrainz(settings, _http_session(settings), token="")
-    api_url = parse_env_file().get("LISTENBRAINZ_API_URL", "").strip().rstrip("/") or LISTENBRAINZ_API_URL
-    return ListenBrainzClient("", api_url=api_url, transport=session_transport(requests.Session()))
+    """A ListenBrainz client to check tokens with, also before any username is saved (the defaults and the address in ``.env``)."""
+    if settings is None:
+        return build_listenbrainz(Settings(), token="", api_url=listenbrainz_api_url(parse_env_file().get("LISTENBRAINZ_API_URL")))
+    return build_listenbrainz(settings, _http_session(settings), token="")
 
 
 @scrobbler_bp.route("/auth/start", methods=["POST"])

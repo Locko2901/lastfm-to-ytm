@@ -36,9 +36,9 @@ from .base import (
     recent_with_diversity,
 )
 from .listenbrainz import CAPABILITIES as LISTENBRAINZ
-from .listenbrainz import ListenBrainzClient
+from .listenbrainz import LABS_URL, ListenBrainzClient
 from .listenbrainz import session_transport as listenbrainz_transport
-from .names import DEFAULT_SOURCE, LISTENBRAINZ_API_URL, SOURCE_LASTFM, SOURCE_LIBREFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES
+from .names import DEFAULT_SOURCE, LISTENBRAINZ_API_URL, SOURCE_LASTFM, SOURCE_LIBREFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, listenbrainz_api_url
 
 if TYPE_CHECKING:
     from ..config import Settings
@@ -57,12 +57,22 @@ def source_label(name: str) -> str:
     return caps.label if caps else name
 
 
-def build_listenbrainz(settings: Settings, session: requests.Session | None = None, token: str | None = None) -> ListenBrainzClient:
-    """A ListenBrainz client for the configured user, token and address."""
+def build_listenbrainz(
+    settings: Settings,
+    session: requests.Session | None = None,
+    *,
+    token: str | None = None,
+    api_url: str | None = None,
+) -> ListenBrainzClient:
+    """The one way to build a ListenBrainz client: the configured user, token, address and retries, through ``session``.
+
+    ``token`` and ``api_url`` replace the configured ones (the token check
+    sends the token per call; metadata and Labs have their own addresses).
+    """
     return ListenBrainzClient(
         settings.listenbrainz_user,
         settings.listenbrainz_token if token is None else token,
-        api_url=settings.listenbrainz_api_url,
+        api_url=settings.listenbrainz_api_url if api_url is None else api_url,
         max_retries=settings.source_max_retries,
         transport=listenbrainz_transport(session or requests.Session()),
     )
@@ -104,16 +114,13 @@ def build_metadata(settings: Settings, session: requests.Session | None = None) 
     """Tags and similar tracks from ListenBrainz and MusicBrainz (ListenBrainz's mapper when a token is set)."""
     from .metadata import MbidCache, Metadata, MusicBrainzSearch, requests_mb_transport
 
-    lb = ListenBrainzClient(
-        settings.listenbrainz_user,
-        settings.listenbrainz_token,
-        max_retries=settings.source_max_retries,
-        transport=listenbrainz_transport(session or requests.Session()),
-    )
     return Metadata(
-        lb,
+        # ListenBrainz itself even when the listens come from another server with its API
+        # (LISTENBRAINZ_API_URL): the mapper, the MusicBrainz metadata and the radio are only there.
+        build_listenbrainz(settings, session, api_url=LISTENBRAINZ_API_URL),
         MusicBrainzSearch(transport=requests_mb_transport(session)),
         MbidCache(settings.mbid_cache_file),
+        labs=build_listenbrainz(settings, session, token="", api_url=LABS_URL),
         min_share=max(0, settings.tag_min_count) / 100,
     )
 
@@ -151,6 +158,7 @@ __all__ = [
     "build_metadata",
     "build_source",
     "iter_batches",
+    "listenbrainz_api_url",
     "recent_listens",
     "recent_with_diversity",
     "source_label",

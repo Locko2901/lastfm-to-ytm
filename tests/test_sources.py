@@ -17,11 +17,15 @@ from src.sources import (
     SOURCES,
     AudioscrobblerClient,
     ListenBrainzClient,
+    build_listenbrainz,
+    build_metadata,
     build_source,
+    listenbrainz_api_url,
     recent_with_diversity,
     source_label,
 )
 from src.sources.http import Pacer, header_seconds, user_agent
+from src.sources.listenbrainz import LABS_URL
 
 pytestmark = pytest.mark.usefixtures("no_network")
 
@@ -95,6 +99,35 @@ def test_the_settings_and_the_clients_share_one_set_of_names():
     assert tuple(SOURCES) == SOURCE_NAMES == (LISTENBRAINZ.name, LIBREFM.capabilities.name, LASTFM.capabilities.name)
     assert Settings().scrobble_source == DEFAULT_SOURCE == SOURCE_LISTENBRAINZ
     assert Settings().listenbrainz_api_url == ListenBrainzClient("me").api_url == LISTENBRAINZ_API_URL
+
+
+def test_the_listenbrainz_address_is_read_one_way():
+    assert listenbrainz_api_url(None) == listenbrainz_api_url("  ") == LISTENBRAINZ_API_URL
+    assert listenbrainz_api_url(" https://koito.example/apis/listenbrainz/ ") == "https://koito.example/apis/listenbrainz"
+
+
+def test_every_listenbrainz_client_is_built_one_way_and_metadata_asks_listenbrainz_itself(monkeypatch, tmp_path):
+    from src import sources
+
+    monkeypatch.setattr(sources, "listenbrainz_transport", lambda session: ("through", session))
+    session = object()
+    settings = Settings(
+        listenbrainz_user="me",
+        listenbrainz_token="TOKEN",
+        listenbrainz_api_url="https://koito.example/apis/listenbrainz",
+        source_max_retries=2,
+        mbid_cache_file=str(tmp_path / "mbid.json"),
+    )
+
+    def shape(client):
+        return client.user, client.token, client.api_url, client.max_retries, client._transport
+
+    koito = "https://koito.example/apis/listenbrainz"
+    assert shape(build_listenbrainz(settings, session)) == ("me", "TOKEN", koito, 2, ("through", session))
+    assert shape(build_listenbrainz(settings, session, token="", api_url=LABS_URL)) == ("me", "", LABS_URL, 2, ("through", session))
+    meta = build_metadata(settings, session)
+    assert shape(meta.lb) == ("me", "TOKEN", LISTENBRAINZ_API_URL, 2, ("through", session))
+    assert shape(meta.labs) == ("me", "", LABS_URL, 2, ("through", session))
 
 
 class Pages:

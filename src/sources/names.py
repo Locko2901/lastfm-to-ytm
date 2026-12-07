@@ -12,3 +12,8 @@ SOURCE_LASTFM = "lastfm"
 SOURCE_NAMES = (SOURCE_LISTENBRAINZ, SOURCE_LIBREFM, SOURCE_LASTFM)
 DEFAULT_SOURCE = SOURCE_LISTENBRAINZ
 LISTENBRAINZ_API_URL = "https://api.listenbrainz.org"
+
+
+def listenbrainz_api_url(raw: str | None) -> str:
+    """The ListenBrainz API address a ``LISTENBRAINZ_API_URL`` value names: without a trailing slash, ListenBrainz's own when empty."""
+    return (raw or "").strip().rstrip("/") or LISTENBRAINZ_API_URL
