@@ -40,6 +40,7 @@ from .base import (
     between,
     capped,
     check_batch,
+    iter_batches,
     unique_new,
 )
 from .http import (
@@ -367,8 +368,8 @@ class ListenBrainzClient:
         artists as a list; both come back keyed by MBID.
         """
         found: dict[str, Any] = {}
-        for i in range(0, len(mbids), METADATA_BATCH_SIZE):
-            chunk = [m for m in mbids[i : i + METADATA_BATCH_SIZE] if m]
+        for batch in iter_batches(mbids, METADATA_BATCH_SIZE):
+            chunk = [m for m in batch if m]
             if not chunk:
                 continue
             resp = self._request("GET", f"/1/metadata/{entity}/", params={f"{entity}_mbids": ",".join(chunk), "inc": inc})

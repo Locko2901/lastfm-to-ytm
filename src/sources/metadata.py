@@ -37,9 +37,9 @@ from ..cache import JSONCache
 from ..scrobbler.matching import MATCH, artist_keys, compare, track_key
 from ..search.normalization import RE_ARTIST_SPLIT, match_key
 from ..search.queries import title_core
-from .base import SourceError, SourceUnavailable
+from .base import SourceError, SourceUnavailable, iter_batches
 from .http import JsonResponse, Pacer, Retry, header_seconds, pacer_for, retry_call, send_json
-from .listenbrainz import ListenBrainzClient
+from .listenbrainz import LOOKUP_BATCH_SIZE, ListenBrainzClient
 
 log = logging.getLogger(__name__)
 
@@ -443,8 +443,7 @@ class Metadata:
 
     def _lookup_listenbrainz(self, todo: Sequence[tuple[str, str]]) -> dict[tuple[str, str], Recording]:
         found: dict[tuple[str, str], Recording] = {}
-        for i in range(0, len(todo), 50):
-            chunk = list(todo[i : i + 50])
+        for chunk in iter_batches(todo, LOOKUP_BATCH_SIZE):
             try:
                 results = self.lb.lookup_recordings(chunk)
             except SourceError as e:

@@ -11,7 +11,7 @@ from __future__ import annotations
 
 from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Protocol, TypeVar
 
 from ..cache import track_id
 from ..listens.scrobble import Scrobble
@@ -169,8 +169,11 @@ def check_batch(entries: Sequence[SubmitEntry], size: int, call: str) -> bool:
     return bool(entries)
 
 
-def iter_batches(items: Sequence[Any], size: int) -> list[Sequence[Any]]:
-    """Split ``items`` into consecutive chunks of at most ``size``."""
+Item = TypeVar("Item")
+
+
+def iter_batches(items: Sequence[Item], size: int) -> list[Sequence[Item]]:
+    """Split ``items`` into consecutive chunks of at most ``size`` (at least 1)."""
     size = max(1, size)
     return [items[i : i + size] for i in range(0, len(items), size)]
 

@@ -305,6 +305,15 @@ def test_recordings_use_the_listenbrainz_mapper_then_the_search_and_cache_both(t
     assert mb.calls == [("B", "Wrong"), ("C", "Nothing")]
 
 
+def test_the_mapper_is_asked_in_batches_of_its_lookup_size(tmp_path, monkeypatch):
+    import src.sources.metadata as metadata_module
+
+    monkeypatch.setattr(metadata_module, "LOOKUP_BATCH_SIZE", 2)
+    meta, lb, _ = metadata(tmp_path)
+    meta.recordings([("A", f"Song {i}") for i in range(5)])
+    assert [len(batch) for batch in lb.lookups] == [2, 2, 1]
+
+
 def test_without_a_token_only_the_search_is_used(tmp_path):
     meta, lb, _mb = metadata(tmp_path, FakeLB(token=""), FakeMB(recordings={("A", "Song"): Recording("m1")}))
     assert meta.recordings([("A", "Song")]) == {("A", "Song"): Recording("m1")}
