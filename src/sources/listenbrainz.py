@@ -157,7 +157,6 @@ class ListenBrainzClient:
         transport: Transport | None = None,
         pacer: Pacer | None = None,
         sleep: Callable[[float], None] = time.sleep,
-        clock: Callable[[], float] = time.monotonic,
     ):
         self._user = user
         self.token = token
@@ -166,7 +165,6 @@ class ListenBrainzClient:
         self._transport = transport or session_transport(requests.Session())
         self._pacer = pacer or pacer_for(urlsplit(self.api_url).netloc or self.api_url, MIN_CALL_INTERVAL_SECONDS)
         self._sleep = sleep
-        self._clock = clock
 
     @property
     def capabilities(self) -> Capabilities:

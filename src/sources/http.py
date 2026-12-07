@@ -244,11 +244,3 @@ def enable_ipv4_only() -> None:
     if not _ipv4_enabled:
         socket.getaddrinfo = _getaddrinfo_ipv4_only
         _ipv4_enabled = True
-
-
-def disable_ipv4_only() -> None:
-    """Restore dual-stack lookups."""
-    global _ipv4_enabled
-    if _ipv4_enabled:
-        socket.getaddrinfo = _orig_getaddrinfo
-        _ipv4_enabled = False

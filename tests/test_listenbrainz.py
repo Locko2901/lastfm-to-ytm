@@ -69,7 +69,7 @@ def make(routes, token="TOKEN", clock=None):
     clock = clock or Clock()
     transport = FakeTransport(routes)
     pacer = Pacer(1.0, clock=clock.now, sleep=clock.sleep)
-    client = ListenBrainzClient("me", token, transport=transport, pacer=pacer, sleep=clock.sleep, clock=clock.now, max_retries=3)
+    client = ListenBrainzClient("me", token, transport=transport, pacer=pacer, sleep=clock.sleep, max_retries=3)
     return client, transport, clock
 
 
