@@ -597,8 +597,6 @@ export function startDataWatcher() {
   })
 }
 
-export function stopDataWatcher() {}
-
 function showDataUpdateBanner() {
   insertBanner(
     "dataUpdateBanner",

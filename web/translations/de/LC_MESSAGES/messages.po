@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 12:12+0100\n"
+"POT-Creation-Date: 2026-12-07 12:13+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -652,27 +652,27 @@ msgstr "Nicht eingerichtet"
 msgid "Error"
 msgstr "Fehler"
 
-#: web/static/js/modules/cacheAdmin.js:110
+#: web/static/js/modules/cacheAdmin.js:108
 #, python-format
 msgid "%(total)s entries · %(found)s found · %(nf)s not-found"
 msgstr "%(total)s Einträge · %(found)s gefunden · %(nf)s nicht gefunden"
 
-#: web/static/js/modules/cacheAdmin.js:118
+#: web/static/js/modules/cacheAdmin.js:116
 #, python-format
 msgid "%(total)s entries · %(with)s with tags · %(empty)s empty"
 msgstr "%(total)s Einträge · %(with)s mit Tags · %(empty)s ohne"
 
-#: web/static/js/modules/cacheAdmin.js:127
+#: web/static/js/modules/cacheAdmin.js:125
 #, python-format
 msgid "%(n)s playlists · %(v)s cached video IDs"
 msgstr "%(n)s Playlists · %(v)s gecachte Video-IDs"
 
-#: web/static/js/modules/cacheAdmin.js:144
-#: web/static/js/modules/cacheAdmin.js:198
+#: web/static/js/modules/cacheAdmin.js:142
+#: web/static/js/modules/cacheAdmin.js:196
 msgid "No entries."
 msgstr "Keine Einträge."
 
-#: web/static/js/modules/cacheAdmin.js:154 web/static/js/modules/modals.js:697
+#: web/static/js/modules/cacheAdmin.js:152 web/static/js/modules/modals.js:697
 #: web/static/js/modules/modals.js:698
 #: web/templates/partials/_panel_notfound.html:32
 #: web/templates/partials/_panel_tags.html:24
@@ -680,37 +680,37 @@ msgstr "Keine Einträge."
 msgid "Not Found"
 msgstr "Nicht gefunden"
 
-#: web/static/js/modules/cacheAdmin.js:155 web/static/js/modules/modals.js:693
+#: web/static/js/modules/cacheAdmin.js:153 web/static/js/modules/modals.js:693
 #: web/templates/partials/_custompl_tracks.html:22
 #: web/templates/partials/_panel_playlist.html:98
 msgid "Cached"
 msgstr "Im Cache"
 
-#: web/static/js/modules/cacheAdmin.js:181
-#: web/static/js/modules/cacheAdmin.js:240
+#: web/static/js/modules/cacheAdmin.js:179
+#: web/static/js/modules/cacheAdmin.js:238
 #: web/templates/partials/_modal_cache_admin.html:62
 #: web/templates/partials/_modal_cache_admin.html:98
 msgid "selected"
 msgstr "ausgewählt"
 
-#: web/static/js/modules/cacheAdmin.js:214 web/static/js/modules/modals.js:812
+#: web/static/js/modules/cacheAdmin.js:212 web/static/js/modules/modals.js:812
 msgid "No tags"
 msgstr "Keine Tags"
 
-#: web/static/js/modules/cacheAdmin.js:252
+#: web/static/js/modules/cacheAdmin.js:250
 msgid "No cached playlists."
 msgstr "Keine gecachten Playlists."
 
-#: web/static/js/modules/cacheAdmin.js:267 web/static/js/modules/history.js:965
+#: web/static/js/modules/cacheAdmin.js:265 web/static/js/modules/history.js:965
 #: web/static/js/modules/settings.js:858
 msgid "tracks"
 msgstr "Tracks"
 
-#: web/static/js/modules/cacheAdmin.js:271
+#: web/static/js/modules/cacheAdmin.js:269
 msgid "Remove from cache"
 msgstr "Aus dem Cache entfernen"
 
-#: web/static/js/modules/cacheAdmin.js:282
+#: web/static/js/modules/cacheAdmin.js:280
 #: web/static/js/modules/customExport.js:265
 #: web/templates/partials/_modal_cache_admin.html:44
 #: web/templates/partials/_modal_cache_admin.html:74
@@ -730,28 +730,28 @@ msgstr "Aus dem Cache entfernen"
 msgid "Loading..."
 msgstr "Lädt..."
 
-#: web/static/js/modules/cacheAdmin.js:283
+#: web/static/js/modules/cacheAdmin.js:281
 msgid "Failed to load tracks."
 msgstr "Tracks konnten nicht geladen werden."
 
-#: web/static/js/modules/cacheAdmin.js:285
+#: web/static/js/modules/cacheAdmin.js:283
 msgid "No cached tracks."
 msgstr "Keine gecachten Tracks."
 
-#: web/static/js/modules/cacheAdmin.js:295 web/static/js/modules/playlists.js:9
+#: web/static/js/modules/cacheAdmin.js:293 web/static/js/modules/playlists.js:9
 msgid "Unknown"
 msgstr "Unbekannt"
 
-#: web/static/js/modules/cacheAdmin.js:300
+#: web/static/js/modules/cacheAdmin.js:298
 msgid "Remove from cached template"
 msgstr "Aus gecachter Vorlage entfernen"
 
-#: web/static/js/modules/cacheAdmin.js:348
+#: web/static/js/modules/cacheAdmin.js:346
 #, python-format
 msgid "Failed to load cache data: %(msg)s"
 msgstr "Cache-Daten konnten nicht geladen werden: %(msg)s"
 
-#: web/static/js/modules/cacheAdmin.js:357
+#: web/static/js/modules/cacheAdmin.js:351
 msgid ""
 "Delete ALL search cache entries? Tracks will be re-searched on the next "
 "sync."
@@ -759,48 +759,48 @@ msgstr ""
 "ALLE Such-Cache-Einträge löschen? Tracks werden bei der nächsten "
 "Synchronisierung erneut gesucht."
 
-#: web/static/js/modules/cacheAdmin.js:360
+#: web/static/js/modules/cacheAdmin.js:354
 #, python-format
 msgid "Cleared %(n)s search cache entries"
 msgstr "%(n)s Such-Cache-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:368
+#: web/static/js/modules/cacheAdmin.js:362
 msgid "Delete all not-found search cache entries?"
 msgstr "Alle „nicht gefunden“-Such-Cache-Einträge löschen?"
 
-#: web/static/js/modules/cacheAdmin.js:371
+#: web/static/js/modules/cacheAdmin.js:365
 #, python-format
 msgid "Cleared %(n)s not-found entries"
 msgstr "%(n)s „nicht gefunden“-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:381
+#: web/static/js/modules/cacheAdmin.js:375
 #, python-format
 msgid "Delete %(n)s selected search cache entries?"
 msgstr "%(n)s ausgewählte Such-Cache-Einträge löschen?"
 
-#: web/static/js/modules/cacheAdmin.js:384
-#: web/static/js/modules/cacheAdmin.js:408
+#: web/static/js/modules/cacheAdmin.js:378
+#: web/static/js/modules/cacheAdmin.js:402
 #, python-format
 msgid "Deleted %(n)s entries"
 msgstr "%(n)s Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:392
+#: web/static/js/modules/cacheAdmin.js:386
 msgid "Delete ALL tag cache entries? Tags will be re-fetched on the next sync."
 msgstr ""
 "ALLE Tag-Cache-Einträge löschen? Tags werden bei der nächsten "
 "Synchronisierung erneut abgerufen."
 
-#: web/static/js/modules/cacheAdmin.js:395
+#: web/static/js/modules/cacheAdmin.js:389
 #, python-format
 msgid "Cleared %(n)s tag cache entries"
 msgstr "%(n)s Tag-Cache-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:405
+#: web/static/js/modules/cacheAdmin.js:399
 #, python-format
 msgid "Delete %(n)s selected tag cache entries?"
 msgstr "%(n)s ausgewählte Tag-Cache-Einträge löschen?"
 
-#: web/static/js/modules/cacheAdmin.js:418
+#: web/static/js/modules/cacheAdmin.js:412
 msgid ""
 "Clear the ENTIRE playlist cache? Your YouTube Music playlists will NOT be"
 " deleted, but the next sync will need to re-discover their IDs."
@@ -809,12 +809,12 @@ msgstr ""
 "NICHT gelöscht, aber die nächste Synchronisierung muss ihre IDs neu "
 "ermitteln."
 
-#: web/static/js/modules/cacheAdmin.js:424
+#: web/static/js/modules/cacheAdmin.js:418
 #, python-format
 msgid "Cleared %(n)s playlist cache entries"
 msgstr "%(n)s Playlist-Cache-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:433
+#: web/static/js/modules/cacheAdmin.js:427
 #, python-format
 msgid ""
 "Remove playlist '%(n)s' from the cache? The actual YTM playlist is left "
@@ -823,12 +823,12 @@ msgstr ""
 "Playlist „%(n)s“ aus dem Cache entfernen? Die eigentliche YTM-Playlist "
 "bleibt unangetastet."
 
-#: web/static/js/modules/cacheAdmin.js:436
+#: web/static/js/modules/cacheAdmin.js:430
 #, python-format
 msgid "Removed '%(n)s' from playlist cache"
 msgstr "„%(n)s“ aus dem Playlist-Cache entfernt"
 
-#: web/static/js/modules/cacheAdmin.js:448
+#: web/static/js/modules/cacheAdmin.js:442
 msgid "Removed track from cached template"
 msgstr "Track aus gecachter Vorlage entfernt"
 
@@ -993,7 +993,7 @@ msgstr "Eingebaute Formate wiederhergestellt"
 msgid "Failed to restore defaults"
 msgstr "Standards konnten nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:122
+#: web/static/js/modules/customPlaylists.js:118
 msgid ""
 "No listening history available yet. Enable the local history database or "
 "run a sync to populate options."
@@ -1001,118 +1001,118 @@ msgstr ""
 "Noch kein Hörverlauf verfügbar. Aktiviere die lokale Verlaufsdatenbank "
 "oder starte eine Synchronisierung, um Optionen zu füllen."
 
-#: web/static/js/modules/customPlaylists.js:261
+#: web/static/js/modules/customPlaylists.js:257
 msgid "Edit Custom Playlist"
 msgstr "Benutzerdefinierte Playlist bearbeiten"
 
-#: web/static/js/modules/customPlaylists.js:285
+#: web/static/js/modules/customPlaylists.js:281
 #: web/templates/partials/_modals.html:419
 msgid "Add Custom Playlist"
 msgstr "Benutzerdefinierte Playlist hinzufügen"
 
-#: web/static/js/modules/customPlaylists.js:338
+#: web/static/js/modules/customPlaylists.js:334
 msgid "Please enter a playlist name"
 msgstr "Bitte einen Playlist-Namen eingeben"
 
-#: web/static/js/modules/customPlaylists.js:343
+#: web/static/js/modules/customPlaylists.js:339
 msgid "Please enter at least one artist"
 msgstr "Bitte mindestens einen Künstler eingeben"
 
-#: web/static/js/modules/customPlaylists.js:348
+#: web/static/js/modules/customPlaylists.js:344
 #: web/static/js/modules/modals.js:504
 msgid "Please enter at least one tag"
 msgstr "Bitte mindestens einen Tag eingeben"
 
-#: web/static/js/modules/customPlaylists.js:417
+#: web/static/js/modules/customPlaylists.js:413
 msgid "Custom playlist saved!"
 msgstr "Benutzerdefinierte Playlist gespeichert!"
 
-#: web/static/js/modules/customPlaylists.js:421
+#: web/static/js/modules/customPlaylists.js:417
 msgid "Failed to save custom playlist"
 msgstr "Benutzerdefinierte Playlist konnte nicht gespeichert werden"
 
-#: web/static/js/modules/customPlaylists.js:457
+#: web/static/js/modules/customPlaylists.js:453
 msgid "Custom playlist deleted"
 msgstr "Benutzerdefinierte Playlist gelöscht"
 
-#: web/static/js/modules/customPlaylists.js:461
+#: web/static/js/modules/customPlaylists.js:457
 msgid "Failed to delete custom playlist"
 msgstr "Benutzerdefinierte Playlist konnte nicht gelöscht werden"
 
-#: web/static/js/modules/customPlaylists.js:502
+#: web/static/js/modules/customPlaylists.js:498
 #: web/static/js/modules/history.js:312
 msgid "Failed to load tracks"
 msgstr "Tracks konnten nicht geladen werden"
 
-#: web/static/js/modules/customPlaylists.js:514
+#: web/static/js/modules/customPlaylists.js:510
 #: web/templates/partials/_panel_custompl.html:72
 msgid "blacklisted"
 msgstr "auf Sperrliste"
 
-#: web/static/js/modules/customPlaylists.js:551
+#: web/static/js/modules/customPlaylists.js:547
 msgid "Track already blacklisted"
 msgstr "Track steht bereits auf der Sperrliste"
 
-#: web/static/js/modules/customPlaylists.js:552
+#: web/static/js/modules/customPlaylists.js:548
 #, python-format
 msgid "%(title)s blacklisted from %(playlist)s"
 msgstr "%(title)s in %(playlist)s gesperrt"
 
-#: web/static/js/modules/customPlaylists.js:553
+#: web/static/js/modules/customPlaylists.js:549
 #: web/static/js/modules/modals.js:479 web/static/js/modules/modals.js:488
 msgid "Failed to blacklist track"
 msgstr "Track konnte nicht auf die Sperrliste gesetzt werden"
 
-#: web/static/js/modules/customPlaylists.js:559
+#: web/static/js/modules/customPlaylists.js:555
 #, python-format
 msgid "%(title)s restored in %(playlist)s"
 msgstr "%(title)s in %(playlist)s wiederhergestellt"
 
-#: web/static/js/modules/customPlaylists.js:560
+#: web/static/js/modules/customPlaylists.js:556
 msgid "Failed to restore track"
 msgstr "Track konnte nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:566
+#: web/static/js/modules/customPlaylists.js:562
 msgid "Artist already blacklisted"
 msgstr "Künstler ist bereits gesperrt"
 
-#: web/static/js/modules/customPlaylists.js:567
+#: web/static/js/modules/customPlaylists.js:563
 #, python-format
 msgid "%(artist)s blacklisted from %(playlist)s"
 msgstr "%(artist)s in %(playlist)s gesperrt"
 
-#: web/static/js/modules/customPlaylists.js:568
+#: web/static/js/modules/customPlaylists.js:564
 msgid "Failed to blacklist artist"
 msgstr "Künstler konnte nicht gesperrt werden"
 
-#: web/static/js/modules/customPlaylists.js:574
+#: web/static/js/modules/customPlaylists.js:570
 #, python-format
 msgid "%(artist)s restored in %(playlist)s"
 msgstr "%(artist)s in %(playlist)s wiederhergestellt"
 
-#: web/static/js/modules/customPlaylists.js:575
+#: web/static/js/modules/customPlaylists.js:571
 msgid "Failed to restore artist"
 msgstr "Künstler konnte nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:636
-#: web/static/js/modules/customPlaylists.js:695
+#: web/static/js/modules/customPlaylists.js:632
+#: web/static/js/modules/customPlaylists.js:691
 msgid "Syncing"
 msgstr "Synchronisiere"
 
-#: web/static/js/modules/customPlaylists.js:643
-#: web/static/js/modules/customPlaylists.js:695
+#: web/static/js/modules/customPlaylists.js:639
+#: web/static/js/modules/customPlaylists.js:691
 msgid "Previewing"
 msgstr "Vorschau läuft"
 
-#: web/static/js/modules/customPlaylists.js:691
+#: web/static/js/modules/customPlaylists.js:687
 msgid "Previewing all custom playlists..."
 msgstr "Vorschau für alle benutzerdefinierten Playlists..."
 
-#: web/static/js/modules/customPlaylists.js:691
+#: web/static/js/modules/customPlaylists.js:687
 msgid "Syncing all custom playlists..."
 msgstr "Synchronisiere alle benutzerdefinierten Playlists..."
 
-#: web/static/js/modules/customPlaylists.js:695
+#: web/static/js/modules/customPlaylists.js:691
 msgid "playlist(s)"
 msgstr "Playlist(s)"
 
@@ -2812,11 +2812,11 @@ msgstr "Gestoppt"
 msgid "Sync stopped"
 msgstr "Synchronisierung gestoppt"
 
-#: web/static/js/modules/sync.js:614
+#: web/static/js/modules/sync.js:612
 msgid "Scheduled sync completed! New data available."
 msgstr "Geplante Synchronisierung abgeschlossen! Neue Daten verfügbar."
 
-#: web/static/js/modules/sync.js:615
+#: web/static/js/modules/sync.js:613
 #: web/templates/partials/_modal_cache_admin.html:152
 msgid "Refresh"
 msgstr "Aktualisieren"

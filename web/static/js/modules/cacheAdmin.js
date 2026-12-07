@@ -3,8 +3,6 @@ import { _ } from "./i18n.js"
 import { showModal } from "./modals.js"
 import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, getDateTimePrefsSync, NA, refreshPanel, refreshStats, showToast } from "./utils.js"
 
-const PANELS = ["search", "tags", "playlists"]
-
 const state = {
   search: { items: [], selected: new Set(), filter: "" },
   tags: { items: [], selected: new Set(), filter: "" },
@@ -347,10 +345,6 @@ export async function reloadCacheAdmin() {
   } catch (e) {
     showToast(_("Failed to load cache data: %(msg)s", { msg: e.message || "" }), "error")
   }
-}
-
-export function cacheAdminSwitchTab(tabId) {
-  if (PANELS.includes(tabId)) setActiveTab(tabId)
 }
 
 export async function cacheClearSearchAll() {

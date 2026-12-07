@@ -11,10 +11,6 @@ const loadedPreviews = new Set()
 let selectedSeedArtists = []
 let selectedSeedTracks = []
 
-export function setPlaylistsData(data) {
-  playlistsData = data
-}
-
 function currentSeedMode() {
   return document.getElementById("custompl-discovery-seed")?.value || "artists"
 }
