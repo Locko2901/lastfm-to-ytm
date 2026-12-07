@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, TypeVar, cast
 
 from flask import g, has_request_context
 
@@ -22,6 +23,8 @@ from src.sources.metadata import MbidCache
 from .env import BROWSER_JSON_FILE, ENV_FILE
 
 logger = logging.getLogger(__name__)
+
+_T = TypeVar("_T")
 
 RUN_LOG_FILE = CACHE_DIR / ".last_run_log.json"
 OVERRIDES_FILE = CONFIG_DIR / "search_overrides.json"
@@ -66,6 +69,12 @@ def _get_settings() -> Settings | None:
         except Exception:
             g._settings = None
     return cast("Settings | None", g._settings)
+
+
+def _from_settings(read: Callable[[Settings], _T], default: _T) -> _T:
+    """``read`` of the request's settings, or ``default`` when there are none."""
+    settings = _get_settings()
+    return read(settings) if settings else default
 
 
 def load_run_log() -> dict[str, Any]:
@@ -722,8 +731,7 @@ def load_tag_overrides() -> TagOverrides:
 
 def _legacy_min_count() -> int:
     """2.x's tag rule for cache entries 2.x left behind (Last.fm weights, 0 to 100)."""
-    settings = _get_settings()
-    return settings.tag_min_count if settings else 10
+    return _from_settings(lambda s: s.tag_min_count, 10)
 
 
 def get_tag_stats() -> dict[str, Any]:
@@ -735,8 +743,7 @@ def get_tag_cache_tracks() -> list[dict[str, Any]]:
     """Get tag cache tracks with override annotations, and where to tag the ones without tags on MusicBrainz."""
     cache = load_tag_cache()
     overrides = load_tag_overrides()
-    settings = _get_settings()
-    mbids = MbidCache(settings.mbid_cache_file if settings else str(MBID_CACHE_FILE))
+    mbids = MbidCache(_from_settings(lambda s: s.mbid_cache_file, str(MBID_CACHE_FILE)))
     tracks = []
     seen_keys: set[str] = set()
 
@@ -1192,20 +1199,17 @@ def reset_history_db() -> None:
 
 def is_history_enabled() -> bool:
     """Check if history DB is enabled in settings."""
-    settings = _get_settings()
-    return bool(settings and settings.history_db_enabled)
+    return _from_settings(lambda s: s.history_db_enabled, False)
 
 
 def get_scrobble_source() -> str | None:
     """The configured listen source (``SCROBBLE_SOURCE``, resolved), or None without settings."""
-    settings = _get_settings()
-    return settings.scrobble_source if settings else None
+    return _from_settings(lambda s: s.scrobble_source, None)
 
 
 def is_scrobbler_enabled() -> bool:
     """Check if the history scrobbler is enabled in settings."""
-    settings = _get_settings()
-    return bool(settings and settings.scrobbler_enabled)
+    return _from_settings(lambda s: s.scrobbler_enabled, False)
 
 
 def get_local_scrobble_db() -> LocalScrobbleDB | None:
@@ -1236,8 +1240,7 @@ def reset_local_scrobble_db() -> None:
 
 def is_local_history_enabled() -> bool:
     """Check if the local history DB is enabled in settings."""
-    settings = _get_settings()
-    return bool(settings and settings.use_local_history_db)
+    return _from_settings(lambda s: s.use_local_history_db, False)
 
 
 def get_discovery_seed_options(limit: int = 300) -> dict[str, Any]:

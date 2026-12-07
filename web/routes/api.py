@@ -1025,11 +1025,28 @@ _ALLOWED_IMAGE_DOMAINS = frozenset(
     {
         "lastfm.freetls.fastly.net",
         "lastfm-img2.akamaized.net",
-        "i.scdn.co",
         "coverartarchive.org",
     }
 )
 _COVER_ART_REDIRECT_SUFFIX = ".archive.org"
+
+
+def _fetch(url: str) -> requests.Response:
+    """GET an image for the proxy, without following redirects."""
+    return ipv4_session().get(url, timeout=15, headers={"User-Agent": user_agent()}, allow_redirects=False)
+
+
+def _image_response(data: bytes, content_type: str, cache_state: str) -> Response:
+    """The proxy's answer: the image, cacheable for a day, readable by the page's canvas; ``cache_state`` is HIT or MISS."""
+    return Response(
+        data,
+        content_type=content_type,
+        headers={
+            "Cache-Control": "public, max-age=86400",
+            "Access-Control-Allow-Origin": "*",
+            "X-Cache": cache_state,
+        },
+    )
 
 
 @api_bp.route("/image-proxy")
@@ -1037,8 +1054,6 @@ def image_proxy() -> ResponseReturnValue:
     """Proxy external images to enable CORS for canvas color extraction."""
     import time
     from urllib.parse import urlparse, urlunparse
-
-    from flask import Response
 
     url = request.args.get("url", "")
 
@@ -1062,31 +1077,18 @@ def image_proxy() -> ResponseReturnValue:
         if safe_url in _image_cache:
             cached = _image_cache[safe_url]
             if now - cached["time"] < _IMAGE_CACHE_TTL:
-                return Response(
-                    cached["data"],
-                    content_type=cached["content_type"],
-                    headers={
-                        "Cache-Control": "public, max-age=86400",
-                        "Access-Control-Allow-Origin": "*",
-                        "X-Cache": "HIT",
-                    },
-                )
+                return _image_response(cached["data"], cached["content_type"], "HIT")
             del _image_cache[safe_url]
 
     try:
-        resp = ipv4_session().get(
-            safe_url,
-            timeout=15,
-            headers={"User-Agent": user_agent()},
-            allow_redirects=False,
-        )
+        resp = _fetch(safe_url)
         hops = 0
         while resp.is_redirect and host == "coverartarchive.org" and hops < 3:
             target = urlparse(resp.headers.get("Location", ""))
             if target.scheme != "https" or not (target.hostname or "").endswith(_COVER_ART_REDIRECT_SUFFIX):
                 break
             hops += 1
-            resp = ipv4_session().get(urlunparse(target), timeout=15, headers={"User-Agent": user_agent()}, allow_redirects=False)
+            resp = _fetch(urlunparse(target))
         resp.raise_for_status()
 
         content_type = resp.headers.get("Content-Type", "image/jpeg")
@@ -1103,15 +1105,7 @@ def image_proxy() -> ResponseReturnValue:
                 "time": now,
             }
 
-        return Response(
-            data,
-            content_type=content_type,
-            headers={
-                "Cache-Control": "public, max-age=86400",
-                "Access-Control-Allow-Origin": "*",
-                "X-Cache": "MISS",
-            },
-        )
+        return _image_response(data, content_type, "MISS")
     except requests.exceptions.RequestException as e:
         logger.warning(f"Image proxy failed for {safe_url}: {e}")
         return Response("Failed to fetch image", status=502)
