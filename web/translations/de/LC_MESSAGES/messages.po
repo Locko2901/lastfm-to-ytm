@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 12:09+0100\n"
+"POT-Creation-Date: 2026-12-07 12:12+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -5993,6 +5993,10 @@ msgstr "Stoppen"
 #: web/templates/partials/_panel_sync.html:38
 msgid "Toggle console"
 msgstr "Konsole umschalten"
+
+#: web/templates/partials/_panel_sync.html:47
+msgid "Click \"Run\" to start sync..."
+msgstr "Klicke auf „Ausführen“, um den Sync zu starten..."
 
 #: web/templates/partials/_panel_tags.html:10
 msgid ""

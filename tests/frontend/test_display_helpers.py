@@ -201,3 +201,11 @@ def test_the_track_source_and_the_failure_details_title_are_translated(page):
     page.wait_for_selector("#syncFailureBanner")
     page.evaluate("window.showFailureLogModal()")
     expect(page.locator("#failureLogModal .failure-modal-title")).to_have_text("Fehler in Road trip")
+
+
+def test_the_empty_console_shows_the_text_the_template_gives_it(page):
+    before = "el => getComputedStyle(el, '::before').content"
+    output = page.locator("#syncOutput")
+    assert output.evaluate(before) == '"Click \\"Run\\" to start sync..."'
+    output.evaluate("el => { el.dataset.empty = 'Klicke auf Ausführen' }")
+    assert output.evaluate(before) == '"Klicke auf Ausführen"'
