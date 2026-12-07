@@ -1,6 +1,7 @@
 """Custom Babel extractor for JavaScript files.
 
-Extracts _("...") and _('...') calls from JS source files.
+Extracts _("...") and _('...') calls from JS source files, and N_("...") (a text a table defines for
+the catalog, translated with _() where it is shown).
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from collections.abc import Iterator
 from typing import Any
 
 _MSG_RE = re.compile(
-    r"""\b_\(\s*"""
+    r"""\b(N_|_)\(\s*"""
     r"""(?:"""
     r'''"((?:[^"\\]|\\.)*)"'''  # double-quoted
     r"""|"""
@@ -31,7 +32,7 @@ def extract_js(fileobj: Any, _keywords: Any, _comment_tags: Any, options: Any) -
     source = raw.decode(encoding) if isinstance(raw, bytes) else raw
     line_starts = [0] + [i + 1 for i, char in enumerate(source) if char == "\n"]
     for match in _MSG_RE.finditer(source):
-        msg = match.group(1) or match.group(2)
+        msg = match.group(2) or match.group(3)
         if msg:
             msg = msg.replace('\\"', '"').replace("\\'", "'").replace("\\n", "\n")
-            yield bisect.bisect_right(line_starts, match.start()), "_", msg, []
+            yield bisect.bisect_right(line_starts, match.start()), match.group(1), msg, []

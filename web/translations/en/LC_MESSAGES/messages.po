@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 11:38+0100\n"
+"POT-Creation-Date: 2026-12-07 11:40+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -431,6 +431,49 @@ msgstr ""
 msgid "No sync running"
 msgstr ""
 
+#: web/services/export.py:28
+msgid "1-based position of the track in the playlist"
+msgstr ""
+
+#: web/services/export.py:29 web/templates/partials/_modals.html:244
+#: web/templates/partials/_modals.html:280
+#: web/templates/partials/_modals.html:351
+msgid "Artist name"
+msgstr ""
+
+#: web/services/export.py:30 web/templates/partials/_modals.html:248
+#: web/templates/partials/_modals.html:355
+msgid "Track title"
+msgstr ""
+
+#: web/services/export.py:31
+msgid "YouTube Music title (falls back to the track title)"
+msgstr ""
+
+#: web/services/export.py:32
+msgid "YouTube Music video ID"
+msgstr ""
+
+#: web/services/export.py:33
+msgid "YouTube Music watch URL"
+msgstr ""
+
+#: web/services/export.py:34
+msgid "Where the match came from (cache, override, ...)"
+msgstr ""
+
+#: web/services/export.py:35
+msgid "Comma-separated tags (custom/tag playlists only)"
+msgstr ""
+
+#: web/services/export.py:36
+msgid "Playlist name"
+msgstr ""
+
+#: web/services/export.py:37
+msgid "Total number of tracks in the playlist"
+msgstr ""
+
 #: web/static/js/modules/apprise.js:47
 msgid "No notification targets yet. Add one above."
 msgstr ""
@@ -458,7 +501,7 @@ msgstr ""
 #: web/static/js/modules/apprise.js:70
 #: web/static/js/modules/customExport.js:431
 #: web/static/js/modules/customExport.js:478
-#: web/static/js/modules/playlists.js:23
+#: web/static/js/modules/playlists.js:28
 #: web/templates/partials/_modals.html:657
 #: web/templates/partials/_modals.html:958
 #: web/templates/partials/_panel_custompl.html:141
@@ -614,7 +657,7 @@ msgstr ""
 msgid "No cached tracks."
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:295
+#: web/static/js/modules/cacheAdmin.js:295 web/static/js/modules/playlists.js:9
 msgid "Unknown"
 msgstr ""
 
@@ -971,6 +1014,112 @@ msgstr ""
 msgid "playlist(s)"
 msgstr ""
 
+#: web/static/js/modules/customTheme.js:7
+msgid "Backgrounds"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:9
+msgid "Page background"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:10
+msgid "Secondary background"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:11
+msgid "Card background"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:12
+msgid "Card hover"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:13
+msgid "Input background"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:17
+msgid "Text"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:19
+msgid "Primary text"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:20
+msgid "Secondary text"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:21
+msgid "Muted text"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:25
+#: web/static/js/modules/customTheme.js:27
+msgid "Accent"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:28
+msgid "Accent hover"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:29
+msgid "Accent text"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:33
+msgid "Semantic"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:35 web/static/js/modules/history.js:504
+#: web/static/js/modules/history.js:665
+#: web/templates/partials/_panel_history.html:85
+msgid "Success"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:36
+msgid "Success dim"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:37
+msgid "Warning"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:38
+msgid "Warning dim"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:39
+msgid "Danger"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:40
+msgid "Danger dim"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:41
+#: web/templates/macros/_track_actions.html:72
+#: web/templates/partials/_modals.html:397
+#: web/templates/partials/_modals.html:1426
+msgid "Tags"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:42
+msgid "Tags dim"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:46
+msgid "Borders"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:48
+msgid "Border"
+msgstr ""
+
+#: web/static/js/modules/customTheme.js:49
+msgid "Border (light)"
+msgstr ""
+
 #: web/static/js/modules/customTheme.js:258
 msgid "Light theme"
 msgstr ""
@@ -1086,11 +1235,6 @@ msgstr ""
 
 #: web/static/js/modules/history.js:494
 msgid "No sync data yet"
-msgstr ""
-
-#: web/static/js/modules/history.js:504 web/static/js/modules/history.js:665
-#: web/templates/partials/_panel_history.html:85
-msgid "Success"
 msgstr ""
 
 #: web/static/js/modules/history.js:506 web/static/js/modules/history.js:667
@@ -1498,59 +1642,71 @@ msgstr ""
 msgid "Hide Graph"
 msgstr ""
 
-#: web/static/js/modules/playlists.js:22
+#: web/static/js/modules/playlists.js:6 web/templates/dashboard.html:18
+msgid "Main"
+msgstr ""
+
+#: web/static/js/modules/playlists.js:7 web/templates/dashboard.html:30
+msgid "Weekly"
+msgstr ""
+
+#: web/static/js/modules/playlists.js:8
+msgid "Custom"
+msgstr ""
+
+#: web/static/js/modules/playlists.js:27
 #: web/templates/partials/_modals.html:745
 msgid "Open"
 msgstr ""
 
-#: web/static/js/modules/playlists.js:48
+#: web/static/js/modules/playlists.js:53
 msgid "No playlists found"
 msgstr ""
 
-#: web/static/js/modules/playlists.js:48
+#: web/static/js/modules/playlists.js:53
 msgid "No autogenerated playlists were detected in your library."
 msgstr ""
 
-#: web/static/js/modules/playlists.js:59
+#: web/static/js/modules/playlists.js:64
 msgid "Discovered, not tracked"
 msgstr ""
 
-#: web/static/js/modules/playlists.js:60
+#: web/static/js/modules/playlists.js:65
 msgid "Track selected"
 msgstr ""
 
-#: web/static/js/modules/playlists.js:79
+#: web/static/js/modules/playlists.js:84
 msgid "Scanning library..."
 msgstr ""
 
-#: web/static/js/modules/playlists.js:86
+#: web/static/js/modules/playlists.js:91
 #, python-format
 msgid "Found %(n)s playlists"
 msgstr ""
 
-#: web/static/js/modules/playlists.js:112
+#: web/static/js/modules/playlists.js:117
 msgid "Nothing selected"
 msgstr ""
 
-#: web/static/js/modules/playlists.js:126
+#: web/static/js/modules/playlists.js:131
 #, python-format
 msgid "Tracked %(n)s playlists"
 msgstr ""
 
-#: web/static/js/modules/playlists.js:133
+#: web/static/js/modules/playlists.js:138
 #, python-format
 msgid "Delete '%(name)s' from YouTube Music? This cannot be undone."
 msgstr ""
 
-#: web/static/js/modules/playlists.js:143
+#: web/static/js/modules/playlists.js:148
 msgid "Deleted"
 msgstr ""
 
-#: web/static/js/modules/playlists.js:150
+#: web/static/js/modules/playlists.js:155
 msgid "Delete old weekly playlists from YouTube Music?"
 msgstr ""
 
-#: web/static/js/modules/playlists.js:153
+#: web/static/js/modules/playlists.js:158
 #, python-format
 msgid "Pruned %(n)s playlists"
 msgstr ""
@@ -2562,14 +2718,6 @@ msgstr ""
 msgid "Open %(name)s on YouTube Music"
 msgstr ""
 
-#: web/templates/dashboard.html:18
-msgid "Main"
-msgstr ""
-
-#: web/templates/dashboard.html:30
-msgid "Weekly"
-msgstr ""
-
 #: web/templates/dashboard.html:33
 msgid "Scheduled sync enabled"
 msgstr ""
@@ -2642,12 +2790,6 @@ msgstr ""
 
 #: web/templates/macros/_track_actions.html:64
 msgid "Clear from cache & retry on next sync"
-msgstr ""
-
-#: web/templates/macros/_track_actions.html:72
-#: web/templates/partials/_modals.html:397
-#: web/templates/partials/_modals.html:1426
-msgid "Tags"
 msgstr ""
 
 #: web/templates/macros/_track_actions.html:79
@@ -2966,21 +3108,10 @@ msgstr ""
 msgid "Add to Blacklist"
 msgstr ""
 
-#: web/templates/partials/_modals.html:244
-#: web/templates/partials/_modals.html:280
-#: web/templates/partials/_modals.html:351
-msgid "Artist name"
-msgstr ""
-
 #: web/templates/partials/_modals.html:247
 #: web/templates/partials/_modals.html:354
 #: web/templates/partials/_modals.html:1406
 msgid "Title"
-msgstr ""
-
-#: web/templates/partials/_modals.html:248
-#: web/templates/partials/_modals.html:355
-msgid "Track title"
 msgstr ""
 
 #: web/templates/partials/_modals.html:299

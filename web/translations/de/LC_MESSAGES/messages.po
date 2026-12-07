@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 11:38+0100\n"
+"POT-Creation-Date: 2026-12-07 11:40+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -465,6 +465,51 @@ msgstr "Synchronisierung läuft bereits"
 msgid "No sync running"
 msgstr "Keine Synchronisierung aktiv"
 
+#: web/services/export.py:28
+msgid "1-based position of the track in the playlist"
+msgstr "Position des Tracks in der Playlist, ab 1 gezählt"
+
+#: web/services/export.py:29 web/templates/partials/_modals.html:244
+#: web/templates/partials/_modals.html:280
+#: web/templates/partials/_modals.html:351
+msgid "Artist name"
+msgstr "Künstlername"
+
+#: web/services/export.py:30 web/templates/partials/_modals.html:248
+#: web/templates/partials/_modals.html:355
+msgid "Track title"
+msgstr "Track-Titel"
+
+#: web/services/export.py:31
+msgid "YouTube Music title (falls back to the track title)"
+msgstr "YouTube-Music-Titel (sonst der Track-Titel)"
+
+#: web/services/export.py:32
+msgid "YouTube Music video ID"
+msgstr "YouTube-Music-Video-ID"
+
+#: web/services/export.py:33
+msgid "YouTube Music watch URL"
+msgstr "YouTube-Music-Link des Tracks"
+
+#: web/services/export.py:34
+msgid "Where the match came from (cache, override, ...)"
+msgstr "Woher der Treffer kommt (Cache, Override, ...)"
+
+#: web/services/export.py:35
+msgid "Comma-separated tags (custom/tag playlists only)"
+msgstr ""
+"Tags, durch Kommas getrennt (nur bei benutzerdefinierten und Tag-"
+"Playlists)"
+
+#: web/services/export.py:36
+msgid "Playlist name"
+msgstr "Playlist-Name"
+
+#: web/services/export.py:37
+msgid "Total number of tracks in the playlist"
+msgstr "Anzahl der Tracks in der Playlist"
+
 #: web/static/js/modules/apprise.js:47
 msgid "No notification targets yet. Add one above."
 msgstr "Noch keine Benachrichtigungsziele. Füge oben eines hinzu."
@@ -492,7 +537,7 @@ msgstr "Testbenachrichtigung senden"
 #: web/static/js/modules/apprise.js:70
 #: web/static/js/modules/customExport.js:431
 #: web/static/js/modules/customExport.js:478
-#: web/static/js/modules/playlists.js:23
+#: web/static/js/modules/playlists.js:28
 #: web/templates/partials/_modals.html:657
 #: web/templates/partials/_modals.html:958
 #: web/templates/partials/_panel_custompl.html:141
@@ -648,7 +693,7 @@ msgstr "Tracks konnten nicht geladen werden."
 msgid "No cached tracks."
 msgstr "Keine gecachten Tracks."
 
-#: web/static/js/modules/cacheAdmin.js:295
+#: web/static/js/modules/cacheAdmin.js:295 web/static/js/modules/playlists.js:9
 msgid "Unknown"
 msgstr "Unbekannt"
 
@@ -1022,6 +1067,112 @@ msgstr "Synchronisiere alle benutzerdefinierten Playlists..."
 msgid "playlist(s)"
 msgstr "Playlist(s)"
 
+#: web/static/js/modules/customTheme.js:7
+msgid "Backgrounds"
+msgstr "Hintergründe"
+
+#: web/static/js/modules/customTheme.js:9
+msgid "Page background"
+msgstr "Seitenhintergrund"
+
+#: web/static/js/modules/customTheme.js:10
+msgid "Secondary background"
+msgstr "Zweiter Hintergrund"
+
+#: web/static/js/modules/customTheme.js:11
+msgid "Card background"
+msgstr "Kartenhintergrund"
+
+#: web/static/js/modules/customTheme.js:12
+msgid "Card hover"
+msgstr "Karte unter dem Mauszeiger"
+
+#: web/static/js/modules/customTheme.js:13
+msgid "Input background"
+msgstr "Hintergrund der Eingabefelder"
+
+#: web/static/js/modules/customTheme.js:17
+msgid "Text"
+msgstr "Text"
+
+#: web/static/js/modules/customTheme.js:19
+msgid "Primary text"
+msgstr "Haupttext"
+
+#: web/static/js/modules/customTheme.js:20
+msgid "Secondary text"
+msgstr "Nebentext"
+
+#: web/static/js/modules/customTheme.js:21
+msgid "Muted text"
+msgstr "Gedämpfter Text"
+
+#: web/static/js/modules/customTheme.js:25
+#: web/static/js/modules/customTheme.js:27
+msgid "Accent"
+msgstr "Akzent"
+
+#: web/static/js/modules/customTheme.js:28
+msgid "Accent hover"
+msgstr "Akzent unter dem Mauszeiger"
+
+#: web/static/js/modules/customTheme.js:29
+msgid "Accent text"
+msgstr "Text auf Akzent"
+
+#: web/static/js/modules/customTheme.js:33
+msgid "Semantic"
+msgstr "Signalfarben"
+
+#: web/static/js/modules/customTheme.js:35 web/static/js/modules/history.js:504
+#: web/static/js/modules/history.js:665
+#: web/templates/partials/_panel_history.html:85
+msgid "Success"
+msgstr "Erfolgreich"
+
+#: web/static/js/modules/customTheme.js:36
+msgid "Success dim"
+msgstr "Erfolgreich (gedämpft)"
+
+#: web/static/js/modules/customTheme.js:37
+msgid "Warning"
+msgstr "Warnung"
+
+#: web/static/js/modules/customTheme.js:38
+msgid "Warning dim"
+msgstr "Warnung (gedämpft)"
+
+#: web/static/js/modules/customTheme.js:39
+msgid "Danger"
+msgstr "Gefahr"
+
+#: web/static/js/modules/customTheme.js:40
+msgid "Danger dim"
+msgstr "Gefahr (gedämpft)"
+
+#: web/static/js/modules/customTheme.js:41
+#: web/templates/macros/_track_actions.html:72
+#: web/templates/partials/_modals.html:397
+#: web/templates/partials/_modals.html:1426
+msgid "Tags"
+msgstr "Tags"
+
+#: web/static/js/modules/customTheme.js:42
+msgid "Tags dim"
+msgstr "Tags (gedämpft)"
+
+#: web/static/js/modules/customTheme.js:46
+msgid "Borders"
+msgstr "Rahmen"
+
+#: web/static/js/modules/customTheme.js:48
+msgid "Border"
+msgstr "Rahmen"
+
+#: web/static/js/modules/customTheme.js:49
+msgid "Border (light)"
+msgstr "Rahmen (hell)"
+
 #: web/static/js/modules/customTheme.js:258
 msgid "Light theme"
 msgstr "Helles Design"
@@ -1140,11 +1291,6 @@ msgstr "Beinahe-Treffer konnten nicht geladen werden"
 #: web/static/js/modules/history.js:494
 msgid "No sync data yet"
 msgstr "Noch keine Sync-Daten"
-
-#: web/static/js/modules/history.js:504 web/static/js/modules/history.js:665
-#: web/templates/partials/_panel_history.html:85
-msgid "Success"
-msgstr "Erfolgreich"
 
 #: web/static/js/modules/history.js:506 web/static/js/modules/history.js:667
 msgid "Cache Rate"
@@ -1555,63 +1701,75 @@ msgstr "Keine Score-Daten vorhanden. Starte zuerst eine Synchronisierung."
 msgid "Hide Graph"
 msgstr "Diagramm ausblenden"
 
-#: web/static/js/modules/playlists.js:22
+#: web/static/js/modules/playlists.js:6 web/templates/dashboard.html:18
+msgid "Main"
+msgstr "Haupt"
+
+#: web/static/js/modules/playlists.js:7 web/templates/dashboard.html:30
+msgid "Weekly"
+msgstr "Wöchentlich"
+
+#: web/static/js/modules/playlists.js:8
+msgid "Custom"
+msgstr "Benutzerdefiniert"
+
+#: web/static/js/modules/playlists.js:27
 #: web/templates/partials/_modals.html:745
 msgid "Open"
 msgstr "Öffne"
 
-#: web/static/js/modules/playlists.js:48
+#: web/static/js/modules/playlists.js:53
 msgid "No playlists found"
 msgstr "Keine Playlists gefunden"
 
-#: web/static/js/modules/playlists.js:48
+#: web/static/js/modules/playlists.js:53
 msgid "No autogenerated playlists were detected in your library."
 msgstr ""
 "In deiner Bibliothek wurden keine automatisch erzeugten Playlists "
 "gefunden."
 
-#: web/static/js/modules/playlists.js:59
+#: web/static/js/modules/playlists.js:64
 msgid "Discovered, not tracked"
 msgstr "Gefunden, nicht verfolgt"
 
-#: web/static/js/modules/playlists.js:60
+#: web/static/js/modules/playlists.js:65
 msgid "Track selected"
 msgstr "Auswahl verfolgen"
 
-#: web/static/js/modules/playlists.js:79
+#: web/static/js/modules/playlists.js:84
 msgid "Scanning library..."
 msgstr "Bibliothek wird durchsucht..."
 
-#: web/static/js/modules/playlists.js:86
+#: web/static/js/modules/playlists.js:91
 #, python-format
 msgid "Found %(n)s playlists"
 msgstr "%(n)s Playlists gefunden"
 
-#: web/static/js/modules/playlists.js:112
+#: web/static/js/modules/playlists.js:117
 msgid "Nothing selected"
 msgstr "Nichts ausgewählt"
 
-#: web/static/js/modules/playlists.js:126
+#: web/static/js/modules/playlists.js:131
 #, python-format
 msgid "Tracked %(n)s playlists"
 msgstr "%(n)s Playlists werden verfolgt"
 
-#: web/static/js/modules/playlists.js:133
+#: web/static/js/modules/playlists.js:138
 #, python-format
 msgid "Delete '%(name)s' from YouTube Music? This cannot be undone."
 msgstr ""
 "„%(name)s“ aus YouTube Music löschen? Das kann nicht rückgängig gemacht "
 "werden."
 
-#: web/static/js/modules/playlists.js:143
+#: web/static/js/modules/playlists.js:148
 msgid "Deleted"
 msgstr "Gelöscht"
 
-#: web/static/js/modules/playlists.js:150
+#: web/static/js/modules/playlists.js:155
 msgid "Delete old weekly playlists from YouTube Music?"
 msgstr "Alte Wochen-Playlists aus YouTube Music löschen?"
 
-#: web/static/js/modules/playlists.js:153
+#: web/static/js/modules/playlists.js:158
 #, python-format
 msgid "Pruned %(n)s playlists"
 msgstr "%(n)s Playlists entfernt"
@@ -2726,14 +2884,6 @@ msgstr "In Einstellungen → Anzeige wieder aktivieren"
 msgid "Open %(name)s on YouTube Music"
 msgstr "%(name)s in YouTube Music öffnen"
 
-#: web/templates/dashboard.html:18
-msgid "Main"
-msgstr "Haupt"
-
-#: web/templates/dashboard.html:30
-msgid "Weekly"
-msgstr "Wöchentlich"
-
 #: web/templates/dashboard.html:33
 msgid "Scheduled sync enabled"
 msgstr "Geplante Synchronisierung aktiviert"
@@ -2807,12 +2957,6 @@ msgstr "Künstler sperren"
 #: web/templates/macros/_track_actions.html:64
 msgid "Clear from cache & retry on next sync"
 msgstr "Aus Cache löschen und bei nächster Synchronisierung erneut versuchen"
-
-#: web/templates/macros/_track_actions.html:72
-#: web/templates/partials/_modals.html:397
-#: web/templates/partials/_modals.html:1426
-msgid "Tags"
-msgstr "Tags"
 
 #: web/templates/macros/_track_actions.html:79
 msgid "Artist tag"
@@ -3156,22 +3300,11 @@ msgstr "Warum diesen Künstler sperren?"
 msgid "Add to Blacklist"
 msgstr "Zur Sperrliste hinzufügen"
 
-#: web/templates/partials/_modals.html:244
-#: web/templates/partials/_modals.html:280
-#: web/templates/partials/_modals.html:351
-msgid "Artist name"
-msgstr "Künstlername"
-
 #: web/templates/partials/_modals.html:247
 #: web/templates/partials/_modals.html:354
 #: web/templates/partials/_modals.html:1406
 msgid "Title"
 msgstr "Titel"
-
-#: web/templates/partials/_modals.html:248
-#: web/templates/partials/_modals.html:355
-msgid "Track title"
-msgstr "Track-Titel"
 
 #: web/templates/partials/_modals.html:299
 msgid "Override Track"

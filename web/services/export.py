@@ -14,6 +14,8 @@ import json
 import re
 from typing import Any
 
+from ..i18n import N_
+
 EXPORT_FORMATS: dict[str, tuple[str, str]] = {
     "m3u": ("audio/x-mpegurl", "m3u8"),
     "csv": ("text/csv", "csv"),
@@ -21,17 +23,18 @@ EXPORT_FORMATS: dict[str, tuple[str, str]] = {
     "custom": ("text/plain; charset=utf-8", "txt"),
 }
 
+# Each placeholder's description, shown translated (``_()``) in the custom export dialog.
 CUSTOM_EXPORT_FIELDS: dict[str, str] = {
-    "index": "1-based position of the track in the playlist",
-    "artist": "Artist name",
-    "title": "Track title",
-    "yt_title": "YouTube Music title (falls back to the track title)",
-    "video_id": "YouTube Music video ID",
-    "url": "YouTube Music watch URL",
-    "source": "Where the match came from (cache, override, ...)",
-    "tags": "Comma-separated tags (custom/tag playlists only)",
-    "playlist": "Playlist name",
-    "count": "Total number of tracks in the playlist",
+    "index": N_("1-based position of the track in the playlist"),
+    "artist": N_("Artist name"),
+    "title": N_("Track title"),
+    "yt_title": N_("YouTube Music title (falls back to the track title)"),
+    "video_id": N_("YouTube Music video ID"),
+    "url": N_("YouTube Music watch URL"),
+    "source": N_("Where the match came from (cache, override, ...)"),
+    "tags": N_("Comma-separated tags (custom/tag playlists only)"),
+    "playlist": N_("Playlist name"),
+    "count": N_("Total number of tracks in the playlist"),
 }
 
 DEFAULT_CUSTOM_TEMPLATE = "{artist} - {title}"
