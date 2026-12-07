@@ -239,16 +239,21 @@ function ytmLink(t) {
     : `<span class="text-muted">${_("Not found")}</span>`
 }
 
+/** The data attributes of a row about a track, which the track actions read. */
+function trackAttrs(artist, title) {
+  return ` data-artist="${escapeHtml(artist.toLowerCase())}" data-title="${escapeHtml(title.toLowerCase())}" data-original-artist="${escapeHtml(artist)}" data-original-title="${escapeHtml(title)}"`
+}
+
 /**
- * One row of the History track lists (tracks, top tracks, near misses): ``rank`` goes before the
- * artist, ``ytm`` (the YouTube Music link by default) and ``badges`` on the right.
+ * One row of the History lists: ``first`` and ``second`` (HTML) on the left, ``ytm`` and ``badges``
+ * (HTML) on the right, ``attrs`` on the row. A track's row passes the track (``trackRow``).
  */
-function trackRow(t, { rank = "", ytm = ytmLink(t), badges = "" } = {}) {
+function historyRow({ attrs = "", first, second, ytm = "", badges = "" }) {
   return `
-      <div class="track-item" data-artist="${escapeHtml(t.artist.toLowerCase())}" data-title="${escapeHtml(t.title.toLowerCase())}" data-original-artist="${escapeHtml(t.artist)}" data-original-title="${escapeHtml(t.title)}">
+      <div class="track-item"${attrs}>
         <div class="track-info">
-          <span class="track-artist">${rank}${escapeHtml(t.artist)}</span>
-          <span class="track-title">${escapeHtml(t.title)}</span>
+          <span class="track-artist">${first}</span>
+          <span class="track-title">${second}</span>
         </div>
         <div class="track-ytm">
           ${ytm}
@@ -257,6 +262,14 @@ function trackRow(t, { rank = "", ytm = ytmLink(t), badges = "" } = {}) {
           </span>
         </div>
       </div>`
+}
+
+/**
+ * One row of the History track lists (tracks, top tracks, near misses): ``rank`` goes before the
+ * artist, ``ytm`` (the YouTube Music link by default) and ``badges`` on the right.
+ */
+function trackRow(t, { rank = "", ytm = ytmLink(t), badges = "" } = {}) {
+  return historyRow({ attrs: trackAttrs(t.artist, t.title), first: `${rank}${escapeHtml(t.artist)}`, second: escapeHtml(t.title), ytm, badges })
 }
 
 async function loadHistoryTracks() {
@@ -328,25 +341,18 @@ async function loadHistorySyncs() {
         const statusMap = { success: "success", error: "danger" }
         const statusBadge = statusMap[s.status] ?? "warning"
         const duration = orNA(s.duration_secs, v => `${v.toFixed(1)}s`)
-        const date = formatShortDate(s.started_at, prefs)
-        return `
-        <div class="track-item" data-action="showHistorySyncModal" data-sync-id="${s.id}" style="cursor: pointer;">
-          <div class="track-info">
-            <span class="track-artist">${date}</span>
-            <span class="track-title">${escapeHtml(s.sync_type)} · ${escapeHtml(s.trigger)}</span>
-          </div>
-          <div class="track-ytm">
-            <span>
+        return historyRow({
+          attrs: ` data-action="showHistorySyncModal" data-sync-id="${s.id}" style="cursor: pointer;"`,
+          first: formatShortDate(s.started_at, prefs),
+          second: `${escapeHtml(s.sync_type)} · ${escapeHtml(s.trigger)}`,
+          ytm: `<span>
               <span class="badge badge-${statusBadge}">${escapeHtml(s.status)}</span>
               <span class="badge badge-muted">${duration}</span>
-            </span>
-            <span class="track-ytm-id">
-              ${_("Resolved")}: ${s.tracks_resolved}/${s.tracks_total}
+            </span>`,
+          badges: `${_("Resolved")}: ${s.tracks_resolved}/${s.tracks_total}
               · ${_("Cache")}: ${s.cache_hits}/${s.cache_hits + s.cache_misses}
-              · ${_("API")}: ${s.api_searches}
-            </span>
-          </div>
-        </div>`
+              · ${_("API")}: ${s.api_searches}`,
+        })
       })
       .join("")
 
@@ -380,26 +386,15 @@ async function loadHistoryActions() {
 
     list.innerHTML = data.actions
       .map(a => {
-        const date = formatShortDate(a.timestamp, prefs)
         const trackInfo = a.artist ? escapeHtml(trackLabel(a.artist, a.title || "")) : ""
-        const trackAttrs =
-          a.artist && a.title
-            ? ` data-artist="${escapeHtml(a.artist.toLowerCase())}" data-title="${escapeHtml(a.title.toLowerCase())}" data-original-artist="${escapeHtml(a.artist)}" data-original-title="${escapeHtml(a.title)}"`
-            : ""
-        return `
-        <div class="track-item"${trackAttrs}>
-          <div class="track-info">
-            <span class="track-artist">${date}</span>
-            <span class="track-title">${escapeHtml(actionLabel(a.action_type))}</span>
-          </div>
-          <div class="track-ytm">
-            <span>${trackInfo}</span>
-            <span class="track-ytm-id">
-              ${a.detail ? escapeHtml(a.detail) : ""}
-              <span class="badge badge-muted">${escapeHtml(a.source)}</span>
-            </span>
-          </div>
-        </div>`
+        return historyRow({
+          attrs: a.artist && a.title ? trackAttrs(a.artist, a.title) : "",
+          first: formatShortDate(a.timestamp, prefs),
+          second: escapeHtml(actionLabel(a.action_type)),
+          ytm: `<span>${trackInfo}</span>`,
+          badges: `${a.detail ? escapeHtml(a.detail) : ""}
+              <span class="badge badge-muted">${escapeHtml(a.source)}</span>`,
+        })
       })
       .join("")
 

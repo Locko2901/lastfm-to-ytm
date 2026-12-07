@@ -1,4 +1,4 @@
-"""Display helpers the dashboard shares: track labels, the text for a missing value and YouTube Music links."""
+"""Display helpers the dashboard shares: track labels, the text for a missing value, YouTube Music links and the History rows."""
 
 from __future__ import annotations
 
@@ -91,3 +91,39 @@ def test_youtube_music_links_come_from_one_helper(page):
     page.evaluate("window.showTrackDetailModal('Ada', 'One', 'playlist')")
     link = page.locator("#detail-links a", has_text="Open in YouTube Music")
     expect(link).to_have_attribute("href", urls[0])
+
+
+_ROW_PARTS = """row => ({
+  info: [...row.querySelectorAll(':scope > .track-info > span')].map(s => [s.className, s.textContent.trim()]),
+  right: [...row.querySelectorAll(':scope > .track-ytm > *')].map(e => e.className),
+  ids: row.querySelector('.track-ytm-id').textContent.replace(/\\s+/g, ' ').trim(),
+  artist: row.dataset.originalArtist || null,
+  action: row.dataset.action || null,
+})"""
+
+
+def test_the_history_sync_and_action_rows_are_laid_out_as_the_track_rows(page):
+    sync = {"id": 7, "sync_type": "main", "trigger": "manual", "status": "success", "duration_secs": 2.5, "started_at": None}
+    sync |= {"tracks_resolved": 1, "tracks_total": 2, "cache_hits": 1, "cache_misses": 1, "api_searches": 3}
+    action = {"timestamp": None, "action_type": "blacklist_add", "artist": "Ada", "title": "One", "detail": "why", "source": "web"}
+    page.route("**/api/history/syncs?*", _json({"syncs": [sync], "total": 1}))
+    page.route("**/api/history/actions?*", _json({"actions": [action], "total": 1}))
+    page.evaluate("window.switchTab('history')")
+    page.locator('[data-history-tab="syncs"]').click()
+    synced = page.locator("#historySyncList .track-item").first.evaluate(_ROW_PARTS)
+    assert synced == {
+        "info": [["track-artist", "n/a"], ["track-title", "main · manual"]],
+        "right": ["", "track-ytm-id"],
+        "ids": "Resolved: 1/2 · Cache: 1/2 · API: 3",
+        "artist": None,
+        "action": "showHistorySyncModal",
+    }
+    page.locator('[data-history-tab="actions"]').click()
+    acted = page.locator("#historyActionList .track-item").first.evaluate(_ROW_PARTS)
+    assert acted == {
+        "info": [["track-artist", "n/a"], ["track-title", "Blacklisted"]],
+        "right": ["", "track-ytm-id"],
+        "ids": "why web",
+        "artist": "Ada",
+        "action": None,
+    }

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 11:52+0100\n"
+"POT-Creation-Date: 2026-12-07 11:54+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -213,8 +213,8 @@ msgstr ""
 msgid "Preview failed"
 msgstr ""
 
-#: web/routes/api.py:1247 web/static/js/modules/history.js:971
-#: web/static/js/modules/history.js:980 web/static/js/modules/modals.js:665
+#: web/routes/api.py:1247 web/static/js/modules/history.js:966
+#: web/static/js/modules/history.js:975 web/static/js/modules/modals.js:665
 #: web/static/js/modules/modals.js:684 web/static/js/modules/settings.js:867
 #: web/static/js/modules/settings.js:876
 #: web/static/js/modules/teleporter.js:216
@@ -566,8 +566,8 @@ msgstr ""
 msgid "Not configured"
 msgstr ""
 
-#: web/static/js/modules/auth.js:134 web/static/js/modules/history.js:509
-#: web/static/js/modules/history.js:669
+#: web/static/js/modules/auth.js:134 web/static/js/modules/history.js:504
+#: web/static/js/modules/history.js:664
 #: web/templates/partials/_modals.html:1525
 msgid "Error"
 msgstr ""
@@ -620,7 +620,7 @@ msgstr ""
 msgid "No cached playlists."
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:267 web/static/js/modules/history.js:973
+#: web/static/js/modules/cacheAdmin.js:267 web/static/js/modules/history.js:968
 #: web/static/js/modules/settings.js:869
 msgid "tracks"
 msgstr ""
@@ -942,7 +942,7 @@ msgid "Failed to delete custom playlist"
 msgstr ""
 
 #: web/static/js/modules/customPlaylists.js:502
-#: web/static/js/modules/history.js:302
+#: web/static/js/modules/history.js:315
 msgid "Failed to load tracks"
 msgstr ""
 
@@ -1075,8 +1075,8 @@ msgstr ""
 msgid "Semantic"
 msgstr ""
 
-#: web/static/js/modules/customTheme.js:35 web/static/js/modules/history.js:508
-#: web/static/js/modules/history.js:668
+#: web/static/js/modules/customTheme.js:35 web/static/js/modules/history.js:503
+#: web/static/js/modules/history.js:663
 #: web/templates/partials/_panel_history.html:85
 msgid "Success"
 msgstr ""
@@ -1157,7 +1157,7 @@ msgstr ""
 msgid "lookups"
 msgstr ""
 
-#: web/static/js/modules/history.js:231 web/static/js/modules/history.js:973
+#: web/static/js/modules/history.js:231 web/static/js/modules/history.js:968
 #: web/static/js/modules/settings.js:894
 msgid "syncs"
 msgstr ""
@@ -1166,165 +1166,165 @@ msgstr ""
 msgid "Not found"
 msgstr ""
 
-#: web/static/js/modules/history.js:281 web/static/js/modules/history.js:425
+#: web/static/js/modules/history.js:294 web/static/js/modules/history.js:420
 msgid "No tracks found"
 msgstr ""
 
-#: web/static/js/modules/history.js:291 web/static/js/modules/history.js:433
+#: web/static/js/modules/history.js:304 web/static/js/modules/history.js:428
 msgid "seen"
 msgstr ""
 
-#: web/static/js/modules/history.js:292
+#: web/static/js/modules/history.js:305
 msgid "missed"
 msgstr ""
 
-#: web/static/js/modules/history.js:321
+#: web/static/js/modules/history.js:334
 msgid "No syncs recorded yet"
 msgstr ""
 
-#: web/static/js/modules/history.js:344
+#: web/static/js/modules/history.js:352
 #: web/templates/partials/_modals.html:1501
 msgid "Resolved"
 msgstr ""
 
-#: web/static/js/modules/history.js:345
+#: web/static/js/modules/history.js:353
 #: web/templates/partials/_modals.html:1509 web/templates/partials/_tabs.html:8
 msgid "Cache"
 msgstr ""
 
-#: web/static/js/modules/history.js:346
+#: web/static/js/modules/history.js:354
 msgid "API"
 msgstr ""
 
-#: web/static/js/modules/history.js:358
+#: web/static/js/modules/history.js:364
 msgid "Failed to load syncs"
 msgstr ""
 
-#: web/static/js/modules/history.js:376
+#: web/static/js/modules/history.js:382
 msgid "No actions recorded yet"
 msgstr ""
 
-#: web/static/js/modules/history.js:411
+#: web/static/js/modules/history.js:406
 msgid "Failed to load actions"
 msgstr ""
 
-#: web/static/js/modules/history.js:433 web/static/js/modules/history.js:466
+#: web/static/js/modules/history.js:428 web/static/js/modules/history.js:461
 msgid "played"
 msgstr ""
 
-#: web/static/js/modules/history.js:442
+#: web/static/js/modules/history.js:437
 msgid "Failed to load top tracks"
 msgstr ""
 
-#: web/static/js/modules/history.js:458
+#: web/static/js/modules/history.js:453
 msgid ""
 "No near-misses from the last sync: every resolved track fit within your "
 "LIMIT."
 msgstr ""
 
-#: web/static/js/modules/history.js:465 web/static/js/modules/sync.js:352
+#: web/static/js/modules/history.js:460 web/static/js/modules/sync.js:352
 msgid "score"
 msgstr ""
 
-#: web/static/js/modules/history.js:480
+#: web/static/js/modules/history.js:475
 msgid "Failed to load near-misses"
 msgstr ""
 
-#: web/static/js/modules/history.js:498
+#: web/static/js/modules/history.js:493
 msgid "No sync data yet"
 msgstr ""
 
-#: web/static/js/modules/history.js:510 web/static/js/modules/history.js:670
+#: web/static/js/modules/history.js:505 web/static/js/modules/history.js:665
 msgid "Cache Rate"
 msgstr ""
 
-#: web/static/js/modules/history.js:511 web/static/js/modules/history.js:671
+#: web/static/js/modules/history.js:506 web/static/js/modules/history.js:666
 #: web/templates/partials/_panel_history.html:34
 msgid "Avg Duration"
 msgstr ""
 
-#: web/static/js/modules/history.js:515
+#: web/static/js/modules/history.js:510
 msgid "Failed to load trend data"
 msgstr ""
 
-#: web/static/js/modules/history.js:672
+#: web/static/js/modules/history.js:667
 msgid "Avg Resolved"
 msgstr ""
 
-#: web/static/js/modules/history.js:673
+#: web/static/js/modules/history.js:668
 msgid "Avg Missed"
 msgstr ""
 
-#: web/static/js/modules/history.js:855 web/static/js/modules/history.js:861
+#: web/static/js/modules/history.js:850 web/static/js/modules/history.js:856
 msgid "Backfill failed"
 msgstr ""
 
-#: web/static/js/modules/history.js:858
+#: web/static/js/modules/history.js:853
 msgid "Backfill complete:"
 msgstr ""
 
-#: web/static/js/modules/history.js:858
+#: web/static/js/modules/history.js:853
 msgid "cache"
 msgstr ""
 
-#: web/static/js/modules/history.js:858
+#: web/static/js/modules/history.js:853
 msgid "override entries"
 msgstr ""
 
-#: web/static/js/modules/history.js:883 web/static/js/modules/history.js:888
+#: web/static/js/modules/history.js:878 web/static/js/modules/history.js:883
 msgid "Failed to clear history database"
 msgstr ""
 
-#: web/static/js/modules/history.js:885
+#: web/static/js/modules/history.js:880
 msgid "History database cleared"
 msgstr ""
 
-#: web/static/js/modules/history.js:897 web/static/js/modules/history.js:904
+#: web/static/js/modules/history.js:892 web/static/js/modules/history.js:899
 msgid "Vacuum failed"
 msgstr ""
 
-#: web/static/js/modules/history.js:901
+#: web/static/js/modules/history.js:896
 msgid "Vacuum complete:"
 msgstr ""
 
-#: web/static/js/modules/history.js:901
+#: web/static/js/modules/history.js:896
 msgid "rows pruned"
 msgstr ""
 
-#: web/static/js/modules/history.js:945 web/static/js/modules/settings.js:841
+#: web/static/js/modules/history.js:940 web/static/js/modules/settings.js:841
 #: web/templates/partials/_panel_history.html:56
 msgid "Tracks"
 msgstr ""
 
-#: web/static/js/modules/history.js:945
+#: web/static/js/modules/history.js:940
 #: web/templates/partials/_panel_history.html:57
 msgid "Syncs"
 msgstr ""
 
-#: web/static/js/modules/history.js:945
+#: web/static/js/modules/history.js:940
 #: web/templates/partials/_modals.html:1446
 #: web/templates/partials/_panel_history.html:46
 #: web/templates/partials/_panel_history.html:58
 msgid "Actions"
 msgstr ""
 
-#: web/static/js/modules/history.js:973 web/static/js/modules/settings.js:869
+#: web/static/js/modules/history.js:968 web/static/js/modules/settings.js:869
 msgid "Imported:"
 msgstr ""
 
-#: web/static/js/modules/history.js:973
+#: web/static/js/modules/history.js:968
 msgid "actions"
 msgstr ""
 
-#: web/static/js/modules/history.js:991
+#: web/static/js/modules/history.js:986
 msgid "Added override"
 msgstr ""
 
-#: web/static/js/modules/history.js:992
+#: web/static/js/modules/history.js:987
 msgid "Removed override"
 msgstr ""
 
-#: web/static/js/modules/history.js:993 web/static/js/modules/modals.js:307
+#: web/static/js/modules/history.js:988 web/static/js/modules/modals.js:307
 #: web/static/js/modules/modals.js:818
 #: web/templates/partials/_custompl_tracks.html:21
 #: web/templates/partials/_panel_cache.html:22
@@ -1335,59 +1335,59 @@ msgstr ""
 msgid "Blacklisted"
 msgstr ""
 
-#: web/static/js/modules/history.js:994
+#: web/static/js/modules/history.js:989
 msgid "Unblacklisted"
 msgstr ""
 
-#: web/static/js/modules/history.js:995
+#: web/static/js/modules/history.js:990
 msgid "Cleared cache entry"
 msgstr ""
 
-#: web/static/js/modules/history.js:996
+#: web/static/js/modules/history.js:991
 msgid "Added tag override"
 msgstr ""
 
-#: web/static/js/modules/history.js:997
+#: web/static/js/modules/history.js:992
 msgid "Removed tag override"
 msgstr ""
 
-#: web/static/js/modules/history.js:998
+#: web/static/js/modules/history.js:993
 msgid "Cleared tag cache"
 msgstr ""
 
-#: web/static/js/modules/history.js:999
+#: web/static/js/modules/history.js:994
 msgid "Backfill from cache"
 msgstr ""
 
-#: web/static/js/modules/history.js:1000
+#: web/static/js/modules/history.js:995
 msgid "Backfill from overrides"
 msgstr ""
 
-#: web/static/js/modules/history.js:1001
+#: web/static/js/modules/history.js:996
 msgid "Sync started"
 msgstr ""
 
-#: web/static/js/modules/history.js:1002
+#: web/static/js/modules/history.js:997
 msgid "Sync completed"
 msgstr ""
 
-#: web/static/js/modules/history.js:1003
+#: web/static/js/modules/history.js:998
 msgid "Sync failed"
 msgstr ""
 
-#: web/static/js/modules/history.js:1004
+#: web/static/js/modules/history.js:999
 msgid "Custom playlist synced"
 msgstr ""
 
-#: web/static/js/modules/history.js:1005
+#: web/static/js/modules/history.js:1000
 msgid "Custom playlist failed"
 msgstr ""
 
-#: web/static/js/modules/history.js:1006
+#: web/static/js/modules/history.js:1001
 msgid "YouTube substitution"
 msgstr ""
 
-#: web/static/js/modules/history.js:1007
+#: web/static/js/modules/history.js:1002
 msgid "Playlist ID healed"
 msgstr ""
 
