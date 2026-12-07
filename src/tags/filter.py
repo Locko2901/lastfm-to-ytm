@@ -74,7 +74,7 @@ def filter_tracks_by_artists(
             log.debug("Per-playlist artist blacklisted: %s - %s", t.artist, t.track)
             continue
 
-        blacklist_key = f"{artist_key}|{t.track.lower()}"
+        blacklist_key = track_id_key(t.artist, t.track)
         if blacklist_key in blacklist:
             log.debug("Per-playlist blacklisted: %s - %s", t.artist, t.track)
             continue

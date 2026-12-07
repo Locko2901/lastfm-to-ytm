@@ -9,7 +9,7 @@ from typing import Any, cast
 
 from flask import g, has_request_context
 
-from src.cache import track_id, track_id_key
+from src.cache import split_track_id_key, track_id, track_id_key
 from src.cache.playlist import PlaylistCache
 from src.cache.search import SearchCache, SearchOverrides
 from src.cache.tags import TagCache, TagOverrides, usable_tags
@@ -36,9 +36,8 @@ DRY_RUN_PREVIEW_FILE = CACHE_DIR / ".dry_run_preview.json"
 
 
 def _parse_artist_title_from_key(key: str) -> tuple[str, str]:
-    """Extract artist/title from key."""
-    parts = key.split("|", 1)
-    return parts[0], parts[1] if len(parts) > 1 else ""
+    """Extract artist/title from key (a key without a bar is all artist)."""
+    return split_track_id_key(key) or (key, "")
 
 
 def load_settings(*, fresh: bool = False) -> Settings | None:
@@ -1135,12 +1134,10 @@ def get_custom_playlist_tracks(index: int) -> list[dict[str, Any]]:
         final_tags = tag_overrides.apply(artist, title, usable_tags(entry, legacy_min_count) if entry else [])
         display_tags = [t["name"] for t in final_tags if isinstance(t, dict)]
 
-        override_key = track_id_key(artist, title)
-        is_overridden = override_key in override_keys
-        is_blacklisted = override_key in blacklist_keys
-
-        bl_key = track_id_key(artist, title)
-        is_pl_blacklisted = bl_key in blacklist_set
+        key = track_id_key(artist, title)
+        is_overridden = key in override_keys
+        is_blacklisted = key in blacklist_keys
+        is_pl_blacklisted = key in blacklist_set
         is_pl_artist_blacklisted = artist.lower() in blacklist_artists_set
 
         results.append(

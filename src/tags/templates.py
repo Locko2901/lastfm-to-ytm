@@ -23,7 +23,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from ..cache import track_id
+from ..cache import track_id, track_id_key
 from ..config import PlaylistFilterSpec
 from ..listens import Scrobble
 
@@ -159,7 +159,7 @@ def _blacklisted(rec: _HistoryRecord, blacklist: frozenset[str], blacklist_artis
     artist = rec.artist.lower()
     if artist in blacklist_artists:
         return True
-    return f"{artist}|{rec.track.lower()}" in blacklist
+    return track_id_key(rec.artist, rec.track) in blacklist
 
 
 def _percentile(values: list[float], pct: float) -> float:

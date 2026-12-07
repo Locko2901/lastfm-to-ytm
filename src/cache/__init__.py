@@ -30,6 +30,12 @@ def track_id_key(artist: str, title: str) -> str:
     return "|".join(track_id(artist, title))
 
 
+def split_track_id_key(key: str) -> tuple[str, str] | None:
+    """A "artist|title" key split back into ``(artist, title)`` at its first bar, or None when it has none."""
+    artist, bar, title = key.partition("|")
+    return (artist, title) if bar else None
+
+
 def older_than(stamp: object, days: float) -> bool:
     """Whether the ISO time ``stamp`` is more than ``days`` old: the one TTL rule of the caches.
 

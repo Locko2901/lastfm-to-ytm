@@ -14,7 +14,7 @@ from flask import Blueprint, Response, jsonify, render_template, request
 from flask.typing import ResponseReturnValue
 from flask_babel import gettext as _
 
-from src.cache import track_id_key
+from src.cache import track_id, track_id_key
 from src.config import (
     CACHE_DIR,
     SCROBBLER_FASTEST,
@@ -893,9 +893,9 @@ def _get_run_log_entry(artist: str, title: str) -> dict[str, Any] | None:
             return None
         with RUN_LOG_FILE.open() as f:
             data = json.load(f)
-        a_lower, t_lower = artist.lower(), title.lower()
+        wanted = track_id(artist, title)
         for m in data.get("mappings", []):
-            if m.get("artist", "").lower() == a_lower and m.get("title", "").lower() == t_lower:
+            if track_id(m.get("artist", ""), m.get("title", "")) == wanted:
                 return cast("dict[str, Any]", m)
     except Exception:
         pass

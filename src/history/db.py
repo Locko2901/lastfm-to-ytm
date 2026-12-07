@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from ..cache import split_track_id_key
 from ..db import SQLiteStore
 
 log = logging.getLogger(__name__)
@@ -605,8 +606,8 @@ class HistoryDB(SQLiteStore):
         now = datetime.now(UTC).isoformat()
         with self._cursor() as cur:
             for key, entry in cache_data.items():
-                parts = key.split("|", 1)
-                if len(parts) != 2:
+                parts = split_track_id_key(key)
+                if parts is None:
                     continue
                 artist, title = parts
                 video_id = entry.get("video_id")
@@ -633,8 +634,8 @@ class HistoryDB(SQLiteStore):
         now = datetime.now(UTC).isoformat()
         with self._cursor() as cur:
             for key, entry in overrides_data.items():
-                parts = key.split("|", 1)
-                if len(parts) != 2:
+                parts = split_track_id_key(key)
+                if parts is None:
                     continue
                 artist, title = parts
                 video_id = entry.get("video_id")
