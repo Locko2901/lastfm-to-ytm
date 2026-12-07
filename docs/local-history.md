@@ -69,9 +69,9 @@ Run a sync afterwards to trigger the first full read.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| <span id="use-local-history-db"></span>`USE_LOCAL_HISTORY_DB` | `false` | Build the main playlist from your full local listening history. |
+| <span id="use-local-history-db"></span>`USE_LOCAL_HISTORY_DB` | `false` | Build the main playlist from your full local listening history (lifetime plays + recency) instead of recent tracks. **Changes playlist behaviour.** |
 | `LOCAL_HISTORY_DB_FILE` | `runtime/listen_history.db` | Path to the local history database file. |
-| `LOCAL_HISTORY_DB_MAX_SCROBBLES` | `0` | Safety cap on listens ingested per read (0 = unlimited). Useful to bound the very first read. |
+| `LOCAL_HISTORY_DB_MAX_SCROBBLES` | `0` | Safety cap on listens ingested per read (`0` = unlimited). Useful to bound the very first read. More than a safety valve: a non-zero cap **scopes the playlist to a slice of your history**, e.g. `10000` builds rankings from your 10k most recent lifetime listens, so older favourites never enter the pool. |
 
 The same `RECENCY_HALF_LIFE_HOURS`, `RECENCY_PLAY_WEIGHT`, and
 `RECENCY_MIN_PLAYS` settings tune the ranking.

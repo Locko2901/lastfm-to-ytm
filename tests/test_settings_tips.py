@@ -13,6 +13,9 @@ ROOT = Path(__file__).resolve().parent.parent
 SETTINGS_FORM = ROOT / "web" / "templates" / "partials" / "_panel_settings.html"
 MODALS = ROOT / "web" / "templates" / "partials" / "_modals.html"
 EXPLANATION = re.compile(r'<(?:span|p|div)\b[^>]*\bclass="(?:form-hint|settings-help)\b[^"]*"[^>]*>', re.S)
+# A settings table in the docs (its first column is "Variable" or "Setting") and the key each of its rows describes.
+SETTINGS_TABLE = re.compile(r"^[ \t]*\|[ \t]*(?:Variable|Setting)[ \t]*\|.*\n[ \t]*\|[-| :]+\|[ \t]*\n((?:[ \t]*\|.*(?:\n|$))*)", re.M)
+ROW_KEY = re.compile(r'^[ \t]*\|[ \t]*(?:<span id="[^"]*"></span>)?`([A-Z0-9_]+)`', re.M)
 
 
 def custom_playlist_dialog() -> str:
@@ -57,3 +60,17 @@ def test_every_settings_anchor_is_on_its_docs_page():
         if f'id="{docs_anchor(key)}"' not in source:
             missing.append(f"{page}.md: {key}")
     assert missing == []
+
+
+def test_a_settings_row_lives_only_on_the_page_its_tip_links_to():
+    on_its_page, elsewhere = set(), []
+    for path in sorted((ROOT / "docs").rglob("*.md")):
+        page = path.relative_to(ROOT / "docs").with_suffix("").as_posix()
+        for table in SETTINGS_TABLE.finditer(path.read_text(encoding="utf-8")):
+            for key in ROW_KEY.findall(table.group(1)):
+                if SETTINGS_DOCS.get(key) == page:
+                    on_its_page.add(key)
+                elif key in SETTINGS_DOCS:
+                    elsewhere.append(f"{page}.md: {key} (its row is on {SETTINGS_DOCS[key]}.md, link there)")
+    assert sorted(set(SETTINGS_DOCS) - on_its_page) == []
+    assert elsewhere == []

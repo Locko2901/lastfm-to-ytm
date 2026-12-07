@@ -281,7 +281,7 @@ cp config/custom_playlists.json.example config/custom_playlists.json
 | <span id="playlist-discovery-exclude-scrobbled"></span>`discovery_exclude_scrobbled` | no | Discovery playlists only: `true` (default) recommends only songs you've never scrobbled; `false` lets tracks from your listening history back into the playlist. See [Excluding tracks you've already heard](#excluding-tracks-youve-already-heard) |
 | <span id="playlist-match"></span>`match` | no | `"any"` (track has at least one tag, default) or `"all"` (track has every tag). Tag playlists only. `"any"` casts a wide net &rarr; **bigger** playlist; `"all"` is strict AND logic &rarr; **smaller, tightly-filtered** playlist (e.g. `["ambient", "electronic"]` with `"all"` keeps only tracks tagged *both*) |
 | <span id="playlist-limit"></span>`limit` | no | Target number of tracks (default: `50`); `0` takes as many as match (the dashboard's **No Limit**) |
-| <span id="playlist-backfill"></span>`backfill` | no | Fetch more scrobbles if filtering doesn't reach the limit (default: `true`). Ignored by discovery playlists |
+| <span id="playlist-backfill"></span>`backfill` | no | Fetch more scrobbles if filtering doesn't reach the limit (default: `true`), in up to [`BACKFILL_PASSES`](configuration.md#backfill-passes) extra passes. Ignored by discovery and filter playlists |
 | <span id="playlist-privacy"></span>`privacy` | no | Per-playlist visibility: `"PUBLIC"`, `"UNLISTED"`, or `"PRIVATE"` (omit/empty to inherit the global `CUSTOM_PLAYLISTS_PRIVACY` setting) |
 | <span id="playlist-blacklist"></span>`blacklist` | no | Per-playlist exclusions as `"artist\|title"` (lowercase) |
 | <span id="playlist-blacklist-artists"></span>`blacklist_artists` | no | Per-playlist artist exclusions (lowercase artist names) |
@@ -294,12 +294,13 @@ cp config/custom_playlists.json.example config/custom_playlists.json
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `CUSTOM_PLAYLISTS_FILE` | `config/custom_playlists.json` | Path to playlist definitions |
+| `TAG_CACHE_FILE` | `runtime/.tag_cache.json` | Path to the tag cache file |
 | <span id="tag-cache-ttl-days"></span>`TAG_CACHE_TTL_DAYS` | `90` | Days before cached tags expire |
-| <span id="tag-min-count"></span>`TAG_MIN_COUNT` | `10` | Minimum share of the top tag's votes, in percent |
+| <span id="tag-min-count"></span>`TAG_MIN_COUNT` | `10` | Minimum share of the top tag's votes, in percent, for a tag to count (MusicBrainz tags have few votes each, so this is relative). See [where tags come from](#where-tags-come-from) |
 | <span id="tag-sleep-between"></span>`TAG_SLEEP_BETWEEN` | `0.25` | Seconds between tag API calls |
-| <span id="custom-playlists-privacy"></span>`CUSTOM_PLAYLISTS_PRIVACY` | *(main setting)* | Default privacy for custom playlists (`PUBLIC` / `UNLISTED` / `PRIVATE`). Overridable per playlist with the `privacy` field above |
+| <span id="custom-playlists-privacy"></span>`CUSTOM_PLAYLISTS_PRIVACY` | *(inherit)* | Default privacy for custom playlists: `PRIVATE`/`UNLISTED`/`PUBLIC` (empty = inherit `PLAYLIST_PRIVACY`). Overridable per playlist with the `privacy` field above |
 | <span id="discovery-rediscover-days"></span>`DISCOVERY_REDISCOVER_DAYS` | `0` | Discovery playlists (that exclude already-heard tracks): only exclude tracks played within the last N days (`0` = exclude your entire history). Works with both recent scrobbles and `USE_LOCAL_HISTORY_DB`. Set it in the dashboard under **Settings &rarr; Playlists &rarr; Custom Playlists**. See [The rediscover window](#the-rediscover-window) |
-| `BACKFILL_PASSES` | `3` | Maximum backfill iterations |
+| `TAG_OVERRIDES_FILE` | `config/tag_overrides.json` | Manual tag overrides file (see [Tag Overrides](#tag-overrides)) |
 
 ---
 
