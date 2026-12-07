@@ -1,14 +1,13 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { runSyncCustomPlaylists } from "./sync.js"
-import { getTagInputValue, moveOptionSelection, setTagInputValue } from "./tagInput.js"
+import { closeDropdown, closeOnClickOutside, dropdownKeydown, getTagInputValue, loadOnce, makePill, setTagInputValue } from "./tagInput.js"
 import { enhanceTips } from "./tips.js"
 import { refreshPanel, refreshStats, showToast, trackLabel } from "./utils.js"
 
 let playlistsData = []
 const loadedPreviews = new Set()
 
-let seedOptionsCache = null
 let selectedSeedArtists = []
 let selectedSeedTracks = []
 
@@ -24,26 +23,24 @@ function isSeedAuto() {
   return document.getElementById("custompl-discovery-auto")?.checked !== false
 }
 
-let seedOptionsLoading = null
+/** The seed picker's artists and tracks, loaded once. */
+const seedOptions = loadOnce(async () => {
+  try {
+    const response = await fetch("/api/discovery/seed-options")
+    if (!response.ok) throw new Error("failed")
+    return await response.json()
+  } catch (_error) {
+    return { artists: [], tracks: [], source: "" }
+  }
+})
 
-/** The seed picker's artists and tracks, loaded once; callers while it loads share the one request. */
-function ensureSeedOptions() {
-  if (seedOptionsCache) return Promise.resolve(seedOptionsCache)
-  seedOptionsLoading ??= (async () => {
-    try {
-      const response = await fetch("/api/discovery/seed-options")
-      if (!response.ok) throw new Error("failed")
-      seedOptionsCache = await response.json()
-    } catch (_error) {
-      seedOptionsCache = { artists: [], tracks: [], source: "" }
-    }
-    seedOptionsLoading = null
-    return seedOptionsCache
-  })()
-  return seedOptionsLoading
+/** The seed picker's dropdown and its highlighted option, as the tag input keeps them. */
+const seedPicker = {
+  selectedIndex: -1,
+  get dropdown() {
+    return document.getElementById("custompl-seed-dropdown")
+  },
 }
-
-let seedSelectedIndex = -1
 
 function seedSearchValue() {
   return document.getElementById("custompl-seed-search")?.value || ""
@@ -58,7 +55,7 @@ function renderSelectedSeeds() {
   if (mode === "artists") {
     selectedSeedArtists.forEach((name, idx) => {
       pills.insertBefore(
-        makeSeedPill(name, () => {
+        makePill(name, () => {
           selectedSeedArtists.splice(idx, 1)
           renderSelectedSeeds()
           renderSeedDropdown(seedSearchValue())
@@ -69,7 +66,7 @@ function renderSelectedSeeds() {
   } else {
     selectedSeedTracks.forEach((t, idx) => {
       pills.insertBefore(
-        makeSeedPill(trackLabel(t.artist, t.track), () => {
+        makePill(trackLabel(t.artist, t.track), () => {
           selectedSeedTracks.splice(idx, 1)
           renderSelectedSeeds()
           renderSeedDropdown(seedSearchValue())
@@ -80,28 +77,10 @@ function renderSelectedSeeds() {
   }
 }
 
-function makeSeedPill(label, onRemove) {
-  const pill = document.createElement("span")
-  pill.className = "tag-input-pill"
-  pill.textContent = label
-  const btn = document.createElement("button")
-  btn.type = "button"
-  btn.className = "tag-input-pill-remove"
-  btn.setAttribute("aria-label", _("Remove"))
-  btn.innerHTML =
-    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
-  btn.addEventListener("click", e => {
-    e.stopPropagation()
-    onRemove()
-  })
-  pill.appendChild(btn)
-  return pill
-}
-
 function seedCandidates(filter) {
   const mode = currentSeedMode()
   const needle = (filter || "").trim().toLowerCase()
-  const options = seedOptionsCache || { artists: [], tracks: [] }
+  const options = seedOptions.value() || { artists: [], tracks: [] }
   if (mode === "artists") {
     const selected = new Set(selectedSeedArtists.map(a => a.toLowerCase()))
     return (options.artists || [])
@@ -120,22 +99,15 @@ function seedCandidates(filter) {
     .map(t => ({ label: trackLabel(t.artist, t.title), add: () => selectedSeedTracks.push({ artist: t.artist, track: t.title }) }))
 }
 
-function closeSeedDropdown() {
-  const dropdown = document.getElementById("custompl-seed-dropdown")
-  if (!dropdown) return
-  dropdown.classList.remove("open")
-  dropdown.innerHTML = ""
-  seedSelectedIndex = -1
-}
-
 function renderSeedDropdown(filter) {
-  const dropdown = document.getElementById("custompl-seed-dropdown")
+  const dropdown = seedPicker.dropdown
   if (!dropdown) return
-  seedSelectedIndex = -1
-  if (!seedOptionsCache) {
+  seedPicker.selectedIndex = -1
+  const loaded = seedOptions.value()
+  if (!loaded) {
     // Still loading: say nothing yet (not "no listening history"), and show the list once it is here.
-    closeSeedDropdown()
-    ensureSeedOptions().then(() => {
+    closeDropdown(seedPicker)
+    seedOptions.get().then(() => {
       if (document.activeElement?.id === "custompl-seed-search") renderSeedDropdown(seedSearchValue())
     })
     return
@@ -143,7 +115,7 @@ function renderSeedDropdown(filter) {
   const items = seedCandidates(filter)
   dropdown.innerHTML = ""
   if (items.length === 0) {
-    const hasHistory = seedOptionsCache?.artists?.length || seedOptionsCache?.tracks?.length
+    const hasHistory = loaded.artists?.length || loaded.tracks?.length
     if (!hasHistory) {
       const empty = document.createElement("div")
       empty.className = "tag-input-option"
@@ -152,7 +124,7 @@ function renderSeedDropdown(filter) {
       dropdown.classList.add("open")
       return
     }
-    closeSeedDropdown()
+    closeDropdown(seedPicker)
     return
   }
   for (const item of items) {
@@ -174,36 +146,19 @@ function renderSeedDropdown(filter) {
 }
 
 function onSeedKeydown(e) {
-  const dropdown = document.getElementById("custompl-seed-dropdown")
-  const input = document.getElementById("custompl-seed-search")
-  if (!dropdown || !input) return
-  const options = dropdown.querySelectorAll(".tag-input-option")
-  if (e.key === "ArrowDown") {
-    e.preventDefault()
-    seedSelectedIndex = moveOptionSelection(options, seedSelectedIndex, 1)
-  } else if (e.key === "ArrowUp") {
-    e.preventDefault()
-    seedSelectedIndex = moveOptionSelection(options, seedSelectedIndex, -1)
-  } else if (e.key === "Enter") {
-    e.preventDefault()
-    if (seedSelectedIndex >= 0 && options[seedSelectedIndex]) {
-      options[seedSelectedIndex].dispatchEvent(new MouseEvent("mousedown"))
-    }
-  } else if (e.key === "Backspace" && !input.value) {
-    const mode = currentSeedMode()
-    const list = mode === "artists" ? selectedSeedArtists : selectedSeedTracks
+  const removeLast = () => {
+    const list = currentSeedMode() === "artists" ? selectedSeedArtists : selectedSeedTracks
     if (list.length > 0) {
       list.pop()
       renderSelectedSeeds()
       renderSeedDropdown(seedSearchValue())
     }
-  } else if (e.key === "Escape") {
-    closeSeedDropdown()
   }
+  dropdownKeydown(seedPicker, e, { onBackspace: removeLast })
 }
 
 async function refreshSeedPicker() {
-  await ensureSeedOptions()
+  await seedOptions.get()
   renderSelectedSeeds()
 }
 
@@ -352,7 +307,7 @@ export function showCustomPlaylistModal(editIndex = -1) {
   applyLimitVisibility(document.getElementById("custompl-no-limit").checked)
   const seedSearch = document.getElementById("custompl-seed-search")
   if (seedSearch) seedSearch.value = ""
-  closeSeedDropdown()
+  closeDropdown(seedPicker)
   showModal("customPlaylistModal")
 }
 
@@ -706,10 +661,8 @@ export function initCustomPlaylists() {
   document.getElementById("custompl-seed-pills")?.addEventListener("click", () => {
     document.getElementById("custompl-seed-search")?.focus()
   })
-  document.addEventListener("mousedown", e => {
-    const wrapper = document.getElementById("custompl-seed-dropdown")?.parentElement
-    if (wrapper && !wrapper.contains(e.target)) closeSeedDropdown()
-  })
+  const seedWrapper = seedPicker.dropdown?.parentElement
+  if (seedWrapper) closeOnClickOutside(seedPicker, seedWrapper)
 }
 
 export function clearPreviewCache() {

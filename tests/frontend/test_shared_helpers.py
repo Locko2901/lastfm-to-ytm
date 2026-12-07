@@ -88,6 +88,42 @@ def test_arrow_keys_move_through_the_seed_picker_and_stop_at_the_ends(page):
     assert seen == [[0], [1], [1], [0], [0]]
 
 
+def test_enter_picks_the_highlighted_tag_suggestion_or_else_adds_what_was_typed(page):
+    page.route("**/api/tags/suggestions*", _json({"tags": ["rock", "pop", "jazz"]}))
+    page.evaluate("window.showCustomPlaylistModal()")
+    page.wait_for_selector("#customPlaylistModal.active")
+    field = page.locator("#custompl-tags-group .tag-input-field")
+    field.fill("o")
+    expect(page.locator("#custompl-tags-group .tag-input-dropdown .tag-input-option")).to_have_text(["rock", "pop", 'Add "o"'])
+    field.press("ArrowDown")
+    field.press("ArrowDown")
+    field.press("Enter")
+    pills = page.locator("#custompl-tags-group .tag-input-pill")
+    expect(pills).to_have_text(["pop"])
+    expect(field).to_have_value("")
+    field.fill("blues")
+    field.press("Enter")
+    expect(pills).to_have_text(["pop", "blues"])
+    assert page.input_value("#custompl-tags") == "pop, blues"
+
+
+def test_enter_picks_the_highlighted_seed(page):
+    page.route("**/api/discovery/seed-options", _json({"artists": ["Ada", "Bea", "Cy"], "tracks": [], "source": "history"}))
+    page.evaluate("window.showCustomPlaylistModal()")
+    page.wait_for_selector("#customPlaylistModal.active")
+    page.select_option("#custompl-kind", "discovery")
+    page.locator("#custompl-discovery-auto").uncheck()
+    field = page.locator("#custompl-seed-search")
+    field.focus()
+    field.press("a")
+    expect(page.locator("#custompl-seed-dropdown .tag-input-option")).to_have_text(["Ada", "Bea"])
+    field.press("ArrowDown")
+    field.press("ArrowDown")
+    field.press("Enter")
+    expect(page.locator("#custompl-seed-pills .tag-input-pill")).to_have_text(["Bea"])
+    expect(field).to_have_value("")
+
+
 def test_the_seed_picker_shows_its_options_once_they_arrive(page):
     held = []
     page.route("**/api/discovery/seed-options", lambda route, _request: held.append(route))

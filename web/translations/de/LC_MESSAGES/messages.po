@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 11:46+0100\n"
+"POT-Creation-Date: 2026-12-07 11:49+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -948,13 +948,7 @@ msgstr "Eingebaute Formate wiederhergestellt"
 msgid "Failed to restore defaults"
 msgstr "Standards konnten nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:90
-#: web/static/js/modules/tagInput.js:129
-#: web/templates/partials/_panel_overrides.html:51
-msgid "Remove"
-msgstr "Entfernen"
-
-#: web/static/js/modules/customPlaylists.js:150
+#: web/static/js/modules/customPlaylists.js:122
 msgid ""
 "No listening history available yet. Enable the local history database or "
 "run a sync to populate options."
@@ -962,108 +956,108 @@ msgstr ""
 "Noch kein Hörverlauf verfügbar. Aktiviere die lokale Verlaufsdatenbank "
 "oder starte eine Synchronisierung, um Optionen zu füllen."
 
-#: web/static/js/modules/customPlaylists.js:306
+#: web/static/js/modules/customPlaylists.js:261
 msgid "Edit Custom Playlist"
 msgstr "Benutzerdefinierte Playlist bearbeiten"
 
-#: web/static/js/modules/customPlaylists.js:330
+#: web/static/js/modules/customPlaylists.js:285
 #: web/templates/partials/_modals.html:419
 msgid "Add Custom Playlist"
 msgstr "Benutzerdefinierte Playlist hinzufügen"
 
-#: web/static/js/modules/customPlaylists.js:383
+#: web/static/js/modules/customPlaylists.js:338
 msgid "Please enter a playlist name"
 msgstr "Bitte einen Playlist-Namen eingeben"
 
-#: web/static/js/modules/customPlaylists.js:388
+#: web/static/js/modules/customPlaylists.js:343
 msgid "Please enter at least one artist"
 msgstr "Bitte mindestens einen Künstler eingeben"
 
-#: web/static/js/modules/customPlaylists.js:393
+#: web/static/js/modules/customPlaylists.js:348
 #: web/static/js/modules/modals.js:504
 msgid "Please enter at least one tag"
 msgstr "Bitte mindestens einen Tag eingeben"
 
-#: web/static/js/modules/customPlaylists.js:472
+#: web/static/js/modules/customPlaylists.js:427
 msgid "Custom playlist saved!"
 msgstr "Benutzerdefinierte Playlist gespeichert!"
 
-#: web/static/js/modules/customPlaylists.js:476
+#: web/static/js/modules/customPlaylists.js:431
 msgid "Failed to save custom playlist"
 msgstr "Benutzerdefinierte Playlist konnte nicht gespeichert werden"
 
-#: web/static/js/modules/customPlaylists.js:511
+#: web/static/js/modules/customPlaylists.js:466
 msgid "Custom playlist deleted"
 msgstr "Benutzerdefinierte Playlist gelöscht"
 
-#: web/static/js/modules/customPlaylists.js:515
+#: web/static/js/modules/customPlaylists.js:470
 msgid "Failed to delete custom playlist"
 msgstr "Benutzerdefinierte Playlist konnte nicht gelöscht werden"
 
-#: web/static/js/modules/customPlaylists.js:556
+#: web/static/js/modules/customPlaylists.js:511
 #: web/static/js/modules/history.js:302
 msgid "Failed to load tracks"
 msgstr "Tracks konnten nicht geladen werden"
 
-#: web/static/js/modules/customPlaylists.js:568
+#: web/static/js/modules/customPlaylists.js:523
 #: web/templates/partials/_panel_custompl.html:72
 msgid "blacklisted"
 msgstr "auf Sperrliste"
 
-#: web/static/js/modules/customPlaylists.js:578
+#: web/static/js/modules/customPlaylists.js:533
 msgid "Track already blacklisted"
 msgstr "Track steht bereits auf der Sperrliste"
 
-#: web/static/js/modules/customPlaylists.js:588
-#: web/static/js/modules/customPlaylists.js:657
+#: web/static/js/modules/customPlaylists.js:543
+#: web/static/js/modules/customPlaylists.js:612
 msgid "blacklisted from"
 msgstr "gesperrt aus"
 
-#: web/static/js/modules/customPlaylists.js:593
+#: web/static/js/modules/customPlaylists.js:548
 #: web/static/js/modules/modals.js:479 web/static/js/modules/modals.js:488
 msgid "Failed to blacklist track"
 msgstr "Track konnte nicht auf die Sperrliste gesetzt werden"
 
-#: web/static/js/modules/customPlaylists.js:612
-#: web/static/js/modules/customPlaylists.js:679
+#: web/static/js/modules/customPlaylists.js:567
+#: web/static/js/modules/customPlaylists.js:634
 msgid "restored in"
 msgstr "wiederhergestellt in"
 
-#: web/static/js/modules/customPlaylists.js:617
+#: web/static/js/modules/customPlaylists.js:572
 msgid "Failed to restore track"
 msgstr "Track konnte nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:648
+#: web/static/js/modules/customPlaylists.js:603
 msgid "Artist already blacklisted"
 msgstr "Künstler ist bereits gesperrt"
 
-#: web/static/js/modules/customPlaylists.js:661
+#: web/static/js/modules/customPlaylists.js:616
 msgid "Failed to blacklist artist"
 msgstr "Künstler konnte nicht gesperrt werden"
 
-#: web/static/js/modules/customPlaylists.js:683
+#: web/static/js/modules/customPlaylists.js:638
 msgid "Failed to restore artist"
 msgstr "Künstler konnte nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:722
-#: web/static/js/modules/customPlaylists.js:781
+#: web/static/js/modules/customPlaylists.js:675
+#: web/static/js/modules/customPlaylists.js:734
 msgid "Syncing"
 msgstr "Synchronisiere"
 
-#: web/static/js/modules/customPlaylists.js:729
-#: web/static/js/modules/customPlaylists.js:781
+#: web/static/js/modules/customPlaylists.js:682
+#: web/static/js/modules/customPlaylists.js:734
 msgid "Previewing"
 msgstr "Vorschau läuft"
 
-#: web/static/js/modules/customPlaylists.js:777
+#: web/static/js/modules/customPlaylists.js:730
 msgid "Previewing all custom playlists..."
 msgstr "Vorschau für alle benutzerdefinierten Playlists..."
 
-#: web/static/js/modules/customPlaylists.js:777
+#: web/static/js/modules/customPlaylists.js:730
 msgid "Syncing all custom playlists..."
 msgstr "Synchronisiere alle benutzerdefinierten Playlists..."
 
-#: web/static/js/modules/customPlaylists.js:781
+#: web/static/js/modules/customPlaylists.js:734
 msgid "playlist(s)"
 msgstr "Playlist(s)"
 
@@ -2746,13 +2740,18 @@ msgstr "Geplante Synchronisierung abgeschlossen! Neue Daten verfügbar."
 msgid "Refresh"
 msgstr "Aktualisieren"
 
-#: web/static/js/modules/tagInput.js:54 web/templates/partials/_modals.html:398
+#: web/static/js/modules/tagInput.js:62 web/templates/partials/_modals.html:398
 msgid "Add a tag..."
 msgstr "Tag hinzufügen..."
 
-#: web/static/js/modules/tagInput.js:219
+#: web/static/js/modules/tagInput.js:197
 msgid "Add"
 msgstr "Hinzufügen"
+
+#: web/static/js/modules/tagInput.js:219
+#: web/templates/partials/_panel_overrides.html:51
+msgid "Remove"
+msgstr "Entfernen"
 
 #: web/static/js/modules/teleporter.js:72
 msgid "Password must be at least 8 characters"
