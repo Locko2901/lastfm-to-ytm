@@ -202,3 +202,26 @@ def test_headers_and_user_agent():
     assert header_seconds(None, "Retry-After") is None
     assert user_agent().startswith("scrobble-sync/")
     assert "( https://github.com/" in user_agent()
+
+
+def test_the_version_is_read_once_none_for_the_web_and_dev_for_the_services(monkeypatch, tmp_path):
+    from src.sources import http
+    from web.services import update_check
+
+    pyproject = tmp_path / "pyproject.toml"
+    monkeypatch.setattr(http, "_PYPROJECT", pyproject)
+    assert (http.read_version(), http.app_version()) == (None, "dev")
+    pyproject.write_text('[project]\nname = "scrobble-sync"\n', encoding="utf-8")
+    assert (http.read_version(), http.app_version()) == (None, "dev")
+    pyproject.write_text('[project]\nversion = "3.1.0"\n', encoding="utf-8")
+    assert (http.read_version(), http.app_version()) == ("3.1.0", "3.1.0")
+    assert http.user_agent() == f"scrobble-sync/3.1.0 ( {http.PROJECT_URL} )"
+    monkeypatch.setattr(update_check, "_fetch_remote_info", lambda _version, _sha: None)
+    monkeypatch.setattr(update_check, "_read_commit_sha", lambda: None)
+    monkeypatch.setattr(update_check, "_read_channel", lambda: "stable")
+    assert update_check.get_update_status()["current_version"] == "3.1.0"
+    from web.services import env
+
+    assert env._resolve_example_ref() == "v3.1.0"
+    pyproject.unlink()
+    assert update_check.get_update_status()["current_version"] is None

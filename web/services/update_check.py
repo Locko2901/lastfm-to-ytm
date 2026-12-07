@@ -13,21 +13,21 @@ from typing import Any, cast
 
 import requests
 
+from src.sources.http import PROJECT_REPO, read_version
+
 logger = logging.getLogger(__name__)
 
-REPO = os.environ.get("YTMT_GITHUB_REPO", "Locko2901/scrobble-sync")
+REPO = os.environ.get("YTMT_GITHUB_REPO", PROJECT_REPO)
 CACHE_TTL_SECONDS = 6 * 60 * 60
 HTTP_TIMEOUT = 5
 
 _PROJECT_ROOT = Path(__file__).resolve().parents[2]
-_PYPROJECT_FILE = _PROJECT_ROOT / "pyproject.toml"
 _COMMIT_SHA_FILE = _PROJECT_ROOT / "COMMIT_SHA"
 _CHANNEL_FILE = _PROJECT_ROOT / ".channel"
 _CACHE_DIR = Path(os.environ.get("RUNTIME_DIR") or os.environ.get("CACHE_DIR") or str(_PROJECT_ROOT / "runtime"))
 _CACHE_FILE = _CACHE_DIR / ".update_check.json"
 _DEFAULT_BRANCH = os.environ.get("YTMT_GITHUB_BRANCH", "main")
 
-_VERSION_RE = re.compile(r"^\s*version\s*=\s*[\"']([^\"']+)[\"']", re.MULTILINE)
 _SHA_RE = re.compile(r"^[0-9a-fA-F]{7,40}$")
 _VALID_CHANNELS = {"stable", "dev"}
 
@@ -112,18 +112,6 @@ def _read_channel() -> str | None:
     if file_value in _VALID_CHANNELS:
         return file_value
     return _detect_channel_from_git()
-
-
-def _read_local_version() -> str | None:
-    """Return the project version from ``pyproject.toml``, or ``None``."""
-    try:
-        text = _PYPROJECT_FILE.read_text(encoding="utf-8")
-    except OSError:
-        return None
-    match = _VERSION_RE.search(text)
-    if not match:
-        return None
-    return match.group(1).strip() or None
 
 
 def _read_commit_sha() -> str | None:
@@ -310,7 +298,7 @@ def get_update_status() -> dict[str, Any]:
       running build (compare view when ``current_sha`` is known, otherwise
       the default branch commit log). Always populated.
     """
-    current = _read_local_version()
+    current = read_version()
     current_sha = _read_commit_sha()
     declared_channel = _read_channel()
     result: dict[str, Any] = {

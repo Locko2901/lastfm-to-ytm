@@ -20,19 +20,25 @@ log = logging.getLogger(__name__)
 
 _PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 _VERSION_RE = re.compile(r"^\s*version\s*=\s*[\"']([^\"']+)[\"']", re.MULTILINE)
-PROJECT_URL = "https://github.com/Locko2901/scrobble-sync"
+PROJECT_REPO = "Locko2901/scrobble-sync"
+PROJECT_URL = f"https://github.com/{PROJECT_REPO}"
 CLIENT_NAME = "scrobble-sync"
 HTTP_TIMEOUT_SECONDS = 30
 MAX_BACKOFF_SECONDS = 60
 
 
-def app_version() -> str:
-    """The project version from ``pyproject.toml``, or ``dev``."""
+def read_version() -> str | None:
+    """The project version from ``pyproject.toml``, or None when it cannot be read (the update check shows nothing then)."""
     try:
         match = _VERSION_RE.search(_PYPROJECT.read_text(encoding="utf-8"))
     except OSError:
-        return "dev"
-    return match.group(1) if match else "dev"
+        return None
+    return (match.group(1).strip() or None) if match else None
+
+
+def app_version() -> str:
+    """The project version from ``pyproject.toml``, or ``dev`` (what the services are told)."""
+    return read_version() or "dev"
 
 
 def user_agent() -> str:
