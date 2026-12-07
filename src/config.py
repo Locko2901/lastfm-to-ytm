@@ -1,6 +1,5 @@
 """Settings from environment variables."""
 
-import contextlib
 import json
 import logging
 import os
@@ -10,6 +9,7 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
+from .envfile import missing_keys, set_value, split_line, split_value, write_env
 from .notify import parse_apprise_urls
 
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -204,49 +204,20 @@ def migrate_env_to_runtime() -> bool:
     changed = False
     out_lines: list[str] = []
     for line in original.splitlines(keepends=True):
-        newline = "\n" if line.endswith("\n") else ""
-        body = line[: len(line) - len(newline)] if newline else line
-        stripped = body.strip()
-        if stripped and not stripped.startswith("#") and "=" in body:
-            key, sep, rest = body.partition("=")
-            if key.strip() in _RUNTIME_PATH_ENV_KEYS:
-                value, comment = rest, ""
-                for marker in (" #", "\t#"):
-                    idx = value.find(marker)
-                    if idx != -1:
-                        value, comment = value[:idx], value[idx:]
-                        break
-                new_value = _legacy_cache_value_to_runtime(value)
-                if new_value is not None and new_value != value.strip():
-                    body = f"{key}{sep}{new_value}{comment}"
-                    changed = True
-        out_lines.append(body + newline)
+        key, value, _ = split_line(line)
+        new_value = _legacy_cache_value_to_runtime(value) if key in _RUNTIME_PATH_ENV_KEYS else None
+        if new_value is not None and new_value != value:
+            out_lines.append(set_value(line, new_value))
+            changed = True
+        else:
+            out_lines.append(line)
 
     if not changed:
         return False
 
-    tmp_file = env_file.with_name(env_file.name + ".tmp")
-    tmp_file.write_text("".join(out_lines), encoding="utf-8")
-    tmp_file.replace(env_file)
-    with contextlib.suppress(OSError):
-        env_file.chmod(0o600)
+    write_env(env_file, "".join(out_lines))
     logging.getLogger(__name__).info("Migrated legacy cache/ paths in .env to runtime/")
     return True
-
-
-def _dotenv_keys(path: Path) -> list[str]:
-    """Return the ordered KEY names defined in an env-style file (best effort)."""
-    keys: list[str] = []
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError:
-        return keys
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        keys.append(line.partition("=")[0].strip())
-    return keys
 
 
 def warn_env_incomplete() -> None:
@@ -257,12 +228,7 @@ def warn_env_incomplete() -> None:
     to call from any process entry point right after ``migrate_env_to_runtime``.
     No-op when either file is absent (a missing ``.env`` is first-time setup).
     """
-    env_file = PROJECT_ROOT / ".env"
-    example_file = PROJECT_ROOT / ".env.example"
-    if not env_file.exists() or not example_file.exists():
-        return
-    current = set(_dotenv_keys(env_file))
-    missing = [key for key in _dotenv_keys(example_file) if key not in current]
+    missing = missing_keys(PROJECT_ROOT / ".env", PROJECT_ROOT / ".env.example")
     if not missing:
         return
     logging.getLogger(__name__).warning(
@@ -273,15 +239,10 @@ def warn_env_incomplete() -> None:
 
 
 def _strip_inline_comment(val: str | None) -> str | None:
+    """A value from the environment without its inline comment (the ``.env`` rule, ``src.envfile``); None when nothing is left."""
     if val is None:
         return None
-    if val.startswith("#"):
-        return None
-    for marker in (" #", "\t#"):
-        idx = val.find(marker)
-        if idx != -1:
-            val = val[:idx]
-    return val.strip() or None
+    return split_value(val)[0].strip() or None
 
 
 def _str_to_bool(val: str | None, default: bool = False) -> bool:

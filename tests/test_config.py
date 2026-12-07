@@ -42,6 +42,11 @@ def test_strip_inline_comment_preserves_hash_without_space():
     assert _strip_inline_comment("c#major") == "c#major"
 
 
+def test_strip_inline_comment_keeps_a_value_starting_with_hash():
+    assert _strip_inline_comment("#ff0000") == "#ff0000"
+    assert _strip_inline_comment("#ff0000 # red") == "#ff0000"
+
+
 def test_str_to_bool_truthy_values():
     for val in ("1", "true", "T", "yes", "y", "on", "TRUE"):
         assert _str_to_bool(val) is True
@@ -911,6 +916,17 @@ def test_migrate_env_skipped_when_custom_dir_env_set(monkeypatch, tmp_path):
     assert env_file.read_text(encoding="utf-8") == "HISTORY_DB_FILE=cache/history.db\n"
 
 
+def test_migrate_env_rewrites_in_place(monkeypatch, tmp_path):
+    env_file = _prep_env_migration(monkeypatch, tmp_path)
+    env_file.write_text("export HISTORY_DB_FILE=cache/history.db # db\n", encoding="utf-8")
+    env_file.chmod(0o644)
+    inode = env_file.stat().st_ino
+    assert config_mod.migrate_env_to_runtime() is True
+    assert env_file.read_text(encoding="utf-8") == "export HISTORY_DB_FILE=runtime/history.db # db\n"
+    assert env_file.stat().st_ino == inode, "a rename breaks Docker's single-file mount of .env"
+    assert env_file.stat().st_mode & 0o777 == 0o600
+
+
 def test_migrate_env_rewrites_absolute_legacy_path(monkeypatch, tmp_path):
     env_file = _prep_env_migration(monkeypatch, tmp_path)
     legacy_abs = tmp_path / "cache" / "history.db"
@@ -936,16 +952,6 @@ def _prep_env_example(monkeypatch, tmp_path):
     """Point PROJECT_ROOT at tmp_path and return (.env, .env.example) paths."""
     monkeypatch.setattr(config_mod, "PROJECT_ROOT", tmp_path)
     return tmp_path / ".env", tmp_path / ".env.example"
-
-
-def test_dotenv_keys_parses_ordered_keys(tmp_path):
-    path = tmp_path / ".env"
-    path.write_text("# header\nA=1\n\nB=2 # inline\nC=three\n", encoding="utf-8")
-    assert config_mod._dotenv_keys(path) == ["A", "B", "C"]
-
-
-def test_dotenv_keys_missing_file_is_empty(tmp_path):
-    assert config_mod._dotenv_keys(tmp_path / "nope") == []
 
 
 def test_warn_env_incomplete_logs_missing_keys(monkeypatch, tmp_path, caplog):

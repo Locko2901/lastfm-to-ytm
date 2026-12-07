@@ -8,9 +8,9 @@ import datetime
 import functools
 import shutil
 from collections.abc import Iterable
-from pathlib import Path
 
 from src.config import LOG_LEVEL_DEFAULT, PROJECT_ROOT, RUNTIME_DIR, Settings
+from src.envfile import missing_keys, read_env, set_value, split_line, write_env
 
 ENV_FILE = PROJECT_ROOT / ".env"
 ENV_EXAMPLE_FILE = PROJECT_ROOT / ".env.example"
@@ -273,97 +273,35 @@ def restart_needed(keys: Iterable[str]) -> list[str]:
     return [key for key in keys if SETTINGS_RESTART.get(key)]
 
 
-def _split_inline_comment(value: str) -> tuple[str, str]:
-    """Split a raw .env value into ``(value, comment)``.
-
-    A comment is a ``#`` preceded by whitespace (``KEY=value # note``), or a
-    ``# `` right after the ``=`` (``KEY=# note``), which is how an empty value
-    with a comment looks once the alignment spaces are gone. A ``#`` glued to
-    text stays part of the value (``ACCENT=#ff0000``). The returned comment
-    always starts with whitespace, so it can be re-appended after a new value.
-    """
-    if value[:2] in ("# ", "#\t"):
-        return "", " " + value
-    for marker in (" #", "\t#"):
-        idx = value.find(marker)
-        if idx != -1:
-            return value[:idx], value[idx:]
-    return value, ""
-
-
-def _strip_inline_comment(value: str) -> str:
-    """Remove the inline ``# ...`` comment from an .env value."""
-    return _split_inline_comment(value)[0]
-
-
-def _inline_comment(value: str) -> str:
-    """Return the inline ``# ...`` comment (with leading whitespace), or ``""``."""
-    return _split_inline_comment(value)[1]
-
-
-def _parse_env_path(path: Path) -> dict[str, str]:
-    """Parse an env-style file at ``path`` into key-value pairs."""
-    settings: dict[str, str] = {}
-    if not path.exists():
-        return settings
-
-    with path.open() as f:
-        for raw_line in f:
-            line = raw_line.strip()
-            if not line or line.startswith("#"):
-                continue
-            if "=" in line:
-                key, _, value = line.partition("=")
-                settings[key.strip()] = _strip_inline_comment(value).strip()
-
-    return settings
-
-
 def parse_env_file() -> dict[str, str]:
     """Parse .env file into key-value pairs."""
-    return _parse_env_path(ENV_FILE)
+    return read_env(ENV_FILE)
 
 
 def parse_env_example() -> dict[str, str]:
     """Parse .env.example into key-value pairs (insertion order = template order)."""
-    return _parse_env_path(ENV_EXAMPLE_FILE)
+    return read_env(ENV_EXAMPLE_FILE)
 
 
 def update_env_file(updates: dict[str, str]) -> None:
     """Update the .env file with new values, preserving comments and structure."""
-    if not ENV_FILE.exists():
-        lines = []
-    else:
-        with ENV_FILE.open() as f:
-            lines = f.readlines()
-
+    lines = ENV_FILE.read_text(encoding="utf-8").splitlines(keepends=True) if ENV_FILE.exists() else []
     updated_keys = set()
     new_lines = []
 
     for line in lines:
-        stripped = line.strip()
-        if stripped and not stripped.startswith("#") and "=" in stripped:
-            key, _, old_value = stripped.partition("=")
-            key = key.strip()
-            if key in updates:
-                inline_comment = _inline_comment(old_value)
-
-                new_value = updates[key]
-                new_lines.append(f"{key}={new_value}{inline_comment}\n")
-                updated_keys.add(key)
-                continue
+        key = split_line(line)[0]
+        if key in updates:
+            new_lines.append(set_value(line, updates[key]))
+            updated_keys.add(key)
+            continue
         new_lines.append(line)
 
     for key, value in updates.items():
         if key not in updated_keys:
             new_lines.append(f"{key}={value}\n")
 
-    with ENV_FILE.open("w") as f:
-        f.writelines(new_lines)
-
-    # Restrict permissions: the .env may hold secrets (API keys, passwords).
-    with contextlib.suppress(OSError):
-        ENV_FILE.chmod(0o600)
+    write_env(ENV_FILE, "".join(new_lines))
 
 
 def check_env_completeness() -> dict[str, object]:
@@ -376,22 +314,13 @@ def check_env_completeness() -> dict[str, object]:
     ``.env.example`` is surfaced via ``example_present`` so callers can prompt
     the user to re-download it).
     """
-    env_present = ENV_FILE.exists()
-    example_present = ENV_EXAMPLE_FILE.exists()
-    result: dict[str, object] = {
-        "env_present": env_present,
-        "example_present": example_present,
-        "missing_keys": [],
-        "missing_count": 0,
+    missing = missing_keys(ENV_FILE, ENV_EXAMPLE_FILE)
+    return {
+        "env_present": ENV_FILE.exists(),
+        "example_present": ENV_EXAMPLE_FILE.exists(),
+        "missing_keys": missing,
+        "missing_count": len(missing),
     }
-    if not env_present or not example_present:
-        return result
-
-    current = set(parse_env_file())
-    missing = [key for key in parse_env_example() if key not in current]
-    result["missing_keys"] = missing
-    result["missing_count"] = len(missing)
-    return result
 
 
 def reconcile_env_file() -> dict[str, object]:
@@ -419,18 +348,15 @@ def reconcile_env_file() -> dict[str, object]:
     out_lines: list[str] = []
 
     for raw in ENV_EXAMPLE_FILE.read_text(encoding="utf-8").splitlines():
-        stripped = raw.strip()
-        if not stripped or stripped.startswith("#") or "=" not in stripped:
+        key, example_value, comment = split_line(raw)
+        if not key:
             out_lines.append(raw)
             continue
-        key, _, example_value = stripped.partition("=")
-        key = key.strip()
         example_keys.add(key)
-        comment = _inline_comment(example_value)
         if key in current_values:
             value = current_values[key]
         else:
-            value = _strip_inline_comment(example_value).strip()
+            value = example_value
             imported.append(key)
         out_lines.append(f"{key}={value}{comment}")
 
@@ -444,10 +370,7 @@ def reconcile_env_file() -> dict[str, object]:
 
     backup_name = _backup_env_file()
 
-    with ENV_FILE.open("w", encoding="utf-8") as f:
-        f.write(new_content)
-    with contextlib.suppress(OSError):
-        ENV_FILE.chmod(0o600)
+    write_env(ENV_FILE, new_content)
 
     return {
         "imported": imported,

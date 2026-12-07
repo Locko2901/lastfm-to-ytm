@@ -82,3 +82,42 @@ def test_update_preserves_comment_lines(monkeypatch, tmp_path):
     env_file = _point_env_file(monkeypatch, tmp_path, "# header comment\nLIMIT=10\n")
     update_env_file({"LIMIT": "20"})
     assert env_file.read_text(encoding="utf-8").splitlines()[0] == "# header comment"
+
+
+def test_parse_reads_export_lines(monkeypatch, tmp_path):
+    _point_env_file(monkeypatch, tmp_path, "export LIMIT=5 # max tracks\nexport WEBHOOK_URL=\n")
+    assert parse_env_file() == {"LIMIT": "5", "WEBHOOK_URL": ""}
+
+
+def test_update_rewrites_an_export_line_in_place(monkeypatch, tmp_path):
+    env_file = _point_env_file(monkeypatch, tmp_path, "export LIMIT=5 # max tracks\nB=1\n")
+    env_file.chmod(0o644)
+    inode = env_file.stat().st_ino
+    update_env_file({"LIMIT": "7"})
+    assert env_file.read_text(encoding="utf-8") == "export LIMIT=7 # max tracks\nB=1\n"
+    assert env_file.stat().st_ino == inode
+    assert env_file.stat().st_mode & 0o777 == 0o600
+
+
+def test_the_generated_secret_key_is_written_in_place_for_its_owner_only(monkeypatch, tmp_path):
+    from web.app import _ensure_secret_key
+
+    monkeypatch.delenv("FLASK_SECRET_KEY", raising=False)
+    env_file = _point_env_file(monkeypatch, tmp_path, "LIMIT=5\n")
+    env_file.chmod(0o644)
+    inode = env_file.stat().st_ino
+
+    key = _ensure_secret_key(env_file)
+
+    assert parse_env_file() == {"LIMIT": "5", "FLASK_SECRET_KEY": key}
+    assert env_file.stat().st_ino == inode
+    assert env_file.stat().st_mode & 0o777 == 0o600
+
+
+def test_an_exported_secret_key_is_read(monkeypatch, tmp_path):
+    from web.app import _ensure_secret_key
+
+    monkeypatch.delenv("FLASK_SECRET_KEY", raising=False)
+    env_file = _point_env_file(monkeypatch, tmp_path, "export FLASK_SECRET_KEY=abc123\n")
+    assert _ensure_secret_key(env_file) == "abc123"
+    assert env_file.read_text(encoding="utf-8") == "export FLASK_SECRET_KEY=abc123\n"

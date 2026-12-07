@@ -244,6 +244,9 @@ def test_env_has_user_config_ignores_auto_keys(web_paths):
     web_paths["ENV_FILE"].write_text("FLASK_SECRET_KEY=abc\nAUDIOSCROBBLER_USER=bob\n")
     assert data._env_has_user_config(web_paths["ENV_FILE"]) is True
 
+    web_paths["ENV_FILE"].write_text("export FLASK_SECRET_KEY=abc\n# LIMIT=5\n")
+    assert data._env_has_user_config(web_paths["ENV_FILE"]) is False
+
 
 def test_tag_cache_tracks_and_overrides(flask_app, web_paths):
     tc = _tag_cache(web_paths)

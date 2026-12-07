@@ -14,6 +14,7 @@ from src.cache.playlist import PlaylistCache
 from src.cache.search import SearchCache, SearchOverrides
 from src.cache.tags import TagCache, TagOverrides, usable_tags
 from src.config import CACHE_DIR, CONFIG_DIR, DEFAULT_PLAYLIST_NAME, Settings, load_custom_playlists
+from src.envfile import read_env
 from src.history import HistoryDB
 from src.listens import LocalScrobbleDB
 from src.playlist.weekly import _derive_weekly_prefix
@@ -664,18 +665,10 @@ def get_playlist_mappings() -> tuple[list[dict[str, Any]], dict[str, Any]]:
 
 def _env_has_user_config(path: Path) -> bool:
     """Return True if .env contains user-supplied config (not just auto-generated keys)."""
-    auto_keys = {"FLASK_SECRET_KEY"}
     try:
-        for line in path.read_text().splitlines():
-            stripped = line.strip()
-            if not stripped or stripped.startswith("#"):
-                continue
-            key = stripped.split("=", 1)[0].strip()
-            if key not in auto_keys:
-                return True
+        return any(key != "FLASK_SECRET_KEY" for key in read_env(path))
     except OSError:
         return False
-    return False
 
 
 def get_setup_status() -> dict[str, Any]:
