@@ -39,6 +39,9 @@
 }
 
 .settings-subsection-title {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -689,10 +692,4 @@
   margin: 0.35rem 0 0;
   font-size: 0.8125rem;
   text-align: left;
-}
-
-.settings-subsection-title {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
 }
