@@ -60,7 +60,7 @@ synced to the playlist.
     USE_LOCAL_HISTORY_DB=true
     # Optional:
     LOCAL_HISTORY_DB_FILE=runtime/listen_history.db   # where to store the DB
-    LOCAL_HISTORY_DB_MAX_SCROBBLES=0                  # safety cap per read (0 = unlimited)
+    LOCAL_HISTORY_DB_MAX_SCROBBLES=0                  # cap on listens read into the local DB per sync (0 = unlimited)
     ```
 
 Run a sync afterwards to trigger the first full read.
@@ -69,9 +69,9 @@ Run a sync afterwards to trigger the first full read.
 
 | Setting | Default | Description |
 | --- | --- | --- |
-| <span id="use-local-history-db"></span>`USE_LOCAL_HISTORY_DB` | `false` | Build the main playlist from your full local listening history (lifetime plays + recency) instead of recent tracks. **Changes playlist behaviour.** |
+| <span id="use-local-history-db"></span>`USE_LOCAL_HISTORY_DB` | `false` | Build the main and custom playlists from your full local listening history instead of your recent listens; the main playlist is then ranked by lifetime plays + recency. **Changes playlist behaviour.** |
 | `LOCAL_HISTORY_DB_FILE` | `runtime/listen_history.db` | Path to the local history database file. |
-| `LOCAL_HISTORY_DB_MAX_SCROBBLES` | `0` | Safety cap on listens ingested per read (`0` = unlimited). Useful to bound the very first read. More than a safety valve: a non-zero cap **scopes the playlist to a slice of your history**, e.g. `10000` builds rankings from your 10k most recent lifetime listens, so older favourites never enter the pool. |
+| `LOCAL_HISTORY_DB_MAX_SCROBBLES` | `0` | Cap on listens read into the local DB per sync (`0` = unlimited). Useful to bound the very first read. Which listens a cap keeps depends on the source: ListenBrainz reads oldest first, so the full read is spread over several syncs (each adds up to the cap). Libre.fm (and the unsupported option) reads newest first, so the full read keeps only your most recent listens and **older favourites never enter the pool**; a sync that finds more new listens than the cap also skips the oldest of them. |
 
 The same `RECENCY_HALF_LIFE_HOURS`, `RECENCY_PLAY_WEIGHT`, and
 `RECENCY_MIN_PLAYS` settings tune the ranking.
