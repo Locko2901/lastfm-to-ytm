@@ -13,7 +13,24 @@ from src.cache import track_id, track_id_key
 from src.cache.playlist import PlaylistCache
 from src.cache.search import SearchCache, SearchOverrides
 from src.cache.tags import TagCache, TagOverrides, usable_tags
-from src.config import CACHE_DIR, CONFIG_DIR, DEFAULT_PLAYLIST_NAME, Settings, load_custom_playlists
+from src.config import (
+    CACHE_DIR,
+    CONFIG_DIR,
+    CUSTOM_PLAYLISTS_NAME,
+    DEFAULT_PLAYLIST_NAME,
+    DRY_RUN_PREVIEW_NAME,
+    EXPORT_FORMATS_NAME,
+    FAILURE_LOG_NAME,
+    MBID_CACHE_NAME,
+    PLAYLIST_CACHE_NAME,
+    RUN_LOG_NAME,
+    SEARCH_CACHE_NAME,
+    SEARCH_OVERRIDES_NAME,
+    TAG_CACHE_NAME,
+    TAG_OVERRIDES_NAME,
+    Settings,
+    load_custom_playlists,
+)
 from src.envfile import read_env
 from src.history import HistoryDB
 from src.listens import LocalScrobbleDB
@@ -24,16 +41,16 @@ from .env import BROWSER_JSON_FILE, ENV_FILE
 
 logger = logging.getLogger(__name__)
 
-RUN_LOG_FILE = CACHE_DIR / ".last_run_log.json"
-OVERRIDES_FILE = CONFIG_DIR / "search_overrides.json"
-SEARCH_CACHE_FILE = CACHE_DIR / ".search_cache.json"
-PLAYLIST_CACHE_FILE = CACHE_DIR / ".playlist_cache.json"
-TAG_CACHE_FILE = CACHE_DIR / ".tag_cache.json"
-MBID_CACHE_FILE = CACHE_DIR / ".mbid_cache.json"
-TAG_OVERRIDES_FILE = CONFIG_DIR / "tag_overrides.json"
-CUSTOM_PLAYLISTS_FILE = CONFIG_DIR / "custom_playlists.json"
-EXPORT_FORMATS_FILE = CONFIG_DIR / "export_formats.json"
-DRY_RUN_PREVIEW_FILE = CACHE_DIR / ".dry_run_preview.json"
+RUN_LOG_FILE = CACHE_DIR / RUN_LOG_NAME
+OVERRIDES_FILE = CONFIG_DIR / SEARCH_OVERRIDES_NAME
+SEARCH_CACHE_FILE = CACHE_DIR / SEARCH_CACHE_NAME
+PLAYLIST_CACHE_FILE = CACHE_DIR / PLAYLIST_CACHE_NAME
+TAG_CACHE_FILE = CACHE_DIR / TAG_CACHE_NAME
+MBID_CACHE_FILE = CACHE_DIR / MBID_CACHE_NAME
+TAG_OVERRIDES_FILE = CONFIG_DIR / TAG_OVERRIDES_NAME
+CUSTOM_PLAYLISTS_FILE = CONFIG_DIR / CUSTOM_PLAYLISTS_NAME
+EXPORT_FORMATS_FILE = CONFIG_DIR / EXPORT_FORMATS_NAME
+DRY_RUN_PREVIEW_FILE = CACHE_DIR / DRY_RUN_PREVIEW_NAME
 
 
 def _parse_artist_title_from_key(key: str) -> tuple[str, str]:
@@ -243,7 +260,7 @@ def _get_playlist_context() -> dict[str, Any]:
             "cache_file": Path(settings.cache_playlist_file),
             "name": name,
             "weekly_enabled": settings.weekly_enabled,
-            "weekly_prefix": getattr(settings, "weekly_playlist_prefix", None) or _derive_weekly_prefix(name),
+            "weekly_prefix": settings.weekly_playlist_prefix or _derive_weekly_prefix(name),
         }
     name = DEFAULT_PLAYLIST_NAME
     return {
@@ -440,8 +457,8 @@ def prune_old_weeklies_ytm() -> dict[str, Any]:
     settings = _get_settings()
     if settings is None:
         return {"error": "Settings not configured", "deleted": []}
-    base_prefix = getattr(settings, "weekly_playlist_prefix", None) or _derive_weekly_prefix(settings.playlist_name)
-    keep_weeks = int(getattr(settings, "weekly_keep_weeks", 2))
+    base_prefix = settings.weekly_playlist_prefix or _derive_weekly_prefix(settings.playlist_name)
+    keep_weeks = settings.weekly_keep_weeks
     pc = load_playlist_cache()
     try:
         from ytmusicapi import YTMusic
@@ -559,7 +576,7 @@ def get_artist_blacklist_data() -> list[dict[str, Any]]:
     return artists
 
 
-FAILURE_LOG_FILE = CACHE_DIR / ".last_failure.json"
+FAILURE_LOG_FILE = CACHE_DIR / FAILURE_LOG_NAME
 
 
 def load_failure_log() -> dict[str, Any] | None:

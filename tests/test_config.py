@@ -1,4 +1,6 @@
+import dataclasses
 import json
+import os
 
 import pytest
 
@@ -185,6 +187,12 @@ def test_from_env_requires_credentials(monkeypatch):
         Settings.from_env()
 
 
+def test_from_env_of_an_empty_environment_is_the_dataclass_defaults(monkeypatch):
+    monkeypatch.setattr(config_mod, "load_dotenv", lambda *_a, **_k: None)
+    monkeypatch.setattr(os, "environ", {"LISTENBRAINZ_USER": "me"})
+    assert Settings.from_env() == dataclasses.replace(Settings(), listenbrainz_user="me")
+
+
 @pytest.mark.usefixtures("clean_env")
 def test_from_env_defaults():
     settings = Settings.from_env()
@@ -235,23 +243,26 @@ def test_from_env_recency_min_plays_floor(clean_env):
     assert Settings.from_env().recency_min_plays == 1
 
 
+DEFAULT_HOURS = (1, 2)
+
+
 def test_parse_session_hours_valid():
-    assert _parse_session_hours("9-23") == (9, 23)
-    assert _parse_session_hours("22-4") == (22, 4)
-    assert _parse_session_hours("0-0") == (0, 0)
+    assert _parse_session_hours("9-23", DEFAULT_HOURS) == (9, 23)
+    assert _parse_session_hours("22-4", DEFAULT_HOURS) == (22, 4)
+    assert _parse_session_hours("0-0", DEFAULT_HOURS) == (0, 0)
 
 
 def test_parse_session_hours_invalid_uses_default():
-    assert _parse_session_hours(None) == (9, 23)
-    assert _parse_session_hours("") == (9, 23)
-    assert _parse_session_hours("9") == (9, 23)
-    assert _parse_session_hours("9-24") == (9, 23)
-    assert _parse_session_hours("-1-5") == (9, 23)
-    assert _parse_session_hours("a-b") == (9, 23)
+    assert _parse_session_hours(None, DEFAULT_HOURS) == DEFAULT_HOURS
+    assert _parse_session_hours("", DEFAULT_HOURS) == DEFAULT_HOURS
+    assert _parse_session_hours("9", DEFAULT_HOURS) == DEFAULT_HOURS
+    assert _parse_session_hours("9-24", DEFAULT_HOURS) == DEFAULT_HOURS
+    assert _parse_session_hours("-1-5", DEFAULT_HOURS) == DEFAULT_HOURS
+    assert _parse_session_hours("a-b", DEFAULT_HOURS) == DEFAULT_HOURS
 
 
 def test_parse_session_hours_strips_comment():
-    assert _parse_session_hours("18-2 # my evenings") == (18, 2)
+    assert _parse_session_hours("18-2 # my evenings", DEFAULT_HOURS) == (18, 2)
 
 
 @pytest.mark.usefixtures("clean_env")

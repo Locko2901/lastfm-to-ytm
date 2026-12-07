@@ -19,13 +19,12 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
-from .config import ENV_RENAMES, PROJECT_ROOT, RUNTIME_DIR, resolve_source
+from .config import ENV_RENAMES, LISTEN_HISTORY_DB_NAME, PROJECT_ROOT, RUNTIME_DIR, resolve_source
 from .envfile import read_env, split_line, write_env
 
 log = logging.getLogger(__name__)
 
 OLD_HISTORY_DB_NAME = "lastfm_history.db"
-HISTORY_DB_NAME = "listen_history.db"
 OLD_DEFAULT_PLAYLIST_NAME = "Last.fm Recents (auto)"
 _SQLITE_SIDE_FILES = ("", "-wal", "-shm", "-journal")
 
@@ -98,7 +97,7 @@ def migrate_env(env_file: Path, runtime_dir: Path, report: MigrationReport) -> N
             continue
         renamed = line.replace(key, new, 1)
         if key == "LASTFM_LOCAL_DB_FILE" and _old_default_history_db(value, runtime_dir):
-            renamed = renamed.replace(OLD_HISTORY_DB_NAME, HISTORY_DB_NAME, 1)
+            renamed = renamed.replace(OLD_HISTORY_DB_NAME, LISTEN_HISTORY_DB_NAME, 1)
         out.append(renamed)
         values[new] = split_line(renamed)[1]
         present.add(new)
@@ -154,8 +153,8 @@ def move_history_db(env_file: Path, runtime_dir: Path, report: MigrationReport) 
     with contextlib.suppress(OSError):
         configured = read_env(env_file).get("LOCAL_HISTORY_DB_FILE", "").strip("\"'")
     configured = configured or os.getenv("LOCAL_HISTORY_DB_FILE") or os.getenv("LASTFM_LOCAL_DB_FILE") or ""
-    target = _resolve_db_path(configured, runtime_dir) if configured else runtime_dir / HISTORY_DB_NAME
-    if target.name != HISTORY_DB_NAME:
+    target = _resolve_db_path(configured, runtime_dir) if configured else runtime_dir / LISTEN_HISTORY_DB_NAME
+    if target.name != LISTEN_HISTORY_DB_NAME:
         return
     old = target.with_name(OLD_HISTORY_DB_NAME)
     if target.exists() or not old.exists():
