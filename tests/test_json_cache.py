@@ -85,3 +85,49 @@ def test_save_writes_indented_json(tmp_path):
     c._save()
     assert len(path.read_text(encoding="utf-8").splitlines()) > 1
     assert json.loads(path.read_text(encoding="utf-8")) == {"k": {"nested": True}}
+
+
+def test_shared_entry_methods(tmp_path):
+    from src.cache import track_id_key
+
+    path = tmp_path / ".cache.json"
+    c = JSONCache(str(path))
+    c._cache = {track_id_key("A", "Song"): {"n": 1}, "b|other": {"n": 2}, "c|third": {"n": 3}}
+
+    assert c.items() == [("a|song", {"n": 1}), ("b|other", {"n": 2}), ("c|third", {"n": 3})]
+    assert c.delete_by_track("A", "SONG") is True
+    assert c.delete_by_track("A", "Song") is False
+    assert c.delete_keys(["b|other", "missing", "b|other"]) == 1
+    assert json.loads(path.read_text()) == {"c|third": {"n": 3}}
+
+
+def test_caches_create_their_folder(tmp_path):
+    from src.cache.playlist import PlaylistCache
+    from src.cache.search import SearchCache, SearchOverrides
+    from src.cache.tags import TagCache, TagOverrides
+
+    for kind in (SearchCache, SearchOverrides, TagCache, TagOverrides, PlaylistCache):
+        folder = tmp_path / kind.__name__ / "nested"
+        kind(str(folder / "file.json"))
+        assert folder.is_dir()
+
+
+def test_overrides_sections_put_and_pop(tmp_path):
+    from src.cache import JSONOverrides
+
+    class TwoSections(JSONOverrides):
+        _SECTIONS = ("_overrides", "_blacklist")
+
+    path = tmp_path / "overrides.json"
+    ov = TwoSections(str(path))
+    assert ov._cache == {"_overrides": {}, "_blacklist": {}}
+
+    ov._put("_blacklist", "a|song", {"reason": "x"})
+    assert json.loads(path.read_text()) == {"_overrides": {}, "_blacklist": {"a|song": {"reason": "x"}}}
+    assert ov._section("_blacklist") == {"a|song": {"reason": "x"}}
+    assert ov._section("_missing") == {}
+    assert ov._pop("_blacklist", "a|song") is True
+    assert ov._pop("_blacklist", "a|song") is False
+    assert ov._pop("_missing", "a|song") is False
+    assert json.loads(path.read_text()) == {"_overrides": {}, "_blacklist": {}}
+    assert ov.get_stats()["writes"] == 2

@@ -5,7 +5,7 @@ from __future__ import annotations
 import fcntl
 import json
 import logging
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -193,14 +193,33 @@ class JSONCache(Generic[T]):
         except Exception as e:
             log.error("Unexpected error saving cache to %s: %s", self.cache_file.name, e)
 
+    @staticmethod
+    def _make_key(artist: str, title: str) -> str:
+        """The key of a track's entry: ``track_id_key``."""
+        return track_id_key(artist, title)
+
+    def items(self) -> list[tuple[str, Any]]:
+        """All entries as ``(key, entry)`` pairs."""
+        return list(self._cache.items())
+
+    def delete_keys(self, keys: Iterable[str]) -> int:
+        """Delete entries by their raw key (saving when any went); returns how many went."""
+        deleted = 0
+        for key in keys:
+            if key in self._cache:
+                del self._cache[key]
+                deleted += 1
+        if deleted:
+            self._save()
+        return deleted
+
+    def delete_by_track(self, artist: str, title: str) -> bool:
+        """Delete a track's entry; True when there was one."""
+        return self.delete_keys([self._make_key(artist, title)]) > 0
+
     def _drop_where(self, pred: Callable[[Any], bool]) -> int:
         """Delete every entry ``pred`` is true for (saving when any went); returns how many went."""
-        keys = [key for key, entry in self._cache.items() if pred(entry)]
-        for key in keys:
-            del self._cache[key]
-        if keys:
-            self._save()
-        return len(keys)
+        return self.delete_keys([key for key, entry in self._cache.items() if pred(entry)])
 
     def clear(self) -> None:
         """Clear all cache entries."""
@@ -223,3 +242,34 @@ class JSONCache(Generic[T]):
     def log_metrics(self, cache_name: str) -> None:
         """Log cache performance metrics."""
         self._metrics.log_stats(cache_name)
+
+
+class JSONOverrides(JSONCache[Any]):
+    """Base of the manual overrides files: entries in named sections (``_SECTIONS``), each keyed like the caches."""
+
+    _SECTIONS: tuple[str, ...] = ("_overrides",)
+
+    def __init__(self, overrides_file: str):
+        super().__init__(overrides_file)
+        self._load()
+        for name in self._SECTIONS:
+            self._cache.setdefault(name, {})
+
+    def _section(self, name: str) -> dict[str, Any]:
+        """The entries of a section (empty when it is missing)."""
+        entries: dict[str, Any] = self._cache.get(name, {})
+        return entries
+
+    def _put(self, name: str, key: str, entry: dict[str, Any]) -> None:
+        """Add or replace an entry of a section, and save."""
+        self._cache.setdefault(name, {})[key] = entry
+        self._save()
+
+    def _pop(self, name: str, key: str) -> bool:
+        """Remove an entry of a section and save; True when it was there."""
+        entries = self._section(name)
+        if key not in entries:
+            return False
+        del entries[key]
+        self._save()
+        return True

@@ -143,3 +143,9 @@ def test_overrides_persist_across_instances(tmp_path):
     result = TagOverrides(path).get("Artist", "Title")
     assert result is not None
     assert result[1] == "replace"
+
+
+def test_tag_override_set_counts_one_write(tmp_path):
+    ov = _tag_overrides(tmp_path)
+    ov.set("Artist", "Title", ["rock"])
+    assert ov.get_stats()["writes"] == 1
