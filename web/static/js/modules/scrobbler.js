@@ -1,7 +1,7 @@
 import { confirmDialog } from "./confirm.js"
 import { onEvent } from "./events.js"
 import { _ } from "./i18n.js"
-import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, setPagination, setText, showToast, trackLabel } from "./utils.js"
+import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, setPagination, setText, showToast, trackLabel, ytmWatchUrl } from "./utils.js"
 
 const PAGE_SIZE = 50
 const AUTH_POLL_MS = 3000
@@ -256,7 +256,7 @@ function renderPlay(play, prefs) {
     play.status === "scrobbled" && play.source_title && (play.source_title !== play.title || play.source_artist !== play.artist)
       ? `<span class="scrobbler-note">${escapeHtml(_("The server corrected it to %(track)s", { track: trackLabel(play.source_artist, play.source_title) }))}</span>`
       : ""
-  const link = `https://music.youtube.com/watch?v=${encodeURIComponent(play.video_id)}`
+  const link = ytmWatchUrl(play.video_id)
   return `
     <div class="track-item scrobbler-play scrobbler-play-${escapeHtml(play.status)}">
       <div class="track-info">

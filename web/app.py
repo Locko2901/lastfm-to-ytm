@@ -17,6 +17,7 @@ from flask_babel import Babel, get_translations
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.cache import track_id_key
+from src.ytm import ytm_playlist_url, ytm_watch_url
 
 from .routes import actions_bp, api_bp, auth_bp, events_bp, notifications_bp, scrobbler_bp, sync_bp
 from .services import (
@@ -101,6 +102,8 @@ babel = Babel(app, locale_selector=get_locale)
 _dist = Path(__file__).parent / "static" / "dist"
 app.jinja_env.globals["use_minified"] = (_dist / "app.min.js").exists() and (_dist / "bundle.min.css").exists()
 app.jinja_env.globals["track_id_key"] = track_id_key
+app.jinja_env.globals["ytm_watch_url"] = ytm_watch_url
+app.jinja_env.globals["ytm_playlist_url"] = ytm_playlist_url
 
 
 @app.context_processor

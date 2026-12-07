@@ -16,6 +16,7 @@ import {
   showToast,
   trackLabel,
   withButtonLoading,
+  ytmWatchUrl,
 } from "./utils.js"
 
 const ITEM_SELECTORS = {
@@ -826,9 +827,7 @@ export async function showTrackDetailModal(artist, title, tab) {
     const linksEl = document.getElementById("detail-links")
     const links = []
     if (d.video_id) {
-      links.push(
-        `<a href="https://music.youtube.com/watch?v=${encodeURIComponent(d.video_id)}" target="_blank" rel="noopener" class="detail-link">${_("Open in YouTube Music")}</a>`,
-      )
+      links.push(`<a href="${ytmWatchUrl(d.video_id)}" target="_blank" rel="noopener" class="detail-link">${_("Open in YouTube Music")}</a>`)
     }
     const sourceLink = trackPageAtSource(document.body.dataset.listenSource, artist, title)
     links.push(`<a href="${sourceLink.href}" target="_blank" rel="noopener" class="detail-link">${sourceLink.label}</a>`)

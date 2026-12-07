@@ -1,4 +1,4 @@
-"""Display helpers the dashboard shares: track labels and the text for a missing value."""
+"""Display helpers the dashboard shares: track labels, the text for a missing value and YouTube Music links."""
 
 from __future__ import annotations
 
@@ -76,3 +76,18 @@ def test_a_sync_without_a_status_or_a_duration_shows_n_a(page):
     page.evaluate("window.showHistorySyncModal(7)")
     for field in ["status", "duration", "started", "finished"]:
         expect(page.locator(f"#history-sync-{field}")).to_have_text("n/a")
+
+
+def test_youtube_music_links_come_from_one_helper(page):
+    urls = page.evaluate(
+        """async () => {
+          const { ytmPlaylistUrl, ytmWatchUrl } = await import('/static/js/modules/utils.js')
+          return [ytmWatchUrl('vidAAAAAAAA'), ytmPlaylistUrl('PL 1')]
+        }"""
+    )
+    assert urls == ["https://music.youtube.com/watch?v=vidAAAAAAAA", "https://music.youtube.com/playlist?list=PL%201"]
+
+    page.route("**/api/track-detail*", _json({"video_id": "vidAAAAAAAA", "tags": []}))
+    page.evaluate("window.showTrackDetailModal('Ada', 'One', 'playlist')")
+    link = page.locator("#detail-links a", has_text="Open in YouTube Music")
+    expect(link).to_have_attribute("href", urls[0])

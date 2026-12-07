@@ -792,6 +792,18 @@ export async function fetchJson(url, opts = {}, { withStatus = false } = {}) {
   return withStatus ? { status: r.status, data } : data
 }
 
+const YTM_URL = "https://music.youtube.com"
+
+/** A track's page on YouTube Music. */
+export function ytmWatchUrl(videoId) {
+  return `${YTM_URL}/watch?v=${encodeURIComponent(videoId)}`
+}
+
+/** A playlist's page on YouTube Music. */
+export function ytmPlaylistUrl(playlistId) {
+  return `${YTM_URL}/playlist?list=${encodeURIComponent(playlistId)}`
+}
+
 /** A track's label: artist and title with the app's one separator, a middle dot (a dash can be part of a title). */
 export function trackLabel(artist, title) {
   return `${artist} · ${title}`

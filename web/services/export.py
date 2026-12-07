@@ -14,6 +14,8 @@ import json
 import re
 from typing import Any
 
+from src.ytm import ytm_watch_url
+
 from ..i18n import N_
 
 EXPORT_FORMATS: dict[str, tuple[str, str]] = {
@@ -43,8 +45,6 @@ DEFAULT_CUSTOM_SEPARATOR = "\n"
 
 _PLACEHOLDER_RE = re.compile(r"\{(\w+)\}")
 _EXTENSION_RE = re.compile(r"[^A-Za-z0-9]")
-
-_YTM_WATCH_URL = "https://music.youtube.com/watch?v="
 
 
 def sanitize_extension(ext: str | None) -> str:
@@ -116,7 +116,7 @@ def sanitize_export_formats(entries: Any) -> list[dict[str, str]]:
 
 def track_url(video_id: str) -> str:
     """Return the YouTube Music watch URL for a video ID (empty string if none)."""
-    return f"{_YTM_WATCH_URL}{video_id}" if video_id else ""
+    return ytm_watch_url(video_id) if video_id else ""
 
 
 def tracks_to_json(playlist_name: str, tracks: list[dict[str, Any]]) -> str:

@@ -18,6 +18,7 @@ from src.history import HistoryDB
 from src.listens import LocalScrobbleDB
 from src.playlist.weekly import _derive_weekly_prefix
 from src.sources.metadata import MbidCache
+from src.ytm import ytm_playlist_url, ytm_watch_url
 
 from .env import BROWSER_JSON_FILE, ENV_FILE
 
@@ -623,7 +624,7 @@ def get_playlist_links() -> dict[str, Any]:
         main_entry = data.get(playlist_name, {})
         main_id = main_entry.get("id")
         if main_id:
-            result["main_url"] = f"https://music.youtube.com/playlist?list={main_id}"
+            result["main_url"] = ytm_playlist_url(main_id)
 
         if weekly_enabled:
             weekly_prefix = f"{weekly_prefix_base} week of "
@@ -631,7 +632,7 @@ def get_playlist_links() -> dict[str, Any]:
             if weekly_entries:
                 weekly_entries.sort(key=lambda x: x[0], reverse=True)
                 latest_name, latest_entry = weekly_entries[0]
-                result["weekly_url"] = f"https://music.youtube.com/playlist?list={latest_entry['id']}"
+                result["weekly_url"] = ytm_playlist_url(latest_entry["id"])
                 result["weekly_name"] = latest_name
 
         return result
@@ -656,7 +657,7 @@ def get_playlist_mappings() -> tuple[list[dict[str, Any]], dict[str, Any]]:
             key = track_id_key(m["artist"], m["title"])
             m["is_blacklisted"] = key in blacklist_keys
             m["is_overridden"] = key in override_keys
-            m["ytm_url"] = f"https://music.youtube.com/watch?v={m['video_id']}" if m.get("video_id") else None
+            m["ytm_url"] = ytm_watch_url(m["video_id"]) if m.get("video_id") else None
             playlist_mappings.append(m)
 
     return playlist_mappings, run_log
@@ -1150,7 +1151,7 @@ def get_custom_playlist_tracks(index: int) -> list[dict[str, Any]]:
                 "tags": display_tags,
                 "video_id": vid,
                 "yt_title": info.get("yt_title"),
-                "ytm_url": f"https://music.youtube.com/watch?v={vid}",
+                "ytm_url": ytm_watch_url(vid),
                 "source": info.get("source", "cache"),
                 "is_overridden": is_overridden,
                 "is_blacklisted": is_blacklisted,

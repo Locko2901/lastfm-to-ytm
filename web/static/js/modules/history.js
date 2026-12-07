@@ -14,6 +14,7 @@ import {
   setText,
   showToast,
   trackLabel,
+  ytmWatchUrl,
 } from "./utils.js"
 
 let currentSubtab = "tracks"
@@ -234,7 +235,7 @@ function updateBackfillSection(data) {
 /** The YouTube Music side of a History track row: its link, or "Not found". */
 function ytmLink(t) {
   return t.video_id
-    ? `<a href="https://music.youtube.com/watch?v=${escapeHtml(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
+    ? `<a href="${ytmWatchUrl(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
     : `<span class="text-muted">${_("Not found")}</span>`
 }
 

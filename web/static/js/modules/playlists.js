@@ -1,6 +1,6 @@
 import { confirmAction } from "./confirm.js"
 import { _, N_ } from "./i18n.js"
-import { escapeHtml, fetchJson, showToast } from "./utils.js"
+import { escapeHtml, fetchJson, showToast, ytmPlaylistUrl } from "./utils.js"
 
 const CATEGORY_LABELS = {
   main: N_("Main"),
@@ -24,7 +24,7 @@ function trackedCardHtml(p) {
       <span class="pl-card-title">${escapeHtml(p.title)}</span>
     </div>
     <div class="management-actions">
-      <a class="playlist-link" href="https://music.youtube.com/playlist?list=${escapeHtml(p.id)}" target="_blank" rel="noopener">${_("Open")}</a>
+      <a class="playlist-link" href="${ytmPlaylistUrl(p.id)}" target="_blank" rel="noopener">${_("Open")}</a>
       <button class="btn btn-danger btn-sm" data-action="deleteYtmPlaylist" data-id="${escapeHtml(p.id)}" data-name="${escapeHtml(p.title)}">${_("Delete")}</button>
     </div>
   </div>`
