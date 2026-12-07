@@ -1,4 +1,5 @@
-"""Display helpers the dashboard shares: track labels, the text for a missing value, YouTube Music links and the History rows."""
+"""Display helpers the dashboard shares: track labels, the text for a missing value, YouTube Music links, the History rows
+and the panel filters."""
 
 from __future__ import annotations
 
@@ -127,3 +128,41 @@ def test_the_history_sync_and_action_rows_are_laid_out_as_the_track_rows(page):
         "artist": "Ada",
         "action": None,
     }
+
+
+_VISIBLE = "items => items.filter(item => item.style.display !== 'none').length"
+
+
+@pytest.mark.parametrize(
+    ("tab", "search", "chips", "items"),
+    [
+        ("playlist", "#playlistSearch", ".filter-chip:not([data-panel])", "#playlistTracks .track-item"),
+        ("cache", "#cacheSearch", '.filter-chip[data-panel="cache"]', ".cache-item"),
+        ("tags", "#tagsSearch", '.filter-chip[data-panel="tags"]', ".tag-item"),
+    ],
+)
+def test_each_filter_chip_shows_as_many_items_as_it_counts(page, tab, search, chips, items):
+    page.evaluate(f"window.switchTab('{tab}')")
+    total = page.locator(items).count()
+    assert total > 1
+    page.fill(search, page.locator(items).first.get_attribute("data-artist")[:2])
+    searched = page.locator(items).evaluate_all(_VISIBLE)
+    assert 0 < searched < total
+    counted = 0
+    for chip in page.locator(f"{chips}:has(.chip-count)").all():
+        chip.click()
+        count = chip.locator(".chip-count").text_content().strip("()")
+        assert page.locator(items).evaluate_all(_VISIBLE) == int(count or 0), chip.get_attribute("data-filter")
+        counted += 1
+    assert counted > 1
+
+
+def test_the_not_found_search_hides_what_does_not_match(page):
+    page.evaluate("window.switchTab('notfound')")
+    items = page.locator(".notfound-item")
+    total = items.count()
+    assert total > 0
+    page.fill("#notfoundSearch", "no artist is called this")
+    assert items.evaluate_all(_VISIBLE) == 0
+    page.fill("#notfoundSearch", items.first.get_attribute("data-artist"))
+    assert 0 < items.evaluate_all(_VISIBLE) <= total
