@@ -113,7 +113,7 @@ from ..services.scheduler import (
     configure_scrobbler_job,
     get_scheduler_status,
 )
-from ..services.teleporter import export_config, import_config, preview_config
+from ..services.teleporter import MIN_PASSWORD_LENGTH, export_config, import_config, preview_config
 from ..services.theme import load_theme_overrides, save_theme_overrides
 
 if TYPE_CHECKING:
@@ -1189,8 +1189,8 @@ def teleporter_export() -> ResponseReturnValue:
         return jsonify({"error": _("Password is required")}), 400
 
     password = data["password"]
-    if len(password) < 4:
-        return jsonify({"error": _("Password must be at least 4 characters")}), 400
+    if len(password) < MIN_PASSWORD_LENGTH:
+        return jsonify({"error": _("Password must be at least %(count)d characters", count=MIN_PASSWORD_LENGTH)}), 400
 
     cache_keys = data.get("cache_keys") or []
     if not isinstance(cache_keys, list):
