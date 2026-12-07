@@ -48,8 +48,10 @@ timeout = int(os.getenv("GUNICORN_TIMEOUT", "120"))
 graceful_timeout = 30
 keepalive = 5
 
-max_requests = 1000
-max_requests_jitter = 50
+# No worker recycling (max_requests): the one worker also runs the scheduler and holds
+# the sync state, so a recycle cut whatever job ran at that moment and, while the old
+# worker waited for its job threads, left the app without a worker for minutes.
+max_requests = 0
 
 accesslog = "-"
 errorlog = "-"
