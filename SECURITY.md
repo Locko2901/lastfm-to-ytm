@@ -19,7 +19,7 @@ design:
 - The web dashboard has **no built-in authentication**.
 - Credentials (YouTube Music auth headers, listen source credentials, Flask secret,
   webhook URL) are stored **in plaintext on disk** (`browser.json`, `.env`,
-  `cache/`, `config/`).
+  `runtime/`, `config/`).
 
 Keep the app on `localhost` or behind an authenticating reverse proxy before
 exposing it to the internet. The full data and threat model is documented in

@@ -126,7 +126,7 @@ Updated from 2.x? The first start renames the old settings for you; see [Migrati
 | <span id="recency-velocity-weight"></span>`RECENCY_VELOCITY_WEIGHT` | `0.0` | Blend in a *trending* signal based on plays-per-day (how tightly a track's plays cluster in time). `0.0` = off. Raise it to favor tracks you're bingeing right now over ones played the same number of times spread across months. |
 | <span id="recency-session-weighting"></span>`RECENCY_SESSION_WEIGHTING` | `false` | Give extra weight to plays made during your preferred listening hours over background/late-night listens. Only applies when scoring from the fetched window of listens; it's a no-op with `USE_LOCAL_HISTORY_DB` (which keeps no per-listen timestamps). |
 | <span id="recency-session-hours"></span>`RECENCY_SESSION_HOURS` | `9-23` | Preferred listening window as `START-END` in 24-hour local time. Half-open `[start, end)` and may wrap past midnight (e.g. `22-4`). Used only when session weighting is on. |
-| <span id="recency-session-timezone"></span>`RECENCY_SESSION_TIMEZONE` | *(TIMEZONE)* | IANA timezone for the session window (e.g. `America/New_York`). Blank inherits the general `TIMEZONE` (which itself defaults to `UTC`). |
+| <span id="recency-session-timezone"></span>`RECENCY_SESSION_TIMEZONE` | *(WEEKLY_TIMEZONE)* | IANA timezone for the session window (e.g. `America/New_York`). Blank inherits `WEEKLY_TIMEZONE`, and when that is blank too, the general `TIMEZONE` (which itself defaults to `UTC`). |
 
 ### Weekly Playlists
 

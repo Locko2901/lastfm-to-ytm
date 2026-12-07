@@ -155,7 +155,7 @@ The dashboard is installable as a Progressive Web App. In supported browsers, yo
 
 ## Appearance
 
-**Settings &rarr; Appearance** holds what changes only how the dashboard looks. The theme, the language and the custom colors are kept in this browser, not in `.env`, so each browser has its own.
+**Settings &rarr; Appearance** holds what changes only how the dashboard looks. The theme and the language are kept in this browser, not in `.env`, so each browser has its own. The [custom colors](#custom-theme) are saved on the server and apply in every browser.
 
 ### Theme
 

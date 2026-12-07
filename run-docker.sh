@@ -105,7 +105,7 @@ for arg in "$@"; do
             echo "  --registry=REG   Registry to pull prebuilt images from: ghcr (default) or"
             echo "                   dockerhub. Only used with --pull."
             echo "  --channel=CH     Force update channel for the version pill (stable|dev)"
-            echo "                   Sticky: only needed once to switch channels"
+            echo "                   for this run only"
             echo "  --help, -h       Show this help message"
             echo
             echo "Environment variables:"

@@ -90,7 +90,7 @@ Multi-arch images (`linux/amd64`, `linux/arm64`) are published to GitHub Contain
 ```bash
 ./run-docker.sh --pull              # pulls ghcr.io/locko2901/scrobble-sync:latest
 ./run-docker.sh --pull=v1.2.0       # pin a specific version
-./run-docker.sh --pull=main         # always-fresh main branch build
+./run-docker.sh --pull=dev          # always-fresh main branch build
 ```
 
 Both registries carry identical images, so you can pull from whichever you prefer:
