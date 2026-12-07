@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 12:07+0100\n"
+"POT-Creation-Date: 2026-12-07 12:09+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -254,6 +254,10 @@ msgstr ""
 msgid "Invalid import file"
 msgstr ""
 
+#: web/routes/api.py:1645 web/routes/api.py:1701 web/routes/api.py:1839
+msgid "name is required"
+msgstr ""
+
 #: web/routes/api.py:1670
 msgid "Unsupported export format"
 msgstr ""
@@ -265,20 +269,40 @@ msgid ""
 "like txt, or use the built-in export."
 msgstr ""
 
-#: web/routes/api.py:1701
-msgid "name is required"
-msgstr ""
-
 #: web/routes/api.py:1704 web/routes/api.py:1718
 msgid "Playlist has no cached tracks to export"
 msgstr ""
 
-#: web/routes/api.py:1714
+#: web/routes/api.py:1714 web/services/data.py:1026
 msgid "Invalid playlist index"
 msgstr ""
 
 #: web/routes/api.py:1747
 msgid "formats must be a list"
+msgstr ""
+
+#: web/routes/api.py:1791 web/routes/api.py:1815
+msgid "keys must be a list"
+msgstr ""
+
+#: web/routes/api.py:1842
+msgid "playlist not found in cache"
+msgstr ""
+
+#: web/routes/api.py:1856
+msgid "name and video_id are required"
+msgstr ""
+
+#: web/routes/api.py:1859
+msgid "playlist or video_id not found"
+msgstr ""
+
+#: web/routes/api.py:1887
+msgid "playlists must be a list"
+msgstr ""
+
+#: web/routes/api.py:1902
+msgid "id is required"
 msgstr ""
 
 #: web/routes/auth.py:33
@@ -429,6 +453,26 @@ msgstr ""
 
 #: web/routes/sync.py:234
 msgid "No sync running"
+msgstr ""
+
+#: web/services/data.py:346 web/services/data.py:443
+msgid "Settings not configured"
+msgstr ""
+
+#: web/services/data.py:360 web/services/data.py:454
+msgid "Failed to reach YouTube Music"
+msgstr ""
+
+#: web/services/data.py:431
+msgid "Failed to delete playlist on YouTube Music"
+msgstr ""
+
+#: web/services/data.py:1048
+msgid "Failed to remove from playlist cache"
+msgstr ""
+
+#: web/services/data.py:1058
+msgid "Failed to delete from YouTube Music"
 msgstr ""
 
 #: web/services/export.py:30

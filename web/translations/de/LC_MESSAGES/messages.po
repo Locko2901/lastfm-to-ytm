@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 12:07+0100\n"
+"POT-Creation-Date: 2026-12-07 12:09+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -266,6 +266,10 @@ msgstr "Ungültige JSON-Datei: %(err)s"
 msgid "Invalid import file"
 msgstr "Ungültige Importdatei"
 
+#: web/routes/api.py:1645 web/routes/api.py:1701 web/routes/api.py:1839
+msgid "name is required"
+msgstr "Name ist erforderlich"
+
 #: web/routes/api.py:1670
 msgid "Unsupported export format"
 msgstr "Nicht unterstütztes Exportformat"
@@ -279,21 +283,41 @@ msgstr ""
 "Die Ausgabe der Vorlage ist keine gültige .%(ext)s-Datei. Wähle eine "
 "Textendung wie txt oder nutze den eingebauten Export."
 
-#: web/routes/api.py:1701
-msgid "name is required"
-msgstr "Name ist erforderlich"
-
 #: web/routes/api.py:1704 web/routes/api.py:1718
 msgid "Playlist has no cached tracks to export"
 msgstr "Die Playlist hat keine gecachten Tracks zum Exportieren"
 
-#: web/routes/api.py:1714
+#: web/routes/api.py:1714 web/services/data.py:1026
 msgid "Invalid playlist index"
 msgstr "Ungültiger Playlist-Index"
 
 #: web/routes/api.py:1747
 msgid "formats must be a list"
 msgstr "formats muss eine Liste sein"
+
+#: web/routes/api.py:1791 web/routes/api.py:1815
+msgid "keys must be a list"
+msgstr "keys muss eine Liste sein"
+
+#: web/routes/api.py:1842
+msgid "playlist not found in cache"
+msgstr "Playlist nicht im Cache gefunden"
+
+#: web/routes/api.py:1856
+msgid "name and video_id are required"
+msgstr "Name und video_id sind erforderlich"
+
+#: web/routes/api.py:1859
+msgid "playlist or video_id not found"
+msgstr "Playlist oder video_id nicht gefunden"
+
+#: web/routes/api.py:1887
+msgid "playlists must be a list"
+msgstr "playlists muss eine Liste sein"
+
+#: web/routes/api.py:1902
+msgid "id is required"
+msgstr "ID ist erforderlich"
 
 #: web/routes/auth.py:33
 msgid "No headers provided"
@@ -464,6 +488,26 @@ msgstr "Synchronisierung läuft bereits"
 #: web/routes/sync.py:234
 msgid "No sync running"
 msgstr "Keine Synchronisierung aktiv"
+
+#: web/services/data.py:346 web/services/data.py:443
+msgid "Settings not configured"
+msgstr "Einstellungen nicht eingerichtet"
+
+#: web/services/data.py:360 web/services/data.py:454
+msgid "Failed to reach YouTube Music"
+msgstr "YouTube Music ist nicht erreichbar"
+
+#: web/services/data.py:431
+msgid "Failed to delete playlist on YouTube Music"
+msgstr "Die Playlist konnte bei YouTube Music nicht gelöscht werden"
+
+#: web/services/data.py:1048
+msgid "Failed to remove from playlist cache"
+msgstr "Konnte nicht aus dem Playlist-Cache entfernt werden"
+
+#: web/services/data.py:1058
+msgid "Failed to delete from YouTube Music"
+msgstr "Konnte nicht bei YouTube Music gelöscht werden"
 
 #: web/services/export.py:30
 msgid "1-based position of the track in the playlist"
