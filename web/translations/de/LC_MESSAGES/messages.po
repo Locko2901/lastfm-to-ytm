@@ -628,14 +628,15 @@ msgstr "%(n)s Playlists · %(v)s gecachte Video-IDs"
 msgid "No entries."
 msgstr "Keine Einträge."
 
-#: web/static/js/modules/cacheAdmin.js:154
+#: web/static/js/modules/cacheAdmin.js:154 web/static/js/modules/modals.js:697
+#: web/static/js/modules/modals.js:698
 #: web/templates/partials/_panel_notfound.html:32
 #: web/templates/partials/_panel_tags.html:24
 #: web/templates/partials/_stats.html:17 web/templates/partials/_tabs.html:7
 msgid "Not Found"
 msgstr "Nicht gefunden"
 
-#: web/static/js/modules/cacheAdmin.js:155
+#: web/static/js/modules/cacheAdmin.js:155 web/static/js/modules/modals.js:693
 #: web/templates/partials/_custompl_tracks.html:22
 #: web/templates/partials/_panel_playlist.html:98
 msgid "Cached"
@@ -1380,7 +1381,7 @@ msgid "Removed override"
 msgstr "Override entfernt"
 
 #: web/static/js/modules/history.js:985 web/static/js/modules/modals.js:307
-#: web/static/js/modules/modals.js:818
+#: web/static/js/modules/modals.js:699 web/static/js/modules/modals.js:818
 #: web/templates/partials/_custompl_tracks.html:21
 #: web/templates/partials/_panel_cache.html:22
 #: web/templates/partials/_panel_cache.html:51
@@ -1488,8 +1489,8 @@ msgid "Pending Retry"
 msgstr "Erneuter Versuch ausstehend"
 
 #: web/static/js/modules/modals.js:220 web/static/js/modules/modals.js:371
-#: web/static/js/modules/modals.js:383 web/static/js/modules/modals.js:809
-#: web/static/js/modules/modals.js:817
+#: web/static/js/modules/modals.js:383 web/static/js/modules/modals.js:695
+#: web/static/js/modules/modals.js:809 web/static/js/modules/modals.js:817
 #: web/templates/macros/_track_actions.html:30
 #: web/templates/macros/_track_actions.html:79
 #: web/templates/partials/_custompl_tracks.html:20
@@ -1627,6 +1628,19 @@ msgid ""
 msgstr ""
 "%(overrides)s Overrides, %(blacklist)s Sperrliste und %(tag_overrides)s "
 "Tag-Override-Einträge importiert"
+
+#: web/static/js/modules/modals.js:694
+#: web/templates/partials/_panel_playlist.html:99
+msgid "Search"
+msgstr "Suche"
+
+#: web/static/js/modules/modals.js:696
+msgid "Cache Backfill"
+msgstr "Nachbefüllung aus Cache"
+
+#: web/static/js/modules/modals.js:700
+msgid "Override Backfill"
+msgstr "Nachbefüllung aus Overrides"
 
 #: web/static/js/modules/modals.js:778
 msgid "Failed to load details"
@@ -2628,6 +2642,19 @@ msgstr "Unbekannter Fehler"
 #: web/static/js/modules/setup.js:338
 msgid "View Details"
 msgstr "Details anzeigen"
+
+#: web/static/js/modules/setup.js:360
+msgid "Sync Failure Details"
+msgstr "Details zum fehlgeschlagenen Sync"
+
+#: web/static/js/modules/setup.js:363
+#, python-format
+msgid "Custom Playlist '%(name)s' Failure Details"
+msgstr "Details zur fehlgeschlagenen benutzerdefinierten Playlist „%(name)s“"
+
+#: web/static/js/modules/setup.js:364
+msgid "Custom Playlist Sync Failure Details"
+msgstr "Details zum fehlgeschlagenen Sync der benutzerdefinierten Playlists"
 
 #: web/static/js/modules/sync.js:49
 msgid "Previewing sync, no changes will be made..."
@@ -4719,10 +4746,6 @@ msgstr ""
 "<strong>Erneuter Versuch ausstehend</strong> oder Tag-Vorhandensein und "
 "klicke mit der rechten Maustaste auf einen Track, um ihn zu korrigieren "
 "oder zu ersetzen."
-
-#: web/templates/partials/_panel_playlist.html:99
-msgid "Search"
-msgstr "Suche"
 
 #: web/templates/partials/_panel_playlist.html:119
 msgid "No Playlist Data"

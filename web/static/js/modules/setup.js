@@ -357,11 +357,11 @@ export async function dismissSyncFailureBanner() {
 export async function showFailureLogModal() {
   if (!lastFailureData) return
 
-  let modalTitle = "Sync Failure Details"
+  let modalTitle = _("Sync Failure Details")
   if (lastFailureData.sync_type === "tags") {
     modalTitle = lastFailureData.playlist_name
-      ? `Custom Playlist '${lastFailureData.playlist_name}' Failure Details`
-      : "Custom Playlist Sync Failure Details"
+      ? _("Custom Playlist '%(name)s' Failure Details", { name: lastFailureData.playlist_name })
+      : _("Custom Playlist Sync Failure Details")
   }
 
   let modal = document.getElementById("failureLogModal")

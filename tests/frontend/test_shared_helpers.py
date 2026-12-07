@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from ._app import wait_for_app
+from ._app import with_translations
 
 expect = pytest.importorskip("playwright.sync_api").expect
 
@@ -178,21 +178,15 @@ def test_a_blacklist_change_is_saved_and_rolled_back_when_the_save_fails(page):
     assert {"ada|first", "bo|second"} <= set(bodies[-1]["playlists"][0]["blacklist"])
 
 
-# A translation that puts the playlist first: only one message with both names can say it.
-_PLAYLIST_FIRST = """
-let page = {}
-const extra = {
-  "%(artist)s blacklisted from %(playlist)s": "In %(playlist)s blacklisted: %(artist)s",
-  "%(artist)s restored in %(playlist)s": "In %(playlist)s restored: %(artist)s",
-}
-Object.defineProperty(window, "__i18n__", { get: () => ({ ...page, ...extra }), set: v => { page = v }, configurable: true })
-"""
-
-
 def test_an_artist_blacklist_change_names_the_artist_and_the_playlist_in_one_sentence(page):
-    page.context.add_init_script(_PLAYLIST_FIRST)
-    page.reload()
-    wait_for_app(page)
+    # A translation that puts the playlist first: only one message with both names can say it.
+    with_translations(
+        page,
+        {
+            "%(artist)s blacklisted from %(playlist)s": "In %(playlist)s blacklisted: %(artist)s",
+            "%(artist)s restored in %(playlist)s": "In %(playlist)s restored: %(artist)s",
+        },
+    )
     saved = []
 
     def save(route, request):

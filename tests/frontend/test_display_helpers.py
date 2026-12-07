@@ -1,11 +1,13 @@
 """Display helpers the dashboard shares: track labels, the text for a missing value, YouTube Music links, the History rows
-and the panel filters."""
+and the panel filters; and texts that reach the catalog."""
 
 from __future__ import annotations
 
 import json
 
 import pytest
+
+from ._app import with_translations
 
 expect = pytest.importorskip("playwright.sync_api").expect
 
@@ -184,3 +186,18 @@ def test_one_switch_to_history_loads_it_once(page, switch, listed):
     page.wait_for_timeout(500)
     assert len([url for url in sent if "/api/history/status" in url]) == 1
     assert len([url for url in sent if listed in url]) == 1
+
+
+def test_the_track_source_and_the_failure_details_title_are_translated(page):
+    with_translations(page, {"Search": "Suche", "Custom Playlist '%(name)s' Failure Details": "Fehler in %(name)s"})
+    page.route("**/api/track-detail*", _json({"source": "search", "tags": []}))
+    page.evaluate("window.showTrackDetailModal('Ada', 'One', 'playlist')")
+    expect(page.locator("#detail-source .badge")).to_have_text("Suche")
+    page.evaluate("window.closeModal('trackDetailModal')")
+
+    failure = {"has_failure": True, "sync_type": "tags", "playlist_name": "Road trip", "error": "boom", "timestamp": None}
+    page.route("**/api/failure_log", _json(failure))
+    page.evaluate("window.checkFailureLog()")
+    page.wait_for_selector("#syncFailureBanner")
+    page.evaluate("window.showFailureLogModal()")
+    expect(page.locator("#failureLogModal .failure-modal-title")).to_have_text("Fehler in Road trip")

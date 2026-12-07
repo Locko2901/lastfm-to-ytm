@@ -592,14 +592,15 @@ msgstr ""
 msgid "No entries."
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:154
+#: web/static/js/modules/cacheAdmin.js:154 web/static/js/modules/modals.js:697
+#: web/static/js/modules/modals.js:698
 #: web/templates/partials/_panel_notfound.html:32
 #: web/templates/partials/_panel_tags.html:24
 #: web/templates/partials/_stats.html:17 web/templates/partials/_tabs.html:7
 msgid "Not Found"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:155
+#: web/static/js/modules/cacheAdmin.js:155 web/static/js/modules/modals.js:693
 #: web/templates/partials/_custompl_tracks.html:22
 #: web/templates/partials/_panel_playlist.html:98
 msgid "Cached"
@@ -1325,7 +1326,7 @@ msgid "Removed override"
 msgstr ""
 
 #: web/static/js/modules/history.js:985 web/static/js/modules/modals.js:307
-#: web/static/js/modules/modals.js:818
+#: web/static/js/modules/modals.js:699 web/static/js/modules/modals.js:818
 #: web/templates/partials/_custompl_tracks.html:21
 #: web/templates/partials/_panel_cache.html:22
 #: web/templates/partials/_panel_cache.html:51
@@ -1431,8 +1432,8 @@ msgid "Pending Retry"
 msgstr ""
 
 #: web/static/js/modules/modals.js:220 web/static/js/modules/modals.js:371
-#: web/static/js/modules/modals.js:383 web/static/js/modules/modals.js:809
-#: web/static/js/modules/modals.js:817
+#: web/static/js/modules/modals.js:383 web/static/js/modules/modals.js:695
+#: web/static/js/modules/modals.js:809 web/static/js/modules/modals.js:817
 #: web/templates/macros/_track_actions.html:30
 #: web/templates/macros/_track_actions.html:79
 #: web/templates/partials/_custompl_tracks.html:20
@@ -1567,6 +1568,19 @@ msgstr ""
 msgid ""
 "Imported %(overrides)s overrides, %(blacklist)s blacklist, and "
 "%(tag_overrides)s tag override entries"
+msgstr ""
+
+#: web/static/js/modules/modals.js:694
+#: web/templates/partials/_panel_playlist.html:99
+msgid "Search"
+msgstr ""
+
+#: web/static/js/modules/modals.js:696
+msgid "Cache Backfill"
+msgstr ""
+
+#: web/static/js/modules/modals.js:700
+msgid "Override Backfill"
 msgstr ""
 
 #: web/static/js/modules/modals.js:778
@@ -2465,6 +2479,19 @@ msgstr ""
 
 #: web/static/js/modules/setup.js:338
 msgid "View Details"
+msgstr ""
+
+#: web/static/js/modules/setup.js:360
+msgid "Sync Failure Details"
+msgstr ""
+
+#: web/static/js/modules/setup.js:363
+#, python-format
+msgid "Custom Playlist '%(name)s' Failure Details"
+msgstr ""
+
+#: web/static/js/modules/setup.js:364
+msgid "Custom Playlist Sync Failure Details"
 msgstr ""
 
 #: web/static/js/modules/sync.js:49
@@ -4411,10 +4438,6 @@ msgid ""
 "<strong>Override</strong>, <strong>Blacklist</strong>, <strong>Pending "
 "Retry</strong>, or tag presence, and right-click any track to fix or "
 "replace it."
-msgstr ""
-
-#: web/templates/partials/_panel_playlist.html:99
-msgid "Search"
 msgstr ""
 
 #: web/templates/partials/_panel_playlist.html:119

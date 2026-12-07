@@ -690,14 +690,14 @@ let _detailTitle = ""
 let _detailTab = "playlist"
 
 const _sourceLabels = {
-  cache: "Cached",
-  search: "Search",
-  override: "Override",
-  cache_backfill: "Cache Backfill",
-  not_found: "Not Found",
-  not_found_cached: "Not Found",
-  blacklisted: "Blacklisted",
-  override_backfill: "Override Backfill",
+  cache: _("Cached"),
+  search: _("Search"),
+  override: _("Override"),
+  cache_backfill: _("Cache Backfill"),
+  not_found: _("Not Found"),
+  not_found_cached: _("Not Found"),
+  blacklisted: _("Blacklisted"),
+  override_backfill: _("Override Backfill"),
 }
 
 const _sourceBadgeClass = {
