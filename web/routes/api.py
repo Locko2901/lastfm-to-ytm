@@ -103,7 +103,6 @@ from ..services import (
     track_playlists_in_cache,
     update_env_file,
 )
-from ..services.dashboard import DOCS_URL
 from ..services.data import get_scrobble_source, load_settings
 from ..services.env import SYNC_SCHEDULE_SETTINGS, restart_needed
 from ..services.http import ipv4_session
@@ -601,7 +600,7 @@ def panel_html(panel_name: str) -> ResponseReturnValue:
             tag_overrides=tag_overrides_data,
         )
     if panel_name == "notices":
-        return render_template("partials/_notices.html", notices=dashboard_notices(get_scrobble_source()), docs_url=DOCS_URL)
+        return render_template("partials/_notices.html", notices=dashboard_notices(get_scrobble_source()))
     if panel_name == "custompl":
         custom_playlists = load_custom_playlists_config()
         return render_template("partials/_panel_custompl.html", custom_playlists=custom_playlists)

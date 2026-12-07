@@ -114,7 +114,7 @@ def inject_globals() -> dict[str, Any]:
     js_translations = {}
     if hasattr(catalog, "_catalog"):
         js_translations = {k: v for k, v in catalog._catalog.items() if k and v and isinstance(k, str)}
-    from .services.dashboard import DASHBOARD_SWITCH_DEFAULTS
+    from .services.dashboard import DASHBOARD_SWITCH_DEFAULTS, docs_href
     from .services.env import playlist_docs, setting_docs
     from .services.theme import load_theme_overrides
 
@@ -126,6 +126,7 @@ def inject_globals() -> dict[str, Any]:
         "switch_defaults": DASHBOARD_SWITCH_DEFAULTS,
         "setting_docs": setting_docs,
         "playlist_docs": playlist_docs,
+        "docs_href": docs_href,
     }
 
 

@@ -16,11 +16,14 @@ const ICON =
 
 let count = 0
 
-/** The docs address of "<page>#<anchor>", under the app's docs (data-docs-url on the page). */
+/**
+ * The docs address of "<page>#<anchor>". The server's docs_href builds it: the page carries its address
+ * for "{page}#{anchor}" (data-docs-href), filled in here, without the anchor when there is none.
+ */
 export function docsHref(where) {
-  const base = document.body.dataset.docsUrl || ""
   const [page, anchor] = String(where).split("#")
-  return `${base}${page}/${anchor ? `#${anchor}` : ""}`
+  const pattern = document.body.dataset.docsHref || ""
+  return pattern.replace("{page}", page).replace("#{anchor}", anchor ? `#${anchor}` : "")
 }
 
 function text(el) {
