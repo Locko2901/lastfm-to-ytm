@@ -496,8 +496,11 @@ def webhook_test() -> ResponseReturnValue:
     if not url:
         return jsonify({"error": _("No webhook URL provided")}), 400
 
-    from src.config import Settings
     from src.webhook import send_webhook
+
+    settings = load_settings()
+    if settings is None:
+        return jsonify({"error": _("Settings not configured")}), 400
 
     ok = send_webhook(
         url,
@@ -505,7 +508,7 @@ def webhook_test() -> ResponseReturnValue:
         sync_type="test",
         tracks_resolved=42,
         tracks_missed=3,
-        allow_private=Settings.from_env().webhook_allow_private,
+        allow_private=settings.webhook_allow_private,
     )
     if ok:
         return jsonify({"status": "ok"})
@@ -1504,9 +1507,10 @@ def history_vacuum() -> ResponseReturnValue:
     if not db:
         return jsonify({"error": _("History database is not enabled")}), 400
 
-    from src.config import Settings
+    settings = load_settings()
+    if settings is None:
+        return jsonify({"error": _("Settings not configured")}), 400
 
-    settings = Settings.from_env()
     pruned = {"actions": 0, "syncs": 0}
     if settings.history_retention_days > 0:
         pruned = db.prune_by_age(settings.history_retention_days)
