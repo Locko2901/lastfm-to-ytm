@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-07 11:49+0100\n"
+"POT-Creation-Date: 2026-12-07 11:52+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -978,86 +978,96 @@ msgstr "Bitte mindestens einen Künstler eingeben"
 msgid "Please enter at least one tag"
 msgstr "Bitte mindestens einen Tag eingeben"
 
-#: web/static/js/modules/customPlaylists.js:427
+#: web/static/js/modules/customPlaylists.js:417
 msgid "Custom playlist saved!"
 msgstr "Benutzerdefinierte Playlist gespeichert!"
 
-#: web/static/js/modules/customPlaylists.js:431
+#: web/static/js/modules/customPlaylists.js:421
 msgid "Failed to save custom playlist"
 msgstr "Benutzerdefinierte Playlist konnte nicht gespeichert werden"
 
-#: web/static/js/modules/customPlaylists.js:466
+#: web/static/js/modules/customPlaylists.js:457
 msgid "Custom playlist deleted"
 msgstr "Benutzerdefinierte Playlist gelöscht"
 
-#: web/static/js/modules/customPlaylists.js:470
+#: web/static/js/modules/customPlaylists.js:461
 msgid "Failed to delete custom playlist"
 msgstr "Benutzerdefinierte Playlist konnte nicht gelöscht werden"
 
-#: web/static/js/modules/customPlaylists.js:511
+#: web/static/js/modules/customPlaylists.js:502
 #: web/static/js/modules/history.js:302
 msgid "Failed to load tracks"
 msgstr "Tracks konnten nicht geladen werden"
 
-#: web/static/js/modules/customPlaylists.js:523
+#: web/static/js/modules/customPlaylists.js:514
 #: web/templates/partials/_panel_custompl.html:72
 msgid "blacklisted"
 msgstr "auf Sperrliste"
 
-#: web/static/js/modules/customPlaylists.js:533
+#: web/static/js/modules/customPlaylists.js:551
 msgid "Track already blacklisted"
 msgstr "Track steht bereits auf der Sperrliste"
 
-#: web/static/js/modules/customPlaylists.js:543
-#: web/static/js/modules/customPlaylists.js:612
-msgid "blacklisted from"
-msgstr "gesperrt aus"
+#: web/static/js/modules/customPlaylists.js:552
+#, python-format
+msgid "%(title)s blacklisted from %(playlist)s"
+msgstr "%(title)s in %(playlist)s gesperrt"
 
-#: web/static/js/modules/customPlaylists.js:548
+#: web/static/js/modules/customPlaylists.js:553
 #: web/static/js/modules/modals.js:479 web/static/js/modules/modals.js:488
 msgid "Failed to blacklist track"
 msgstr "Track konnte nicht auf die Sperrliste gesetzt werden"
 
-#: web/static/js/modules/customPlaylists.js:567
-#: web/static/js/modules/customPlaylists.js:634
-msgid "restored in"
-msgstr "wiederhergestellt in"
+#: web/static/js/modules/customPlaylists.js:559
+#, python-format
+msgid "%(title)s restored in %(playlist)s"
+msgstr "%(title)s in %(playlist)s wiederhergestellt"
 
-#: web/static/js/modules/customPlaylists.js:572
+#: web/static/js/modules/customPlaylists.js:560
 msgid "Failed to restore track"
 msgstr "Track konnte nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:603
+#: web/static/js/modules/customPlaylists.js:566
 msgid "Artist already blacklisted"
 msgstr "Künstler ist bereits gesperrt"
 
-#: web/static/js/modules/customPlaylists.js:616
+#: web/static/js/modules/customPlaylists.js:567
+#, python-format
+msgid "%(artist)s blacklisted from %(playlist)s"
+msgstr "%(artist)s in %(playlist)s gesperrt"
+
+#: web/static/js/modules/customPlaylists.js:568
 msgid "Failed to blacklist artist"
 msgstr "Künstler konnte nicht gesperrt werden"
 
-#: web/static/js/modules/customPlaylists.js:638
+#: web/static/js/modules/customPlaylists.js:574
+#, python-format
+msgid "%(artist)s restored in %(playlist)s"
+msgstr "%(artist)s in %(playlist)s wiederhergestellt"
+
+#: web/static/js/modules/customPlaylists.js:575
 msgid "Failed to restore artist"
 msgstr "Künstler konnte nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:675
-#: web/static/js/modules/customPlaylists.js:734
+#: web/static/js/modules/customPlaylists.js:636
+#: web/static/js/modules/customPlaylists.js:695
 msgid "Syncing"
 msgstr "Synchronisiere"
 
-#: web/static/js/modules/customPlaylists.js:682
-#: web/static/js/modules/customPlaylists.js:734
+#: web/static/js/modules/customPlaylists.js:643
+#: web/static/js/modules/customPlaylists.js:695
 msgid "Previewing"
 msgstr "Vorschau läuft"
 
-#: web/static/js/modules/customPlaylists.js:730
+#: web/static/js/modules/customPlaylists.js:691
 msgid "Previewing all custom playlists..."
 msgstr "Vorschau für alle benutzerdefinierten Playlists..."
 
-#: web/static/js/modules/customPlaylists.js:730
+#: web/static/js/modules/customPlaylists.js:691
 msgid "Syncing all custom playlists..."
 msgstr "Synchronisiere alle benutzerdefinierten Playlists..."
 
-#: web/static/js/modules/customPlaylists.js:734
+#: web/static/js/modules/customPlaylists.js:695
 msgid "playlist(s)"
 msgstr "Playlist(s)"
 

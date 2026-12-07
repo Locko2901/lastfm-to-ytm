@@ -7,6 +7,8 @@ import json
 
 import pytest
 
+from ._app import wait_for_app
+
 expect = pytest.importorskip("playwright.sync_api").expect
 
 
@@ -174,6 +176,64 @@ def test_a_blacklist_change_is_saved_and_rolled_back_when_the_save_fails(page):
     page.evaluate("window.blacklistFromPlaylist(0, 'Bo', 'Second')")
     _toast(page, "Second blacklisted from")
     assert {"ada|first", "bo|second"} <= set(bodies[-1]["playlists"][0]["blacklist"])
+
+
+# A translation that puts the playlist first: only one message with both names can say it.
+_PLAYLIST_FIRST = """
+let page = {}
+const extra = {
+  "%(artist)s blacklisted from %(playlist)s": "In %(playlist)s blacklisted: %(artist)s",
+  "%(artist)s restored in %(playlist)s": "In %(playlist)s restored: %(artist)s",
+}
+Object.defineProperty(window, "__i18n__", { get: () => ({ ...page, ...extra }), set: v => { page = v }, configurable: true })
+"""
+
+
+def test_an_artist_blacklist_change_names_the_artist_and_the_playlist_in_one_sentence(page):
+    page.context.add_init_script(_PLAYLIST_FIRST)
+    page.reload()
+    wait_for_app(page)
+    saved = []
+
+    def save(route, request):
+        if request.method != "POST":
+            route.fallback()
+            return
+        saved.append(json.loads(request.post_data)["playlists"][0]["blacklist_artists"])
+        route.fulfill(content_type="application/json", body="{}")
+
+    page.route("**/api/custom-playlists", save)
+    page.evaluate("window.switchTab('custompl')")
+    page.evaluate("window.loadPlaylistsData()")
+    name = page.locator('.expandable-card[data-pl-index="0"] h3').first.text_content().strip()
+    page.evaluate("window.blacklistArtistFromPlaylist(0, 'Ada')")
+    _toast(page, f"In {name} blacklisted: Ada")
+    page.evaluate("window.blacklistArtistFromPlaylist(0, 'Ada')")
+    _toast(page, "Artist already blacklisted", "info")
+    page.evaluate("window.unblacklistArtistFromPlaylist(0, 'Ada')")
+    _toast(page, f"In {name} restored: Ada")
+    assert [("ada" in names) for names in saved] == [True, False]
+
+
+def test_a_failed_save_or_delete_without_an_error_from_the_server_says_what_failed(page):
+    def broken(route, request):
+        if request.method in ("POST", "DELETE"):
+            route.fulfill(status=500, body="oops")
+        else:
+            route.fallback()
+
+    page.route("**/api/custom-playlists", broken)
+    page.route("**/api/custom-playlists/0", broken)
+    page.evaluate("window.switchTab('custompl')")
+    page.evaluate("window.loadPlaylistsData()")
+    page.evaluate("window.showCustomPlaylistModal(0)")
+    page.wait_for_selector("#customPlaylistModal.active")
+    page.evaluate("window.saveCustomPlaylist()")
+    _toast(page, "Failed to save custom playlist", "error")
+    page.evaluate("window.closeModal('customPlaylistModal')")
+    page.evaluate("window.deleteCustomPlaylist(0, 'Mix')")
+    page.evaluate("window.confirmDeletePlaylist()")
+    _toast(page, "Failed to delete custom playlist", "error")
 
 
 def test_a_cached_playlist_reloads_its_tracks_after_one_is_removed(page):

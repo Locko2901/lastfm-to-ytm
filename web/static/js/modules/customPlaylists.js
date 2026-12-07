@@ -410,17 +410,7 @@ export async function saveCustomPlaylist() {
   }
 
   try {
-    const response = await fetch("/api/custom-playlists", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playlists: updated }),
-    })
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}))
-      throw new Error(data.error || "Failed to save")
-    }
-
+    await savePlaylists(updated)
     playlistsData = updated
     loadedPreviews.clear()
     closeModal("customPlaylistModal")
@@ -455,7 +445,8 @@ export async function confirmDeletePlaylist() {
     })
 
     const data = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(data.error || "Failed to delete")
+    // Without the server's error, the toast below says what failed.
+    if (!response.ok) throw new Error(data.error)
 
     playlistsData = playlistsData.filter((_, i) => i !== index)
     loadedPreviews.clear()
@@ -523,54 +514,66 @@ function updateBlacklistBadge(index) {
   badge.textContent = `${count} ${_("blacklisted")}`
 }
 
-export async function blacklistFromPlaylist(index, artist, title) {
+/**
+ * Add ``key`` to a playlist's list ``field`` ("blacklist" or "blacklist_artists"), or take it out
+ * (``add`` false), save, and say so; a failed save puts the list back. ``texts``: ``already`` (adding a
+ * key the list holds), ``done`` (a function of the playlist's name) and ``failed``.
+ */
+async function editPlaylistList(index, field, key, add, texts) {
   const pl = playlistsData[index]
   if (!pl) return
-
-  const key = `${artist.toLowerCase()}|${title.toLowerCase()}`
-  const blacklist = pl.blacklist || []
-  if (blacklist.includes(key)) {
-    showToast(_("Track already blacklisted"), "info")
+  const list = pl[field] || []
+  const at = list.indexOf(key)
+  if (add && at !== -1) {
+    showToast(texts.already, "info")
     return
   }
+  if (!add && at === -1) return
 
-  blacklist.push(key)
-  pl.blacklist = blacklist
+  if (add) list.push(key)
+  else list.splice(at, 1)
+  pl[field] = list
 
   try {
     await savePlaylists()
-
-    showToast(`${title} ${_("blacklisted from")} ${pl.name}`, "success")
+    showToast(texts.done(pl.name), "success")
     updateBlacklistBadge(index)
     await refreshPreview(index)
   } catch (_error) {
-    blacklist.pop()
-    showToast(_("Failed to blacklist track"), "error")
+    if (add) list.pop()
+    else list.splice(at, 0, key)
+    showToast(texts.failed, "error")
   }
 }
 
-export async function unblacklistFromPlaylist(index, artist, title) {
-  const pl = playlistsData[index]
-  if (!pl) return
+export function blacklistFromPlaylist(index, artist, title) {
+  return editPlaylistList(index, "blacklist", `${artist.toLowerCase()}|${title.toLowerCase()}`, true, {
+    already: _("Track already blacklisted"),
+    done: playlist => _("%(title)s blacklisted from %(playlist)s", { title, playlist }),
+    failed: _("Failed to blacklist track"),
+  })
+}
 
-  const key = `${artist.toLowerCase()}|${title.toLowerCase()}`
-  const blacklist = pl.blacklist || []
-  const idx = blacklist.indexOf(key)
-  if (idx === -1) return
+export function unblacklistFromPlaylist(index, artist, title) {
+  return editPlaylistList(index, "blacklist", `${artist.toLowerCase()}|${title.toLowerCase()}`, false, {
+    done: playlist => _("%(title)s restored in %(playlist)s", { title, playlist }),
+    failed: _("Failed to restore track"),
+  })
+}
 
-  blacklist.splice(idx, 1)
-  pl.blacklist = blacklist
+export function blacklistArtistFromPlaylist(index, artist) {
+  return editPlaylistList(index, "blacklist_artists", artist.toLowerCase(), true, {
+    already: _("Artist already blacklisted"),
+    done: playlist => _("%(artist)s blacklisted from %(playlist)s", { artist, playlist }),
+    failed: _("Failed to blacklist artist"),
+  })
+}
 
-  try {
-    await savePlaylists()
-
-    showToast(`${title} ${_("restored in")} ${pl.name}`, "success")
-    updateBlacklistBadge(index)
-    await refreshPreview(index)
-  } catch (_error) {
-    blacklist.splice(idx, 0, key)
-    showToast(_("Failed to restore track"), "error")
-  }
+export function unblacklistArtistFromPlaylist(index, artist) {
+  return editPlaylistList(index, "blacklist_artists", artist.toLowerCase(), false, {
+    done: playlist => _("%(artist)s restored in %(playlist)s", { artist, playlist }),
+    failed: _("Failed to restore artist"),
+  })
 }
 
 async function refreshPreview(index) {
@@ -584,58 +587,16 @@ async function refreshPreview(index) {
   }
 }
 
-async function savePlaylists() {
+/** Save the custom playlists (the whole list, as the server keeps it); throws with the server's error, if it sent one. */
+async function savePlaylists(playlists = playlistsData) {
   const response = await fetch("/api/custom-playlists", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ playlists: playlistsData }),
+    body: JSON.stringify({ playlists }),
   })
-  if (!response.ok) throw new Error("Failed to save")
-}
-
-export async function blacklistArtistFromPlaylist(index, artist) {
-  const pl = playlistsData[index]
-  if (!pl) return
-
-  const key = artist.toLowerCase()
-  const list = pl.blacklist_artists || []
-  if (list.includes(key)) {
-    showToast(_("Artist already blacklisted"), "info")
-    return
-  }
-
-  list.push(key)
-  pl.blacklist_artists = list
-
-  try {
-    await savePlaylists()
-    showToast(`${artist} ${_("blacklisted from")} ${pl.name}`, "success")
-    await refreshPreview(index)
-  } catch (_error) {
-    list.pop()
-    showToast(_("Failed to blacklist artist"), "error")
-  }
-}
-
-export async function unblacklistArtistFromPlaylist(index, artist) {
-  const pl = playlistsData[index]
-  if (!pl) return
-
-  const key = artist.toLowerCase()
-  const list = pl.blacklist_artists || []
-  const idx = list.indexOf(key)
-  if (idx === -1) return
-
-  list.splice(idx, 1)
-  pl.blacklist_artists = list
-
-  try {
-    await savePlaylists()
-    showToast(`${artist} ${_("restored in")} ${pl.name}`, "success")
-    await refreshPreview(index)
-  } catch (_error) {
-    list.splice(idx, 0, key)
-    showToast(_("Failed to restore artist"), "error")
+  if (!response.ok) {
+    const data = await response.json().catch(() => ({}))
+    throw new Error(data.error)
   }
 }
 
