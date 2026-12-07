@@ -25,7 +25,7 @@ from src.sources import (
     source_label,
 )
 from src.sources.base import SubmitEntry, between, capped, check_batch
-from src.sources.http import Pacer, header_seconds, user_agent
+from src.sources.http import Pacer, header_seconds, pacer_for, user_agent
 from src.sources.listenbrainz import LABS_URL
 
 pytestmark = pytest.mark.usefixtures("no_network")
@@ -194,6 +194,15 @@ def test_the_pacer_spaces_calls_and_holds_them():
     pacer.hold(5)
     pacer.wait()
     assert sleeps == [1.0, 5.0]
+
+
+def test_each_host_has_one_pacer_whether_named_by_host_or_url():
+    from src.sources.metadata import MusicBrainzSearch
+
+    assert pacer_for("https://libre.fm/2.0/", 0.25) is pacer_for("libre.fm", 0.25)
+    assert ListenBrainzClient("me")._pacer is pacer_for("api.listenbrainz.org", 1.0)
+    assert ListenBrainzClient("me", api_url="http://127.0.0.1:9/lb")._pacer is pacer_for("127.0.0.1:9", 1.0)
+    assert MusicBrainzSearch()._pacer is pacer_for("musicbrainz.org", 1.1)
 
 
 def test_headers_and_user_agent():

@@ -168,7 +168,7 @@ class MusicBrainzSearch:
         max_retries: int = 3,
     ):
         self._transport = transport or requests_mb_transport()
-        self._pacer = pacer or pacer_for("musicbrainz.org", MUSICBRAINZ_INTERVAL_SECONDS)
+        self._pacer = pacer or pacer_for(MUSICBRAINZ_URL, MUSICBRAINZ_INTERVAL_SECONDS)
         self._sleep = sleep
         self.max_retries = max(1, max_retries)
         self.stopped = ""

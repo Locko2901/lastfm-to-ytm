@@ -21,7 +21,7 @@ import time
 import zipfile
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from typing import Any
-from urllib.parse import quote, urlsplit
+from urllib.parse import quote
 
 import requests
 
@@ -138,9 +138,13 @@ def listen_from_json(item: Mapping[str, Any]) -> Scrobble | None:
     return Scrobble(artist=artist, track=track, album=album, ts=ts, stored_at=_epoch(item.get("inserted_at")))
 
 
+def _listen_items(payload: Any) -> list[Any]:
+    """The listens of a listens or playing now answer, as the API sends them."""
+    return ((payload or {}).get("payload") or {}).get("listens") or []
+
+
 def _listens_of(payload: Any) -> list[Scrobble]:
-    items = ((payload or {}).get("payload") or {}).get("listens") or []
-    listens = [listen_from_json(item) for item in items if isinstance(item, dict)]
+    listens = [listen_from_json(item) for item in _listen_items(payload) if isinstance(item, dict)]
     return [s for s in listens if s is not None]
 
 
@@ -163,7 +167,7 @@ class ListenBrainzClient:
         self.api_url = api_url.rstrip("/")
         self.max_retries = max(1, max_retries)
         self._transport = transport or session_transport(requests.Session())
-        self._pacer = pacer or pacer_for(urlsplit(self.api_url).netloc or self.api_url, MIN_CALL_INTERVAL_SECONDS)
+        self._pacer = pacer or pacer_for(self.api_url, MIN_CALL_INTERVAL_SECONDS)
         self._sleep = sleep
 
     @property
@@ -300,8 +304,7 @@ class ListenBrainzClient:
     def now_playing(self) -> NowPlaying | None:
         """The user's playing now listen, if a client reported one."""
         resp = self._request("GET", f"/1/user/{quote(self._user, safe='')}/playing-now")
-        items = ((resp.payload or {}).get("payload") or {}).get("listens") or []
-        for item in items:
+        for item in _listen_items(resp.payload):
             meta = (item or {}).get("track_metadata") or {}
             artist, track, album = _names(meta)
             if artist and track:

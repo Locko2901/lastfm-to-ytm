@@ -19,7 +19,7 @@ import time
 from collections.abc import Callable, Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from typing import Any
-from urllib.parse import urlencode, urlsplit
+from urllib.parse import urlencode
 
 import requests
 
@@ -268,7 +268,7 @@ class AudioscrobblerClient:
         self.session_key = session_key
         self.max_retries = max(1, max_retries)
         self._transport = transport or session_transport(requests, preset.api_url)
-        self._pacer = pacer or pacer_for(urlsplit(preset.api_url).netloc, MIN_CALL_INTERVAL_SECONDS)
+        self._pacer = pacer or pacer_for(preset.api_url, MIN_CALL_INTERVAL_SECONDS)
         self._sleep = sleep
 
     @property
@@ -361,9 +361,13 @@ class AudioscrobblerClient:
             params["from"] = str(max(0, start))
         if end is not None:
             params["to"] = str(max(0, end))
-        data = self._call("user.getRecentTracks", params, signed=False, empty_codes=frozenset({INVALID_RESOURCE_CODE}))
-        items = as_list((data.get("recenttracks") or {}).get("track"))
+        items = self._recent_tracks(params)
         return parse_tracks(items, unescape=self.preset.html_escaped), items
+
+    def _recent_tracks(self, params: Mapping[str, str]) -> list[Any]:
+        """The ``track`` items of one ``user.getRecentTracks`` call (none for Libre.fm's "invalid resource" of an empty range)."""
+        data = self._call("user.getRecentTracks", params, signed=False, empty_codes=frozenset({INVALID_RESOURCE_CODE}))
+        return as_list((data.get("recenttracks") or {}).get("track"))
 
     def _windows(self, start: int | None, end: int | None, max_pages: int | None = None) -> Iterator[list[Scrobble]]:
         """Pages of listens from ``end`` (now when None) back to ``start``, by moving ``to`` to the oldest listen seen.
@@ -407,8 +411,7 @@ class AudioscrobblerClient:
 
     def now_playing(self) -> NowPlaying | None:
         """The user's now playing track, if the server shows one."""
-        data = self._call("user.getRecentTracks", {"user": self._user, "limit": "1"}, signed=False, empty_codes=frozenset({INVALID_RESOURCE_CODE}))
-        for item in as_list((data.get("recenttracks") or {}).get("track")):
+        for item in self._recent_tracks({"user": self._user, "limit": "1"}):
             if _now_playing(item):
                 artist, track, album = _track_names(item, _cleaner(self.preset.html_escaped))
                 if artist and track:

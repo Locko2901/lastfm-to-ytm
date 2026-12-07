@@ -11,6 +11,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import IO, Any, Protocol, TypeVar
+from urllib.parse import urlsplit
 
 import requests
 
@@ -81,8 +82,9 @@ _pacers: dict[str, Pacer] = {}
 _pacers_lock = threading.Lock()
 
 
-def pacer_for(host: str, min_interval: float) -> Pacer:
-    """The process-wide pacer for ``host`` (created on first use)."""
+def pacer_for(where: str, min_interval: float) -> Pacer:
+    """The process-wide pacer of a host (created on first use); ``where`` is the host or a URL on it."""
+    host = urlsplit(where).netloc or where
     with _pacers_lock:
         pacer = _pacers.get(host)
         if pacer is None:
