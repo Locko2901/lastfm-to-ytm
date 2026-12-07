@@ -4,14 +4,13 @@ import contextlib
 import hashlib
 import json
 import logging
-import os
 import traceback
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
 from ..cache import track_id
 from ..config import load_custom_playlists
-from ..observability import save_dry_run_preview
+from ..observability import clip_error, fire_webhook, get_history_db, save_dry_run_preview, save_failure_log, sync_trigger
 from ..playlist import build_sync_preview, current_tracks_from_playlist, upsert_playlist
 from ..playlist.sync import InvalidVideoIDsError, _evict_from_cache
 from ..search import resolve_tracks_to_video_ids
@@ -105,8 +104,7 @@ def sync_custom_playlists(
             log.warning("No custom playlists matched the requested names: %s", ", ".join(sorted(only_names)))
             return TagSyncSummary()
 
-    trigger = os.environ.get("SYNC_TRIGGER", "cli")
-    if trigger == "scheduled":
+    if sync_trigger() == "scheduled":
         skipped = [c.name for c in configs if not c.auto_sync]
         configs = [c for c in configs if c.auto_sync]
         if skipped:
@@ -460,43 +458,14 @@ def _save_tag_failure(
     error: Exception,
 ) -> None:
     """Save a failure log and fire webhook for a custom playlist error."""
-    from ..config import CACHE_DIR
-
-    error_message = f"Custom playlist '{playlist_name}': {error}"
-    tb_str = traceback.format_exc()
-
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    log_file = CACHE_DIR / ".last_failure.json"
-
-    import json
-    from datetime import UTC, datetime
-
-    hint = None
-    error_lower = error_message.lower()
-    if "401" in error_message or "unauthorized" in error_lower:
-        hint = "Authentication expired. Try regenerating YouTube Music auth or check your listen source settings."
-    elif "403" in error_message or "forbidden" in error_lower:
-        hint = "Access denied. You may need to regenerate YouTube Music auth, or you've been rate-limited."
-    elif "rate limit" in error_lower:
-        hint = "Rate limited by YouTube Music. Wait a few minutes before trying again."
-
-    data = {
-        "timestamp": datetime.now(UTC).isoformat(),
-        "error": error_message,
-        "traceback": tb_str,
-        "hint": hint,
-        "sync_type": "tags",
-        "playlist_name": playlist_name,
-    }
-    try:
-        with log_file.open("w") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-    except Exception:
-        pass
+    save_failure_log(
+        f"Custom playlist '{playlist_name}': {error}",
+        traceback.format_exc(),
+        sync_type="tags",
+        extra={"playlist_name": playlist_name},
+    )
 
     with contextlib.suppress(Exception):
-        from ..observability import fire_webhook
-
         fire_webhook(settings, status="error", sync_type="tags", error=str(error))
 
 
@@ -509,18 +478,14 @@ def _record_custom_playlist_sync(
 ) -> None:
     """Record a custom playlist sync as a history action (best-effort)."""
     try:
-        from ..history import HistoryDB
-
-        if not settings.history_db_enabled:
+        db = get_history_db(settings)
+        if not db:
             return
-        db = HistoryDB(settings.history_db_file)
-        source = os.environ.get("SYNC_TRIGGER", "cli")
+        source = sync_trigger()
         if error:
-            if len(error) > 200:
-                error = error[:200] + "\u2026"
             db.record_action(
                 "custom_playlist_error",
-                detail=f"'{name}' failed: {error}",
+                detail=f"'{name}' failed: {clip_error(error)}",
                 source=source,
             )
         else:

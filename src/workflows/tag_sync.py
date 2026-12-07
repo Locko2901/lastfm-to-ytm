@@ -9,12 +9,13 @@ import traceback
 from ..config import Settings
 from ..observability import (
     clear_failure_log,
+    finish_history_sync,
     fire_webhook,
     get_history_db,
     record_sync_error,
     save_failure_log,
 )
-from ..playlist import get_playlist_statistics, log_playlist_statistics
+from ..playlist import log_playlist_statistics
 from ..playlist import reset_query_counter as reset_playlist_counter
 from ..search import get_search_statistics, log_search_statistics, reset_search_statistics
 from ..tags.sync import sync_custom_playlists
@@ -104,27 +105,15 @@ def run_tags(settings: Settings, *, dry_run: bool = False) -> None:
 
     db = get_history_db(settings)
     if db:
-        source = os.environ.get("SYNC_TRIGGER", "cli")
-        db.record_action(
-            "sync_complete",
+        finish_history_sync(
+            db,
             detail=f"custom playlist sync resolved={summary.tracks_resolved}, missed={summary.tracks_missed}",
-            source=source,
+            tracks_total=summary.tracks_total,
+            tracks_resolved=summary.tracks_resolved,
+            tracks_missed=summary.tracks_missed,
+            cache_stats=cache_stats,
+            search_stats=search_stats,
         )
-
-        sync_id_str = os.environ.get("HISTORY_SYNC_ID")
-        if sync_id_str:
-            playlist_stats = get_playlist_statistics()
-            db.finish_sync(
-                int(sync_id_str),
-                status="success",
-                tracks_total=summary.tracks_total,
-                tracks_resolved=summary.tracks_resolved,
-                tracks_missed=summary.tracks_missed,
-                api_searches=search_stats.get("total_queries", 0),
-                api_playlist_ops=playlist_stats.get("total_queries", 0),
-                cache_hits=cache_stats["hits"],
-                cache_misses=cache_stats["misses"],
-            )
 
     fire_webhook(
         settings,

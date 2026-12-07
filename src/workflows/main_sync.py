@@ -1,7 +1,6 @@
 """Main playlist sync workflow."""
 
 import logging
-import os
 import time
 import traceback
 from collections.abc import Sequence
@@ -15,6 +14,7 @@ from ..listens import Scrobble
 from ..observability import (
     clear_failure_log,
     describe_sync_error,
+    finish_history_sync,
     fire_webhook,
     get_history_db,
     record_near_misses_to_history,
@@ -23,8 +23,9 @@ from ..observability import (
     save_dry_run_preview,
     save_failure_log,
     save_run_log,
+    sync_trigger,
 )
-from ..playlist import build_sync_preview, current_tracks_from_playlist, get_playlist_statistics, log_playlist_statistics, sync_playlist
+from ..playlist import build_sync_preview, current_tracks_from_playlist, log_playlist_statistics, sync_playlist
 from ..playlist import reset_query_counter as reset_playlist_counter
 from ..playlist.sync import InvalidVideoIDsError, _evict_from_cache
 from ..playlist.weekly import compute_weekly_name, update_weekly_playlist
@@ -487,7 +488,7 @@ def _record_to_history(
         return
 
     record_tracks_to_history(db, run_log_mappings, ctx.search_cache)
-    source = os.environ.get("SYNC_TRIGGER", "cli")
+    source = sync_trigger()
 
     for original_id, replaced_id in substitutions.items():
         db.record_action(
@@ -497,30 +498,16 @@ def _record_to_history(
             source=source,
         )
 
-    db.record_action(
-        "sync_complete",
+    sync_id = finish_history_sync(
+        db,
         detail=f"resolved={len(valid_video_ids)}, missed={misses}, cache_hits={cache_stats['hits']}",
-        source=source,
+        tracks_total=len(tracks),
+        tracks_resolved=len(valid_video_ids),
+        tracks_missed=misses,
+        cache_stats=cache_stats,
+        search_stats=search_stats,
+        override_hits=ctx.search_overrides.stats().get("total_overrides", 0),
     )
-
-    sync_id_str = os.environ.get("HISTORY_SYNC_ID")
-    if sync_id_str:
-        playlist_stats = get_playlist_statistics()
-        override_stats_h = ctx.search_overrides.stats()
-        db.finish_sync(
-            int(sync_id_str),
-            status="success",
-            tracks_total=len(tracks),
-            tracks_resolved=len(valid_video_ids),
-            tracks_missed=misses,
-            api_searches=search_stats.get("total_queries", 0),
-            api_playlist_ops=playlist_stats.get("total_queries", 0),
-            cache_hits=cache_stats["hits"],
-            cache_misses=cache_stats["misses"],
-            override_hits=override_stats_h.get("total_overrides", 0),
-        )
-
-    sync_id = int(sync_id_str) if sync_id_str else None
     record_near_misses_to_history(db, run_log_mappings, ctx.search_cache, settings.limit, sync_id)
 
     if settings.history_retention_days > 0:
