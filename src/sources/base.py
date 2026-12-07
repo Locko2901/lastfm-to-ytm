@@ -23,6 +23,9 @@ UNSUPPORTED = "unsupported"
 CONNECT_TOKEN = "token"
 CONNECT_WEB = "web"
 
+MAX_SCROBBLE_AGE_SECONDS = 14 * 24 * 3600
+"""The oldest play Last.fm takes (14 days): its ``max_age_seconds``, and the scrobbler's default."""
+
 
 @dataclass(frozen=True, slots=True)
 class Capabilities:

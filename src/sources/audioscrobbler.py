@@ -27,6 +27,7 @@ from ..listens.scrobble import Scrobble
 from .base import (
     CONNECT_WEB,
     EXPERIMENTAL,
+    MAX_SCROBBLE_AGE_SECONDS,
     UNSUPPORTED,
     Capabilities,
     NowPlaying,
@@ -57,7 +58,6 @@ INVALID_SESSION_CODE = 9
 TOKEN_NOT_AUTHORIZED_CODE = 14
 PRO_REQUIRED_CODE = 33
 MIN_CALL_INTERVAL_SECONDS = 0.25
-LASTFM_MAX_AGE_SECONDS = 14 * 24 * 3600
 _UNSIGNED_PARAMS = frozenset({"format", "callback"})
 _PLACEHOLDER_IMAGE = "2a96cbd8b46e442fc41c2b86b821562f.png"
 
@@ -103,7 +103,7 @@ LASTFM = Preset(
         status=UNSUPPORTED,
         connect=CONNECT_WEB,
         batch_size=SCROBBLE_BATCH_SIZE,
-        max_age_seconds=LASTFM_MAX_AGE_SECONDS,
+        max_age_seconds=MAX_SCROBBLE_AGE_SECONDS,
         answers_per_play=True,
         daily_limit_code=5,
     ),

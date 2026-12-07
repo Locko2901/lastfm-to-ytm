@@ -19,6 +19,7 @@ from ..listens.scrobble import Scrobble
 from ..observability.http_status import describe_sync_error, extract_http_status
 from ..sources.base import (
     CONNECT_TOKEN,
+    MAX_SCROBBLE_AGE_SECONDS,
     ListenSource,
     NowPlaying,
     SourceAuthError,
@@ -62,7 +63,6 @@ from .store import FAILED, PENDING, SCROBBLED, SENDING, SKIPPED, WOULD_SCROBBLE,
 
 log = logging.getLogger(__name__)
 
-MAX_SCROBBLE_AGE_SECONDS = 14 * 24 * 3600
 AGE_SAFETY_SECONDS = 3600
 SETTLE_SLACK_SECONDS = 60
 RECENT_FETCH_MARGIN_SECONDS = 300

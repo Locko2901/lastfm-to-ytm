@@ -3,6 +3,7 @@ import hashlib
 import pytest
 import requests
 
+from src.scrobbler.service import oldest_accepted_timestamp
 from src.sources.audioscrobbler import (
     LASTFM,
     LIBREFM,
@@ -18,6 +19,7 @@ from src.sources.audioscrobbler import (
     session_transport,
 )
 from src.sources.base import (
+    MAX_SCROBBLE_AGE_SECONDS,
     SourceAuthError,
     SourceError,
     SourceUnavailable,
@@ -386,7 +388,8 @@ def test_librefm_works_without_a_key_or_secret_of_its_own():
     assert len(transport.calls[0][1]["api_key"]) == 32
     assert c.auth_url("T").startswith("https://libre.fm/api/auth/?api_key=")
     assert LIBREFM.capabilities.max_age_seconds is None
-    assert LASTFM.capabilities.max_age_seconds == 14 * 24 * 3600
+    assert LASTFM.capabilities.max_age_seconds == MAX_SCROBBLE_AGE_SECONDS == 14 * 24 * 3600
+    assert oldest_accepted_timestamp(1_700_000_000) == oldest_accepted_timestamp(1_700_000_000, LASTFM.capabilities.max_age_seconds)
     assert (LIBREFM.capabilities.status, LASTFM.capabilities.status) == ("experimental", "unsupported")
 
 
