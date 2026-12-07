@@ -172,3 +172,19 @@ def test_backup_env_falls_back_next_to_env(tmp_path):
 def test_backup_env_raises_when_nothing_can_be_written(tmp_path):
     with pytest.raises(OSError):
         backup_env(tmp_path / "missing" / ".env", tmp_path / "runtime", ".env.bak")
+
+
+def test_an_old_env_with_tag_sleep_between_still_works_without_a_warning(tmp_path, monkeypatch, caplog):
+    env, example = tmp_path / ".env", tmp_path / ".env.example"
+    env.write_text("LISTENBRAINZ_USER=me\nTAG_SLEEP_BETWEEN=0.25                 # Delay between tag API calls in seconds\n", encoding="utf-8")
+    example.write_text("LISTENBRAINZ_USER=\n", encoding="utf-8")
+    monkeypatch.setattr(config_mod, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(os, "environ", {k: v for k, v in os.environ.items() if k not in {"LISTENBRAINZ_USER", "SCROBBLE_SOURCE"}})
+
+    with caplog.at_level(logging.WARNING):
+        settings = Settings.from_env()
+        config_mod.warn_env_incomplete()
+
+    assert settings.listenbrainz_user == "me"
+    assert not hasattr(settings, "tag_sleep_between")
+    assert caplog.records == []

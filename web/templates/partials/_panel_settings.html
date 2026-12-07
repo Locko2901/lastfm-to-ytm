@@ -416,12 +416,6 @@
                       data-docs="{{ setting_docs('TAG_MIN_COUNT') }}">{{ _('Minimum share of the top tag\'s votes to include, in percent') }}</span>
                   </div>
                   <div class="form-group">
-                    <label for="TAG_SLEEP_BETWEEN">{{ _('Sleep Between Tag Fetches (seconds)') }}</label>
-                    <input type="text" id="TAG_SLEEP_BETWEEN" name="TAG_SLEEP_BETWEEN" inputmode="decimal" placeholder="0.25">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('TAG_SLEEP_BETWEEN') }}">{{ _('Delay between tag API calls to avoid rate limiting') }}</span>
-                  </div>
-                  <div class="form-group">
                     <label for="DISCOVERY_REDISCOVER_DAYS">{{ _('Discovery Rediscover Window (days)') }}</label>
                     <input type="number" id="DISCOVERY_REDISCOVER_DAYS" name="DISCOVERY_REDISCOVER_DAYS" min="0" step="1" placeholder="0">
                     <span class="form-hint"

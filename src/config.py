@@ -468,7 +468,6 @@ class Settings:
     tag_cache_file: str = str(RUNTIME_DIR / TAG_CACHE_NAME)
     tag_cache_ttl_days: int = 90
     tag_min_count: int = 10
-    tag_sleep_between: float = 0.25
     tag_overrides_file: str = str(CONFIG_DIR / TAG_OVERRIDES_NAME)
     history_db_enabled: bool = False
     history_db_file: str = str(RUNTIME_DIR / HISTORY_DB_NAME)

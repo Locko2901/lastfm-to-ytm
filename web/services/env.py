@@ -123,7 +123,6 @@ SETTINGS_REGISTRY: dict[str, tuple[str, str]] = {
     "CUSTOM_PLAYLISTS_PRIVACY": ("tag-playlists", FRESH),
     "TAG_CACHE_TTL_DAYS": ("tag-playlists", FRESH),
     "TAG_MIN_COUNT": ("tag-playlists", FRESH),
-    "TAG_SLEEP_BETWEEN": ("tag-playlists", FRESH),
     "HISTORY_DB_ENABLED": ("history", FRESH),
     "HISTORY_MAX_SIZE_MB": ("history", FRESH),
     "HISTORY_RETENTION_DAYS": ("history", FRESH),

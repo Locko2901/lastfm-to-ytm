@@ -244,7 +244,6 @@ explicitly only if you need a file in a non-default location.
     | `TAG_CACHE_FILE` | `runtime/.tag_cache.json` | Path to tag cache file |
     | `TAG_CACHE_TTL_DAYS` | `90` | Days before cached tags expire |
     | `TAG_MIN_COUNT` | `10` | Minimum share of the top tag's votes, in percent, for a tag to count (MusicBrainz tags have few votes each, so this is relative). See [where tags come from](tag-playlists.md#where-tags-come-from) |
-    | `TAG_SLEEP_BETWEEN` | `0.25` | No longer used: tag lookups follow ListenBrainz's and MusicBrainz's own rate limits |
     | `TAG_OVERRIDES_FILE` | `config/tag_overrides.json` | Manual tag overrides file |
 
     See [Custom Playlists](tag-playlists.md) for the JSON schema and examples.
