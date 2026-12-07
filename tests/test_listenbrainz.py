@@ -195,6 +195,22 @@ def test_a_source_that_stays_down_is_unavailable():
     assert len(transport.calls) == 3
 
 
+def test_the_backoff_doubles_from_two_seconds():
+    client, transport, clock = make({LISTENS: [Response(503, None), requests.ConnectionError("down"), page(listen(1))]})
+    client.listens_between(0, 10)
+    assert len(transport.calls) == 3
+    assert clock.sleeps == [2.0, 4.0]
+
+
+def test_a_long_rate_limit_holds_the_next_call_past_the_capped_sleep():
+    sent_at = []
+    answers = [Response(429, None, {"X-RateLimit-Reset-In": "90"}), page(listen(1))]
+    client, _, clock = make({LISTENS: lambda _params: (sent_at.append(clock.t), answers.pop(0))[1]})
+    client.listens_between(0, 10)
+    assert clock.sleeps == [60, 30]
+    assert sent_at == [0.0, 90.0]
+
+
 def test_validate_token_returns_the_account_or_none():
     client, transport, _ = make(
         {"/1/validate-token": [ok({"valid": True, "user_name": "me"}), ok({"valid": False}), Response(400, {"error": "no token"})]}, token=""

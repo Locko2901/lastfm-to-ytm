@@ -40,7 +40,7 @@ from .base import (
     TooManyListens,
     unique_new,
 )
-from .http import CLIENT_NAME, Pacer, app_version, header_seconds, json_of, pacer_for, send_json, user_agent
+from .http import CLIENT_NAME, Pacer, Retry, app_version, doubling, header_seconds, json_of, pacer_for, retry_call, send_json, user_agent
 
 log = logging.getLogger(__name__)
 
@@ -49,7 +49,6 @@ PAGE_SIZE = 1000
 SUBMIT_BATCH_SIZE = 50
 MAX_RANGE_PAGES = 25
 MIN_CALL_INTERVAL_SECONDS = 1.0
-MAX_BACKOFF_SECONDS = 60
 EXPORT_TIMEOUT_SECONDS = 300
 EXPORT_POLL_FIRST_SECONDS = 30
 EXPORT_POLL_MAX_SECONDS = 120
@@ -187,42 +186,41 @@ class ListenBrainzClient:
         """Send one call, waiting for the pacer and retrying 429, 5xx and network errors.
 
         Every call here is safe to repeat: reads, and submits (ListenBrainz keeps
-        one listen per user, time and track, so a resend changes nothing).
+        one listen per user, time and track, so a resend changes nothing). The
+        backoff doubles from 2 s; a 429 waits as long as ListenBrainz asks and
+        holds every call to the host until then.
         """
         url = f"{self.api_url}{path}"
-        delay = 2.0
-        last_problem = ""
-        for attempt in range(1, self.max_retries + 1):
-            self._pacer.wait()
-            try:
-                resp = self._transport(method, url, params or {}, body, self._headers(token))
-            except requests.RequestException as e:
-                last_problem = f"network error: {e}"
-                wait = delay
-            else:
-                remaining = header_seconds(resp.headers, "X-RateLimit-Remaining")
-                reset_in = header_seconds(resp.headers, "X-RateLimit-Reset-In", "Retry-After")
-                if remaining is not None and remaining <= 0 and reset_in is not None:
-                    self._pacer.hold(reset_in)
-                if resp.status in accept:
-                    return resp
-                if resp.status == 401:
-                    raise SourceAuthError(f"ListenBrainz refused the token: {self._message(resp)}", 401)
-                if resp.status == 429:
-                    last_problem = "HTTP 429 (rate limited)"
-                    wait = reset_in if reset_in is not None else delay
-                    self._pacer.hold(wait)
-                elif resp.status >= 500:
-                    last_problem = f"HTTP {resp.status}"
-                    wait = delay
-                else:
-                    raise SourceError(f"ListenBrainz answered HTTP {resp.status}: {self._message(resp)}", resp.status)
-            if attempt < self.max_retries:
-                wait = min(MAX_BACKOFF_SECONDS, max(wait, 1.0))
-                log.warning("ListenBrainz %s %s failed (%s), retrying in %.0fs (%d/%d)", method, path, last_problem, wait, attempt, self.max_retries)
-                self._sleep(wait)
-                delay *= 2
-        raise SourceUnavailable(f"ListenBrainz {method} {path} failed after {self.max_retries} attempts: {last_problem}")
+        headers = self._headers(token)
+
+        def judge(resp: Response, backoff: float) -> Response | Retry:
+            remaining = header_seconds(resp.headers, "X-RateLimit-Remaining")
+            reset_in = header_seconds(resp.headers, "X-RateLimit-Reset-In", "Retry-After")
+            if remaining is not None and remaining <= 0 and reset_in is not None:
+                self._pacer.hold(reset_in)
+            if resp.status in accept:
+                return resp
+            if resp.status == 401:
+                raise SourceAuthError(f"ListenBrainz refused the token: {self._message(resp)}", 401)
+            if resp.status == 429:
+                wait = reset_in if reset_in is not None else backoff
+                self._pacer.hold(wait)
+                return Retry("HTTP 429 (rate limited)", max(wait, 1.0))
+            if resp.status >= 500:
+                return Retry(f"HTTP {resp.status}", backoff)
+            raise SourceError(f"ListenBrainz answered HTTP {resp.status}: {self._message(resp)}", resp.status)
+
+        return retry_call(
+            lambda: self._transport(method, url, params or {}, body, headers),
+            judge,
+            network_error=lambda e, backoff: Retry(f"network error: {e}", backoff),
+            backoff=doubling(2.0),
+            pace=self._pacer.wait,
+            sleep=self._sleep,
+            max_retries=self.max_retries,
+            label=f"ListenBrainz {method} {path}",
+            logger=log,
+        )
 
     @staticmethod
     def _message(resp: Response) -> str:

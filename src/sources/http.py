@@ -1,7 +1,8 @@
-"""HTTP helpers shared by the sources: sending a request, pacing per host, the User-Agent, IPv4-only lookups."""
+"""HTTP helpers shared by the sources: sending a request, retrying it, pacing per host, the User-Agent, IPv4-only lookups."""
 
 from __future__ import annotations
 
+import logging
 import re
 import socket
 import threading
@@ -9,15 +10,20 @@ import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Protocol
+from typing import Any, Protocol, TypeVar
 
 import requests
+
+from .base import SourceUnavailable
+
+log = logging.getLogger(__name__)
 
 _PYPROJECT = Path(__file__).resolve().parents[2] / "pyproject.toml"
 _VERSION_RE = re.compile(r"^\s*version\s*=\s*[\"']([^\"']+)[\"']", re.MULTILINE)
 PROJECT_URL = "https://github.com/Locko2901/scrobble-sync"
 CLIENT_NAME = "scrobble-sync"
 HTTP_TIMEOUT_SECONDS = 30
+MAX_BACKOFF_SECONDS = 60
 
 
 def app_version() -> str:
@@ -139,6 +145,71 @@ def header_seconds(headers: Any, *names: str) -> float | None:
         except ValueError:
             continue
     return None
+
+
+Answer = TypeVar("Answer")
+Result = TypeVar("Result")
+
+
+@dataclass(frozen=True, slots=True)
+class Retry:
+    """A try worth repeating: what went wrong, and how long to wait before the next try."""
+
+    problem: str
+    wait: float
+
+
+def doubling(first: float) -> Callable[[int], float]:
+    """A backoff that waits ``first`` seconds after the first try and twice as long after each next one."""
+    return lambda attempt: first * 2 ** (attempt - 1)
+
+
+def retry_call(
+    send: Callable[[], Answer],
+    judge: Callable[[Answer, float], Result | Retry],
+    *,
+    network_error: Callable[[requests.RequestException, float], Retry],
+    backoff: Callable[[int], float],
+    pace: Callable[[], None],
+    sleep: Callable[[float], None],
+    max_retries: int,
+    label: str,
+    logger: logging.Logger = log,
+    say: Callable[[str, float], None] | None = None,
+) -> Result:
+    """The sources' one retry loop: send until ``judge`` accepts an answer, at most ``max_retries`` times.
+
+    ``pace`` runs before every try (the host's pacer). ``judge`` gets the
+    answer and the backoff of this try (``backoff(attempt)``) and returns the
+    result, raises for a final error, or returns a ``Retry``; ``network_error``
+    does the same for a request that got no answer. Each client keeps its own
+    rules in those two (which answers to try again, whether a call may be sent
+    twice, how long a rate limit asks to wait). Between tries the loop sleeps
+    the ``Retry``'s wait, at most ``MAX_BACKOFF_SECONDS``, and says so: with
+    ``say(problem, wait)``, or as a warning on ``logger`` naming ``label``.
+    After the last try it raises ``SourceUnavailable`` with the last problem.
+    """
+    retry = Retry("", 0.0)
+    for attempt in range(1, max_retries + 1):
+        pace()
+        base = backoff(attempt)
+        try:
+            answer = send()
+        except requests.RequestException as e:
+            outcome: Result | Retry = network_error(e, base)
+        else:
+            outcome = judge(answer, base)
+        if not isinstance(outcome, Retry):
+            return outcome
+        retry = outcome
+        if attempt < max_retries:
+            wait = min(MAX_BACKOFF_SECONDS, retry.wait)
+            if say is not None:
+                say(retry.problem, wait)
+            else:
+                logger.warning("%s failed (%s), retrying in %.0fs (%d/%d)", label, retry.problem, wait, attempt, max_retries)
+            sleep(wait)
+    raise SourceUnavailable(f"{label} failed after {max_retries} attempts: {retry.problem}")
 
 
 _orig_getaddrinfo = socket.getaddrinfo

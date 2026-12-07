@@ -37,8 +37,8 @@ from ..cache import JSONCache
 from ..scrobbler.matching import MATCH, artist_keys, compare, track_key
 from ..search.normalization import RE_ARTIST_SPLIT, match_key
 from ..search.queries import title_core
-from .base import SourceError
-from .http import Pacer, header_seconds, pacer_for, send_json
+from .base import SourceError, SourceUnavailable
+from .http import Pacer, Retry, header_seconds, pacer_for, retry_call, send_json
 from .listenbrainz import LABS_URL, ListenBrainzClient
 
 log = logging.getLogger(__name__)
@@ -149,6 +149,14 @@ def requests_mb_transport(session: requests.Session | None = None) -> MbTranspor
     return send
 
 
+def _say_waiting(problem: str, wait: float) -> None:
+    """Say why a search waits before its next try, at INFO so a slow lookup doesn't look stuck in the sync console."""
+    if problem.startswith("HTTP"):
+        log.info("MusicBrainz is busy (%s), waiting %s s", problem, f"{wait:g}")
+    else:
+        log.info("MusicBrainz did not answer (%s), waiting %s s", problem, f"{wait:g}")
+
+
 class MusicBrainzSearch:
     """The MusicBrainz search for recordings and artists, at most one request per second per process."""
 
@@ -181,40 +189,49 @@ class MusicBrainzSearch:
         """
         if self.stopped:
             raise SearchesStopped(self.stopped)
+        url = f"{MUSICBRAINZ_URL}/{entity}"
         params = {"query": query, "limit": str(SEARCH_LIMIT), "fmt": "json"}
-        problem, shed = "", False
-        for attempt in range(1, self.max_retries + 1):
-            self._pacer.wait()
-            try:
-                status, payload, headers = self._transport(f"{MUSICBRAINZ_URL}/{entity}", params)
-            except requests.RequestException as e:
-                problem, shed = f"network error: {e}", False
-                wait = 5.0 * attempt
-            else:
-                if status == 200 and isinstance(payload, dict):
-                    self._failed_in_a_row = 0
-                    return payload
-                if status in (429, 503) or status >= 500:
-                    problem = f"HTTP {status}"
-                    shed = bool((headers or {}).get("X-RateLimit-Zone"))
-                    wait = header_seconds(headers, "Retry-After") or 5.0 * attempt
-                    self._pacer.hold(wait)
-                else:
-                    self._failed_in_a_row = 0
-                    raise SourceError(f"MusicBrainz answered HTTP {status}", status)
-            if attempt < self.max_retries:
-                # Said at INFO so a slow lookup doesn't look stuck in the sync console.
-                if problem.startswith("HTTP"):
-                    log.info("MusicBrainz is busy (%s), waiting %s s", problem, f"{wait:g}")
-                else:
-                    log.info("MusicBrainz did not answer (%s), waiting %s s", problem, f"{wait:g}")
-                self._sleep(wait)
-        self._failed_in_a_row += 1
-        if self._failed_in_a_row >= SEARCHES_FAILED_IN_A_ROW:
-            self.stopped = "MusicBrainz is shedding searches" if shed else "MusicBrainz is not answering searches"
-            log.warning("%s (%d in a row failed all %d tries): no more searches this run", self.stopped, self._failed_in_a_row, self.max_retries)
-            raise SearchesStopped(self.stopped)
-        raise SourceError(f"MusicBrainz search failed after {self.max_retries} attempts: {problem}")
+        shed = False
+
+        def judge(answer: tuple[int, Any, Mapping[str, str]], backoff: float) -> dict[str, Any] | Retry:
+            nonlocal shed
+            status, payload, headers = answer
+            if status == 200 and isinstance(payload, dict):
+                return payload
+            if status in (429, 503) or status >= 500:
+                shed = bool((headers or {}).get("X-RateLimit-Zone"))
+                wait = header_seconds(headers, "Retry-After") or backoff
+                self._pacer.hold(wait)
+                return Retry(f"HTTP {status}", wait)
+            self._failed_in_a_row = 0
+            raise SourceError(f"MusicBrainz answered HTTP {status}", status)
+
+        def network_error(e: requests.RequestException, backoff: float) -> Retry:
+            nonlocal shed
+            shed = False
+            return Retry(f"network error: {e}", backoff)
+
+        try:
+            payload = retry_call(
+                lambda: self._transport(url, params),
+                judge,
+                network_error=network_error,
+                backoff=lambda attempt: 5.0 * attempt,
+                pace=self._pacer.wait,
+                sleep=self._sleep,
+                max_retries=self.max_retries,
+                label="MusicBrainz search",
+                say=_say_waiting,
+            )
+        except SourceUnavailable:
+            self._failed_in_a_row += 1
+            if self._failed_in_a_row >= SEARCHES_FAILED_IN_A_ROW:
+                self.stopped = "MusicBrainz is shedding searches" if shed else "MusicBrainz is not answering searches"
+                log.warning("%s (%d in a row failed all %d tries): no more searches this run", self.stopped, self._failed_in_a_row, self.max_retries)
+                raise SearchesStopped(self.stopped) from None
+            raise
+        self._failed_in_a_row = 0
+        return payload
 
     def recording(self, artist: str, title: str) -> Recording | None:
         """The best recording of ``title`` by ``artist`` that is the same track, preferring the one on most releases.

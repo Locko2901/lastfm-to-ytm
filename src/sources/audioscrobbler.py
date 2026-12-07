@@ -39,7 +39,7 @@ from .base import (
     TooManyListens,
     unique_new,
 )
-from .http import HttpSender, send_json
+from .http import HttpSender, Retry, doubling, retry_call, send_json
 
 log = logging.getLogger(__name__)
 
@@ -53,7 +53,6 @@ INVALID_SESSION_CODE = 9
 TOKEN_NOT_AUTHORIZED_CODE = 14
 PRO_REQUIRED_CODE = 33
 MIN_CALL_INTERVAL_SECONDS = 0.25
-MAX_BACKOFF_SECONDS = 60
 LASTFM_MAX_AGE_SECONDS = 14 * 24 * 3600
 _UNSIGNED_PARAMS = frozenset({"format", "callback"})
 _PLACEHOLDER_IMAGE = "2a96cbd8b46e442fc41c2b86b821562f.png"
@@ -300,7 +299,7 @@ class AudioscrobblerClient:
         idempotent: bool = True,
         empty_codes: frozenset[int] = frozenset(),
     ) -> dict[str, Any]:
-        """Call ``method``, retrying transient failures with exponential backoff.
+        """Call ``method``, retrying transient failures with a backoff that doubles from 1 s.
 
         A call that is not ``idempotent`` is only retried when the server said it
         did not process it (HTTP 429, errors 11, 16, 29, or no connection at all).
@@ -317,46 +316,43 @@ class AudioscrobblerClient:
             full["api_sig"] = api_signature(full, self.api_secret)
         full["format"] = "json"
 
-        delay = 1.0
-        last_problem = ""
-        for attempt in range(1, self.max_retries + 1):
-            self._pace()
-            retry_after: int | None = None
-            unprocessed = False
-            try:
-                resp = self._transport(http_method, full)
-            except requests.RequestException as e:
-                last_problem = f"network error: {e}"
-                unprocessed = isinstance(e, requests.ConnectTimeout)
-            else:
-                payload = resp.payload or {}
-                code, message = error_of(payload)
-                retry_after = resp.retry_after
-                if code == INVALID_SESSION_CODE:
-                    raise SourceAuthError(message or "Invalid session key", code)
-                if code == TOKEN_NOT_AUTHORIZED_CODE:
-                    raise TokenPending(message or "Token not authorised yet", code)
-                if code is not None and code in empty_codes:
-                    return {}
-                if resp.status == 429 or resp.status >= 500 or code in RETRYABLE_ERROR_CODES:
-                    last_problem = f"HTTP {resp.status}" + (f", error {code}: {message}" if code else "")
-                    unprocessed = resp.status == 429 or code in NOT_PROCESSED_ERROR_CODES
-                elif code is not None:
-                    raise SourceError(self._explain(code, message), code)
-                elif resp.status >= 400:
-                    raise SourceError(f"{label} returned HTTP {resp.status}")
-                elif resp.payload is None:
-                    last_problem = "unreadable response"
-                else:
-                    return resp.payload
+        def again(problem: str, unprocessed: bool, wait: float) -> Retry:
             if not idempotent and not unprocessed:
-                raise SourceUnavailable(f"{label} {method} got no clear answer ({last_problem}); not sent again")
-            if attempt < self.max_retries:
-                wait = min(MAX_BACKOFF_SECONDS, max(delay, float(retry_after or 0)))
-                log.warning("%s %s failed (%s), retrying in %.0fs (%d/%d)", label, method, last_problem, wait, attempt, self.max_retries)
-                self._sleep(wait)
-                delay *= 2
-        raise SourceUnavailable(f"{label} {method} failed after {self.max_retries} attempts: {last_problem}")
+                raise SourceUnavailable(f"{label} {method} got no clear answer ({problem}); not sent again")
+            return Retry(problem, wait)
+
+        def judge(resp: HttpResponse, backoff: float) -> dict[str, Any] | Retry:
+            payload = resp.payload or {}
+            code, message = error_of(payload)
+            wait = max(backoff, float(resp.retry_after or 0))
+            if code == INVALID_SESSION_CODE:
+                raise SourceAuthError(message or "Invalid session key", code)
+            if code == TOKEN_NOT_AUTHORIZED_CODE:
+                raise TokenPending(message or "Token not authorised yet", code)
+            if code is not None and code in empty_codes:
+                return {}
+            if resp.status == 429 or resp.status >= 500 or code in RETRYABLE_ERROR_CODES:
+                problem = f"HTTP {resp.status}" + (f", error {code}: {message}" if code else "")
+                return again(problem, resp.status == 429 or code in NOT_PROCESSED_ERROR_CODES, wait)
+            if code is not None:
+                raise SourceError(self._explain(code, message), code)
+            if resp.status >= 400:
+                raise SourceError(f"{label} returned HTTP {resp.status}")
+            if resp.payload is None:
+                return again("unreadable response", False, wait)
+            return resp.payload
+
+        return retry_call(
+            lambda: self._transport(http_method, full),
+            judge,
+            network_error=lambda e, backoff: again(f"network error: {e}", isinstance(e, requests.ConnectTimeout), backoff),
+            backoff=doubling(1.0),
+            pace=self._pace,
+            sleep=self._sleep,
+            max_retries=self.max_retries,
+            label=f"{label} {method}",
+            logger=log,
+        )
 
     def _recent_page(self, start: int | None, end: int | None, limit: int = PAGE_SIZE) -> tuple[list[Scrobble], list[dict[str, Any]]]:
         """One ``user.getRecentTracks`` page (page 1) within ``start``..``end``: the listens and the raw items."""

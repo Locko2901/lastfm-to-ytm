@@ -89,6 +89,25 @@ def test_the_search_says_at_info_when_it_waits_for_musicbrainz(caplog):
     assert waits == ["MusicBrainz is busy (HTTP 503), waiting 5 s", "MusicBrainz did not answer (network error: refused), waiting 10 s"]
 
 
+def test_the_search_waits_five_seconds_times_the_try_and_a_long_retry_after_holds_the_next_search():
+    clock = {"t": 0.0}
+    sleeps, sent_at = [], []
+
+    def sleep(seconds):
+        sleeps.append(seconds)
+        clock["t"] += seconds
+
+    answers = [(503, None, {}), (503, None, {}), (503, None, {"Retry-After": "90"}), (200, {"artists": []}, {})]
+
+    def transport(_url, _params):
+        sent_at.append(clock["t"])
+        return answers.pop(0)
+
+    mb = MusicBrainzSearch(transport=transport, pacer=Pacer(0.0, clock=lambda: clock["t"], sleep=sleep), sleep=sleep, max_retries=4)
+    assert mb.artist("Name") is None
+    assert sent_at == [0.0, 5.0, 15.0, 105.0]
+
+
 def test_the_second_search_asks_for_the_cleaned_title_by_the_first_artist():
     found = {"id": "pd", "title": "Parallel Dimension", "score": 100, "artist-credit": credit("Robopup", "Mezha"), "releases": [1]}
     mb, transport = search((200, {"recordings": []}, {}), (200, {"recordings": [found]}, {}))

@@ -197,6 +197,14 @@ def test_server_errors_are_retried_with_backoff():
     assert backoffs == [1.0, 2.0]
 
 
+def test_the_backoff_doubles_from_one_second_up_to_a_minute():
+    clock = Clock()
+    transport = FakeTransport(*[HttpResponse(503, None)] * 8)
+    with pytest.raises(SourceUnavailable, match="failed after 8 attempts: HTTP 503"):
+        client(transport, clock, max_retries=8).get_token()
+    assert clock.sleeps == [1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 60.0]
+
+
 @pytest.mark.parametrize("code", [8, 11, 16, 29])
 def test_temporary_error_codes_are_retried(code):
     transport = FakeTransport(HttpResponse(200, {"error": code, "message": "try later"}), ok({"token": "T"}))

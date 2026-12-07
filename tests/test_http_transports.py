@@ -1,13 +1,15 @@
-"""The one HTTP call the sources' transports share (``send_json``), and each transport's own shape on top."""
+"""The one HTTP call the sources' transports share (``send_json``), each transport's own shape on top, and the one retry loop."""
 
 from __future__ import annotations
 
 import io
 
 import pytest
+import requests
 
 from src.sources import audioscrobbler, listenbrainz, metadata
-from src.sources.http import HTTP_TIMEOUT_SECONDS, send_json, user_agent
+from src.sources.base import SourceError, SourceUnavailable
+from src.sources.http import HTTP_TIMEOUT_SECONDS, MAX_BACKOFF_SECONDS, Retry, doubling, retry_call, send_json, user_agent
 
 
 class FakeResponse:
@@ -98,3 +100,83 @@ def test_musicbrainz_transport_asks_for_json():
     assert (status, payload, headers) == (200, {"recordings": []}, {"Retry-After": "2"})
     assert session.calls[0][2]["headers"] == {"User-Agent": user_agent(), "Accept": "application/json"}
     assert session.calls[0][2]["timeout"] == HTTP_TIMEOUT_SECONDS
+
+
+def answers(*items):
+    """A ``send`` that gives ``items`` one after the other (an exception is raised)."""
+    queue = list(items)
+
+    def send():
+        item = queue.pop(0)
+        if isinstance(item, Exception):
+            raise item
+        return item
+
+    return send
+
+
+def judge_status(status, backoff):
+    if status == 200:
+        return "ok"
+    if status == 400:
+        raise SourceError("bad request", 400)
+    return Retry(f"HTTP {status}", 500.0 if status == 429 else backoff)
+
+
+def network(error, backoff):
+    return Retry(f"network error: {error}", backoff)
+
+
+def test_retry_call_tries_until_the_judge_accepts_and_caps_each_wait():
+    paced, sleeps = [], []
+    result = retry_call(
+        answers(429, requests.ConnectionError("down"), 502, 200),
+        judge_status,
+        network_error=network,
+        backoff=doubling(3.0),
+        pace=lambda: paced.append(len(sleeps)),
+        sleep=sleeps.append,
+        max_retries=4,
+        label="Test GET /x",
+    )
+    assert result == "ok"
+    assert sleeps == [MAX_BACKOFF_SECONDS, 6.0, 12.0]
+    assert paced == [0, 1, 2, 3]
+
+
+def test_retry_call_gives_up_with_the_last_problem_and_warns_before_each_wait(caplog):
+    with (
+        caplog.at_level("WARNING", logger="src.sources.http"),
+        pytest.raises(SourceUnavailable, match=r"^Test GET /x failed after 2 attempts: HTTP 503$"),
+    ):
+        retry_call(
+            answers(requests.ConnectionError("down"), 503),
+            judge_status,
+            network_error=network,
+            backoff=doubling(1.0),
+            pace=lambda: None,
+            sleep=lambda _s: None,
+            max_retries=2,
+            label="Test GET /x",
+        )
+    assert [r.getMessage() for r in caplog.records] == ["Test GET /x failed (network error: down), retrying in 1s (1/2)"]
+
+
+def test_retry_call_raises_a_final_error_at_once_and_lets_say_replace_the_warning(caplog):
+    said, sent = [], answers(503, 400, 200)
+    with caplog.at_level("WARNING"), pytest.raises(SourceError, match="bad request") as info:
+        retry_call(
+            sent,
+            judge_status,
+            network_error=network,
+            backoff=lambda attempt: 5.0 * attempt,
+            pace=lambda: None,
+            sleep=lambda _s: None,
+            max_retries=5,
+            label="Test GET /x",
+            say=lambda problem, wait: said.append((problem, wait)),
+        )
+    assert not isinstance(info.value, SourceUnavailable)
+    assert said == [("HTTP 503", 5.0)]
+    assert not caplog.records
+    assert sent() == 200
