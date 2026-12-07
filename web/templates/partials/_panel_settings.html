@@ -1,5 +1,5 @@
 {% from "macros/_form.html" import auth_status, row, setting_row, switch, switch_row with context %}
-{% from "macros/_source.html" import access_row %}
+{% from "macros/_source.html" import access_row, approval_connect_button, audioscrobbler_user_row, disconnect_button, lastfm_key_row, lastfm_secret_pointer_row, lastfm_secret_row, listenbrainz_user_row, source_select, token_row with context %}
 <div class="modal-overlay settings-modal-overlay" id="settingsModal">
   <div class="modal settings-modal">
     <div class="modal-header">
@@ -112,51 +112,12 @@
                   {{ _('Credentials') }}
                 </h3>
                 <div class="settings-grid">
-                  <div class="form-group">
-                    <label for="SCROBBLE_SOURCE">{{ _('Listen source') }}</label>
-                    <select id="SCROBBLE_SOURCE" name="SCROBBLE_SOURCE" data-source-select>
-                      <option value="listenbrainz">ListenBrainz</option>
-                      <option value="librefm">{{ _('Libre.fm (experimental)') }}</option>
-                      <option value="lastfm">{{ _('Last.fm (unsupported)') }}</option>
-                    </select>
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('SCROBBLE_SOURCE') }}">{{ _('Where your listening history comes from, and where the history scrobbler sends its plays.') }}</span>
-                    <span class="form-hint" data-show-if="SCROBBLE_SOURCE=librefm"
-                      data-stays>{{ _('Experimental: Libre.fm often takes 5 to 30 seconds per request, so syncs are slow. Tags and similar tracks come from ListenBrainz and MusicBrainz.') }}</span>
-                    <span class="form-hint source-unsupported" data-stays
-                      data-show-if="SCROBBLE_SOURCE=lastfm">{{ _('Unsupported: reading from Last.fm needs an API key whose owner pays for Last.fm Pro. It stays for those who have one, without fixes or help. ListenBrainz is free.') }}</span>
-                  </div>
-                  {{ setting_row('LISTENBRAINZ_USER', _('ListenBrainz username'), {'type': 'text', 'placeholder': _('Your ListenBrainz username'), 'autocomplete': 'off'}, _('Your listens are public on ListenBrainz, so reading them needs no token.'), show_if='SCROBBLE_SOURCE=listenbrainz') }}
-                  <div class="form-group scrobbler-auth" data-show-if="SCROBBLE_SOURCE=listenbrainz">
-                    <label for="listenbrainzTokenInput">{{ _('ListenBrainz user token') }}</label>
-                    <div class="auth-row">
-                      <input type="password" id="listenbrainzTokenInput" placeholder="{{ _('Paste your user token') }}" autocomplete="off">
-                      <button type="button" class="btn btn-secondary" data-action="scrobblerConnectToken" data-token-input="listenbrainzTokenInput"
-                        data-user-input="LISTENBRAINZ_USER">{{ _('Connect') }}</button>
-                      <button type="button" class="btn btn-secondary" data-action="scrobblerDisconnect" data-scrobbler-disconnect
-                        hidden>{{ _('Disconnect') }}</button>
-                    </div>
-                    {{ auth_status({'data-scrobbler-auth-status': ''}) }}
-                    <span class="form-hint" data-docs="configuration#listenbrainz-token">{{ _('Copy it from') }} <a
-                        href="https://listenbrainz.org/settings/" target="_blank" rel="noopener noreferrer">listenbrainz.org/settings</a>.
-                      {{ _('Needed for scrobbling and for the first download of your whole history, and it makes track lookups faster. It is stored in .env and never shown here.') }}</span>
-                  </div>
-                  {{ setting_row('AUDIOSCROBBLER_USER', _('Username'), {'type': 'text', 'placeholder': _('Your username'), 'autocomplete': 'off'}, _('Your username on the server you picked as the listen source'), show_if='SCROBBLE_SOURCE=librefm|lastfm') }}
-                  <div class="form-group" data-show-if="SCROBBLE_SOURCE=lastfm">
-                    <label for="AUDIOSCROBBLER_API_KEY">{{ _('Last.fm API Key') }}</label>
-                    <input type="text" id="AUDIOSCROBBLER_API_KEY" name="AUDIOSCROBBLER_API_KEY" placeholder="••••••••" autocomplete="off"
-                      data-secret="true">
-                    <span class="form-hint" data-docs="{{ setting_docs('AUDIOSCROBBLER_API_KEY') }}">{{ _('Get yours at') }} <a
-                        href="https://www.last.fm/api/account/create" target="_blank">last.fm/api</a></span>
-                  </div>
-                  <div class="form-group" data-show-if="SCROBBLE_SOURCE=lastfm">
-                    <label for="AUDIOSCROBBLER_API_SECRET">{{ _('Last.fm API Secret') }}</label>
-                    <input type="text" id="AUDIOSCROBBLER_API_SECRET" name="AUDIOSCROBBLER_API_SECRET" placeholder="••••••••" autocomplete="off"
-                      data-secret="true">
-                    <span class="form-hint"
-                      data-docs="{{ setting_docs('AUDIOSCROBBLER_API_SECRET') }}">{{ _('Only needed for the history scrobbler (Automation). Last.fm shows an API account\'s shared secret only when the account is created; without it, create a new API account and use its key and secret together:') }}
-                      <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a></span>
-                  </div>
+                  {{ source_select('SCROBBLE_SOURCE', _('Where your listening history comes from, and where the history scrobbler sends its plays.'), settings=true) }}
+                  {{ listenbrainz_user_row('SCROBBLE_SOURCE', 'LISTENBRAINZ_USER', _('Your listens are public on ListenBrainz, so reading them needs no token.'), settings=true) }}
+                  {{ token_row('SCROBBLE_SOURCE', 'listenbrainzTokenInput', 'LISTENBRAINZ_USER') }}
+                  {{ audioscrobbler_user_row('SCROBBLE_SOURCE', 'AUDIOSCROBBLER_USER', _('Your username on the server you picked as the listen source'), settings=true) }}
+                  {{ lastfm_key_row('SCROBBLE_SOURCE', 'AUDIOSCROBBLER_API_KEY', settings=true) }}
+                  {{ lastfm_secret_row('SCROBBLE_SOURCE', 'AUDIOSCROBBLER_API_SECRET', _('Only needed for the history scrobbler (Automation).'), settings=true) }}
                   {% set ytm_control %}
                   <div class="auth-row">
                     <button type="button" class="btn btn-secondary" data-action="showModal" data-modal="authModal">
@@ -411,29 +372,14 @@
                   {{ switch_row('SCROBBLER_DEFER_TO_REALTIME', _('Leave plays to a real-time scrobbler'), _('YouTube Music plays on one device at a time: a play from while another scrobbler was active (now playing, or scrobbling around it) happened on its device, so it is left to that scrobbler, skips included. Turn off if that scrobbler also scrobbles other players.'), show_if='SCROBBLER_ENABLED') }}
                   {{ setting_row('SCROBBLER_POLL_MINUTES', _('Fastest poll interval (minutes)'), {'type': 'number', 'min': scrobbler_intervals.min, 'max': scrobbler_intervals.max, 'step': '1', 'placeholder': scrobbler_intervals.fastest}, _('How often to read the history while it changes (%(min)s-%(max)s). A shorter interval bounds listening times more tightly, so more decisions are certain. The documentation has the numbers.', min=scrobbler_intervals.min, max=scrobbler_intervals.max), show_if='SCROBBLER_ENABLED') }}
                   {{ setting_row('SCROBBLER_IDLE_MINUTES', _('Idle poll interval (minutes)'), {'type': 'number', 'min': scrobbler_intervals.min, 'max': scrobbler_intervals.max, 'step': '1', 'placeholder': scrobbler_intervals.idle}, _('How often to read the history after 30 minutes without a change (from the fastest interval up to %(max)s). A shorter one finds the first play after a quiet spell more precisely, at more requests a day; failed reads slow polling down further.', max=scrobbler_intervals.max), show_if='SCROBBLER_ENABLED') }}
-                  <div class="form-group" data-show-if="SCROBBLE_SOURCE=lastfm">
-                    <label>{{ _('Last.fm API Secret') }}</label>
-                    <button type="button" class="btn btn-secondary" data-action="showSettingsField" data-settings-page="general"
-                      data-field="AUDIOSCROBBLER_API_SECRET">{{ _('Set it under General, Credentials') }}</button>
-                    <span class="form-hint"
-                      data-docs="configuration#audioscrobbler-api-secret">{{ _('Connecting to Last.fm needs the shared secret of your API account. Last.fm shows it only when the account is created; without it, create a new API account and enter its key and secret together under General, Credentials:') }}
-                      <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a></span>
-                  </div>
-                  {% call access_row('SCROBBLE_SOURCE=listenbrainz', _('ListenBrainz takes plays with your user token; nothing else needs approving.')) %}
+                  {{ lastfm_secret_pointer_row('SCROBBLE_SOURCE') }}
+                  {% call access_row('SCROBBLE_SOURCE', 'listenbrainz', _('ListenBrainz takes plays with your user token; nothing else needs approving.')) %}
                   <button type="button" class="btn btn-secondary" data-action="showSettingsField" data-settings-page="general"
                     data-field="listenbrainzTokenInput">{{ _('Connect the token under General, Credentials') }}</button>
                   {% endcall %}
-                  {% call access_row('SCROBBLE_SOURCE=librefm|lastfm', _('Scrobbling needs your approval once, on the server\'s own page. The session key is stored in .env like your other credentials and is never shown here.'), steps=true) %}
-                  <button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="AUDIOSCROBBLER_API_SECRET">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                      stroke-linejoin="round">
-                      <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
-                      <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
-                    </svg>
-                    {{ _('Connect') }} <span data-source-name></span>
-                  </button>
-                  <button type="button" class="btn btn-secondary" data-action="scrobblerDisconnect" data-scrobbler-disconnect
-                    hidden>{{ _('Disconnect') }}</button>
+                  {% call access_row('SCROBBLE_SOURCE', 'librefm|lastfm', _('Scrobbling needs your approval once, on the server\'s own page. The session key is stored in .env like your other credentials and is never shown here.'), steps=true) %}
+                  {{ approval_connect_button('AUDIOSCROBBLER_API_SECRET', icon=true) }}
+                  {{ disconnect_button() }}
                   {% endcall %}
                 </div>
               </div>

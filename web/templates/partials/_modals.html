@@ -1,5 +1,6 @@
 {# j2lint: disable=operator-enclosed-by-spaces #}
 {% from "macros/_form.html" import auth_status, playlist_row, playlist_switch, row with context %}
+{% from "macros/_source.html" import approval_connect_button, audioscrobbler_user_row, lastfm_key_row, lastfm_secret_row, listenbrainz_user_row, source_select, token_connect_button, token_hint, token_input with context %}
 <div class="modal-overlay setup-modal-overlay" id="setupModal">
   <div class="modal setup-modal">
     <div class="modal-header">
@@ -58,41 +59,11 @@
         <div class="setup-intro">
           <p>{{ _('Let\'s get you set up! First, pick where your listening history comes from.') }}</p>
         </div>
-        <div class="form-group">
-          <label for="setup-source">{{ _('Listen source') }}</label>
-          <select id="setup-source" data-setup-source-select>
-            <option value="listenbrainz">ListenBrainz</option>
-            <option value="librefm">{{ _('Libre.fm (experimental)') }}</option>
-            <option value="lastfm">{{ _('Last.fm (unsupported)') }}</option>
-          </select>
-          <span class="form-hint"
-            data-show-if="setup-source=listenbrainz">{{ _('ListenBrainz is free and open. It can import an existing listening history: Connect services in its settings.') }}</span>
-          <span class="form-hint"
-            data-show-if="setup-source=librefm">{{ _('Experimental: Libre.fm often takes 5 to 30 seconds per request, so syncs are slow.') }}</span>
-          <span class="form-hint source-unsupported"
-            data-show-if="setup-source=lastfm">{{ _('Unsupported: reading from Last.fm needs an API key whose owner pays for Last.fm Pro. It stays for those who have one, without fixes or help.') }}</span>
-        </div>
-        <div class="form-group" data-show-if="setup-source=listenbrainz">
-          <label for="setup-listenbrainz-user">{{ _('ListenBrainz username') }}</label>
-          <input type="text" id="setup-listenbrainz-user" placeholder="{{ _('Your ListenBrainz username') }}" autocomplete="off">
-        </div>
-        <div class="form-group" data-show-if="setup-source=librefm|lastfm">
-          <label for="setup-audioscrobbler-user">{{ _('Username') }}</label>
-          <input type="text" id="setup-audioscrobbler-user" placeholder="{{ _('Your username') }}" autocomplete="off">
-        </div>
-        <div class="form-group" data-show-if="setup-source=lastfm">
-          <label for="setup-audioscrobbler-key">{{ _('Last.fm API Key') }}</label>
-          <input type="text" id="setup-audioscrobbler-key" placeholder="{{ _('Your API key') }}" autocomplete="off">
-          <span class="form-hint"><a href="https://www.last.fm/api/account/create" target="_blank"
-              rel="noopener noreferrer">{{ _('Create an API key') }}</a></span>
-        </div>
-        <div class="form-group" data-show-if="setup-source=lastfm">
-          <label for="setup-audioscrobbler-secret">{{ _('Last.fm API Secret (optional)') }}</label>
-          <input type="text" id="setup-audioscrobbler-secret" placeholder="{{ _('Shared secret of your API account') }}" autocomplete="off">
-          <span
-            class="form-hint">{{ _('Only needed for the history scrobbler. Last.fm shows an API account\'s shared secret only when the account is created; without it, create a new API account and use its key and secret together:') }}
-            <a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a></span>
-        </div>
+        {{ source_select('setup-source', listenbrainz_note=true) }}
+        {{ listenbrainz_user_row('setup-source', 'setup-listenbrainz-user') }}
+        {{ audioscrobbler_user_row('setup-source', 'setup-audioscrobbler-user') }}
+        {{ lastfm_key_row('setup-source', 'setup-audioscrobbler-key') }}
+        {{ lastfm_secret_row('setup-source', 'setup-audioscrobbler-secret', _('Only needed for the history scrobbler.')) }}
       </div>
 
       <div class="setup-content" id="setup-step-2" style="display: none;">
@@ -121,23 +92,16 @@
           </p>
         </div>
         <div data-show-if="setup-source=listenbrainz">
-          <p class="form-hint">{{ _('Paste your ListenBrainz user token, from') }} <a href="https://listenbrainz.org/settings/" target="_blank"
-              rel="noopener noreferrer">listenbrainz.org/settings</a>.</p>
-          <div class="form-group">
-            <label for="setup-listenbrainz-token">{{ _('ListenBrainz user token') }}</label>
-            <input type="password" id="setup-listenbrainz-token" placeholder="{{ _('Paste your user token') }}" autocomplete="off">
-          </div>
+          <p class="form-hint">{{ token_hint() }}</p>
+          {{ row('setup-listenbrainz-token', _('ListenBrainz user token'), token_input('setup-listenbrainz-token')) }}
           <div class="setup-auth-actions auth-row">
-            <button type="button" class="btn btn-secondary" data-action="scrobblerConnectToken" data-token-input="setup-listenbrainz-token"
-              data-user-input="setup-listenbrainz-user">{{ _('Connect') }}</button>
+            {{ token_connect_button('setup-listenbrainz-token', 'setup-listenbrainz-user') }}
           </div>
         </div>
         <div data-show-if="setup-source=librefm|lastfm">
           <p class="form-hint" data-show-if="setup-source=lastfm">{{ _('Connecting uses the API secret from step 1.') }}</p>
           <div class="setup-auth-actions auth-row">
-            <button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="setup-audioscrobbler-secret">
-              {{ _('Connect') }} <span data-source-name></span>
-            </button>
+            {{ approval_connect_button('setup-audioscrobbler-secret') }}
           </div>
         </div>
         {{ auth_status({'data-scrobbler-auth-status': ''}) }}
