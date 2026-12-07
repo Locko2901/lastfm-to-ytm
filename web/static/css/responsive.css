@@ -419,7 +419,7 @@
     grid-template-columns: 1fr;
   }
 
-  .form-row > label {
+  .form-row > :is(label, .setting-name) {
     grid-column: 1;
     grid-row: 1;
     align-self: start;

@@ -39,9 +39,6 @@
 }
 
 .settings-subsection-title {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
   font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-primary);
@@ -116,7 +113,8 @@
   row-gap: 0.25rem;
 }
 
-.form-row > label {
+/* The name: its label, or the label with its tip's question mark (.setting-name, tips.js). */
+.form-row > :is(label, .setting-name) {
   grid-column: 1;
   grid-row: 1;
   align-self: center;
@@ -644,29 +642,22 @@
   background: rgba(var(--danger-rgb), 0.1);
 }
 
-/* Tips (tips.js): a setting's name with the question mark of its rich tip (tooltips.css). */
-.settings-section-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.setting-name {
+/* Tips (tips.js): a name with the question mark of its rich tip beside it (tooltips.css): a setting's,
+   a section's, a subsection's. */
+:is(.setting-name, .settings-section-toggle, .settings-subsection-title) {
   display: flex;
   align-items: center;
   gap: 0.25rem;
   min-width: 0;
 }
 
-.data-mgmt-label > .setting-name {
-  align-self: flex-start;
+.settings-section-toggle {
+  display: inline-flex;
+  gap: 0.5rem;
 }
 
-.form-row > .setting-name {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: center;
+.data-mgmt-label > .setting-name {
+  align-self: flex-start;
 }
 
 /* In the dialog's rows with the control below the name, the name keeps the label's gap. */
