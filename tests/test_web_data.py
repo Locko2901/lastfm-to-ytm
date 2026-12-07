@@ -609,3 +609,12 @@ def test_get_discovery_seed_options_from_local_db(flask_app, monkeypatch):
     assert options["artists"] == ["Radiohead", "Aphex Twin"]
     assert options["tracks"][0] == {"artist": "Radiohead", "title": "Idioteque"}
     assert len(options["tracks"]) == 3
+
+
+def test_the_dashboard_template_gets_every_context_field_and_the_scrobbler_intervals():
+    from dataclasses import fields
+
+    from web.services.dashboard import SCROBBLER_INTERVALS, DashboardContext
+
+    values = {f.name: object() for f in fields(DashboardContext)}
+    assert DashboardContext(**values).to_template_context() == {**values, "scrobbler_intervals": SCROBBLER_INTERVALS}
