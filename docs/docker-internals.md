@@ -49,7 +49,7 @@ The entrypoint handles permission mapping and file initialization:
 | Threads | Auto-detected | 2 on low-resource hosts (&le;1 CPU or <1 GB RAM), otherwise `min(cpu, 4) + 2` (3-6) |
 | Preload | Auto-detected | Disabled on low-resource hosts |
 | Timeout | `120` | Configurable via `GUNICORN_TIMEOUT` |
-| Max requests | `1000` (+50 jitter) | Automatic worker recycling to prevent memory leaks |
+| Max requests | `0` | No worker recycling: the one worker also runs the scheduler and holds the sync state |
 
 Configurable via environment variables: `GUNICORN_BIND` (default `0.0.0.0:2002`), `GUNICORN_THREADS`, `GUNICORN_TIMEOUT`, `GUNICORN_LOG_LEVEL`, `GUNICORN_PRELOAD`.
 
