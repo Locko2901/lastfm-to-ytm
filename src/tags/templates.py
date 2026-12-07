@@ -23,9 +23,10 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
 
-from ..cache import track_id, track_id_key
+from ..cache import track_id
 from ..config import PlaylistFilterSpec
 from ..listens import Scrobble
+from .filter import blacklisted
 
 if TYPE_CHECKING:
     from ..config import CustomPlaylistConfig, Settings
@@ -152,14 +153,6 @@ def _build_pool(config: CustomPlaylistConfig, recents: list[Scrobble], settings:
             config.name,
         )
     return _pool_from_recents(recents)
-
-
-def _blacklisted(rec: _HistoryRecord, blacklist: frozenset[str], blacklist_artists: frozenset[str]) -> bool:
-    """Return True if the record is excluded by a per-playlist blacklist."""
-    artist = rec.artist.lower()
-    if artist in blacklist_artists:
-        return True
-    return track_id_key(rec.artist, rec.track) in blacklist
 
 
 def _percentile(values: list[float], pct: float) -> float:
@@ -290,7 +283,7 @@ def generate_template_candidates(
     elif config.filter_template == "rediscovered_artists":
         spec = _resolve_rediscovered_artists_spec(pool, now)
 
-    filtered = [r for r in pool if not _blacklisted(r, config.blacklist, config.blacklist_artists) and _passes(r, spec, now)]
+    filtered = [r for r in pool if not blacklisted(r.artist, r.track, config) and _passes(r, spec, now)]
     ranked = _rank(filtered, spec.sort)
     limited = _apply_per_artist_limit(ranked, spec.per_artist_limit)
 

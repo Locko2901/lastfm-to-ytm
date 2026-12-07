@@ -16,8 +16,9 @@ import time
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from ..cache import track_id, track_id_key
+from ..cache import track_id
 from ..listens import Scrobble
+from .filter import blacklisted
 
 if TYPE_CHECKING:
     from ..config import CustomPlaylistConfig, Settings
@@ -84,9 +85,6 @@ def generate_discovery_candidates(
         scrobbled = {track_id(s.artist, s.track) for s in recents if rediscover_cutoff is None or s.ts >= rediscover_cutoff}
     else:
         scrobbled = set()
-    blacklist = config.blacklist
-    blacklist_artists = config.blacklist_artists
-
     target_pool = (config.limit * _CANDIDATE_MULTIPLIER) if config.limit > 0 else _DEFAULT_POOL
     stop_at = target_pool * 2
 
@@ -100,11 +98,7 @@ def generate_discovery_candidates(
         if not artist or not track:
             return
         key = track_id(artist, track)
-        if key in scrobbled:
-            return
-        if key[0] in blacklist_artists:
-            return
-        if track_id_key(artist, track) in blacklist:
+        if key in scrobbled or blacklisted(artist, track, config):
             return
         display.setdefault(key, (artist, track))
         scores[key] = scores.get(key, 0.0) + max(score, 0.01)

@@ -7,10 +7,22 @@ from typing import TYPE_CHECKING, Any
 from ..cache import track_id, track_id_key
 
 if TYPE_CHECKING:
+    from ..config import CustomPlaylistConfig
     from ..listens import Scrobble
     from ..recency import WeightedTrack
 
 log = logging.getLogger(__name__)
+
+
+def blacklisted(artist: str, track: str, config: CustomPlaylistConfig) -> bool:
+    """Whether a custom playlist's blacklist leaves out a track, by its artist or the track itself (logged at debug level)."""
+    if artist.lower() in config.blacklist_artists:
+        log.debug("Per-playlist artist blacklisted: %s - %s", artist, track)
+        return True
+    if track_id_key(artist, track) in config.blacklist:
+        log.debug("Per-playlist blacklisted: %s - %s", artist, track)
+        return True
+    return False
 
 
 def filter_tracks_by_tags(
@@ -18,10 +30,9 @@ def filter_tracks_by_tags(
     tag_map: dict[tuple[str, str], list[dict[str, Any]]],
     wanted_tags: set[str],
     match: str = "any",
-    blacklist: frozenset[str] = frozenset(),
-    blacklist_artists: frozenset[str] = frozenset(),
+    config: CustomPlaylistConfig | None = None,
 ) -> list[Scrobble | WeightedTrack]:
-    """Filter tracks by tag criteria.
+    """Filter tracks by tag criteria, leaving out what ``config``'s blacklists name.
 
     ``tag_map`` holds each track's tags as the cache stores them, with its tag
     overrides applied. ``TAG_MIN_COUNT`` was applied when the tags were looked
@@ -30,18 +41,10 @@ def filter_tracks_by_tags(
     result: list[Scrobble | WeightedTrack] = []
 
     for t in tracks:
-        key = track_id(t.artist, t.track)
-
-        if key[0] in blacklist_artists:
-            log.debug("Per-playlist artist blacklisted: %s - %s", t.artist, t.track)
+        if config is not None and blacklisted(t.artist, t.track, config):
             continue
 
-        blacklist_key = track_id_key(t.artist, t.track)
-        if blacklist_key in blacklist:
-            log.debug("Per-playlist blacklisted: %s - %s", t.artist, t.track)
-            continue
-
-        tags = tag_map.get(key)
+        tags = tag_map.get(track_id(t.artist, t.track))
         if not tags:
             continue
 
@@ -59,24 +62,16 @@ def filter_tracks_by_tags(
 def filter_tracks_by_artists(
     tracks: Sequence[Scrobble | WeightedTrack],
     wanted_artists: set[str],
-    blacklist: frozenset[str] = frozenset(),
-    blacklist_artists: frozenset[str] = frozenset(),
+    config: CustomPlaylistConfig | None = None,
 ) -> list[Scrobble | WeightedTrack]:
-    """Filter tracks to those by one of the wanted artists (case-insensitive)."""
+    """Filter tracks to those by one of the wanted artists (case-insensitive), leaving out what ``config``'s blacklists name."""
     result: list[Scrobble | WeightedTrack] = []
 
     for t in tracks:
-        artist_key = t.artist.lower()
-        if artist_key not in wanted_artists:
+        if t.artist.lower() not in wanted_artists:
             continue
 
-        if artist_key in blacklist_artists:
-            log.debug("Per-playlist artist blacklisted: %s - %s", t.artist, t.track)
-            continue
-
-        blacklist_key = track_id_key(t.artist, t.track)
-        if blacklist_key in blacklist:
-            log.debug("Per-playlist blacklisted: %s - %s", t.artist, t.track)
+        if config is not None and blacklisted(t.artist, t.track, config):
             continue
 
         result.append(t)

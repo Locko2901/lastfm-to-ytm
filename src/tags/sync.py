@@ -418,20 +418,8 @@ def _filter_for_config(
 ) -> list[Scrobble | WeightedTrack]:
     """Filter tracks for a config by either artist or tag criteria."""
     if config.kind == "artists":
-        return filter_tracks_by_artists(
-            tracks,
-            wanted_artists,
-            blacklist=config.blacklist,
-            blacklist_artists=config.blacklist_artists,
-        )
-    return filter_tracks_by_tags(
-        tracks,
-        tag_map,
-        wanted_tags,
-        match=config.match,
-        blacklist=config.blacklist,
-        blacklist_artists=config.blacklist_artists,
-    )
+        return filter_tracks_by_artists(tracks, wanted_artists, config=config)
+    return filter_tracks_by_tags(tracks, tag_map, wanted_tags, match=config.match, config=config)
 
 
 def _resolve_from_existing(
