@@ -14,7 +14,7 @@ CI = Path(__file__).resolve().parents[1] / ".github" / "workflows" / "ci.yml"
 
 @pytest.mark.parametrize(
     "image",
-    ["ghcr.io/locko2901/lastfm-to-ytm", "docker.io/lockooo/lastfm-to-ytm", "lockooo/lastfm-to-ytm:latest"],
+    ["ghcr.io/locko2901/lastfm-to-ytm", "ghcr.io/locko2901/lastfm-to-ytm:latest", "ghcr.io/locko2901/lastfm-to-ytm:2.8.3"],
 )
 def test_an_image_under_the_2x_name_gets_the_notice(image):
     notice = legacy_image_notice(image)
@@ -23,7 +23,7 @@ def test_an_image_under_the_2x_name_gets_the_notice(image):
     assert notice["until"] == LEGACY_IMAGE_UNTIL.isoformat()
 
 
-@pytest.mark.parametrize("image", ["", "ghcr.io/locko2901/scrobble-sync", "lockooo/scrobble-sync:3.0.0"])
+@pytest.mark.parametrize("image", ["", "ghcr.io/locko2901/scrobble-sync", "ghcr.io/locko2901/scrobble-sync:3.0.0"])
 def test_the_new_name_or_a_local_build_gets_none(image):
     assert legacy_image_notice(image) is None
 
@@ -52,6 +52,7 @@ def test_the_dashboard_shows_both_notices(client, monkeypatch):
     assert 'id="unsupportedSourceNotice"' in page
     assert 'id="legacyImageNotice"' in page
     assert "ghcr.io/locko2901/lastfm-to-ytm" in page
+    assert "Docker Hub" not in page
     assert 'data-listen-source="lastfm"' in page
 
 
