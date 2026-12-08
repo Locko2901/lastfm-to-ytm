@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [2.8.4](https://github.com/Locko2901/lastfm-to-ytm/compare/v2.8.3...v2.8.4) (2026-12-08)
+
+
+### Documentation
+
+* a notice on Last.fm's API change and the move to ListenBrainz ([#69](https://github.com/Locko2901/lastfm-to-ytm/issues/69)) ([05fa56a](https://github.com/Locko2901/lastfm-to-ytm/commit/05fa56a96a9c37052764173547f8aab00c3117fc))
+* v3 is usable in the v3 branch, before its move to main ([#97](https://github.com/Locko2901/lastfm-to-ytm/issues/97)) ([ca1677c](https://github.com/Locko2901/lastfm-to-ytm/commit/ca1677c0697546082af066733a360db017144069))
+
 ## [2.8.3](https://github.com/Locko2901/lastfm-to-ytm/compare/v2.8.2...v2.8.3) (2026-11-23)
 
 
