@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""Mirror the shared sections of README.md into README.docker.md and docs/index.md.
+"""Mirror the shared sections of README.md into docs/index.md.
 
 ``README.md`` is the single source of truth. Each shared section is wrapped in
 ``<!-- sync:start NAME -->`` / ``<!-- sync:end -->`` markers, and a target
 holds the same markers around each section it mirrors. Everything outside the
-markers (badges, the image path, Docker's "Supported tags" section, the docs
-grid card, etc.) is specific to that file and left untouched.
+markers (badges, the docs grid card, etc.) is specific to that file and left
+untouched.
 
-Links into the docs site are absolute in README.md, because Docker Hub cannot
-resolve relative ones. docs/index.md gets them back as relative ``page.md``
-links, so ``mkdocs build --strict`` checks them.
+Links into the docs site are absolute in README.md, so they open the docs site
+from GitHub. docs/index.md gets them back as relative ``page.md`` links, so
+``mkdocs build --strict`` checks them.
 
 Usage::
 
@@ -41,7 +41,6 @@ def to_docs_links(body: str) -> str:
 
 
 TARGETS: dict[Path, Callable[[str], str]] = {
-    ROOT / "README.docker.md": lambda body: body,
     ROOT / "docs" / "index.md": to_docs_links,
 }
 
