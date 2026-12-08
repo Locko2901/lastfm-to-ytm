@@ -6,7 +6,7 @@ import dataclasses
 from collections.abc import Iterable
 
 from src.config import LOG_LEVEL_DEFAULT, PROJECT_ROOT, RUNTIME_DIR, Settings
-from src.envfile import add_line, backup_env, missing_keys, read_env, set_value, split_line, write_env
+from src.envfile import add_line, backup_env, format_value, missing_keys, read_env, set_value, split_line, write_env
 
 ENV_FILE = PROJECT_ROOT / ".env"
 ENV_EXAMPLE_FILE = PROJECT_ROOT / ".env.example"
@@ -195,7 +195,7 @@ def update_env_file(updates: dict[str, str]) -> None:
 
     for key, value in updates.items():
         if key not in updated_keys:
-            add_line(new_lines, f"{key}={value}\n")
+            add_line(new_lines, f"{key}={format_value(value)}\n")
 
     write_env(ENV_FILE, "".join(new_lines))
 
@@ -254,13 +254,13 @@ def reconcile_env_file() -> dict[str, object]:
         else:
             value = example_value
             imported.append(key)
-        out_lines.append(f"{key}={value}{comment}")
+        out_lines.append(f"{key}={format_value(value)}{comment}")
 
     preserved = [key for key in current_values if key not in example_keys]
     if preserved:
         out_lines.append("")
         out_lines.append(_PRESERVED_HEADER)
-        out_lines.extend(f"{key}={current_values[key]}" for key in preserved)
+        out_lines.extend(f"{key}={format_value(current_values[key])}" for key in preserved)
 
     new_content = "\n".join(out_lines).rstrip("\n") + "\n"
 

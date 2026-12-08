@@ -165,6 +165,18 @@ def test_the_history_db_file_is_renamed_with_its_side_files(install):
     conn.close()
 
 
+def test_a_quoted_default_history_db_path_is_renamed_too(install):
+    env, runtime = install
+    env.write_text('LASTFM_USER=bob\nLASTFM_LOCAL_DB_FILE="runtime/lastfm_history.db" # 2.x default\nPLAYLIST_NAME=x\n', encoding="utf-8")
+    _history_db(runtime / OLD_HISTORY_DB_NAME)
+
+    migrate_install(env_file=env, runtime_dir=runtime)
+
+    assert f'LOCAL_HISTORY_DB_FILE="runtime/{LISTEN_HISTORY_DB_NAME}" # 2.x default\n' in env.read_text(encoding="utf-8")
+    assert (runtime / LISTEN_HISTORY_DB_NAME).exists()
+    assert not (runtime / OLD_HISTORY_DB_NAME).exists()
+
+
 def test_the_history_db_is_renamed_without_a_setting(install):
     env, runtime = install
     _history_db(runtime / OLD_HISTORY_DB_NAME)

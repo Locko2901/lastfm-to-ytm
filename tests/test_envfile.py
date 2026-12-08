@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
+import io
 import logging
 import os
 import stat
 from datetime import UTC, datetime
 
 import pytest
+from dotenv import dotenv_values
 
 import src.config as config_mod
 from src.config import Settings
-from src.envfile import add_line, backup_env, missing_keys, read_env, set_value, split_line, write_env
+from src.envfile import add_line, backup_env, format_value, missing_keys, read_env, set_value, split_line, write_env
 from src.migration import migrate_install
 
 
@@ -19,7 +21,10 @@ from src.migration import migrate_install
     ("line", "parts"),
     [
         ("ACCENT=#ff0000", ("ACCENT", "#ff0000", "")),
-        ('ACCENT="#ff0000"', ("ACCENT", '"#ff0000"', "")),
+        ('ACCENT="#ff0000"', ("ACCENT", "#ff0000", "")),
+        ('NAME="a # b" # note', ("NAME", "a # b", " # note")),
+        ("NAME='a # b'#note", ("NAME", "a # b", " #note")),
+        ('NAME="a" b', ("", "", "")),
         ("SCALE=c#major", ("SCALE", "c#major", "")),
         ("LIMIT=10 # max tracks", ("LIMIT", "10", " # max tracks")),
         ("LIMIT=10\t# max tracks", ("LIMIT", "10", "\t# max tracks")),
@@ -40,6 +45,96 @@ def test_split_line(line, parts):
     assert split_line(line) == parts
 
 
+def _dotenv_reads(text: str) -> dict[str, str]:
+    """What python-dotenv puts into the environment for ``text`` (a key without ``=`` sets nothing)."""
+    return {key: value for key, value in dotenv_values(stream=io.StringIO(text), interpolate=False).items() if value is not None}
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        "NAME=plain",
+        "NAME=two words",
+        "NAME=a # b",
+        "NAME=a\t# b",
+        "NAME=a#b",
+        "ACCENT=#ff0000",
+        "ACCENT=#ff0000 # red",
+        "NAME=",
+        "NAME=   ",
+        "NAME=   # only a comment",
+        "NAME='a # b'",
+        'NAME="a # b"',
+        "NAME='a # b' # note",
+        'NAME="a # b"   # note',
+        'NAME="a"# note',
+        'NAME=""',
+        "NAME=''",
+        'NAME=" padded "',
+        'NAME="say \\"hi\\""',
+        "NAME='it\\'s'",
+        'NAME="two\\nlines"',
+        'NAME="back\\\\slash"',
+        'NAME="C:\\dir"',
+        "NAME=it's",
+        'NAME=say "hi"',
+        'NAME="a" b',
+        'NAME="unterminated',
+        "NAME='unterminated",
+        "export NAME=1",
+        "export NAME='x # y'",
+        "export  NAME = 2 # note",
+        "export=1",
+        "  NAME = 5  ",
+        "'NAME'=1",
+        "NAME",
+        "# NAME=1",
+        "",
+    ],
+)
+def test_split_line_reads_a_line_as_python_dotenv_does(line):
+    key, value, _ = split_line(line)
+    assert ({key: value} if key else {}) == _dotenv_reads(line)
+
+
+def test_a_hash_and_whitespace_right_after_the_equals_is_a_comment_unlike_python_dotenv():
+    """``KEY=# note``: the one line read differently on purpose (Import defaults once wrote such lines; see src.envfile)."""
+    assert _dotenv_reads("WEBHOOK_URL=# DEPRECATED") == {"WEBHOOK_URL": "# DEPRECATED"}
+    assert split_line("WEBHOOK_URL=# DEPRECATED") == ("WEBHOOK_URL", "", " # DEPRECATED")
+    assert config_mod._strip_inline_comment("# DEPRECATED") is None
+
+
+def test_the_shipped_example_reads_the_same_as_python_dotenv_reads_it():
+    example = config_mod.PROJECT_ROOT / ".env.example"
+    assert read_env(example) == _dotenv_reads(example.read_text(encoding="utf-8"))
+
+
+@pytest.mark.parametrize(
+    ("value", "written"),
+    [
+        ("plain", "plain"),
+        ("two words", "two words"),
+        ("#ff0000", "#ff0000"),
+        ("", ""),
+        ('say "hi"', 'say "hi"'),
+        ("C:\\dir", "C:\\dir"),
+        ("a # b", '"a # b"'),
+        ("a\t#b", '"a\t#b"'),
+        ("# not a comment", '"# not a comment"'),
+        (" padded ", '" padded "'),
+        ('"quoted"', '"\\"quoted\\""'),
+        ("'quoted'", "\"'quoted'\""),
+        ("two\nlines", '"two\\nlines"'),
+        ("back\\slash # x", '"back\\\\slash # x"'),
+    ],
+)
+def test_format_value_quotes_only_what_would_not_read_back_the_same(value, written):
+    assert format_value(value) == written
+    line = f"NAME={written}"
+    assert split_line(line)[1] == value
+    assert _dotenv_reads(line) == {"NAME": value}
+
+
 @pytest.mark.parametrize(
     ("line", "value", "expected"),
     [
@@ -47,6 +142,9 @@ def test_split_line(line, parts):
         ("export LIMIT=10 # max\r\n", "20", "export LIMIT=20 # max\r\n"),
         ("WEBHOOK_URL=# DEPRECATED", "https://ntfy.sh/t", "WEBHOOK_URL=https://ntfy.sh/t # DEPRECATED\n"),
         ("ACCENT=#ff0000\n", "#00ff00", "ACCENT=#00ff00\n"),
+        ('NAME="old" # note\n', "new", "NAME=new # note\n"),
+        ("NAME=old # note\n", "a # b", 'NAME="a # b" # note\n'),
+        ('NAME="a"#note', "b", "NAME=b #note\n"),
     ],
 )
 def test_set_value_keeps_the_key_the_comment_and_the_line_ending(line, value, expected):

@@ -18,18 +18,18 @@ from src.config import (
     parse_scrobbler_idle_minutes,
     parse_scrobbler_poll_minutes,
 )
+from src.envfile import read_env
 
 
-def test_strip_inline_comment_basic():
-    assert _strip_inline_comment("value # comment") == "value"
-
-
-def test_strip_inline_comment_tab():
-    assert _strip_inline_comment("value\t# comment") == "value"
+def test_strip_inline_comment_keeps_a_hash_python_dotenv_left_in_the_value():
+    """python-dotenv takes the comments off; a ``#`` it leaves was inside quotes (``NAME="a # b"``)."""
+    assert _strip_inline_comment("a # b") == "a # b"
+    assert _strip_inline_comment(" value\t# not a comment ") == "value\t# not a comment"
 
 
 def test_strip_inline_comment_full_line_comment():
     assert _strip_inline_comment("# just a comment") is None
+    assert _strip_inline_comment("#\tjust a comment") is None
 
 
 def test_strip_inline_comment_none():
@@ -46,7 +46,7 @@ def test_strip_inline_comment_preserves_hash_without_space():
 
 def test_strip_inline_comment_keeps_a_value_starting_with_hash():
     assert _strip_inline_comment("#ff0000") == "#ff0000"
-    assert _strip_inline_comment("#ff0000 # red") == "#ff0000"
+    assert _strip_inline_comment("#") == "#"
 
 
 def test_str_to_bool_truthy_values():
@@ -64,16 +64,8 @@ def test_str_to_bool_none_uses_default():
     assert _str_to_bool(None, default=False) is False
 
 
-def test_str_to_bool_strips_inline_comment():
-    assert _str_to_bool("true  # enable") is True
-
-
 def test_str_to_int_valid():
     assert _str_to_int("42", 0) == 42
-
-
-def test_str_to_int_with_comment():
-    assert _str_to_int("100 # the limit", 0) == 100
 
 
 def test_str_to_int_invalid_uses_default():
@@ -86,10 +78,6 @@ def test_str_to_int_none_uses_default():
 
 def test_str_to_float_valid():
     assert _str_to_float("0.25", 1.0) == 0.25
-
-
-def test_str_to_float_with_comment():
-    assert _str_to_float("48.0 # half life", 1.0) == 48.0
 
 
 def test_str_to_float_invalid_uses_default():
@@ -120,10 +108,6 @@ def test_parse_privacy_none_uses_default():
 
 def test_parse_privacy_unknown_uses_default():
     assert _parse_privacy("maybe", "UNLISTED") == "UNLISTED"
-
-
-def test_parse_privacy_strips_inline_comment():
-    assert _parse_privacy("PUBLIC # share it") == "PUBLIC"
 
 
 @pytest.fixture
@@ -259,10 +243,6 @@ def test_parse_session_hours_invalid_uses_default():
     assert _parse_session_hours("9-24", DEFAULT_HOURS) == DEFAULT_HOURS
     assert _parse_session_hours("-1-5", DEFAULT_HOURS) == DEFAULT_HOURS
     assert _parse_session_hours("a-b", DEFAULT_HOURS) == DEFAULT_HOURS
-
-
-def test_parse_session_hours_strips_comment():
-    assert _parse_session_hours("18-2 # my evenings", DEFAULT_HOURS) == (18, 2)
 
 
 @pytest.mark.usefixtures("clean_env")
@@ -440,7 +420,7 @@ def test_from_env_scrobbler_is_off_and_dry_by_default():
 def test_from_env_scrobbler_settings(clean_env):
     clean_env.setenv("SCROBBLER_ENABLED", "true")
     clean_env.setenv("SCROBBLER_DRY_RUN", "false")
-    clean_env.setenv("SCROBBLER_POLL_MINUTES", "10  # every ten minutes")
+    clean_env.setenv("SCROBBLER_POLL_MINUTES", "10")
     clean_env.setenv("SCROBBLER_IDLE_MINUTES", "15")
     clean_env.setenv("SCROBBLER_DEFER_TO_REALTIME", "false")
     clean_env.setenv("AUDIOSCROBBLER_API_SECRET", "shh")
@@ -455,6 +435,43 @@ def test_from_env_scrobbler_settings(clean_env):
     assert (settings.audioscrobbler_api_secret, settings.audioscrobbler_session_key, settings.audioscrobbler_session_user) == ("shh", "sk", "alice")
     assert "shh" not in repr(settings)
     assert "sk'" not in repr(settings)
+
+
+@pytest.mark.usefixtures("clean_env")
+def test_from_env_reads_env_lines_as_python_dotenv_and_the_settings_page_do(tmp_path, monkeypatch):
+    """Comments after a value are python-dotenv's to drop; a quoted ``#`` stays; ``KEY=# note`` is empty."""
+    import dotenv
+
+    lines = {
+        "PLAYLIST_DESCRIPTION": '"Mix # 1, the best" # shown on YouTube Music',
+        "SCROBBLER_ENABLED": "true  # enable",
+        "LIMIT": "100 # the limit",
+        "RECENCY_HALF_LIFE_HOURS": "36.5\t# half life",
+        "PLAYLIST_PRIVACY": "PUBLIC # share it",
+        "RECENCY_SESSION_HOURS": "18-2 # my evenings",
+        "WEEKLY_PLAYLIST_PREFIX": "# DEPRECATED",
+        "TIMEZONE": "'Europe/Berlin' # home",
+    }
+    env_file = tmp_path / ".env"
+    env_file.write_text("".join(f"{key}={value}\n" for key, value in lines.items()), encoding="utf-8")
+    for key in lines:
+        monkeypatch.setenv(key, "")  # load_dotenv writes os.environ itself: this puts it back afterwards
+    monkeypatch.setattr(config_mod, "PROJECT_ROOT", tmp_path)
+    monkeypatch.setattr(config_mod, "load_dotenv", dotenv.load_dotenv)
+
+    settings = Settings.from_env()
+
+    assert settings.playlist_description == "Mix # 1, the best"
+    assert settings.scrobbler_enabled is True
+    assert settings.limit == 100
+    assert settings.recency_half_life_hours == 36.5
+    assert settings.privacy == "PUBLIC"
+    assert (settings.recency_session_start, settings.recency_session_end) == (18, 2)
+    assert settings.weekly_playlist_prefix is None
+    assert settings.timezone == "Europe/Berlin"
+    page = read_env(env_file)
+    assert page["PLAYLIST_DESCRIPTION"] == settings.playlist_description
+    assert page["WEEKLY_PLAYLIST_PREFIX"] == ""
 
 
 @pytest.mark.parametrize(("raw", "expected"), [("0", 1), ("1", 1), ("-3", 1), ("61", 60), ("abc", 2), (None, 2), ("15", 15)])

@@ -1,10 +1,22 @@
-"""``.env`` lines: the one reader and writer for every part of the app that opens the file.
+r"""``.env`` lines: the one reader and writer for every part of the app that opens the file.
 
-A line sets a key when it has a ``=`` and is neither blank nor a ``#`` comment;
-``export KEY=value`` sets ``KEY``. A comment after the value starts at a ``#``
-with whitespace before it (``KEY=value # note``), or at a ``# `` right after the
-``=`` (``KEY=# note`` is an empty value with a comment). A ``#`` glued to text
-is part of the value: ``ACCENT=#ff0000`` is ``#ff0000``.
+A line is read the way python-dotenv reads it, since python-dotenv is what
+loads ``.env`` into the environment:
+
+- ``KEY=value`` sets ``KEY``; so does ``export KEY=value``. A blank line, a
+  ``#`` comment or a line without ``=`` sets nothing.
+- An unquoted value ends at a ``#`` with whitespace before it
+  (``KEY=value # note``). A ``#`` glued to text is part of the value:
+  ``ACCENT=#ff0000`` is ``#ff0000``.
+- A quoted value (``'...'`` or ``"..."``) is read whole, ``#`` and all, with
+  python-dotenv's escapes (``\'`` and ``\\`` in single quotes; also
+  ``\"``, ``\n``, ``\t`` and the like in double quotes). After the closing
+  quote only a comment may follow; a line with anything else sets nothing.
+
+One difference, kept on purpose: a ``#`` and whitespace right after the ``=``
+(``KEY=# note``) is an empty value with a comment, where python-dotenv reads
+``# note``. Import defaults once wrote such lines into ``.env`` files, and the
+app has read them as empty since (see ``comment_only``).
 
 The file is always written in place: Docker mounts ``.env`` as a single file,
 and a rename onto that mount fails.
@@ -12,51 +24,116 @@ and a rename onto that mount fails.
 
 from __future__ import annotations
 
+import codecs
 import contextlib
 import re
 import shutil
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import NamedTuple
 
-_COMMENT = re.compile(r"[ \t]#")
-_EXPORT = re.compile(r"export[ \t]+")
+# Whitespace within a line, python-dotenv's ``[^\S\r\n]``.
+_WS = r"[^\S\r\n]"
+_ASSIGNMENT = re.compile(rf"{_WS}*(?:export{_WS}+)?+(?:'(?P<quoted_key>[^']+)'|(?P<key>[^=#\s]+)){_WS}*=(?P<gap>{_WS}*)")
+_QUOTED = {
+    "'": re.compile(r"'((?:\\.|[^'\\])*)'"),
+    '"': re.compile(r'"((?:\\.|[^"\\])*)"'),
+}
+_ESCAPES = {
+    "'": re.compile(r"\\[\\']"),
+    '"': re.compile(r"\\[\\'\"abfnrtv]"),
+}
+_AFTER_QUOTE = re.compile(rf"{_WS}*(?:#.*)?")
+_UNQUOTED_COMMENT = re.compile(r"\s+#")
 
 
-def split_value(raw: str) -> tuple[str, str]:
-    """Split the text after a key's ``=`` into ``(value, comment)``.
+class _Parsed(NamedTuple):
+    key: str
+    value: str
+    comment: str
+    value_start: int
 
-    The value keeps its spaces (callers strip it). The comment starts with
-    whitespace, so it can be put back after another value.
+
+def comment_only(value: str) -> bool:
+    """Whether ``value``, as it stands right after a ``=``, is a comment and no value: a ``#`` and whitespace (``KEY=# note``).
+
+    python-dotenv hands such a line to the environment as ``# note``, so the
+    settings read from the environment drop it with this check too.
     """
-    if raw[:2] in ("# ", "#\t"):
-        return "", " " + raw
-    match = _COMMENT.search(raw)
+    return value[:2] in ("# ", "#\t")
+
+
+def _unescape(quote: str, text: str) -> str:
+    return _ESCAPES[quote].sub(lambda match: codecs.decode(match.group(0), "unicode-escape"), text)
+
+
+def _comment_at(text: str, start: int) -> str:
+    """The comment that starts with the ``#`` at ``start`` of ``text``, with one whitespace character before it (a space when it had none)."""
+    return text[start - 1 :] if start > 0 and text[start - 1].isspace() else " " + text[start:]
+
+
+def _parse(body: str) -> _Parsed | None:
+    """Read one line without its ending; None when it sets nothing."""
+    match = _ASSIGNMENT.match(body)
     if match is None:
-        return raw, ""
-    return raw[: match.start()], raw[match.start() :]
+        return None
+    key = match["quoted_key"] or match["key"]
+    start = match.end("gap")
+    rest = body[start:]
+    if rest[:1] in _QUOTED:
+        quoted = _QUOTED[rest[0]].match(rest)
+        if quoted is None:
+            return None
+        after = rest[quoted.end() :]
+        if _AFTER_QUOTE.fullmatch(after) is None:
+            return None
+        hash_at = after.find("#")
+        comment = "" if hash_at < 0 else _comment_at(after, hash_at)
+        return _Parsed(key, _unescape(rest[0], quoted[1]), comment, match.end() - len(match["gap"]))
+    if rest.startswith("#") and (match["gap"] or comment_only(rest)):
+        return _Parsed(key, "", _comment_at(body, start), match.end() - len(match["gap"]))
+    cut = _UNQUOTED_COMMENT.search(rest)
+    if cut is None:
+        return _Parsed(key, rest.rstrip(), "", match.end() - len(match["gap"]))
+    return _Parsed(key, rest[: cut.start()].rstrip(), _comment_at(rest, cut.end() - 1), match.end() - len(match["gap"]))
 
 
 def split_line(line: str) -> tuple[str, str, str]:
-    """Split a ``.env`` line into ``(key, value, comment)``; the key is empty when the line sets nothing."""
-    body = line.rstrip("\r\n")
-    stripped = body.strip()
-    if not stripped or stripped.startswith("#") or "=" not in stripped:
+    """Split a ``.env`` line into ``(key, value, comment)``; the key is empty when the line sets nothing.
+
+    The value is what the app gets (quotes and escapes resolved); the comment
+    starts with whitespace, so it can be put back after another value.
+    """
+    parsed = _parse(line.rstrip("\r\n"))
+    if parsed is None:
         return "", "", ""
-    key, _, raw = body.partition("=")
-    key = key.strip()
-    export = _EXPORT.match(key)
-    if export:
-        key = key[export.end() :]
-    value, comment = split_value(raw)
-    return key, value.strip(), comment
+    return parsed.key, parsed.value, parsed.comment
+
+
+def format_value(value: str) -> str:
+    """``value`` as it is written after a ``=``: as it is when a line reads it back the same, else in double quotes.
+
+    So ``a # b``, a value with spaces at either end, one that starts with a
+    quote and one with a line break are quoted; everything else is written as
+    it always was.
+    """
+    if "\n" not in value and "\r" not in value and split_line(f"K={value}") == ("K", value, ""):
+        return value
+    escaped = value.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n").replace("\r", "\\r")
+    return f'"{escaped}"'
 
 
 def set_value(line: str, value: str) -> str:
-    """``line`` with its value replaced; what stands before the ``=``, the comment and the line ending stay (a newline is added when it had none)."""
+    """``line`` with its value replaced; what stands before the ``=``, the comment and the line ending stay (a newline is added when it had none).
+
+    ``line`` sets a key; ``value`` is written with ``format_value``.
+    """
     body = line.rstrip("\r\n")
     ending = line[len(body) :] or "\n"
-    before, _, raw = body.partition("=")
-    return f"{before}={value}{split_value(raw)[1]}{ending}"
+    parsed = _parse(body)
+    if parsed is None:
+        raise ValueError(f"not a .env assignment: {body!r}")
+    return f"{body[: parsed.value_start]}{format_value(value)}{parsed.comment}{ending}"
 
 
 def add_line(lines: list[str], line: str) -> None:

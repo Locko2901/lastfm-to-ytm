@@ -7,6 +7,8 @@
 
 **CLI**: Copy `.env.example` to `.env` and edit it. The example file has inline comments for every setting.
 
+`.env` is read the way python-dotenv reads it: a `#` with a space before it starts a comment (`LIMIT=100 # max tracks`), a `#` glued to text is part of the value (`ACCENT=#ff0000`), and a value that holds ` #` goes in quotes (`PLAYLIST_NAME="Mix # 1"`). The Settings modal adds the quotes itself when a value needs them.
+
 ---
 
 ## Quick reference: the settings you'll actually touch

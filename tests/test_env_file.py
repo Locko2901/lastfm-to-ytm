@@ -79,6 +79,22 @@ def test_update_puts_a_new_key_on_its_own_line_after_a_last_line_without_newline
     assert parse_env_file() == {"LIMIT": "10", "NEW_KEY": "value", "OTHER": "2"}
 
 
+def test_parse_reads_a_quoted_hash_value_whole(monkeypatch, tmp_path):
+    _point_env_file(monkeypatch, tmp_path, "PLAYLIST_NAME=\"Mix # 1\" # mine\nTIMEZONE='Europe/Berlin'\n")
+    assert parse_env_file() == {"PLAYLIST_NAME": "Mix # 1", "TIMEZONE": "Europe/Berlin"}
+
+
+def test_update_quotes_a_value_only_when_it_would_not_read_back_the_same(monkeypatch, tmp_path):
+    from dotenv import dotenv_values
+
+    env_file = _point_env_file(monkeypatch, tmp_path, "PLAYLIST_NAME=Recents (auto) # the main playlist\nLIMIT=10\n")
+    update_env_file({"PLAYLIST_NAME": "Mix # 1", "LIMIT": "20", "PLAYLIST_DESCRIPTION": " padded "})
+    assert env_file.read_text(encoding="utf-8") == 'PLAYLIST_NAME="Mix # 1" # the main playlist\nLIMIT=20\nPLAYLIST_DESCRIPTION=" padded "\n'
+    expected = {"PLAYLIST_NAME": "Mix # 1", "LIMIT": "20", "PLAYLIST_DESCRIPTION": " padded "}
+    assert parse_env_file() == expected
+    assert dotenv_values(env_file) == expected
+
+
 def test_update_creates_file_when_absent(monkeypatch, tmp_path):
     _point_env_file(monkeypatch, tmp_path)
     update_env_file({"LIMIT": "5"})

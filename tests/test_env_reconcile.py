@@ -92,6 +92,19 @@ def test_reconcile_does_not_keep_comment_as_value(env_paths):
     assert env_file.read_text(encoding="utf-8").startswith("WEBHOOK_URL= # DEPRECATED")
 
 
+def test_reconcile_keeps_a_quoted_hash_value_whole(env_paths):
+    from dotenv import dotenv_values
+
+    env_file, example_file = env_paths
+    example_file.write_text("PLAYLIST_NAME=Recents (auto)   # the main playlist\nLIMIT=100\n", encoding="utf-8")
+    env_file.write_text("PLAYLIST_NAME=\"Mix # 1\" # mine\nCUSTOM_NOTE='keep # me'\n", encoding="utf-8")
+    env.reconcile_env_file()
+    assert env_file.read_text(encoding="utf-8").startswith('PLAYLIST_NAME="Mix # 1" # the main playlist\nLIMIT=100\n')
+    expected = {"PLAYLIST_NAME": "Mix # 1", "LIMIT": "100", "CUSTOM_NOTE": "keep # me"}
+    assert env.parse_env_file() == expected
+    assert dotenv_values(env_file) == expected
+
+
 def test_reconcile_preserves_unknown_keys(env_paths):
     env_file, example_file = env_paths
     env_file.write_text("A=1\nCUSTOM_KEY=keepme\n", encoding="utf-8")

@@ -11,7 +11,7 @@ from typing import Any
 
 from dotenv import load_dotenv
 
-from .envfile import missing_keys, set_value, split_line, split_value, write_env
+from .envfile import comment_only, missing_keys, set_value, split_line, write_env
 from .notify import parse_apprise_urls
 
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -264,10 +264,17 @@ def warn_env_incomplete() -> None:
 
 
 def _strip_inline_comment(val: str | None) -> str | None:
-    """A value from the environment without its inline comment (the ``.env`` rule, ``src.envfile``); None when nothing is left."""
+    """A value from the environment, stripped; None when nothing is left or it is only a comment.
+
+    python-dotenv has already taken quotes and inline comments off the
+    ``.env`` lines it loads, so a ``#`` still in a value belongs to it
+    (``NAME="a # b"`` is ``a # b``). The one comment it hands over as a value
+    is ``KEY=# note``, which the app reads as empty (``src.envfile``).
+    """
     if val is None:
         return None
-    return split_value(val)[0].strip() or None
+    val = val.strip()
+    return None if not val or comment_only(val) else val
 
 
 def _str_to_bool(val: str | None, default: bool = False) -> bool:

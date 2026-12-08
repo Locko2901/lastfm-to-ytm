@@ -57,7 +57,7 @@ def _locked(runtime_dir: Path) -> Iterator[None]:
 
 def _old_default_history_db(value: str, runtime_dir: Path) -> bool:
     """True when a history DB path is 2.x's default (``runtime/``, ``cache/``, or absolute in the runtime dir)."""
-    p = Path(value.strip("\"'"))
+    p = Path(value)
     if p.name != OLD_HISTORY_DB_NAME:
         return False
     if not p.is_absolute():
@@ -136,7 +136,7 @@ def move_history_db(env_file: Path, runtime_dir: Path, report: MigrationReport) 
     """Rename 2.x's ``lastfm_history.db`` (and its SQLite side files) to ``listen_history.db`` when nothing is there yet."""
     configured = ""
     with contextlib.suppress(OSError):
-        configured = read_env(env_file).get("LOCAL_HISTORY_DB_FILE", "").strip("\"'")
+        configured = read_env(env_file).get("LOCAL_HISTORY_DB_FILE", "")
     configured = configured or os.getenv("LOCAL_HISTORY_DB_FILE") or os.getenv("LASTFM_LOCAL_DB_FILE") or ""
     target = _resolve_db_path(configured, runtime_dir) if configured else runtime_dir / LISTEN_HISTORY_DB_NAME
     if target.name != LISTEN_HISTORY_DB_NAME:
