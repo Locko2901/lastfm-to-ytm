@@ -17,7 +17,9 @@
 >
 > Sending scrobbles to Last.fm is still free, so any other app that scrobbles your plays (a YouTube Music client, a phone app) keeps working. Plays the built-in history scrobbler has found are kept and wait until they can be sent.
 >
-> I'm building v3: it uses [ListenBrainz](https://listenbrainz.org), a free and open service, as its source, and the project will be renamed to scrobble-sync. My goal is free open source software, so Last.fm will no longer be officially supported. Until v3 is out, expect this app not to work as it should.
+> **v3 is usable now in the [`v3` branch](https://github.com/Locko2901/lastfm-to-ytm/tree/v3)**, but I haven't had the time to move it to `main` and release it yet. It uses [ListenBrainz](https://listenbrainz.org), a free and open service, as its source, and the project will be renamed to scrobble-sync. My goal is free open source software, so Last.fm will no longer be officially supported.
+>
+> Until that move there's no prebuilt v3 image: clone the branch (`git clone -b v3 https://github.com/Locko2901/lastfm-to-ytm.git`) and run `./run-docker.sh` in it, which builds the image locally. The [migration guide](https://github.com/Locko2901/lastfm-to-ytm/blob/v3/docs/migration.md) covers moving from v2. Everything else here (the images, the docs site and its setup steps) is still v2, which won't work as it should without Last.fm Pro.
 <!-- sync:end -->
 
 <!-- sync:start intro -->
