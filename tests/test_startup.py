@@ -111,7 +111,8 @@ def test_each_command_runs_its_workflow_through_cli(entry, workflow, sync_type, 
     assert ran == [(workflow, sync_type)]
 
 
-def test_a_failed_tag_sync_reaches_the_dashboard_as_a_tag_sync_failure(client, web_paths, steps, monkeypatch):
+@pytest.mark.usefixtures("steps")
+def test_a_failed_tag_sync_reaches_the_dashboard_as_a_tag_sync_failure(client, web_paths, monkeypatch):
     """``run_tags`` keeps its failure log as ``"tags"``, which the dashboard's banner shows as a custom playlist sync failure."""
     import src.observability.failure_log as failure_log_mod
 
