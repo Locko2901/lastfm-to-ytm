@@ -49,9 +49,11 @@ New settings: `SCROBBLE_SOURCE`, `LISTENBRAINZ_USER`, `LISTENBRAINZ_TOKEN` (set 
 
 ### 1. The image name { #the-image-name }
 
-The image is now **`ghcr.io/locko2901/scrobble-sync`** (Docker Hub: **`lockooo/scrobble-sync`**), the compose service and container are called `scrobble-sync`, and the repository is [Locko2901/scrobble-sync](https://github.com/Locko2901/scrobble-sync).
+The image is now **`ghcr.io/locko2901/scrobble-sync`**, the compose service and container are called `scrobble-sync`, and the repository is [Locko2901/scrobble-sync](https://github.com/Locko2901/scrobble-sync).
 
-For the transition, every build is also published under the old name `ghcr.io/locko2901/lastfm-to-ytm` (and `lockooo/lastfm-to-ytm`) **until 2027-03-31**. An install on the old name therefore still gets v3 and migrates, and its dashboard shows a notice with that date. After it, the old name stops getting updates; whatever version it has keeps running, it just won't move any more.
+For the transition, every build is also published under the old name `ghcr.io/locko2901/lastfm-to-ytm` **until 2027-03-31**. An install on the old name therefore still gets v3 and migrates, and its dashboard shows a notice with that date. After it, the old name stops getting updates; whatever version it has keeps running, it just won't move any more.
+
+**Pulling from Docker Hub (`lockooo/lastfm-to-ytm`)?** I publish v3 only on GHCR. The Docker Hub image stays at 2.x and won't update to v3, so switch to `ghcr.io/locko2901/scrobble-sync` as below. `run-docker.sh` no longer takes `--registry` or `YTMT_REGISTRY`: `--pull` always pulls from GHCR.
 
 To switch, change the image and start again. Your data lives in the mounted folders and files (`runtime/`, `config/`, `.env`, `browser.json`), so it stays where it is.
 
