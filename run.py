@@ -6,7 +6,7 @@ from src.main import run as _run
 
 def run() -> None:
     """Entry point for scrobble-sync command."""
-    cli(_run)
+    cli(_run, sync_type="main")
 
 
 if __name__ == "__main__":

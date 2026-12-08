@@ -74,7 +74,7 @@ def steps(monkeypatch):
     monkeypatch.setattr(main_mod.Settings, "from_env", staticmethod(from_env))
     monkeypatch.setattr(main_mod, "configure_logging", lambda level: calls.append(f"logging {level}"))
     monkeypatch.setattr(main_mod, "warn_env_incomplete", lambda: calls.append("warn_env_incomplete"))
-    monkeypatch.setattr(main_mod, "save_failure_log", lambda msg, _tb: calls.append(f"failure log: {msg}"))
+    monkeypatch.setattr(main_mod, "save_failure_log", lambda msg, _tb, *, sync_type: calls.append(f"failure log {sync_type}: {msg}"))
     monkeypatch.delenv("SYNC_DRY_RUN", raising=False)
     return calls, settings
 
@@ -83,25 +83,47 @@ def test_cli_prepares_the_install_before_it_reads_the_settings(steps, monkeypatc
     calls, settings = steps
     monkeypatch.setenv("SYNC_DRY_RUN", "1")
 
-    main_mod.cli(lambda s, *, dry_run: calls.append(f"workflow {s is settings} dry_run={dry_run}"))
+    main_mod.cli(lambda s, *, dry_run: calls.append(f"workflow {s is settings} dry_run={dry_run}"), sync_type="main")
 
     assert calls == ["prepare_install", "from_env", "logging DEBUG", "warn_env_incomplete", "workflow True dry_run=True"]
 
 
-def test_cli_keeps_a_failure_log_and_raises(steps):
+@pytest.mark.parametrize("sync_type", ["main", "tags"])
+def test_cli_keeps_a_failure_log_under_its_sync_type_and_raises(steps, sync_type):
     calls, _settings = steps
 
     def workflow(_settings, **_options):
         raise RuntimeError("HTTP 401 Unauthorized")
 
     with pytest.raises(RuntimeError):
-        main_mod.cli(workflow)
-    assert calls[-1] == "failure log: HTTP 401 - Authentication expired"
+        main_mod.cli(workflow, sync_type=sync_type)
+    assert calls[-1] == f"failure log {sync_type}: HTTP 401 - Authentication expired"
 
 
-@pytest.mark.parametrize(("entry", "workflow"), [(run, main_mod.run), (run_tags, main_mod.run_tags)])
-def test_each_command_runs_its_workflow_through_cli(entry, workflow, monkeypatch):
-    ran: list[object] = []
-    monkeypatch.setattr(entry, "cli", ran.append)
+@pytest.mark.parametrize(
+    ("entry", "workflow", "sync_type"),
+    [(run, main_mod.run, "main"), (run_tags, main_mod.run_tags, "tags")],
+)
+def test_each_command_runs_its_workflow_through_cli(entry, workflow, sync_type, monkeypatch):
+    ran: list[tuple[object, str]] = []
+    monkeypatch.setattr(entry, "cli", lambda workflow, *, sync_type: ran.append((workflow, sync_type)))
     entry.run()
-    assert ran == [workflow]
+    assert ran == [(workflow, sync_type)]
+
+
+def test_a_failed_tag_sync_reaches_the_dashboard_as_a_tag_sync_failure(client, web_paths, steps, monkeypatch):
+    """``run_tags`` keeps its failure log as ``"tags"``, which the dashboard's banner shows as a custom playlist sync failure."""
+    import src.observability.failure_log as failure_log_mod
+
+    monkeypatch.setattr(failure_log_mod, "CACHE_DIR", web_paths["FAILURE_LOG_FILE"].parent)
+    monkeypatch.setattr(main_mod, "save_failure_log", failure_log_mod.save_failure_log)
+
+    def failing(_settings, **_options):
+        raise RuntimeError("MusicBrainz is down")
+
+    monkeypatch.setattr(run_tags, "_run_tags", failing)
+    with pytest.raises(RuntimeError):
+        run_tags.run()
+
+    log = client.get("/api/failure_log").get_json()
+    assert (log["has_failure"], log["sync_type"], log["error"]) == (True, "tags", "RuntimeError: MusicBrainz is down")
