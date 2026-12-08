@@ -9,9 +9,8 @@ from typing import Any
 from src.config import SOURCE_LASTFM
 
 IMAGE = "ghcr.io/locko2901/scrobble-sync"
-DOCKERHUB_IMAGE = "lockooo/scrobble-sync"
 LEGACY_IMAGE_NAMES = ("lastfm-to-ytm",)
-# The last day CI publishes under the 2.x names (LEGACY_UNTIL in .github/workflows/ci.yml).
+# The last day CI publishes under the 2.x GHCR name (LEGACY_UNTIL in .github/workflows/ci.yml).
 LEGACY_IMAGE_UNTIL = date(2027, 3, 31)
 
 
@@ -21,7 +20,7 @@ def legacy_image_notice(published_image: str | None = None) -> dict[str, Any] | 
     name = image.rsplit("/", 1)[-1].split(":", 1)[0]
     if name not in LEGACY_IMAGE_NAMES:
         return None
-    return {"image": image, "until": LEGACY_IMAGE_UNTIL.isoformat(), "new_image": IMAGE, "new_dockerhub_image": DOCKERHUB_IMAGE}
+    return {"image": image, "until": LEGACY_IMAGE_UNTIL.isoformat(), "new_image": IMAGE}
 
 
 def dashboard_notices(scrobble_source: str | None) -> dict[str, Any]:
