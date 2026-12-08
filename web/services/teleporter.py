@@ -15,7 +15,7 @@ from typing import TYPE_CHECKING, Any
 
 from src.config import CACHE_DIR, CONFIG_DIR, RUNTIME_DIR
 
-from .data import get_history_db, get_local_scrobble_db, load_settings
+from .data import get_history_db, get_local_scrobble_db, load_settings, reset_history_db, reset_local_scrobble_db
 from .env import BROWSER_JSON_FILE, ENV_FILE
 
 if TYPE_CHECKING:
@@ -275,22 +275,6 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
     restored = []
     skipped = []
 
-    for db_file in _HISTORY_DBS:
-        if db_file.key not in files:
-            continue
-        try:
-            settings = load_settings()
-            db = db_file.shared() if settings is not None and db_file.enabled(settings) else None
-            if db is None:
-                skipped.append(db_file.key)
-                logger.warning("Teleporter: %s skipped (%s not enabled)", db_file.key, db_file.label)
-                continue
-            db.import_from_dict(json.loads(files[db_file.key]), mode="merge")
-            restored.append(db_file.key)
-        except Exception as e:
-            skipped.append(db_file.key)
-            logger.warning("Teleporter: %s import failed: %s", db_file.key, e)
-
     all_known_files = list(_CONFIG_FILES) + list(_CACHE_FILES.items())
     for key, path in all_known_files:
         if key not in files:
@@ -321,6 +305,25 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
         from src.migration import migrate_install
 
         migrate_install(env_file=env_path, runtime_dir=_MIGRATION_RUNTIME_DIR)
+        # As after a settings save: from here on the shared History DBs are the ones the restored .env names.
+        reset_history_db()
+        reset_local_scrobble_db()
+
+    for db_file in _HISTORY_DBS:
+        if db_file.key not in files:
+            continue
+        try:
+            settings = load_settings(fresh=True)
+            db = db_file.shared() if settings is not None and db_file.enabled(settings) else None
+            if db is None:
+                skipped.append(db_file.key)
+                logger.warning("Teleporter: %s skipped (%s not enabled)", db_file.key, db_file.label)
+                continue
+            db.import_from_dict(json.loads(files[db_file.key]), mode="merge")
+            restored.append(db_file.key)
+        except Exception as e:
+            skipped.append(db_file.key)
+            logger.warning("Teleporter: %s import failed: %s", db_file.key, e)
 
     return {
         "restored": restored,

@@ -38,6 +38,8 @@ The Teleporter lets you export and import your entire configuration as a single 
 - `runtime/history.db`: the [history database](history.md) (track lookups, sync runs, action log). Exported as a JSON dump (not the raw SQLite file) so it can be merged into a target instance instead of overwriting it. On import the dump is always applied in **merge** mode, and the target instance must have `HISTORY_DB_ENABLED=true` or the entry is silently skipped.
 - `runtime/listen_history.db`: the [local history database](local-history.md) (your full listening history with lifetime play counts). Exported as a JSON dump and applied in idempotent **merge** mode on import; the target instance must have `USE_LOCAL_HISTORY_DB=true` or the entry is silently skipped.
 
+When the bundle also restores `.env`, both dumps are merged after it: into the files its `HISTORY_DB_FILE` and `LOCAL_HISTORY_DB_FILE` name, and its `HISTORY_DB_ENABLED` and `USE_LOCAL_HISTORY_DB` decide whether each one is merged at all.
+
 ---
 
 ## How the encryption works

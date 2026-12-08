@@ -10,6 +10,7 @@ from __future__ import annotations
 import errno
 import io
 import os
+import shutil
 import time
 import types
 from pathlib import Path
@@ -19,7 +20,9 @@ import pytest
 pytest.importorskip("argon2")
 pytest.importorskip("cryptography")
 
-from web.services import teleporter
+from web.services import data, teleporter
+
+_real_get_settings = data._get_settings  # web_paths stubs it; these tests read the restored .env through it
 
 _PASSWORD = "correct horse battery"
 
@@ -125,27 +128,8 @@ def test_a_2x_bundle_names_the_local_history_db_by_its_old_key():
 
 
 @pytest.fixture
-def shared_dbs(monkeypatch):
-    """Start without the web's shared History DB instances, and close the ones a test opens."""
-    from web.services import data
-
-    monkeypatch.setattr(data, "_history_db", None)
-    monkeypatch.setattr(data, "_local_scrobble_db", None)
-    yield
-    data.reset_history_db()
-    data.reset_local_scrobble_db()
-
-
-def _history_db_paths(history_db, local_history_db):
-    return f"SCROBBLE_SOURCE=lastfm\nHISTORY_DB_FILE={history_db}\nLOCAL_HISTORY_DB_FILE={local_history_db}\n"
-
-
-@pytest.mark.usefixtures("shared_dbs")
-def test_the_next_request_after_a_restore_opens_the_restored_db_paths(client, web_paths, tmp_path, monkeypatch):
-    """A restored .env may point the History DBs elsewhere: the shared instances follow it, as after a settings save."""
-    from src.history import HistoryDB
-    from src.listens import LocalScrobbleDB, Scrobble
-    from web.services import data
+def env_names_the_dbs(web_paths, tmp_path, monkeypatch):
+    """A restorable .env whose HISTORY_DB_FILE and LOCAL_HISTORY_DB_FILE the settings follow, without shared DB instances yet."""
     from web.services.env import parse_env_file
 
     env = web_paths["ENV_FILE"]
@@ -162,26 +146,85 @@ def test_the_next_request_after_a_restore_opens_the_restored_db_paths(client, we
             local_history_db_file=values["LOCAL_HISTORY_DB_FILE"],
         )
 
-    monkeypatch.setattr(data, "_get_settings", settings_from_env)
+    monkeypatch.setattr("src.config.Settings.from_env", settings_from_env)
+    monkeypatch.setattr(data, "_get_settings", _real_get_settings)
+    monkeypatch.setattr(data, "_history_db", None)
+    monkeypatch.setattr(data, "_local_scrobble_db", None)
+    yield env
+    data.reset_history_db()
+    data.reset_local_scrobble_db()
 
-    restored = tmp_path / "restored"
-    restored.mkdir()
-    history = HistoryDB(restored / "history.db")
+
+def _point_env_at(env, folder):
+    folder.mkdir(exist_ok=True)
+    env.write_text(
+        f"SCROBBLE_SOURCE=lastfm\nHISTORY_DB_FILE={folder / 'history.db'}\nLOCAL_HISTORY_DB_FILE={folder / 'listen_history.db'}\n",
+        encoding="utf-8",
+    )
+
+
+def _fill_dbs(folder):
+    from src.history import HistoryDB
+    from src.listens import LocalScrobbleDB, Scrobble
+
+    history = HistoryDB(folder / "history.db")
     history.record_track("A", "Hit", video_id="vid00000001", source="search")
     history.close()
-    library = LocalScrobbleDB(restored / "listen_history.db")
+    library = LocalScrobbleDB(folder / "listen_history.db")
     library.ingest_scrobbles([Scrobble("A", "Hit", "", int(time.time()))])
     library.close()
-    env.write_text(_history_db_paths(restored / "history.db", restored / "listen_history.db"), encoding="utf-8")
+
+
+def _track_counts(folder):
+    from src.history import HistoryDB
+    from src.listens import LocalScrobbleDB
+
+    history = HistoryDB(folder / "history.db")
+    library = LocalScrobbleDB(folder / "listen_history.db")
+    try:
+        return history.get_overview_stats()["total_tracks"], library.get_track_count()
+    finally:
+        history.close()
+        library.close()
+
+
+def _restore(client, blob):
+    resp = client.post("/api/teleporter/import", data={"password": _PASSWORD, "file": (io.BytesIO(blob), "teleporter-backup.bin")})
+    assert resp.status_code == 200
+    return resp.get_json()
+
+
+def test_the_next_request_after_a_restore_opens_the_restored_db_paths(client, env_names_the_dbs, tmp_path):
+    """A restored .env may point the History DBs elsewhere: the shared instances follow it, as after a settings save."""
+    env = env_names_the_dbs
+    _point_env_at(env, tmp_path / "restored")
+    _fill_dbs(tmp_path / "restored")
     blob = teleporter.export_config(_PASSWORD)
-    env.write_text(_history_db_paths(tmp_path / "history.db", tmp_path / "listen_history.db"), encoding="utf-8")
+    _point_env_at(env, tmp_path / "before")
 
     before = client.get("/api/history/status").get_json()
     assert (before["total_tracks"], before["library_tracks"]) == (0, 0)
 
-    resp = client.post("/api/teleporter/import", data={"password": _PASSWORD, "file": (io.BytesIO(blob), "teleporter-backup.bin")})
-    assert resp.status_code == 200
-    assert "env" in resp.get_json()["restored"]
+    assert "env" in _restore(client, blob)["restored"]
 
     after = client.get("/api/history/status").get_json()
     assert (after["total_tracks"], after["library_tracks"]) == (1, 1)
+
+
+def test_a_restore_merges_the_history_dbs_into_the_files_the_restored_env_names(client, env_names_the_dbs, tmp_path):
+    """The bundle's History DB rows land in the DBs its .env names, not in the ones open before the restore."""
+    env = env_names_the_dbs
+    _point_env_at(env, tmp_path / "bundle")
+    _fill_dbs(tmp_path / "bundle")
+    blob = teleporter.export_config(_PASSWORD, cache_keys=["history_db", "listen_history_db"])
+    data.reset_history_db()
+    data.reset_local_scrobble_db()
+    shutil.rmtree(tmp_path / "bundle")
+    _point_env_at(env, tmp_path / "before")
+    assert client.get("/api/history/status").get_json()["total_tracks"] == 0
+
+    result = _restore(client, blob)
+
+    assert {"env", "history_db", "listen_history_db"} <= set(result["restored"])
+    assert _track_counts(tmp_path / "bundle") == (1, 1)
+    assert _track_counts(tmp_path / "before") == (0, 0)

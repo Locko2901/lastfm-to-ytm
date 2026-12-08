@@ -122,7 +122,7 @@ msgstr ".env.example konnte nicht heruntergeladen werden"
 msgid "No webhook URL provided"
 msgstr "Keine Webhook-URL angegeben"
 
-#: web/routes/api.py:503 web/routes/api.py:1510
+#: web/routes/api.py:503 web/routes/api.py:1506
 msgid "Settings not configured"
 msgstr "Die Einstellungen sind nicht eingerichtet"
 
@@ -218,7 +218,7 @@ msgstr "Export fehlgeschlagen"
 msgid "No file provided"
 msgstr "Keine Datei angegeben"
 
-#: web/routes/api.py:1222 web/routes/api.py:1249
+#: web/routes/api.py:1222 web/routes/api.py:1245
 msgid "Could not read the file: check your password and try again"
 msgstr ""
 "Die Datei konnte nicht gelesen werden: Passwort prüfen und erneut "
@@ -230,7 +230,7 @@ msgstr ""
 msgid "Preview failed"
 msgstr "Vorschau fehlgeschlagen"
 
-#: web/routes/api.py:1252 web/static/js/modules/history.js:968
+#: web/routes/api.py:1248 web/static/js/modules/history.js:968
 #: web/static/js/modules/history.js:977 web/static/js/modules/modals.js:661
 #: web/static/js/modules/modals.js:680 web/static/js/modules/settings.js:867
 #: web/static/js/modules/settings.js:876
@@ -239,43 +239,43 @@ msgstr "Vorschau fehlgeschlagen"
 msgid "Import failed"
 msgstr "Import fehlgeschlagen"
 
-#: web/routes/api.py:1283 web/routes/api.py:1306 web/routes/api.py:1326
-#: web/routes/api.py:1340 web/routes/api.py:1364 web/routes/api.py:1473
-#: web/routes/api.py:1496 web/routes/api.py:1506 web/routes/api.py:1534
-#: web/routes/api.py:1543 web/routes/api.py:1552 web/routes/api.py:1566
+#: web/routes/api.py:1279 web/routes/api.py:1302 web/routes/api.py:1322
+#: web/routes/api.py:1336 web/routes/api.py:1360 web/routes/api.py:1469
+#: web/routes/api.py:1492 web/routes/api.py:1502 web/routes/api.py:1530
+#: web/routes/api.py:1539 web/routes/api.py:1548 web/routes/api.py:1562
 msgid "History database is not enabled"
 msgstr "Verlaufsdatenbank ist nicht aktiviert"
 
-#: web/routes/api.py:1330
+#: web/routes/api.py:1326
 msgid "Sync record not found"
 msgstr "Sync-Eintrag nicht gefunden"
 
-#: web/routes/api.py:1420
+#: web/routes/api.py:1416
 msgid "No file uploaded"
 msgstr "Keine Datei hochgeladen"
 
-#: web/routes/api.py:1423
+#: web/routes/api.py:1419
 msgid "Invalid import mode"
 msgstr "Ungültiger Importmodus"
 
-#: web/routes/api.py:1428
+#: web/routes/api.py:1424
 #, python-format
 msgid "Invalid JSON file: %(err)s"
 msgstr "Ungültige JSON-Datei: %(err)s"
 
-#: web/routes/api.py:1434
+#: web/routes/api.py:1430
 msgid "Invalid import file"
 msgstr "Ungültige Importdatei"
 
-#: web/routes/api.py:1444 web/routes/api.py:1455 web/routes/api.py:1464
+#: web/routes/api.py:1440 web/routes/api.py:1451 web/routes/api.py:1460
 msgid "The local history database is not enabled"
 msgstr "Die lokale Verlaufsdatenbank ist nicht aktiviert"
 
-#: web/routes/api.py:1653
+#: web/routes/api.py:1649
 msgid "Unsupported export format"
 msgstr "Nicht unterstütztes Exportformat"
 
-#: web/routes/api.py:1657
+#: web/routes/api.py:1653
 #, python-format
 msgid ""
 "The template output is not valid .%(ext)s. Choose a plain-text extension "
@@ -284,19 +284,19 @@ msgstr ""
 "Die Ausgabe der Vorlage ist keine gültige .%(ext)s-Datei. Wähle eine "
 "Textendung wie txt oder nutze den eingebauten Export."
 
-#: web/routes/api.py:1684
+#: web/routes/api.py:1680
 msgid "name is required"
 msgstr "Name ist erforderlich"
 
-#: web/routes/api.py:1687 web/routes/api.py:1701
+#: web/routes/api.py:1683 web/routes/api.py:1697
 msgid "Playlist has no cached tracks to export"
 msgstr "Die Playlist hat keine gecachten Tracks zum Exportieren"
 
-#: web/routes/api.py:1697
+#: web/routes/api.py:1693
 msgid "Invalid playlist index"
 msgstr "Ungültiger Playlist-Index"
 
-#: web/routes/api.py:1730
+#: web/routes/api.py:1726
 msgid "formats must be a list"
 msgstr "formats muss eine Liste sein"
 

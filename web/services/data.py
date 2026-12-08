@@ -48,14 +48,17 @@ def load_settings(*, fresh: bool = False) -> Settings | None:
 
     Inside a request they are read once and cached on Flask ``g``; outside one
     (the scheduler), or with ``fresh`` right after ``.env`` changed, they are
-    read again.
+    read again, and a fresh read replaces the request's cached ones.
     """
     if has_request_context() and not fresh:
         return _get_settings()
     try:
-        return Settings.from_env()
+        settings = Settings.from_env()
     except Exception:
-        return None
+        settings = None
+    if has_request_context():
+        g._settings = settings
+    return settings
 
 
 def _get_settings() -> Settings | None:
