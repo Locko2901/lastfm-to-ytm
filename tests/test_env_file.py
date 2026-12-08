@@ -72,6 +72,13 @@ def test_update_appends_new_key(monkeypatch, tmp_path):
     assert parsed["NEW_KEY"] == "value"
 
 
+def test_update_puts_a_new_key_on_its_own_line_after_a_last_line_without_newline(monkeypatch, tmp_path):
+    env_file = _point_env_file(monkeypatch, tmp_path, "LIMIT=10")
+    update_env_file({"NEW_KEY": "value", "OTHER": "2"})
+    assert env_file.read_text(encoding="utf-8") == "LIMIT=10\nNEW_KEY=value\nOTHER=2\n"
+    assert parse_env_file() == {"LIMIT": "10", "NEW_KEY": "value", "OTHER": "2"}
+
+
 def test_update_creates_file_when_absent(monkeypatch, tmp_path):
     _point_env_file(monkeypatch, tmp_path)
     update_env_file({"LIMIT": "5"})

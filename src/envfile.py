@@ -59,6 +59,17 @@ def set_value(line: str, value: str) -> str:
     return f"{before}={value}{split_value(raw)[1]}{ending}"
 
 
+def add_line(lines: list[str], line: str) -> None:
+    """Append ``line`` (with its line ending) to a file's ``lines`` on a line of its own.
+
+    A last line without a line ending gets ``line``'s first, so a new key is
+    never glued onto the value before it.
+    """
+    if lines and not lines[-1].endswith(("\n", "\r")):
+        lines[-1] += line[len(line.rstrip("\r\n")) :] or "\n"
+    lines.append(line)
+
+
 def read_env(path: Path) -> dict[str, str]:
     """The keys ``path`` sets with their values, in file order (the last one wins).
 

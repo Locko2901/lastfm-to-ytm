@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from .config import ENV_RENAMES, LISTEN_HISTORY_DB_NAME, PROJECT_ROOT, RUNTIME_DIR, migrate_env_to_runtime, resolve_source
-from .envfile import backup_env, read_env, split_line, write_env
+from .envfile import add_line, backup_env, read_env, split_line, write_env
 
 log = logging.getLogger(__name__)
 
@@ -112,9 +112,7 @@ def migrate_env(env_file: Path, runtime_dir: Path, report: MigrationReport) -> N
         out = [line for line in out if split_line(line)[0] != "SCROBBLE_SOURCE"]
         out.insert(0, f"SCROBBLE_SOURCE={source}{newline}")
     if was_2x and "PLAYLIST_NAME" not in present:
-        if out and not out[-1].endswith("\n"):
-            out[-1] += newline
-        out.append(f"PLAYLIST_NAME={OLD_DEFAULT_PLAYLIST_NAME}{newline}")
+        add_line(out, f"PLAYLIST_NAME={OLD_DEFAULT_PLAYLIST_NAME}{newline}")
         report.pinned_playlist_name = True
 
     if not report.changed:

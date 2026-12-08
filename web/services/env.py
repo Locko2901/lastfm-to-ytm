@@ -6,7 +6,7 @@ import dataclasses
 from collections.abc import Iterable
 
 from src.config import LOG_LEVEL_DEFAULT, PROJECT_ROOT, RUNTIME_DIR, Settings
-from src.envfile import backup_env, missing_keys, read_env, set_value, split_line, write_env
+from src.envfile import add_line, backup_env, missing_keys, read_env, set_value, split_line, write_env
 
 ENV_FILE = PROJECT_ROOT / ".env"
 ENV_EXAMPLE_FILE = PROJECT_ROOT / ".env.example"
@@ -195,7 +195,7 @@ def update_env_file(updates: dict[str, str]) -> None:
 
     for key, value in updates.items():
         if key not in updated_keys:
-            new_lines.append(f"{key}={value}\n")
+            add_line(new_lines, f"{key}={value}\n")
 
     write_env(ENV_FILE, "".join(new_lines))
 

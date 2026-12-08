@@ -11,7 +11,7 @@ import pytest
 
 import src.config as config_mod
 from src.config import Settings
-from src.envfile import backup_env, missing_keys, read_env, set_value, split_line, write_env
+from src.envfile import add_line, backup_env, missing_keys, read_env, set_value, split_line, write_env
 from src.migration import migrate_install
 
 
@@ -51,6 +51,21 @@ def test_split_line(line, parts):
 )
 def test_set_value_keeps_the_key_the_comment_and_the_line_ending(line, value, expected):
     assert set_value(line, value) == expected
+
+
+@pytest.mark.parametrize(
+    ("lines", "line", "expected"),
+    [
+        ([], "B=2\n", ["B=2\n"]),
+        (["A=1\n"], "B=2\n", ["A=1\n", "B=2\n"]),
+        (["A=1"], "B=2\n", ["A=1\n", "B=2\n"]),
+        (["A=1"], "B=2\r\n", ["A=1\r\n", "B=2\r\n"]),
+        (["A=1"], "B=2", ["A=1\n", "B=2"]),
+    ],
+)
+def test_add_line_puts_the_line_on_its_own(lines, line, expected):
+    add_line(lines, line)
+    assert lines == expected
 
 
 def test_read_env_in_file_order_last_one_wins(tmp_path):
