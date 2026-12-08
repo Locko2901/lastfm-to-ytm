@@ -116,7 +116,7 @@ msgstr ""
 msgid "No webhook URL provided"
 msgstr ""
 
-#: web/routes/api.py:503 web/routes/api.py:1506
+#: web/routes/api.py:503 web/routes/api.py:1510
 msgid "Settings not configured"
 msgstr ""
 
@@ -208,7 +208,7 @@ msgstr ""
 msgid "No file provided"
 msgstr ""
 
-#: web/routes/api.py:1222 web/routes/api.py:1245
+#: web/routes/api.py:1222 web/routes/api.py:1249
 msgid "Could not read the file: check your password and try again"
 msgstr ""
 
@@ -218,7 +218,7 @@ msgstr ""
 msgid "Preview failed"
 msgstr ""
 
-#: web/routes/api.py:1248 web/static/js/modules/history.js:968
+#: web/routes/api.py:1252 web/static/js/modules/history.js:968
 #: web/static/js/modules/history.js:977 web/static/js/modules/modals.js:661
 #: web/static/js/modules/modals.js:680 web/static/js/modules/settings.js:867
 #: web/static/js/modules/settings.js:876
@@ -227,62 +227,62 @@ msgstr ""
 msgid "Import failed"
 msgstr ""
 
-#: web/routes/api.py:1279 web/routes/api.py:1302 web/routes/api.py:1322
-#: web/routes/api.py:1336 web/routes/api.py:1360 web/routes/api.py:1469
-#: web/routes/api.py:1492 web/routes/api.py:1502 web/routes/api.py:1530
-#: web/routes/api.py:1539 web/routes/api.py:1548 web/routes/api.py:1562
+#: web/routes/api.py:1283 web/routes/api.py:1306 web/routes/api.py:1326
+#: web/routes/api.py:1340 web/routes/api.py:1364 web/routes/api.py:1473
+#: web/routes/api.py:1496 web/routes/api.py:1506 web/routes/api.py:1534
+#: web/routes/api.py:1543 web/routes/api.py:1552 web/routes/api.py:1566
 msgid "History database is not enabled"
 msgstr ""
 
-#: web/routes/api.py:1326
+#: web/routes/api.py:1330
 msgid "Sync record not found"
 msgstr ""
 
-#: web/routes/api.py:1416
+#: web/routes/api.py:1420
 msgid "No file uploaded"
 msgstr ""
 
-#: web/routes/api.py:1419
+#: web/routes/api.py:1423
 msgid "Invalid import mode"
 msgstr ""
 
-#: web/routes/api.py:1424
+#: web/routes/api.py:1428
 #, python-format
 msgid "Invalid JSON file: %(err)s"
 msgstr ""
 
-#: web/routes/api.py:1430
+#: web/routes/api.py:1434
 msgid "Invalid import file"
 msgstr ""
 
-#: web/routes/api.py:1440 web/routes/api.py:1451 web/routes/api.py:1460
+#: web/routes/api.py:1444 web/routes/api.py:1455 web/routes/api.py:1464
 msgid "The local history database is not enabled"
 msgstr ""
 
-#: web/routes/api.py:1649
+#: web/routes/api.py:1653
 msgid "Unsupported export format"
 msgstr ""
 
-#: web/routes/api.py:1653
+#: web/routes/api.py:1657
 #, python-format
 msgid ""
 "The template output is not valid .%(ext)s. Choose a plain-text extension "
 "like txt, or use the built-in export."
 msgstr ""
 
-#: web/routes/api.py:1680
+#: web/routes/api.py:1684
 msgid "name is required"
 msgstr ""
 
-#: web/routes/api.py:1683 web/routes/api.py:1697
+#: web/routes/api.py:1687 web/routes/api.py:1701
 msgid "Playlist has no cached tracks to export"
 msgstr ""
 
-#: web/routes/api.py:1693
+#: web/routes/api.py:1697
 msgid "Invalid playlist index"
 msgstr ""
 
-#: web/routes/api.py:1726
+#: web/routes/api.py:1730
 msgid "formats must be a list"
 msgstr ""
 

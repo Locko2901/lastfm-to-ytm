@@ -1239,6 +1239,10 @@ def teleporter_import() -> ResponseReturnValue:
     try:
         file_data = file.read()
         result = import_config(file_data, password)
+        if "env" in result["restored"]:
+            # As after a settings save: the next request opens the History DBs the restored .env names.
+            reset_history_db()
+            reset_local_scrobble_db()
         return jsonify({"status": "ok", **result})
     except ValueError:
         logger.warning("Teleporter import failed", exc_info=True)
