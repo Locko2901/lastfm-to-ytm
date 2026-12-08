@@ -77,8 +77,6 @@ services:
 | `TZ` | `Etc/UTC` | You're not on UTC. Scheduled syncs and log timestamps follow it. Use a tz database name like `Europe/Berlin` or `America/New_York`. |
 | Image tag | `latest` (newest stable release) | You want to pin a release (`v1.2.0`) or run `dev`. Change both `image:` lines and set `YTMT_CHANNEL` to match; see [Release Channels](channels.md). |
 
-The same tags are mirrored to Docker Hub as `lockooo/scrobble-sync`, if you'd rather pull from there than GHCR.
-
 ## Deploy
 
 === "Portainer"

@@ -13,7 +13,6 @@ Detailed reference for `run-docker.sh`, the prebuilt image, updating, and releas
 | `--rebuild` | `-r` | Force rebuild the Docker image |
 | `--no-cache` | | Rebuild without Docker cache (implies `--rebuild`) |
 | `--pull` | `-p` | Use the prebuilt image instead of building locally (`--pull=TAG` to pin a tag) |
-| `--registry=REG` | | Registry to pull from with `--pull`: `ghcr` (default) or `dockerhub` |
 | `--channel=CH` | | One-shot override of the auto-detected channel (`stable` or `dev`) for this run only. Normally not needed; channel is inferred from `--pull` / git state and written to `.channel` in the project root |
 | `--stop` | | Stop the running container |
 | `--logs` | `-l` | Follow container logs |
@@ -51,7 +50,6 @@ These are set on the host shell, not in `.env`:
 |----------|---------|-------------|
 | `YTMT_PORT` | `2002` | Port to expose the web dashboard |
 | `YTMT_HEALTH_TIMEOUT` | `30` | Seconds to wait for health check |
-| `YTMT_REGISTRY` | `ghcr` | Default registry for `--pull`: `ghcr` or `dockerhub` |
 | `YTMT_IMAGE` | `scrobble-sync-web:local` | Full image reference compose uses (override to pin a prebuilt tag) |
 
 ---
@@ -85,7 +83,7 @@ See available tags on the [releases page](https://github.com/Locko2901/scrobble-
 
 ## Using the prebuilt image
 
-Multi-arch images (`linux/amd64`, `linux/arm64`) are published to GitHub Container Registry on every push to `main` and on every tagged release. The same tags are mirrored to Docker Hub (`docker.io/lockooo/scrobble-sync`).
+Multi-arch images (`linux/amd64`, `linux/arm64`) are published to GitHub Container Registry on every push to `main` and on every tagged release.
 
 ```bash
 ./run-docker.sh --pull              # pulls ghcr.io/locko2901/scrobble-sync:latest
@@ -93,18 +91,10 @@ Multi-arch images (`linux/amd64`, `linux/arm64`) are published to GitHub Contain
 ./run-docker.sh --pull=main         # always-fresh main branch build
 ```
 
-Both registries carry identical images, so you can pull from whichever you prefer:
+Without the launcher, pull it directly:
 
 ```bash
-docker pull ghcr.io/locko2901/scrobble-sync:latest    # GitHub Container Registry
-docker pull lockooo/scrobble-sync:latest              # Docker Hub mirror
-```
-
-By default `--pull` uses GHCR. To pull from Docker Hub instead, pass `--registry=dockerhub` (or set `YTMT_REGISTRY=dockerhub` once in your environment):
-
-```bash
-./run-docker.sh --pull --registry=dockerhub          # pulls lockooo/scrobble-sync:latest
-./run-docker.sh --pull=v1.2.0 --registry=ghcr        # explicit GHCR (the default)
+docker pull ghcr.io/locko2901/scrobble-sync:latest
 ```
 
 Available tags:
