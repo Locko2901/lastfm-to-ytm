@@ -2,7 +2,6 @@
 [![codecov](https://codecov.io/gh/Locko2901/scrobble-sync/branch/main/graph/badge.svg)](https://codecov.io/gh/Locko2901/scrobble-sync)
 [![Latest Release](https://img.shields.io/github/v/release/Locko2901/scrobble-sync?logo=github)](https://github.com/Locko2901/scrobble-sync/releases/latest)
 [![GHCR Image](https://img.shields.io/badge/ghcr.io-scrobble--sync-2496ED?logo=docker&logoColor=white)](https://github.com/Locko2901/scrobble-sync/pkgs/container/scrobble-sync)
-[![Docker Hub](https://img.shields.io/badge/docker.io-scrobble--sync-2496ED?logo=docker&logoColor=white)](https://hub.docker.com/r/lockooo/scrobble-sync)
 [![Made with Python](https://img.shields.io/badge/Made%20with-Python-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![Built with ytmusicapi](https://img.shields.io/badge/Built%20with-ytmusicapi-FF0000?logo=youtube&logoColor=white)](https://ytmusicapi.readthedocs.io/)
 [![Uses ListenBrainz](https://img.shields.io/badge/Uses-ListenBrainz-353070?logo=musicbrainz&logoColor=white)](https://listenbrainz.org/)
@@ -24,7 +23,6 @@ On top of that you get **weekly snapshot playlists** that archive your listening
 
 ![Dashboard Preview](docs/screenshots/dashboard.png)
 
-<!-- sync:start get-started -->
 ## Get started in ~5 minutes
 
 The Docker setup includes a web dashboard, a setup wizard, and a built-in scheduler. No terminal needed after install. All you need is a free [ListenBrainz](https://listenbrainz.org/) account that receives your listens, and a YouTube Music account.
@@ -36,7 +34,6 @@ Using Portainer or Unraid? Paste the [compose template](https://locko2901.github
 Prefer not to use Docker? There's a [standalone CLI install](https://locko2901.github.io/scrobble-sync/cli-install/) too. It runs the same sync engine; you handle scheduling yourself with cron/systemd. The Docker path is recommended for almost everyone.
 
 Updating from 2.x? The first start migrates your install; the [migration guide](https://locko2901.github.io/scrobble-sync/migration/) covers the rest.
-<!-- sync:end -->
 
 <!-- sync:start highlights -->
 ## Highlights
@@ -70,11 +67,9 @@ Updating from 2.x? The first start migrates your install; the [migration guide](
 - **[History scrobbler](https://locko2901.github.io/scrobble-sync/scrobbler/)** that scrobbles what you play in the YouTube Music apps (e.g. on your phone) by reading your YouTube Music history. It skips plays a real-time scrobbler already sent, and the Scrobbler tab shows what it did with every play. Off by default, with a dry run to check its decisions first.
 <!-- sync:end -->
 
-<!-- sync:start documentation -->
 ## Documentation
 
 Full documentation lives at **[locko2901.github.io/scrobble-sync](https://locko2901.github.io/scrobble-sync/)**.
-<!-- sync:end -->
 
 ## Roadmap
 
