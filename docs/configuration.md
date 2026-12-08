@@ -264,7 +264,7 @@ These features list their settings on their own page:
 - **Local history database**: `USE_LOCAL_HISTORY_DB`, `LOCAL_HISTORY_DB_FILE` and
   `LOCAL_HISTORY_DB_MAX_SCROBBLES` under [Settings reference](local-history.md#settings-reference) in
   Local History.
-- **Docker launcher** (set on the host, not in `.env`): `YTMT_PORT`, `YTMT_HEALTH_TIMEOUT`,
-  `YTMT_REGISTRY` and `YTMT_IMAGE` under
+- **Docker launcher** (set on the host, not in `.env`): `YTMT_PORT`, `YTMT_HEALTH_TIMEOUT` and
+  `YTMT_IMAGE` under
   [Environment variables (host-side)](docker-reference.md#environment-variables-host-side) in Docker
   Reference.
