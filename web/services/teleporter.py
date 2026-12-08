@@ -26,6 +26,7 @@ from src.config import (
     TAG_OVERRIDES_NAME,
     THEME_OVERRIDES_NAME,
 )
+from src.envfile import write_env
 
 from .env import BROWSER_JSON_FILE, ENV_FILE
 
@@ -215,10 +216,10 @@ def export_config(password: str, *, cache_keys: list[str] | None = None) -> byte
 
 
 def _write_restored_file(path: Path, content: str) -> None:
-    """Write ``content`` to ``path``, atomically where the mount allows it.
+    """Write ``content`` to ``path``, atomically where the mount allows it (``.env`` goes through ``write_env`` instead).
 
-    Docker bind-mounts ``.env`` and ``browser.json`` as single files, and a
-    rename onto a mount point fails (EBUSY), so those are rewritten in place.
+    Docker bind-mounts ``browser.json`` as a single file, and a rename onto a
+    mount point fails (EBUSY), so it is rewritten in place.
     So are files in a folder the app may not write: Docker's ``/app``, which
     holds those mounts, belongs to the image's build-time user, not the host
     user the entrypoint switches to.
@@ -325,7 +326,10 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
         path.parent.mkdir(parents=True, exist_ok=True)
 
         try:
-            _write_restored_file(path, content)
+            if key == "env":
+                write_env(path, content)
+            else:
+                _write_restored_file(path, content)
             restored.append(key)
         except OSError:
             logger.error("Teleporter: failed to write %s", path)
