@@ -110,3 +110,39 @@ def test_the_configure_route_applies_through_the_same_path_and_checks(client, we
     assert "HH:MM" in bad.get_json()["error"]
     cron = client.post("/api/scheduler/configure", json={"enabled": True, "schedule_type": "cron", "cron_expression": "not cron"})
     assert cron.status_code == 400
+
+
+def test_what_env_and_the_configure_route_leave_out_is_the_schedule_default(client, web_paths):
+    web_paths["ENV_FILE"].write_text("", encoding="utf-8")
+    parsed = service._parse_scheduler_settings()
+    assert {key: parsed[key] for key in service.SCHEDULE_DEFAULTS} == service.SCHEDULE_DEFAULTS
+    assert parsed["tag_sync_frequency"] == service.TAG_SYNC_FREQUENCY_DEFAULT
+
+    assert client.post("/api/scheduler/configure", json={"enabled": True}).status_code == 200
+    saved = web_paths["ENV_FILE"].read_text(encoding="utf-8").splitlines()
+    assert saved == [
+        "AUTO_SYNC_ENABLED=true",
+        "AUTO_SYNC_TYPE=interval",
+        "AUTO_SYNC_INTERVAL_HOURS=6.0",
+        "AUTO_SYNC_START_TIME=",
+        "AUTO_SYNC_CRON=0 */6 * * *",
+        "AUTO_TAG_SYNC_ENABLED=false",
+        "AUTO_TAG_SYNC_FREQUENCY=1",
+    ]
+    assert 5.9 < hours_ahead(job().next_run_time) <= 6.0
+
+
+def test_either_schedule_adds_the_one_job_once(monkeypatch):
+    scheduler = service.get_scheduler()
+    added: list[str] = []
+    add_job = scheduler.add_job
+
+    def counting(*args, **kwargs):
+        added.append(f"{kwargs['id']} {type(kwargs['trigger']).__name__}")
+        return add_job(*args, **kwargs)
+
+    monkeypatch.setattr(scheduler, "add_job", counting)
+    assert service.start_scheduler(True, "cron", 6, "", "17 3 * * *", False)
+    assert service.start_scheduler(True, "interval", 2, "", "17 3 * * *", False)
+    assert added == ["auto_sync CronTrigger", "auto_sync IntervalTrigger"]
+    assert 1.9 < hours_ahead(job().next_run_time) <= 2.0

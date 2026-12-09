@@ -7,6 +7,8 @@
 
 **CLI**: Copy `.env.example` to `.env` and edit it. The example file has inline comments for every setting.
 
+`.env` is read the way python-dotenv reads it: a `#` with a space before it starts a comment (`LIMIT=100 # max tracks`), a `#` glued to text is part of the value (`ACCENT=#ff0000`), and a value that holds ` #` goes in quotes (`PLAYLIST_NAME="Mix # 1"`). The Settings modal adds the quotes itself when a value needs them.
+
 ---
 
 ## Quick reference: the settings you'll actually touch
@@ -38,7 +40,7 @@ When you update to a newer version, new settings may be added to `.env.example` 
 - Missing keys are inserted in their correct position with the project's optimized defaults.
 - Inline comments are refreshed to match the current template.
 - Any custom keys not in the template are kept at the bottom under a preserved section.
-- A timestamped backup (`runtime/backups/.env.bak-YYYYMMDD-HHMMSS`) of your previous `.env` is always created first.
+- A timestamped backup (`runtime/backups/.env.bak-YYYYMMDD-HHMMSS`, the time in UTC) of your previous `.env` is always created first, readable only by you. Where `runtime/backups/` can't be written, the backup goes next to `.env`.
 
 Imported defaults take effect after the next restart, so a restart banner follows the import.
 

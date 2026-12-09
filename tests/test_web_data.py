@@ -244,6 +244,9 @@ def test_env_has_user_config_ignores_auto_keys(web_paths):
     web_paths["ENV_FILE"].write_text("FLASK_SECRET_KEY=abc\nAUDIOSCROBBLER_USER=bob\n")
     assert data._env_has_user_config(web_paths["ENV_FILE"]) is True
 
+    web_paths["ENV_FILE"].write_text("export FLASK_SECRET_KEY=abc\n# LIMIT=5\n")
+    assert data._env_has_user_config(web_paths["ENV_FILE"]) is False
+
 
 def test_tag_cache_tracks_and_overrides(flask_app, web_paths):
     tc = _tag_cache(web_paths)
@@ -606,3 +609,12 @@ def test_get_discovery_seed_options_from_local_db(flask_app, monkeypatch):
     assert options["artists"] == ["Radiohead", "Aphex Twin"]
     assert options["tracks"][0] == {"artist": "Radiohead", "title": "Idioteque"}
     assert len(options["tracks"]) == 3
+
+
+def test_the_dashboard_template_gets_every_context_field_and_the_scrobbler_intervals():
+    from dataclasses import fields
+
+    from web.services.dashboard import SCROBBLER_INTERVALS, DashboardContext
+
+    values = {f.name: object() for f in fields(DashboardContext)}
+    assert DashboardContext(**values).to_template_context() == {**values, "scrobbler_intervals": SCROBBLER_INTERVALS}

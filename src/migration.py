@@ -13,18 +13,16 @@ import contextlib
 import fcntl
 import logging
 import os
-import shutil
 from collections.abc import Iterator
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 from pathlib import Path
 
-from .config import ENV_RENAMES, PROJECT_ROOT, RUNTIME_DIR, resolve_source
+from .config import ENV_RENAMES, LISTEN_HISTORY_DB_NAME, PROJECT_ROOT, RUNTIME_DIR, migrate_env_to_runtime, resolve_source
+from .envfile import add_line, backup_env, read_env, split_line, write_env
 
 log = logging.getLogger(__name__)
 
 OLD_HISTORY_DB_NAME = "lastfm_history.db"
-HISTORY_DB_NAME = "listen_history.db"
 OLD_DEFAULT_PLAYLIST_NAME = "Last.fm Recents (auto)"
 _SQLITE_SIDE_FILES = ("", "-wal", "-shm", "-journal")
 
@@ -57,32 +55,9 @@ def _locked(runtime_dir: Path) -> Iterator[None]:
             fcntl.flock(handle, fcntl.LOCK_UN)
 
 
-def _key_of(line: str) -> str:
-    """The key a ``KEY=value`` line sets (``export KEY=value`` too); empty for comments and blank lines."""
-    stripped = line.strip()
-    if not stripped or stripped.startswith("#") or "=" not in stripped:
-        return ""
-    key = stripped.split("=", 1)[0].strip()
-    if key.startswith("export "):
-        key = key[len("export ") :].strip()
-    return key
-
-
-def _value_of(line: str) -> str:
-    """The value of a ``KEY=value # comment`` line, without the comment and the spaces around it."""
-    raw = line.split("=", 1)[1].rstrip("\r\n")
-    if raw.lstrip().startswith("#"):
-        return ""
-    for marker in (" #", "\t#"):
-        idx = raw.find(marker)
-        if idx != -1:
-            raw = raw[:idx]
-    return raw.strip()
-
-
 def _old_default_history_db(value: str, runtime_dir: Path) -> bool:
     """True when a history DB path is 2.x's default (``runtime/``, ``cache/``, or absolute in the runtime dir)."""
-    p = Path(value.strip("\"'"))
+    p = Path(value)
     if p.name != OLD_HISTORY_DB_NAME:
         return False
     if not p.is_absolute():
@@ -103,26 +78,26 @@ def migrate_env(env_file: Path, runtime_dir: Path, report: MigrationReport) -> N
     except OSError:
         return
     newline = "\r\n" if any(line.endswith("\r\n") for line in lines) else "\n"
-    present = {_key_of(line) for line in lines} - {""}
+    present = {split_line(line)[0] for line in lines} - {""}
     was_2x = bool(present & set(ENV_RENAMES))
     out: list[str] = []
     values: dict[str, str] = {}
     for line in lines:
-        key = _key_of(line)
+        key, value, _ = split_line(line)
         new = ENV_RENAMES.get(key)
         if new is None:
             if key:
-                values[key] = _value_of(line)
+                values[key] = value
             out.append(line)
             continue
         if new in present:
             report.dropped_keys.append(key)
             continue
         renamed = line.replace(key, new, 1)
-        if key == "LASTFM_LOCAL_DB_FILE" and _old_default_history_db(_value_of(line), runtime_dir):
-            renamed = renamed.replace(OLD_HISTORY_DB_NAME, HISTORY_DB_NAME, 1)
+        if key == "LASTFM_LOCAL_DB_FILE" and _old_default_history_db(value, runtime_dir):
+            renamed = renamed.replace(OLD_HISTORY_DB_NAME, LISTEN_HISTORY_DB_NAME, 1)
         out.append(renamed)
-        values[new] = _value_of(renamed)
+        values[new] = split_line(renamed)[1]
         present.add(new)
         report.renamed_keys.append(key)
 
@@ -134,33 +109,19 @@ def migrate_env(env_file: Path, runtime_dir: Path, report: MigrationReport) -> N
             listenbrainz_user=values.get("LISTENBRAINZ_USER", ""),
         )
         report.source = source
-        out = [line for line in out if _key_of(line) != "SCROBBLE_SOURCE"]
+        out = [line for line in out if split_line(line)[0] != "SCROBBLE_SOURCE"]
         out.insert(0, f"SCROBBLE_SOURCE={source}{newline}")
     if was_2x and "PLAYLIST_NAME" not in present:
-        if out and not out[-1].endswith("\n"):
-            out[-1] += newline
-        out.append(f"PLAYLIST_NAME={OLD_DEFAULT_PLAYLIST_NAME}{newline}")
+        add_line(out, f"PLAYLIST_NAME={OLD_DEFAULT_PLAYLIST_NAME}{newline}")
         report.pinned_playlist_name = True
 
     if not report.changed:
         return
-    report.backup = _backup(env_file, runtime_dir)
-    with env_file.open("w", encoding="utf-8", newline="") as handle:
-        handle.write("".join(out))
-
-
-def _backup(env_file: Path, runtime_dir: Path) -> str | None:
-    backups = runtime_dir / "backups"
     try:
-        backups.mkdir(parents=True, exist_ok=True)
-        backups.chmod(0o700)
-        target = backups / f"env-before-v3-{datetime.now(UTC).strftime('%Y%m%d-%H%M%S')}"
-        shutil.copy2(env_file, target)
-        target.chmod(0o600)
+        report.backup = str(backup_env(env_file, runtime_dir, "env-before-v3"))
     except OSError as e:
         log.warning("Could not back up .env before the v3 migration: %s", e)
-        return None
-    return str(target)
+    write_env(env_file, "".join(out))
 
 
 def _resolve_db_path(value: str, runtime_dir: Path) -> Path:
@@ -173,13 +134,12 @@ def _resolve_db_path(value: str, runtime_dir: Path) -> Path:
 
 def move_history_db(env_file: Path, runtime_dir: Path, report: MigrationReport) -> None:
     """Rename 2.x's ``lastfm_history.db`` (and its SQLite side files) to ``listen_history.db`` when nothing is there yet."""
-    configured = os.getenv("LOCAL_HISTORY_DB_FILE") or os.getenv("LASTFM_LOCAL_DB_FILE") or ""
+    configured = ""
     with contextlib.suppress(OSError):
-        for line in env_file.read_text(encoding="utf-8").splitlines():
-            if _key_of(line) == "LOCAL_HISTORY_DB_FILE" and _value_of(line):
-                configured = _value_of(line).strip("\"'")
-    target = _resolve_db_path(configured, runtime_dir) if configured else runtime_dir / HISTORY_DB_NAME
-    if target.name != HISTORY_DB_NAME:
+        configured = read_env(env_file).get("LOCAL_HISTORY_DB_FILE", "")
+    configured = configured or os.getenv("LOCAL_HISTORY_DB_FILE") or os.getenv("LASTFM_LOCAL_DB_FILE") or ""
+    target = _resolve_db_path(configured, runtime_dir) if configured else runtime_dir / LISTEN_HISTORY_DB_NAME
+    if target.name != LISTEN_HISTORY_DB_NAME:
         return
     old = target.with_name(OLD_HISTORY_DB_NAME)
     if target.exists() or not old.exists():
@@ -214,3 +174,13 @@ def migrate_install(env_file: Path | None = None, runtime_dir: Path | None = Non
             report.backup or "none",
         )
     return report
+
+
+def prepare_install() -> None:
+    """Bring this install's ``.env`` and runtime files up to date; every process calls it on start, before it reads the settings.
+
+    Rewrites 2.x's ``cache/`` paths in ``.env`` to ``runtime/``, then runs the
+    v3 migration. Each step logs what it changed.
+    """
+    migrate_env_to_runtime()
+    migrate_install()

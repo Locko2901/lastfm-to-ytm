@@ -297,7 +297,6 @@ cp config/custom_playlists.json.example config/custom_playlists.json
 | `TAG_CACHE_FILE` | `runtime/.tag_cache.json` | Path to the tag cache file |
 | <span id="tag-cache-ttl-days"></span>`TAG_CACHE_TTL_DAYS` | `90` | Days before cached tags expire |
 | <span id="tag-min-count"></span>`TAG_MIN_COUNT` | `10` | Minimum share of the top tag's votes, in percent, for a tag to count (MusicBrainz tags have few votes each, so this is relative). See [where tags come from](#where-tags-come-from) |
-| <span id="tag-sleep-between"></span>`TAG_SLEEP_BETWEEN` | `0.25` | Seconds between tag API calls |
 | <span id="custom-playlists-privacy"></span>`CUSTOM_PLAYLISTS_PRIVACY` | *(inherit)* | Default privacy for custom playlists: `PRIVATE`/`UNLISTED`/`PUBLIC` (empty = inherit `PLAYLIST_PRIVACY`). Overridable per playlist with the `privacy` field above |
 | <span id="discovery-rediscover-days"></span>`DISCOVERY_REDISCOVER_DAYS` | `0` | Discovery playlists (that exclude already-heard tracks): only exclude tracks played within the last N days (`0` = exclude your entire history). Works with both recent scrobbles and `USE_LOCAL_HISTORY_DB`. Set it in the dashboard under **Settings &rarr; Playlists &rarr; Custom Playlists**. See [The rediscover window](#the-rediscover-window) |
 | `TAG_OVERRIDES_FILE` | `config/tag_overrides.json` | Manual tag overrides file (see [Tag Overrides](#tag-overrides)) |

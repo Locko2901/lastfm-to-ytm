@@ -7,7 +7,19 @@ from pathlib import Path
 
 import pytest
 
-from web.services.env import SETTINGS_DOCS, SETTINGS_RESTART, docs_anchor, playlist_docs, setting_docs
+from web.services.env import (
+    ALL_SETTINGS,
+    BOOL_SETTINGS,
+    SCROBBLER_SETTINGS,
+    SETTINGS_DOCS,
+    SETTINGS_REGISTRY,
+    SETTINGS_RESTART,
+    SWITCH_DEFAULTS,
+    SYNC_SCHEDULE_SETTINGS,
+    docs_anchor,
+    playlist_docs,
+    setting_docs,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 SETTINGS_FORM = ROOT / "web" / "templates" / "partials" / "_panel_settings.html"
@@ -44,8 +56,17 @@ def test_every_custom_playlist_field_the_dialog_links_has_its_anchor_in_the_docs
     assert playlist_docs("filters.min_plays") == "tag-playlists#playlist-filters-min-plays"
 
 
+def test_the_settings_tables_are_made_from_the_one_registry():
+    assert list(SETTINGS_DOCS) == list(SETTINGS_RESTART) == ALL_SETTINGS == list(SETTINGS_REGISTRY)
+    assert {key: (SETTINGS_DOCS[key], SETTINGS_RESTART[key]) for key in ALL_SETTINGS} == SETTINGS_REGISTRY
+    scrobbler = {"SCROBBLER_ENABLED", "SCROBBLER_DRY_RUN", "SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES", "SCROBBLER_DEFER_TO_REALTIME"}
+    assert scrobbler == SCROBBLER_SETTINGS
+    assert {"AUTO_SYNC_ENABLED", "AUTO_SYNC_TYPE", "AUTO_SYNC_INTERVAL_HOURS", "AUTO_SYNC_START_TIME", "AUTO_SYNC_CRON"} == SYNC_SCHEDULE_SETTINGS
+    assert set(SWITCH_DEFAULTS) == BOOL_SETTINGS, "every switch is a setting the dashboard saves"
+    assert len(BOOL_SETTINGS) == 17
+
+
 def test_every_setting_has_a_docs_page_and_the_template_names_known_settings():
-    assert set(SETTINGS_DOCS) == set(SETTINGS_RESTART)
     named = re.findall(r"setting_docs\('([A-Z0-9_]+)'\)", SETTINGS_FORM.read_text(encoding="utf-8"))
     assert named
     assert [key for key in named if key not in SETTINGS_DOCS] == []

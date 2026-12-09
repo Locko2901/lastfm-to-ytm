@@ -460,13 +460,13 @@ def _save_tag_failure(
     error: Exception,
 ) -> None:
     """Save a failure log and fire webhook for a custom playlist error."""
-    from ..config import CACHE_DIR
+    from ..config import CACHE_DIR, FAILURE_LOG_NAME
 
     error_message = f"Custom playlist '{playlist_name}': {error}"
     tb_str = traceback.format_exc()
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    log_file = CACHE_DIR / ".last_failure.json"
+    log_file = CACHE_DIR / FAILURE_LOG_NAME
 
     import json
     from datetime import UTC, datetime
