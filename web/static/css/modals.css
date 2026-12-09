@@ -1113,27 +1113,6 @@
   max-width: 600px;
 }
 
-.custompl-form .form-group {
-  margin-bottom: 0;
-  padding: 0.875rem 0;
-}
-
-.custompl-form .form-group + .form-group {
-  border-top: 1px solid var(--border);
-}
-
-.custompl-form .form-group:first-of-type {
-  padding-top: 0;
-}
-
-.custompl-form .form-group:last-child {
-  padding-bottom: 0;
-}
-
-.custompl-form #custompl-filter-custom-group .form-group:last-child {
-  padding-bottom: 0.875rem;
-}
-
 .modal-lg {
   max-width: 720px;
 }

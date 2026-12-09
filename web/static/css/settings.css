@@ -80,29 +80,64 @@
   max-width: 720px;
 }
 
-.settings-form .form-group {
+/* The rows of Settings and the playlist dialog (modals.css loads before this file), divided by a line. */
+:is(.settings-form, .custompl-form) .form-group {
   margin-bottom: 0;
   padding: 0.875rem 0;
 }
 
-.settings-form .settings-grid > .form-group + .form-group {
+:is(.settings-form, .custompl-form) .form-group + .form-group {
   border-top: 1px solid var(--border);
 }
 
-.settings-form .settings-grid > .form-group:first-child {
+:is(.settings-form, .custompl-form) .form-group:first-of-type {
   padding-top: 0;
 }
 
-.settings-form .settings-grid > .form-group:last-child {
+:is(.settings-form, .custompl-form) .form-group:last-child {
   padding-bottom: 0;
 }
 
+/* The dialog's custom filters sit in their own block; its last row keeps the space above the next one. */
+.custompl-form #custompl-filter-custom-group .form-group:last-child {
+  padding-bottom: 0.875rem;
+}
+
+/* One row grid for Settings and the custom playlist dialog (form-row): the name and its hint on the
+   left, the control on the right. Phones stack it (responsive.css). */
+.form-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
+  align-items: start;
+  column-gap: 1.5rem;
+  row-gap: 0.25rem;
+}
+
+/* The name: its label, or the label with its tip's question mark (.setting-name, tips.js). */
+.form-row > :is(label, .setting-name) {
+  grid-column: 1;
+  grid-row: 1;
+  align-self: center;
+  margin-bottom: 0;
+}
+
+.form-row > .form-hint {
+  grid-column: 1;
+  grid-row: 2;
+  margin-top: 0;
+}
+
+.form-row > input,
+.form-row > select {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+}
+
 .settings-form .form-group label {
-  display: block;
   font-size: 0.875rem;
   font-weight: 500;
   color: var(--text-secondary);
-  margin-bottom: 0.375rem;
 }
 
 .settings-form .form-group input[type="text"],
@@ -147,14 +182,9 @@
   padding-right: 2rem;
 }
 
-/* A switch row in Settings and the custom playlist dialog (modals.css loads before this file): its name,
-   then the switch at the end. */
+/* A switch row in Settings and the custom playlist dialog: its name, then the switch at the end. */
 :is(.settings-form, .custompl-form) .form-group-checkbox > label {
-  display: flex;
-  align-items: center;
   gap: 0.75rem;
-  margin-bottom: 0;
-  cursor: pointer;
 }
 
 :is(.settings-form, .custompl-form) .form-group-checkbox > label > span,
@@ -175,36 +205,6 @@
 
 :is(.settings-form, .custompl-form) .form-group-checkbox > .form-hint {
   margin-top: 0.35rem;
-}
-
-/* One row grid for Settings and the custom playlist dialog: the name and its hint on the left, the
-   control on the right. Phones stack it (responsive.css). */
-:is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(150px, 220px);
-  align-items: start;
-  column-gap: 1.5rem;
-  row-gap: 0.25rem;
-}
-
-:is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > label {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: center;
-  margin-bottom: 0;
-}
-
-:is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > .form-hint {
-  grid-column: 1;
-  grid-row: 2;
-  margin-top: 0;
-}
-
-:is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > input,
-:is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > select {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
 }
 
 .settings-actions {
@@ -520,8 +520,9 @@
   color: var(--text-primary);
 }
 
-.settings-form .form-group.setting-hidden,
-.settings-form .form-hint.setting-hidden {
+/* A field whose data-show-if does not hold (settings.js updateConditional), in Settings, the setup wizard
+   and the playlist dialog. */
+:is(.settings-form, .setup-modal, .custompl-form) [data-show-if].setting-hidden {
   display: none;
 }
 
@@ -641,33 +642,26 @@
   background: rgba(var(--danger-rgb), 0.1);
 }
 
-/* Tips (tips.js): a setting's name with the question mark of its rich tip (tooltips.css). */
-.settings-section-toggle {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.setting-name {
+/* Tips (tips.js): a name with the question mark of its rich tip beside it (tooltips.css): a setting's,
+   a section's, a subsection's. */
+:is(.setting-name, .settings-section-toggle, .settings-subsection-title) {
   display: flex;
   align-items: center;
   gap: 0.25rem;
   min-width: 0;
 }
 
+.settings-section-toggle {
+  display: inline-flex;
+  gap: 0.5rem;
+}
+
 .data-mgmt-label > .setting-name {
   align-self: flex-start;
 }
 
-:is(.settings-form .form-group:not(.form-group-checkbox), .custompl-form .form-group-row) > .setting-name {
-  grid-column: 1;
-  grid-row: 1;
-  align-self: center;
-}
-
 /* In the dialog's rows with the control below the name, the name keeps the label's gap. */
-.custompl-form .form-group:not(.form-group-row, .form-group-checkbox) > .setting-name {
+.custompl-form .form-group:not(.form-row, .form-group-checkbox) > .setting-name {
   margin-bottom: 0.375rem;
 }
 
@@ -689,10 +683,4 @@
   margin: 0.35rem 0 0;
   font-size: 0.8125rem;
   text-align: left;
-}
-
-.settings-subsection-title {
-  display: flex;
-  align-items: center;
-  gap: 0.25rem;
 }

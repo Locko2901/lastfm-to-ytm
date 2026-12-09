@@ -1,5 +1,6 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
+import { updateConditional, watchConditional } from "./settings.js"
 import { runSyncCustomPlaylists } from "./sync.js"
 import { getTagInputValue, moveOptionSelection, setTagInputValue } from "./tagInput.js"
 import { enhanceTips } from "./tips.js"
@@ -18,10 +19,6 @@ export function setPlaylistsData(data) {
 
 function currentSeedMode() {
   return document.getElementById("custompl-discovery-seed")?.value || "artists"
-}
-
-function isSeedAuto() {
-  return document.getElementById("custompl-discovery-auto")?.checked !== false
 }
 
 let seedOptionsLoading = null
@@ -207,53 +204,9 @@ async function refreshSeedPicker() {
   renderSelectedSeeds()
 }
 
-function applyDiscoverySeedVisibility() {
-  const isDiscovery = document.getElementById("custompl-kind")?.value === "discovery"
-  const autoGroup = document.getElementById("custompl-discovery-auto-group")
-  const manualGroup = document.getElementById("custompl-discovery-manual-group")
-  const excludeGroup = document.getElementById("custompl-discovery-exclude-group")
-  if (autoGroup) autoGroup.style.display = isDiscovery ? "" : "none"
-  if (excludeGroup) excludeGroup.style.display = isDiscovery ? "" : "none"
-  const showManual = isDiscovery && !isSeedAuto()
-  if (manualGroup) manualGroup.style.display = showManual ? "" : "none"
-  if (showManual) refreshSeedPicker()
-}
-
-function applyKindVisibility(kind) {
-  const isArtists = kind === "artists"
-  const isDiscovery = kind === "discovery"
-  const isTags = kind === "tags"
-  const isFilter = kind === "filter"
-  document.getElementById("custompl-tags-group").style.display = isTags ? "" : "none"
-  document.getElementById("custompl-match-group").style.display = isTags ? "" : "none"
-  document.getElementById("custompl-artists-group").style.display = isArtists ? "" : "none"
-  document.getElementById("custompl-discovery-group").style.display = isDiscovery ? "" : "none"
-  document.getElementById("custompl-filter-group").style.display = isFilter ? "" : "none"
-  document.getElementById("custompl-backfill-group").style.display = isDiscovery || isFilter ? "none" : ""
-  applyDiscoverySeedVisibility()
-  applyFilterTemplateVisibility()
-}
-
-function applyFilterTemplateVisibility() {
-  const isFilter = document.getElementById("custompl-kind")?.value === "filter"
-  const template = document.getElementById("custompl-filter-template")?.value || "custom"
-  const customGroup = document.getElementById("custompl-filter-custom-group")
-  if (customGroup) customGroup.style.display = isFilter && template === "custom" ? "" : "none"
-}
-
-export function onCustomPlaylistKindChange() {
-  applyKindVisibility(document.getElementById("custompl-kind").value)
-}
-
-export function onCustomPlaylistFilterTemplateChange() {
-  applyFilterTemplateVisibility()
-}
-
-function applyLimitVisibility(noLimit) {
-  const limitInput = document.getElementById("custompl-limit")
-  const limitGroup = document.getElementById("custompl-limit-group")
-  if (limitInput) limitInput.disabled = noLimit
-  if (limitGroup) limitGroup.style.display = noLimit ? "none" : ""
+/** The seed picker loads its choices when the dialog shows it (discovery with seeds chosen by hand). */
+function refreshShownSeedPicker() {
+  if (!document.getElementById("custompl-discovery-manual-group")?.classList.contains("setting-hidden")) refreshSeedPicker()
 }
 
 const FILTER_INT_FIELDS = {
@@ -316,7 +269,10 @@ export function showCustomPlaylistModal(editIndex = -1) {
     document.getElementById("custompl-discovery-exclude").checked = pl.discovery_exclude_scrobbled !== false
     selectedSeedArtists = [...(pl.discovery_seed_artists || [])]
     selectedSeedTracks = (pl.discovery_seed_tracks || []).map(t => ({ artist: t.artist, track: t.track }))
-    document.getElementById("custompl-filter-template").value = pl.filter_template || "custom"
+    const template = document.getElementById("custompl-filter-template")
+    template.value = pl.filter_template || ""
+    // A template the select does not offer (or none) is "custom", as the server reads it.
+    if (template.selectedIndex < 0) template.value = "custom"
     setFilterInputs(pl.filters)
     const isNoLimit = pl.limit === 0
     noLimitCheckbox.checked = isNoLimit
@@ -348,8 +304,8 @@ export function showCustomPlaylistModal(editIndex = -1) {
     document.getElementById("custompl-blacklist").value = ""
     document.getElementById("custompl-blacklist-artists").value = ""
   }
-  applyKindVisibility(document.getElementById("custompl-kind").value)
-  applyLimitVisibility(document.getElementById("custompl-no-limit").checked)
+  updateConditional(document.getElementById("customPlaylistModal"))
+  refreshShownSeedPicker()
   const seedSearch = document.getElementById("custompl-seed-search")
   if (seedSearch) seedSearch.value = ""
   closeSeedDropdown()
@@ -686,13 +642,14 @@ export async function unblacklistArtistFromPlaylist(index, artist) {
 
 export function initCustomPlaylists() {
   // Each field's explanation behind its question mark, as in Settings.
-  enhanceTips(document.getElementById("customPlaylistModal") || undefined)
+  const dialog = document.getElementById("customPlaylistModal")
+  enhanceTips(dialog || undefined)
+  // The fields follow the kind, the template and the switches (data-show-if).
+  watchConditional(dialog, refreshShownSeedPicker)
   document.getElementById("custompl-no-limit")?.addEventListener("change", e => {
-    applyLimitVisibility(e.target.checked)
+    const limitInput = document.getElementById("custompl-limit")
+    if (limitInput) limitInput.disabled = e.target.checked
   })
-  document.getElementById("custompl-kind")?.addEventListener("change", () => onCustomPlaylistKindChange())
-  document.getElementById("custompl-filter-template")?.addEventListener("change", () => onCustomPlaylistFilterTemplateChange())
-  document.getElementById("custompl-discovery-auto")?.addEventListener("change", () => applyDiscoverySeedVisibility())
   document.getElementById("custompl-discovery-seed")?.addEventListener("change", () => {
     renderSelectedSeeds()
     renderSeedDropdown(seedSearchValue())
