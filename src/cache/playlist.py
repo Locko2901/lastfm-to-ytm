@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import logging
 from datetime import UTC, datetime
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from . import JSONCache
@@ -17,8 +16,6 @@ class PlaylistCache(JSONCache[Any]):
     """Persistent cache for playlist IDs and desired state (template)."""
 
     def __init__(self, cache_file: str):
-        cache_path = Path(cache_file)
-        cache_path.parent.mkdir(parents=True, exist_ok=True)
         super().__init__(cache_file)
         self._load()
 
