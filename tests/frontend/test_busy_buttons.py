@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from ._app import wait_for_app
+from ._app import german, with_translations
 
 expect = pytest.importorskip("playwright.sync_api").expect
 
@@ -47,17 +47,17 @@ def test_the_helper_restores_the_text_it_changed_also_when_the_work_fails(page):
     assert result["ran"] == "ran"
 
 
-def test_the_youtube_music_connect_button_gets_its_own_text_back(page, base_url):
+def test_the_youtube_music_connect_button_gets_its_own_text_back(page):
     # Before, a failed connect put back the English "Connect" on a German page.
-    page.context.add_cookies([{"name": "ytm-locale", "value": "de", "url": base_url}])
-    page.reload()
-    page.wait_for_selector(".tabs .tab.active", state="visible")
-    wait_for_app(page)
+    catalog = german()
+    with_translations(page, catalog)
     held = []
     page.route("**/api/auth/submit", lambda route, _request: held.append(route))
     page.evaluate("window.showModal('authModal')")
     button = page.locator("#authConnectBtn")
     label = button.locator(".auth-btn-text")
+    # The button's label as the server renders it on a German page (the demo server speaks English in CI).
+    label.evaluate("(el, text) => { el.textContent = text }", catalog["Connect"])
     expect(label).to_have_text("Verbinden")
     idle_icon = button.locator(".auth-btn-icon").inner_html()
     page.fill("#authInput", "cookie: x")
