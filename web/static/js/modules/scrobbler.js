@@ -1,7 +1,21 @@
-import { confirmDialog } from "./confirm.js"
+import { confirmAndRun, confirmDialog } from "./confirm.js"
 import { onEvent } from "./events.js"
+import { loadWhenShown } from "./filters.js"
 import { _ } from "./i18n.js"
-import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, setPagination, setText, showToast, trackLabel, ytmWatchUrl } from "./utils.js"
+import {
+  escapeHtml,
+  fetchJson,
+  formatDateTime,
+  getDateTimePrefs,
+  jsonRequest,
+  pollUntil,
+  setPagination,
+  setText,
+  showToast,
+  trackLabel,
+  withButtonLoading,
+  ytmWatchUrl,
+} from "./utils.js"
 
 const PAGE_SIZE = 50
 const AUTH_POLL_MS = 3000
@@ -10,14 +24,26 @@ const AUTH_POLL_MAX = 100
 let currentFilter = ""
 let currentPage = 0
 let dryRun = true
-let authPollTimer = null
-let sourceStatus = { source: "listenbrainz", source_label: "ListenBrainz", connect: "token" }
+// The wait for an approval at the source: aborting it stops asking.
+let authPoll = null
+let sourceStatus = { source: "listenbrainz", connect: "token" }
 let lastAuthStatus = null
 
-export const SOURCE_LABELS = { listenbrainz: "ListenBrainz", librefm: "Libre.fm", lastfm: "Last.fm" }
+// What the page knows of each listen source, from the server (base.html renders it from src.sources): its
+// label, and whether connecting needs the user's own API secret.
+const SOURCES = window.__sources__ || {}
 
-function sourceLabel() {
-  return sourceStatus.source_label || SOURCE_LABELS[sourceStatus.source] || ""
+/** A listen source's label (ListenBrainz, Libre.fm, Last.fm); without a name, the saved source's. */
+export function sourceLabel(name) {
+  const key = name || sourceStatus.source
+  return SOURCES[key]?.label || key
+}
+
+/** Write ``name``'s label into each [data-source-name] under ``root``, except the ones inside ``except`` (a selector). */
+export function fillSourceNames(root, name, except) {
+  for (const el of root?.querySelectorAll("[data-source-name]") || []) {
+    if (!except || !el.closest(except)) el.textContent = sourceLabel(name)
+  }
 }
 
 function statusLabel(status) {
@@ -354,37 +380,28 @@ export async function offerDryRunPlays() {
     focusCancel: true,
   })
   try {
-    const data = await fetchJson("/api/scrobbler/dry-run-plays", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ send }),
-    })
+    const data = await jsonRequest("POST", "/api/scrobbler/dry-run-plays", { send })
     if (send) showToast(_("%(count)s play(s) from the dry run will be checked and sent with the next poll.", { count: data.queued }), "success")
     else showToast(_("The plays from the dry run stay unsent."), "info")
   } catch (e) {
     showToast(e.message, "error")
   }
-  if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
+  refreshScrobblerIfShown()
 }
 
-export async function scrobblerReset() {
+export function scrobblerReset() {
   const forget = _("This forgets the history snapshot and every recorded decision, including the ledger of plays already scrobbled.")
-  const after = _("The next poll takes a new snapshot and detects nothing. Scrobbles already sent are not touched.")
-  const ok = await confirmDialog({
-    title: _("Start over?"),
-    message: `${forget} ${after}`,
-    confirmLabel: _("Start over"),
+  const next = _("The next poll takes a new snapshot and detects nothing. Scrobbles already sent are not touched.")
+  return confirmAndRun({
+    confirm: { title: _("Start over?"), message: `${forget} ${next}`, confirmLabel: _("Start over") },
+    run: () => fetchJson("/api/scrobbler/reset", { method: "POST" }),
+    done: _("Scrobbler reset. The next poll takes a new snapshot."),
+    after: () => {
+      currentPage = 0
+      return loadScrobblerData()
+    },
+    failed: e => _("Could not reset the scrobbler: %(error)s", { error: e.message }),
   })
-  if (!ok) return
-  try {
-    await fetchJson("/api/scrobbler/reset", { method: "POST" })
-  } catch (e) {
-    showToast(_("Could not reset the scrobbler: %(error)s", { error: e.message }), "error")
-    return
-  }
-  showToast(_("Scrobbler reset. The next poll takes a new snapshot."), "success")
-  currentPage = 0
-  await loadScrobblerData()
 }
 
 function fieldValue(id) {
@@ -408,16 +425,15 @@ function authView(status, source, inForm) {
     return { state: "valid", connected: true, label: _("Connected as %(user)s", { user: conn.user || user }) }
   }
   if (source === "listenbrainz") return { state: "missing", connected: false, label: _("Not connected: paste your user token") }
-  const hasSecret = source !== "lastfm" || (inForm ? Boolean(fieldValue("AUDIOSCROBBLER_API_SECRET")) : status.has_secret)
+  const hasSecret = !SOURCES[source]?.needs_secret || (inForm ? Boolean(fieldValue("AUDIOSCROBBLER_API_SECRET")) : status.has_secret)
   return { state: "missing", connected: false, label: hasSecret ? _("Not connected") : _("Not connected: the API secret is missing") }
 }
 
 function renderAuthStatus(status) {
   if (status.source) sourceStatus = status
   if (status.connections) lastAuthStatus = status
-  for (const el of document.querySelectorAll("[data-source-name]")) {
-    if (!el.closest("#setupModal, #settingsForm")) el.textContent = sourceLabel()
-  }
+  // Setup and Settings name the source picked in their forms.
+  fillSourceNames(document, sourceStatus.source, "#setupModal, #settingsForm")
   if (!lastAuthStatus) return
   for (const el of document.querySelectorAll("[data-scrobbler-auth-status]")) {
     const view = authView(lastAuthStatus, sourceFor(el), Boolean(el.closest("#settingsForm")))
@@ -443,10 +459,8 @@ export async function refreshScrobblerAuthStatus() {
 }
 
 function stopAuthPolling() {
-  if (authPollTimer) {
-    clearTimeout(authPollTimer)
-    authPollTimer = null
-  }
+  authPoll?.abort()
+  authPoll = null
 }
 
 function showAuthSteps(container, html) {
@@ -461,58 +475,50 @@ export async function scrobblerConnect(el) {
   const input = el.dataset.secretInput ? document.getElementById(el.dataset.secretInput) : null
   const secret = input?.value?.trim() || ""
   stopAuthPolling()
-  el.disabled = true
-  try {
-    const data = await fetchJson("/api/scrobbler/auth/start", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ api_secret: secret, source: sourceFor(el) }),
-    })
-    refreshScrobblerAuthStatus()
-    showAuthSteps(
-      container,
-      `<ol>
-        <li>${escapeHtml(_("Open %(source)s and allow access for this app:", { source: data.source_label }))} <a href="${escapeHtml(data.auth_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(_("Approve on %(source)s", { source: data.source_label }))}</a></li>
-        <li>${escapeHtml(_("Come back here: the connection completes by itself once you approved."))}</li>
-      </ol>`,
-    )
-    waitForApproval(container, data.token, 0)
-  } catch (e) {
-    showToast(e.message, "error")
-    showAuthSteps(container, "")
-  } finally {
-    el.disabled = false
-  }
+  await withButtonLoading(el, null, async () => {
+    try {
+      const data = await jsonRequest("POST", "/api/scrobbler/auth/start", { api_secret: secret, source: sourceFor(el) })
+      refreshScrobblerAuthStatus()
+      showAuthSteps(
+        container,
+        `<ol>
+          <li>${escapeHtml(_("Open %(source)s and allow access for this app:", { source: data.source_label }))} <a href="${escapeHtml(data.auth_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(_("Approve on %(source)s", { source: data.source_label }))}</a></li>
+          <li>${escapeHtml(_("Come back here: the connection completes by itself once you approved."))}</li>
+        </ol>`,
+      )
+      waitForApproval(container, data.token)
+    } catch (e) {
+      showToast(e.message, "error")
+      showAuthSteps(container, "")
+    }
+  })
 }
 
-function waitForApproval(container, token, attempt) {
-  if (attempt >= AUTH_POLL_MAX) {
-    showAuthSteps(container, `<p class="text-muted">${escapeHtml(_("No approval received. Click Connect to try again."))}</p>`)
-    return
-  }
-  authPollTimer = setTimeout(async () => {
-    try {
-      const { status, data } = await fetchJson(
-        "/api/scrobbler/auth/finish",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        },
-        { withStatus: true },
-      )
-      if (status === 202) {
-        waitForApproval(container, token, attempt + 1)
-        return
+/** Ask the server whether the source approved the app (202: not yet), until it did or the wait ends. */
+async function waitForApproval(container, token) {
+  const poll = new AbortController()
+  authPoll = poll
+  try {
+    const data = await pollUntil(
+      async () => {
+        const { status, data } = await jsonRequest("POST", "/api/scrobbler/auth/finish", { token }, { withStatus: true })
+        return status === 202 ? null : data
+      },
+      { intervalMs: AUTH_POLL_MS, tries: AUTH_POLL_MAX, delayFirst: true, signal: poll.signal },
+    )
+    if (!data) {
+      if (!poll.signal.aborted) {
+        showAuthSteps(container, `<p class="text-muted">${escapeHtml(_("No approval received. Click Connect to try again."))}</p>`)
       }
-      showAuthSteps(container, "")
-      showToast(_("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user }), "success")
-      await refreshScrobblerAuthStatus()
-    } catch (e) {
-      showAuthSteps(container, "")
-      showToast(e.message, "error")
+      return
     }
-  }, AUTH_POLL_MS)
+    showAuthSteps(container, "")
+    showToast(_("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user }), "success")
+    await refreshScrobblerAuthStatus()
+  } catch (e) {
+    showAuthSteps(container, "")
+    showToast(e.message, "error")
+  }
 }
 
 export async function scrobblerConnectToken(el) {
@@ -524,35 +530,30 @@ export async function scrobblerConnectToken(el) {
     return
   }
   const userInput = el.dataset.userInput ? document.getElementById(el.dataset.userInput) : null
-  el.disabled = true
-  try {
-    const data = await fetchJson("/api/scrobbler/auth/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(userInput ? { token, user: userInput.value.trim() } : { token }),
-    })
-    if (input) input.value = ""
-    // Show the new connection at once; the status from the server below confirms it.
-    if (lastAuthStatus?.connections) lastAuthStatus.connections.listenbrainz = { connected: true, user: data.user }
-    if (userInput && data.filled_user) {
-      userInput.value = data.user
-      userInput.dispatchEvent(new Event("input", { bubbles: true }))
+  await withButtonLoading(el, null, async () => {
+    try {
+      const data = await jsonRequest("POST", "/api/scrobbler/auth/token", userInput ? { token, user: userInput.value.trim() } : { token })
+      if (input) input.value = ""
+      // Show the new connection at once; the status from the server below confirms it.
+      if (lastAuthStatus?.connections) lastAuthStatus.connections.listenbrainz = { connected: true, user: data.user }
+      if (userInput && data.filled_user) {
+        userInput.value = data.user
+        userInput.dispatchEvent(new Event("input", { bubbles: true }))
+      }
+      const inForm = Boolean(el.closest("#settingsForm"))
+      const unsaved = inForm && (data.filled_user || sourceFor(el) !== sourceStatus.source)
+      const connected = _("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user })
+      showToast(unsaved ? `${connected}. ${_("Save the settings to use this listen source and username.")}` : connected, "success")
+      await refreshScrobblerAuthStatus()
+    } catch (e) {
+      showToast(e.message, "error")
     }
-    const inForm = Boolean(el.closest("#settingsForm"))
-    const unsaved = inForm && (data.filled_user || sourceFor(el) !== sourceStatus.source)
-    const connected = _("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user })
-    showToast(unsaved ? `${connected}. ${_("Save the settings to use this listen source and username.")}` : connected, "success")
-    await refreshScrobblerAuthStatus()
-  } catch (e) {
-    showToast(e.message, "error")
-  } finally {
-    el.disabled = false
-  }
+  })
 }
 
 export async function scrobblerDisconnect(el) {
   const sourceName = sourceFor(el)
-  const source = SOURCE_LABELS[sourceName] || sourceLabel()
+  const source = sourceLabel(sourceName)
   const token = sourceName === "listenbrainz"
   const removed = token
     ? _("The token is removed from .env and live scrobbling stops.")
@@ -560,25 +561,23 @@ export async function scrobblerDisconnect(el) {
   const revoke = token
     ? _("To revoke it completely, also reset the token on listenbrainz.org/settings.")
     : _("To revoke the access completely, also remove the app in your account settings on %(source)s.", { source })
-  const ok = await confirmDialog({
-    title: _("Disconnect %(source)s?", { source }),
-    message: `${removed} ${revoke}`,
-    confirmLabel: _("Disconnect"),
+  await confirmAndRun({
+    confirm: { title: _("Disconnect %(source)s?", { source }), message: `${removed} ${revoke}`, confirmLabel: _("Disconnect") },
+    run: () => jsonRequest("POST", "/api/scrobbler/auth/disconnect", { source: sourceName }),
+    done: _("Disconnected from %(source)s", { source }),
+    after: () => {
+      stopAuthPolling()
+      return refreshScrobblerAuthStatus()
+    },
+    failed: e => _("Could not disconnect: %(error)s", { error: e.message }),
   })
-  if (!ok) return
-  try {
-    await fetchJson("/api/scrobbler/auth/disconnect", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ source: sourceName }),
-    })
-  } catch (e) {
-    showToast(_("Could not disconnect: %(error)s", { error: e.message }), "error")
-    return
-  }
-  stopAuthPolling()
-  showToast(_("Disconnected from %(source)s", { source }), "success")
-  await refreshScrobblerAuthStatus()
+}
+
+loadWhenShown("scrobbler", loadScrobblerData)
+
+/** Load the scrobbler's status and plays again, when its tab is the one shown. */
+export function refreshScrobblerIfShown() {
+  if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
 }
 
 export function initScrobbler() {
@@ -592,7 +591,7 @@ export function initScrobbler() {
     })
   }
   onEvent("scrobbler_changed", () => {
-    if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
+    refreshScrobblerIfShown()
   })
-  if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
+  refreshScrobblerIfShown()
 }

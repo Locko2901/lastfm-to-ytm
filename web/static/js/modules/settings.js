@@ -1,25 +1,44 @@
+import { renderAppriseList } from "./apprise.js"
 import { confirmDialog } from "./confirm.js"
-import { applyCustomTheme, loadCustomTheme, onParentThemeChanged, setCustomEnabled } from "./customTheme.js"
-import { refreshHistoryPanelState } from "./history.js"
+import { renderExportFormatsSettings } from "./customExport.js"
+import {
+  applyCustomTheme,
+  DEFAULT_THEME,
+  getCurrentParent,
+  loadCustomTheme,
+  onCustomThemeImportChange,
+  onParentThemeChanged,
+  setCustomEnabled,
+  THEME_KEY,
+} from "./customTheme.js"
+import { dbDataManager, dbSizeKb } from "./dataImport.js"
+import { historyData, refreshHistoryPanelState } from "./history.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { refreshNotices } from "./notices.js"
-import { loadScrobblerData, offerDryRunPlays, refreshScrobblerAuthStatus, rerenderScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
+import { fillSourceNames, offerDryRunPlays, refreshScrobblerAuthStatus, refreshScrobblerIfShown, rerenderScrobblerAuthStatus } from "./scrobbler.js"
 import { setTabVisibility } from "./tabs.js"
 import { enhanceTips } from "./tips.js"
 import { closeRichTip } from "./tooltips.js"
 import {
-  bindFileDropzone,
   escapeHtml,
   fetchJson,
+  fetchOk,
+  fetchSchedulerStatus,
   formatDateTime,
   getDateTimePrefs,
   insertBanner,
   invalidateSettingsCache,
-  readJsonFile,
+  jsonRequest,
+  pollUntil,
   removeBanner,
+  restartNowPlaying,
+  sendTestNotification,
+  showAutoSyncIndicator,
   showToast,
-  updateAutoSyncIndicator,
+  storageGet,
+  storageSet,
+  withButtonLoading,
 } from "./utils.js"
 
 const UI_RELOAD_SETTINGS = ["USE_24_HOUR_CLOCK", "DATE_FORMAT"]
@@ -38,12 +57,9 @@ function readFormSettings(form) {
   return out
 }
 
-export async function loadSettings() {
+async function loadSettings() {
   try {
-    const response = await fetch("/api/settings")
-    if (!response.ok) throw new Error(_("Failed to load settings"))
-
-    const settings = await response.json()
+    const settings = await fetchJson("/api/settings")
 
     for (const [key, value] of Object.entries(settings)) {
       const input = document.getElementById(key)
@@ -67,13 +83,13 @@ export async function loadSettings() {
     showFormSource()
     const themeSelect = document.getElementById("theme-select")
     if (themeSelect) {
-      themeSelect.value = localStorage.getItem("ytm-theme") || "dark"
+      themeSelect.value = getCurrentParent()
     }
 
     refreshHistoryBackfillVisibility()
     refreshLocalHistoryVisibility()
-    if (window._renderAppriseList) window._renderAppriseList()
-    if (window._renderExportFormatsSettings) window._renderExportFormatsSettings()
+    renderAppriseList()
+    renderExportFormatsSettings()
     refreshScrobblerAuthStatus()
 
     const form = document.getElementById("settingsForm")
@@ -95,7 +111,7 @@ function reportFirstInvalidField(form) {
   return true
 }
 
-export async function saveSettings(event) {
+async function saveSettings(event) {
   event.preventDefault()
 
   const form = document.getElementById("settingsForm")
@@ -125,21 +141,12 @@ export async function saveSettings(event) {
   }
 
   try {
-    const response = await fetch("/api/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
-
-    const saved = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(saved.error || _("Failed to save settings"))
+    const saved = await jsonRequest("POST", "/api/settings", payload, { fallback: _("Failed to save settings") })
 
     invalidateSettingsCache()
     window._originalSettings = { ...settings }
 
-    if (window.restartNowPlaying) {
-      window.restartNowPlaying()
-    }
+    restartNowPlaying()
 
     if (changedSettings.includes("HISTORY_DB_ENABLED")) {
       setTabVisibility("history", settings.HISTORY_DB_ENABLED)
@@ -158,11 +165,13 @@ export async function saveSettings(event) {
     // The page behind the open dialog follows what was saved.
     if (settings.SCROBBLE_SOURCE) document.body.dataset.listenSource = settings.SCROBBLE_SOURCE
     refreshScrobblerAuthStatus()
-    if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
+    refreshScrobblerIfShown()
     refreshNotices()
     // A saved schedule applies at once: the header's indicator and the next run follow it.
-    updateAutoSyncIndicator()
-    loadSchedulerStatus()
+    fetchSchedulerStatus().then(status => {
+      showAutoSyncIndicator(status)
+      if (status) showSchedulerStatus(status)
+    })
 
     if (changedSettings.includes("DISPLAY_TIPS")) {
       document.body.classList.toggle("tips-hidden", !settings.DISPLAY_TIPS)
@@ -186,7 +195,7 @@ export async function saveSettings(event) {
       await offerDryRunPlays()
     }
   } catch (error) {
-    showToast(error.message || _("Failed to save settings"), "error")
+    showToast(error.message, "error")
   }
 }
 
@@ -223,7 +232,7 @@ function showRestartBanner() {
       </svg>
       <span>${_("Settings saved. Restart the server to apply changes.")}</span>
       <button class="btn btn-sm btn-primary" data-action="restartServer">${_("Restart Now")}</button>
-      <button class="auth-banner-close" data-action="dismissRestartBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="auth-banner-close" data-action="dismissRestartBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -247,7 +256,7 @@ function showReloadBanner() {
       </svg>
       <span>${_("Display settings changed. Reload the page to update.")}</span>
       <button class="btn btn-sm btn-primary" data-action="reloadPage">${_("Reload")}</button>
-      <button class="auth-banner-close" data-action="dismissReloadBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="auth-banner-close" data-action="dismissReloadBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -262,9 +271,7 @@ let _envUpdateBannerDismissed = false
 export async function checkEnvCompleteness() {
   if (_envUpdateBannerDismissed) return
   try {
-    const resp = await fetch("/api/settings/completeness")
-    if (!resp.ok) return
-    const info = await resp.json()
+    const info = await fetchJson("/api/settings/completeness")
     if (info.example_present === false && info.env_present) {
       showExampleMissingBanner(info.download || {})
     } else if (info.missing_count > 0) {
@@ -289,7 +296,7 @@ function showMissingSettingsBanner(count) {
       </svg>
       <span>${_("Your configuration is missing %(count)s new setting(s) from a recent update.", { count })}</span>
       <button class="btn btn-sm btn-primary" data-action="importMissingSettings">${_("Import defaults")}</button>
-      <button class="auth-banner-close" data-action="dismissEnvUpdateBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="auth-banner-close" data-action="dismissEnvUpdateBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -310,7 +317,7 @@ function showExampleMissingBanner(download) {
       </svg>
       <span>${_("The .env.example template is missing. Re-download it for your version to enable default imports.")}${link}</span>
       <button class="btn btn-sm btn-primary" data-action="downloadEnvExample">${_("Download template")}</button>
-      <button class="auth-banner-close" data-action="dismissEnvUpdateBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="auth-banner-close" data-action="dismissEnvUpdateBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -323,9 +330,7 @@ export function dismissEnvUpdateBanner() {
 
 export async function importMissingSettings() {
   try {
-    const resp = await fetch("/api/settings/reconcile", { method: "POST" })
-    const data = await resp.json()
-    if (!resp.ok) throw new Error(data.error || _("Failed to import settings"))
+    const data = await fetchJson("/api/settings/reconcile", { method: "POST" }, { fallback: _("Failed to import settings") })
     removeBanner("envUpdateBanner")
     const count = Array.isArray(data.imported) ? data.imported.length : 0
     if (data.backup) {
@@ -336,20 +341,18 @@ export async function importMissingSettings() {
     await loadSettings()
     showRestartBanner()
   } catch (error) {
-    showToast(error.message || _("Failed to import settings"), "error")
+    showToast(error.message, "error")
   }
 }
 
 export async function downloadEnvExample() {
   try {
-    const resp = await fetch("/api/settings/download-example", { method: "POST" })
-    const data = await resp.json()
-    if (!resp.ok) throw new Error(data.error || _("Could not download .env.example"))
+    await fetchJson("/api/settings/download-example", { method: "POST" }, { fallback: _("Could not download .env.example") })
     removeBanner("envUpdateBanner")
     showToast(_("Downloaded the latest .env.example template."), "success")
     await checkEnvCompleteness()
   } catch (error) {
-    showToast(error.message || _("Could not download .env.example"), "error")
+    showToast(error.message, "error")
   }
 }
 
@@ -360,21 +363,7 @@ export async function testWebhook() {
     showToast(_("Enter a webhook URL first"), "warning")
     return
   }
-  try {
-    const resp = await fetch("/api/webhook/test", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
-    })
-    const data = await resp.json()
-    if (resp.ok) {
-      showToast(_("Test webhook sent successfully!"), "success")
-    } else {
-      showToast(data.error || _("Webhook test failed"), "error")
-    }
-  } catch (_error) {
-    showToast(_("Webhook test failed"), "error")
-  }
+  await sendTestNotification("/api/webhook/test", { url }, { sent: _("Test webhook sent successfully!"), failed: _("Webhook test failed") })
 }
 
 const RESTART_POLL_MS = 1000
@@ -386,12 +375,8 @@ async function runningWork() {
   return { sync: Boolean(sync.running), poll: Boolean(scrobbler.polling) }
 }
 
-function setRestarting(btn, on) {
-  if (btn) {
-    if (on) btn.dataset.label = btn.textContent
-    btn.disabled = on
-    btn.textContent = on ? _("Restarting...") : btn.dataset.label || _("Restart Now")
-  }
+/** The page while the server restarts: the note next to the button, and the page dimmed. */
+function showRestarting(btn, on) {
   const state = btn?.closest(".form-group, .auth-banner-content")?.querySelector("[data-restart-state]")
   if (state) state.hidden = !on
   document.body.classList.toggle("server-restarting", on)
@@ -416,52 +401,47 @@ export async function restartServer(el) {
   })
   if (!ok) return
 
-  setRestarting(btn, true)
-  let data
-  try {
-    const response = await fetch("/api/restart", { method: "POST" })
-    data = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(data.error || _("Failed to restart server"))
-  } catch (error) {
-    showToast(error.message || _("Failed to restart server"), "error")
-    setRestarting(btn, false)
-    return
-  }
-  showToast(_("Server restarting..."), "info")
-  waitForRestart(data.instance, btn)
-}
-
-/** Reload once a server process other than ``oldInstance`` answers (the old one may still finish its requests). */
-function waitForRestart(oldInstance, btn) {
-  const deadline = Date.now() + RESTART_WAIT_MS
-  const poll = async () => {
+  showRestarting(btn, true)
+  await withButtonLoading(btn, _("Restarting..."), async () => {
+    let data
     try {
-      const response = await fetch("/api/healthz", { cache: "no-store" })
-      if (response.ok) {
-        const data = await response.json().catch(() => ({}))
-        if (!oldInstance || (data.instance && data.instance !== oldInstance)) {
-          window.location.reload()
-          return
-        }
-      }
-    } catch (_e) {}
-    if (Date.now() < deadline) {
-      setTimeout(poll, RESTART_POLL_MS)
-    } else {
-      setRestarting(btn, false)
-      showToast(_("Server may have restarted. Please refresh manually."), "warning")
+      data = await fetchJson("/api/restart", { method: "POST" }, { fallback: _("Failed to restart server") })
+    } catch (error) {
+      showToast(error.message, "error")
+      return
     }
-  }
-  setTimeout(poll, RESTART_POLL_MS)
+    showToast(_("Server restarting..."), "info")
+    if (await newServerAnswers(data.instance)) {
+      window.location.reload()
+      // The page goes away: the button stays as it is until then.
+      await new Promise(() => {})
+    }
+    showToast(_("Server may have restarted. Please refresh manually."), "warning")
+  })
+  showRestarting(btn, false)
 }
 
-const THEME_STORAGE_KEY = "ytm-theme"
-const DEFAULT_THEME = "dark"
+/** Whether a server process other than ``oldInstance`` answers within the wait (the old one may still finish its requests). */
+function newServerAnswers(oldInstance) {
+  return pollUntil(
+    async () => {
+      try {
+        const response = await fetchOk("/api/healthz", { cache: "no-store" })
+        const data = await response.json().catch(() => ({}))
+        return !oldInstance || (data.instance && data.instance !== oldInstance)
+      } catch (_e) {
+        return false
+      }
+    },
+    { intervalMs: RESTART_POLL_MS, deadlineMs: RESTART_WAIT_MS, delayFirst: true },
+  )
+}
+
 const LOCALE_COOKIE = "ytm-locale"
 const DEFAULT_LOCALE = "en"
 
 export function initTheme() {
-  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || DEFAULT_THEME
+  const savedTheme = getCurrentParent()
   applyTheme(savedTheme)
 
   const themeSelect = document.getElementById("theme-select")
@@ -486,7 +466,7 @@ export function initTheme() {
 }
 
 function applyTheme(theme) {
-  if (theme === "dark" || theme === DEFAULT_THEME) {
+  if (theme === DEFAULT_THEME) {
     document.documentElement.removeAttribute("data-theme")
   } else {
     document.documentElement.setAttribute("data-theme", theme)
@@ -494,7 +474,7 @@ function applyTheme(theme) {
 }
 
 function saveTheme(theme) {
-  localStorage.setItem(THEME_STORAGE_KEY, theme)
+  storageSet(THEME_KEY, theme)
 }
 
 function initLocale() {
@@ -531,12 +511,12 @@ export function initSettings() {
   initSourceSelect()
   initHistoryDbToggle()
   initLocalHistoryToggle()
-  initLocalHistoryImportDropzone()
+  localHistoryData.bindDropzone()
   loadSchedulerStatus()
 
   const importInput = document.getElementById("customThemeImportInput")
   if (importInput) {
-    importInput.addEventListener("change", e => window.onCustomThemeImportChange?.(e))
+    importInput.addEventListener("change", onCustomThemeImportChange)
   }
 }
 
@@ -566,9 +546,9 @@ function initSettingsNav() {
 const SETTINGS_COLLAPSE_KEY = "ytm-settings-collapsed"
 
 function loadCollapsedSections() {
+  const raw = storageGet(SETTINGS_COLLAPSE_KEY)
+  if (!raw) return new Set()
   try {
-    const raw = localStorage.getItem(SETTINGS_COLLAPSE_KEY)
-    if (!raw) return new Set()
     const parsed = JSON.parse(raw)
     return new Set(Array.isArray(parsed) ? parsed : [])
   } catch (_e) {
@@ -577,9 +557,7 @@ function loadCollapsedSections() {
 }
 
 function saveCollapsedSections(collapsed) {
-  try {
-    localStorage.setItem(SETTINGS_COLLAPSE_KEY, JSON.stringify([...collapsed]))
-  } catch (_e) {}
+  storageSet(SETTINGS_COLLAPSE_KEY, JSON.stringify([...collapsed]))
 }
 
 const CHEVRON_SVG = `<svg class="settings-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`
@@ -700,9 +678,7 @@ export function watchConditional(root, after) {
 function showFormSource() {
   const select = document.getElementById("SCROBBLE_SOURCE")
   if (!select) return
-  for (const el of document.querySelectorAll("#settingsForm [data-source-name]")) {
-    el.textContent = SOURCE_LABELS[select.value] || select.value
-  }
+  fillSourceNames(document.getElementById("settingsForm"), select.value)
   rerenderScrobblerAuthStatus()
 }
 
@@ -722,7 +698,7 @@ function refreshHistoryBackfillVisibility() {
   backfillSection.style.display = checkbox.checked ? "" : "none"
   const dataMgmtGroup = document.getElementById("historyDataMgmtGroup")
   if (dataMgmtGroup) dataMgmtGroup.style.display = checkbox.checked ? "" : "none"
-  if (checkbox.checked) loadHistoryDbSize()
+  if (checkbox.checked) historyData.loadStatus()
 }
 
 function initHistoryDbToggle() {
@@ -747,154 +723,43 @@ function refreshLocalHistoryVisibility() {
   loadLocalHistoryStatus()
 }
 
-async function loadLocalHistoryStatus() {
-  const el = document.getElementById("localHistoryStatus")
-  if (!el) return
-  const checkbox = document.getElementById("USE_LOCAL_HISTORY_DB")
-  if (checkbox && !checkbox.checked) {
-    el.textContent = ""
-    return
-  }
-  try {
-    const r = await fetch("/api/listen-history/status")
-    if (!r.ok) return
-    const data = await r.json()
-    if (!data.enabled) {
-      el.textContent = _("Not yet synced: run a sync to build the local history database.")
-      return
-    }
-    const kb = data.db_size_bytes != null ? (data.db_size_bytes / 1024).toFixed(1) : "?"
-    const tracks = data.total_tracks ?? 0
-    const plays = data.total_plays ?? 0
-    if (tracks === 0) {
-      el.textContent = _("Not yet synced: run a sync to build the local history database.")
-    } else {
-      el.textContent = `${tracks} ${_("unique tracks")} \u00b7 ${plays} ${_("plays")} \u00b7 ${kb} KB`
-    }
-  } catch (_e) {}
-}
+/** The local history database's data dialog and its status line. */
+export const localHistoryData = dbDataManager({
+  ids: { modal: "localHistoryDataModal", status: "localHistoryStatus", import: "local-history-import" },
+  exportUrl: "/api/listen-history/export",
+  importUrl: "/api/listen-history/import",
+  clearUrl: "/api/listen-history/clear",
+  statusUrl: "/api/listen-history/status",
+  counts: data => [[_("Tracks"), Array.isArray(data?.scrobbles) ? data.scrobbles.length : 0]],
+  texts: {
+    status: data =>
+      data.enabled && data.total_tracks
+        ? `${data.total_tracks} ${_("unique tracks")} \u00b7 ${data.total_plays ?? 0} ${_("plays")} \u00b7 ${dbSizeKb(data.db_size_bytes)}`
+        : _("Not yet synced: run a sync to build the local history database."),
+    imported: data => `${_("Imported:")} ${data.imported} ${_("tracks")}`,
+    clear: _("Clear Local History"),
+    clearQuestion: _(
+      "This permanently deletes all locally stored scrobbles and resets the sync watermark. The next sync will read your full listening history again. Continue?",
+    ),
+    cleared: _("Local history cleared"),
+    clearFailed: _("Failed to clear the local history"),
+  },
+  after: () => loadLocalHistoryStatus(),
+})
 
-export function clearLocalHistory() {
-  showModal("clearLocalHistoryModal")
-}
-
-export async function confirmClearLocalHistory() {
-  closeModal("clearLocalHistoryModal")
-  try {
-    const r = await fetch("/api/listen-history/clear", { method: "POST" })
-    if (!r.ok) {
-      const data = await r.json()
-      throw new Error(data.error || _("Failed to clear the local history"))
-    }
-    showToast(_("Local history cleared"), "success")
-    loadLocalHistoryStatus()
-  } catch (e) {
-    showToast(e.message || _("Failed to clear the local history"), "error")
-  }
-}
-
-export function localHistoryExport() {
-  window.location.href = "/api/listen-history/export"
-}
-
-export function showLocalHistoryDataModal() {
-  pendingLocalHistoryImportFile = null
-  const preview = document.getElementById("local-history-import-preview")
-  if (preview) preview.style.display = "none"
-  const dropzone = document.getElementById("local-history-import-dropzone")
-  if (dropzone) dropzone.classList.remove("dragover")
-  showModal("localHistoryDataModal")
-}
-
-let pendingLocalHistoryImportFile = null
-let _historyDropzoneInited = false
-
-export function initLocalHistoryImportDropzone() {
-  if (_historyDropzoneInited) return
-  const dropzone = document.getElementById("local-history-import-dropzone")
-  const fileInput = document.getElementById("local-history-import-file-input")
-  if (!dropzone || !fileInput) return
-  _historyDropzoneInited = true
-
-  bindFileDropzone(dropzone, fileInput, _previewLocalHistoryImportFile)
-}
-
-function _previewLocalHistoryImportFile(file) {
-  readJsonFile(file, data => {
-    const count = Array.isArray(data?.scrobbles) ? data.scrobbles.length : 0
-    pendingLocalHistoryImportFile = file
-    const statsEl = document.getElementById("local-history-import-stats")
-    if (statsEl) {
-      statsEl.innerHTML = `
-        <p><strong>${escapeHtml(file.name)}</strong></p>
-        <p>${_("Tracks")}: <strong>${count}</strong></p>
-      `
-    }
-    const preview = document.getElementById("local-history-import-preview")
-    if (preview) preview.style.display = ""
-  })
-}
-
-export async function confirmLocalHistoryImportMerge() {
-  await submitLocalHistoryImport("merge")
-}
-
-export async function confirmLocalHistoryImportReplace() {
-  await submitLocalHistoryImport("replace")
-}
-
-async function submitLocalHistoryImport(mode) {
-  const file = pendingLocalHistoryImportFile
-  if (!file) return
-  try {
-    const fd = new FormData()
-    fd.append("file", file)
-    fd.append("mode", mode)
-    const r = await fetch("/api/listen-history/import", { method: "POST", body: fd })
-    const data = await r.json()
-    if (!r.ok) {
-      throw new Error(data.error || _("Import failed"))
-    }
-    showToast(`${_("Imported:")} ${data.imported} ${_("tracks")}`, "success")
-    pendingLocalHistoryImportFile = null
-    const preview = document.getElementById("local-history-import-preview")
-    if (preview) preview.style.display = "none"
-    closeModal("localHistoryDataModal")
-    loadLocalHistoryStatus()
-  } catch (e) {
-    showToast(e.message || _("Import failed"), "error")
-  }
-}
-
-async function loadHistoryDbSize() {
-  const el = document.getElementById("historyDbStatus")
-  if (!el) return
-  try {
-    const r = await fetch("/api/history/status")
-    if (!r.ok) return
-    const data = await r.json()
-    if (!data.enabled) {
-      el.textContent = ""
-      return
-    }
-    const kb = data.db_size_bytes != null ? (data.db_size_bytes / 1024).toFixed(1) : "?"
-    const tracks = data.total_tracks ?? 0
-    const syncs = data.total_syncs ?? 0
-    el.textContent = `${tracks} ${_("lookups")} \u00b7 ${syncs} ${_("syncs")} \u00b7 ${kb} KB`
-  } catch (_e) {}
+/** The local history's status line, while the setting is on. */
+function loadLocalHistoryStatus() {
+  if (document.getElementById("USE_LOCAL_HISTORY_DB")?.checked === false) localHistoryData.showStatus(null)
+  else return localHistoryData.loadStatus()
 }
 
 export async function loadSchedulerStatus() {
-  try {
-    const response = await fetch("/api/scheduler/status")
-    if (!response.ok) return
-
-    const status = await response.json()
-    await updateSchedulerUI(status)
-  } catch (_error) {}
+  const status = await fetchSchedulerStatus()
+  if (status) await showSchedulerStatus(status)
 }
 
-async function updateSchedulerUI(status) {
+/** Settings' scheduler status and next run, for the scheduler's ``status``. */
+async function showSchedulerStatus(status) {
   const statusDiv = document.getElementById("schedulerStatus")
   const nextRunInfo = document.getElementById("nextRunInfo")
   const nextRunTime = document.getElementById("nextRunTime")

@@ -4,9 +4,11 @@ import { invalidateTagSuggestions, setTagInputValue } from "./tagInput.js"
 import {
   bindFileDropzone,
   escapeHtml,
+  fetchJson,
   formatDateTime,
   getDateTimePrefs,
   isSuccessRedirect,
+  jsonRequest,
   NA,
   orNA,
   postFormData,
@@ -410,7 +412,7 @@ function initOverrideForms() {
         refreshStats()
       })
     } catch (error) {
-      showToast(error.message || _("Failed to save override"), "error")
+      showToast(error.message, "error")
     }
   })
 
@@ -420,7 +422,7 @@ function initOverrideForms() {
     const artist = document.getElementById("add-override-artist").value.trim()
     const title = document.getElementById("add-override-title").value.trim()
     const videoId = document.getElementById("add-override-video-id").value.trim()
-    const reason = document.getElementById("add-override-reason")?.value || "Override via web dashboard"
+    const reason = document.getElementById("add-override-reason")?.value || _("Override via web dashboard")
 
     if (!artist || !title || !videoId) {
       showToast(_("Please fill in all required fields"), "error")
@@ -430,7 +432,7 @@ function initOverrideForms() {
     const submitBtn = this.querySelector('button[type="submit"]')
 
     try {
-      await withButtonLoading(submitBtn, "Saving...", async () => {
+      await withButtonLoading(submitBtn, _("Saving..."), async () => {
         const response = await postFormData("/override", {
           artist,
           title,
@@ -610,9 +612,7 @@ export function showExportImportModal() {
 
 export async function exportData(type = "all") {
   try {
-    const resp = await fetch(`/export?type=${encodeURIComponent(type)}`)
-    if (!resp.ok) throw new Error(_("Export failed"))
-    const data = await resp.json()
+    const data = await fetchJson(`/export?type=${encodeURIComponent(type)}`, {}, { fallback: _("Export failed") })
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")
@@ -622,7 +622,7 @@ export async function exportData(type = "all") {
     URL.revokeObjectURL(url)
     showToast(_("Export downloaded"), "success")
   } catch (error) {
-    showToast(error.message || _("Export failed"), "error")
+    showToast(error.message, "error")
   }
 }
 
@@ -657,13 +657,7 @@ export async function confirmImport() {
   const btn = document.getElementById("import-confirm-btn")
   try {
     await withButtonLoading(btn, _("Importing..."), async () => {
-      const resp = await fetch("/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(_pendingImportData),
-      })
-      const data = await resp.json()
-      if (!resp.ok) throw new Error(data.error || _("Import failed"))
+      const data = await jsonRequest("POST", "/import", _pendingImportData, { fallback: _("Import failed") })
 
       _pendingImportData = null
       document.getElementById("import-preview").style.display = "none"
@@ -682,7 +676,7 @@ export async function confirmImport() {
       refreshStats()
     })
   } catch (error) {
-    showToast(error.message || _("Import failed"), "error")
+    showToast(error.message, "error")
   }
 }
 
@@ -775,9 +769,7 @@ export async function showTrackDetailModal(artist, title, tab) {
   showModal("trackDetailModal")
 
   try {
-    const resp = await fetch(`/api/track-detail?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}`)
-    if (!resp.ok) throw new Error(_("Failed to load details"))
-    const d = await resp.json()
+    const d = await fetchJson(`/api/track-detail?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}`)
     const prefs = await getDateTimePrefs()
 
     document.getElementById("detail-video-id").textContent = d.video_id || NA
@@ -905,9 +897,7 @@ export async function showHistorySyncModal(syncId) {
   showModal("historySyncModal")
 
   try {
-    const resp = await fetch(`/api/history/syncs/${encodeURIComponent(syncId)}`)
-    if (!resp.ok) throw new Error(_("Failed to load sync details"))
-    const sync = await resp.json()
+    const sync = await fetchJson(`/api/history/syncs/${encodeURIComponent(syncId)}`)
     const prefs = await getDateTimePrefs()
     const statusMap = { success: "success", error: "danger" }
     const statusBadge = statusMap[sync.status] ?? "warning"

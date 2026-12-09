@@ -2,9 +2,22 @@ import { checkAuthStatus } from "./auth.js"
 import { onEvent } from "./events.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { refreshScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
+import { fillSourceNames, refreshScrobblerAuthStatus } from "./scrobbler.js"
 import { updateConditional } from "./settings.js"
-import { escapeHtml, formatDateTime, formatRelativeTime, getDateTimePrefs, insertBanner, removeBanner, showToast } from "./utils.js"
+import {
+  escapeHtml,
+  fetchOk,
+  formatDateTime,
+  formatRelativeTime,
+  getDateTimePrefs,
+  insertBanner,
+  jsonBody,
+  removeBanner,
+  showToast,
+  storageGet,
+  storageSet,
+  withButtonLoading,
+} from "./utils.js"
 
 let currentSetupStep = 1
 const totalSetupSteps = 3
@@ -19,9 +32,7 @@ function setupSource() {
 export function refreshSetupSourceFields() {
   const source = setupSource()
   updateConditional(document.getElementById("setupModal"))
-  for (const el of document.querySelectorAll("#setupModal [data-source-name]")) {
-    el.textContent = SOURCE_LABELS[source] || source
-  }
+  fillSourceNames(document.getElementById("setupModal"), source)
 }
 
 function firstSetupInput() {
@@ -126,29 +137,20 @@ export async function setupNextStep() {
     userInput.classList.remove("input-error")
     keyInput.classList.remove("input-error")
 
-    nextBtn.disabled = true
-    nextBtn.textContent = _("Saving...")
-    try {
-      await fetch("/api/setup/init", { method: "POST" })
+    await withButtonLoading(nextBtn, _("Saving..."), async () => {
+      try {
+        await fetch("/api/setup/init", { method: "POST" })
 
-      const response = await fetch("/api/setup/source", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source, username, api_key: apiKey, api_secret: apiSecret }),
-      })
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error)
+        await fetchOk("/api/setup/source", jsonBody("POST", { source, username, api_key: apiKey, api_secret: apiSecret }), {
+          fallback: _("Failed to save the listen source"),
+        })
+        showToast(_("Listen source saved!"), "success")
+        currentSetupStep++
+        updateSetupUI()
+      } catch (error) {
+        showToast(error.message, "error")
       }
-      showToast(_("Listen source saved!"), "success")
-      currentSetupStep++
-      updateSetupUI()
-    } catch (error) {
-      showToast(error.message, "error")
-    } finally {
-      nextBtn.disabled = false
-      nextBtn.textContent = _("Next")
-    }
+    })
   } else if (currentSetupStep === YTM_AUTH_STEP) {
     stopAuthPolling()
     currentSetupStep++
@@ -228,7 +230,7 @@ const AUTH_BANNER_DISMISSED = { missing: "authBannerDismissed", expired: "authEx
 
 export function showAuthRequiredBanner({ expired = false } = {}) {
   const variant = expired ? "expired" : "missing"
-  if (sessionStorage.getItem(AUTH_BANNER_DISMISSED[variant])) return
+  if (storageGet(AUTH_BANNER_DISMISSED[variant], { session: true })) return
   if (document.getElementById("authRequiredBanner")?.dataset.variant === variant) return
   removeBanner("authRequiredBanner")
 
@@ -245,7 +247,7 @@ export function showAuthRequiredBanner({ expired = false } = {}) {
       </svg>
       <span>${message}</span>
       <button class="btn btn-sm btn-primary" data-action="showModal" data-modal="authModal">${_("Set Up Auth")}</button>
-      <button class="auth-banner-close" data-action="dismissAuthBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="auth-banner-close" data-action="dismissAuthBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -255,7 +257,7 @@ export function showAuthRequiredBanner({ expired = false } = {}) {
 export function dismissAuthBanner() {
   const banner = removeBanner("authRequiredBanner")
   if (banner) {
-    sessionStorage.setItem(AUTH_BANNER_DISMISSED[banner.dataset.variant || "missing"], "true")
+    storageSet(AUTH_BANNER_DISMISSED[banner.dataset.variant || "missing"], "true", { session: true })
   }
 }
 
@@ -263,7 +265,7 @@ function followAuthStatus(data) {
   if (data?.valid === false && data.expired) {
     showAuthRequiredBanner({ expired: true })
   } else if (data?.valid) {
-    sessionStorage.removeItem(AUTH_BANNER_DISMISSED.expired)
+    storageSet(AUTH_BANNER_DISMISSED.expired, null, { session: true })
     removeBanner("authRequiredBanner")
   }
 }
@@ -335,7 +337,7 @@ export async function showSyncFailureBanner(data) {
         ${hintHtml}
       </div>
       <button class="btn btn-sm btn-secondary" data-action="showFailureLogModal">${_("View Details")}</button>
-      <button class="failure-banner-close" data-action="dismissSyncFailureBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="failure-banner-close" data-action="dismissSyncFailureBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -387,14 +389,14 @@ export async function showFailureLogModal() {
             <div class="failure-error"></div>
             <div class="failure-hint"></div>
             <div class="failure-traceback-section">
-              <h4>Stack Trace</h4>
+              <h4>${_("Stack Trace")}</h4>
               <pre class="failure-traceback"></pre>
             </div>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-action="closeModal" data-modal="failureLogModal">Close</button>
-          <button type="button" class="btn btn-primary" data-action="dismissAndCloseFailureModal">Dismiss & Close</button>
+          <button type="button" class="btn btn-secondary" data-action="closeModal" data-modal="failureLogModal">${_("Close")}</button>
+          <button type="button" class="btn btn-primary" data-action="dismissAndCloseFailureModal">${escapeHtml(_("Dismiss & Close"))}</button>
         </div>
       </div>
     `
@@ -413,13 +415,13 @@ export async function showFailureLogModal() {
   if (lastFailureData.timestamp) {
     const date = new Date(lastFailureData.timestamp)
     const prefs = await getDateTimePrefs()
-    timeEl.innerHTML = `<strong>Time:</strong> ${formatDateTime(date, prefs)}`
+    timeEl.innerHTML = `<strong>${_("Time:")}</strong> ${formatDateTime(date, prefs)}`
   }
 
-  errorEl.innerHTML = `<strong>Error:</strong> ${escapeHtml(lastFailureData.error || "Unknown error")}`
+  errorEl.innerHTML = `<strong>${_("Error:")}</strong> ${escapeHtml(lastFailureData.error || _("Unknown error"))}`
 
   if (lastFailureData.hint) {
-    hintEl.innerHTML = `<strong>Hint:</strong> ${escapeHtml(lastFailureData.hint)}`
+    hintEl.innerHTML = `<strong>${_("Hint:")}</strong> ${escapeHtml(lastFailureData.hint)}`
     hintEl.style.display = ""
   } else {
     hintEl.style.display = "none"

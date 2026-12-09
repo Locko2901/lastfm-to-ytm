@@ -1,5 +1,5 @@
 import { _ } from "./i18n.js"
-import { escapeHtml } from "./utils.js"
+import { escapeHtml, fetchJson } from "./utils.js"
 
 /**
  * ``load()`` run once and kept. ``get()`` starts it (callers while it runs share the one request) and
@@ -30,8 +30,7 @@ function getSource(url, key) {
   let source = sources.get(url)
   if (!source) {
     source = loadOnce(() =>
-      fetch(url)
-        .then(r => (r.ok ? r.json() : {}))
+      fetchJson(url)
         .then(data => data[key] || [])
         .catch(() => []),
     )

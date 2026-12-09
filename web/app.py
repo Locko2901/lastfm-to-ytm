@@ -18,6 +18,8 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.cache import track_id_key
 from src.envfile import read_env, write_env
+from src.sources import asks_for_api_secret, source_label
+from src.sources.names import SOURCE_NAMES
 from src.ytm import ytm_playlist_url, ytm_watch_url
 
 from .routes import actions_bp, api_bp, auth_bp, events_bp, notifications_bp, scrobbler_bp, sync_bp
@@ -109,7 +111,7 @@ app.jinja_env.globals["tag_sync_frequency_default"] = TAG_SYNC_FREQUENCY_DEFAULT
 
 @app.context_processor
 def inject_globals() -> dict[str, Any]:
-    """Make CSP nonce, locales, JS translations, the browser's switch defaults and the settings' docs links accessible in all templates."""
+    """Make CSP nonce, locales, JS translations, the switch defaults, the source labels and the settings' docs links accessible in all templates."""
     locale_choices = [(code, Locale(code).get_display_name(code) or code) for code in SUPPORTED_LOCALES]
     catalog = get_translations()
     js_translations = {}
@@ -125,6 +127,7 @@ def inject_globals() -> dict[str, Any]:
         "js_translations": js_translations,
         "initial_theme_overrides": load_theme_overrides(),
         "switch_defaults": DASHBOARD_SWITCH_DEFAULTS,
+        "sources": {name: {"label": source_label(name), "needs_secret": asks_for_api_secret(name)} for name in SOURCE_NAMES},
         "setting_docs": setting_docs,
         "playlist_docs": playlist_docs,
         "docs_href": docs_href,

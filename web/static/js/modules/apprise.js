@@ -1,5 +1,5 @@
 import { _ } from "./i18n.js"
-import { escapeHtml, showToast } from "./utils.js"
+import { escapeHtml, sendTestNotification, showToast } from "./utils.js"
 
 let entries = []
 let editingIndex = -1
@@ -175,26 +175,15 @@ export async function appriseTestEntry(index) {
   if (entry) await testUrl(entry.url)
 }
 
-async function testUrl(url) {
-  try {
-    const resp = await fetch("/api/apprise/test", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ urls: url }),
-    })
-    const data = await resp.json()
-    if (resp.ok) {
-      showToast(_("Test notification sent successfully!"), "success")
-    } else {
-      showToast(data.error || _("Apprise test failed"), "error")
-    }
-  } catch (_error) {
-    showToast(_("Apprise test failed"), "error")
-  }
+function testUrl(url) {
+  return sendTestNotification(
+    "/api/apprise/test",
+    { urls: url },
+    { sent: _("Test notification sent successfully!"), failed: _("Apprise test failed") },
+  )
 }
 
 export function initApprise() {
-  window._renderAppriseList = renderAppriseList
   const input = document.getElementById("appriseNewUrl")
   if (input) {
     input.addEventListener("keydown", ev => {

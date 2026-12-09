@@ -1,10 +1,10 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { updateConditional, watchConditional } from "./settings.js"
-import { runSyncCustomPlaylists } from "./sync.js"
+import { onSyncSucceeded, runSyncCustomPlaylists } from "./sync.js"
 import { closeDropdown, closeOnClickOutside, dropdownKeydown, getTagInputValue, loadOnce, makePill, setTagInputValue } from "./tagInput.js"
 import { enhanceTips } from "./tips.js"
-import { refreshPanel, refreshStats, showToast, trackLabel } from "./utils.js"
+import { fetchJson, fetchOk, jsonBody, jsonRequest, refreshPanel, refreshStats, showToast, trackLabel } from "./utils.js"
 
 let playlistsData = []
 const loadedPreviews = new Set()
@@ -19,9 +19,7 @@ function currentSeedMode() {
 /** The seed picker's artists and tracks, loaded once. */
 const seedOptions = loadOnce(async () => {
   try {
-    const response = await fetch("/api/discovery/seed-options")
-    if (!response.ok) throw new Error("failed")
-    return await response.json()
+    return await fetchJson("/api/discovery/seed-options")
   } catch (_error) {
     return { artists: [], tracks: [], source: "" }
   }
@@ -362,7 +360,7 @@ export async function saveCustomPlaylist() {
   }
 
   try {
-    await savePlaylists(updated)
+    await savePlaylists(updated, _("Failed to save custom playlist"))
     playlistsData = updated
     loadedPreviews.clear()
     closeModal("customPlaylistModal")
@@ -370,7 +368,7 @@ export async function saveCustomPlaylist() {
     refreshPanel("custompl")
     refreshStats()
   } catch (err) {
-    showToast(err.message || _("Failed to save custom playlist"), "error")
+    showToast(err.message, "error")
   }
 }
 
@@ -390,15 +388,12 @@ export async function confirmDeletePlaylist() {
   closeModal("deletePlaylistModal")
 
   try {
-    const response = await fetch(`/api/custom-playlists/${index}`, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ delete_from_ytm: deleteFromYtm }),
-    })
-
-    const data = await response.json().catch(() => ({}))
-    // Without the server's error, the toast below says what failed.
-    if (!response.ok) throw new Error(data.error)
+    const data = await jsonRequest(
+      "DELETE",
+      `/api/custom-playlists/${index}`,
+      { delete_from_ytm: deleteFromYtm },
+      { fallback: _("Failed to delete custom playlist") },
+    )
 
     playlistsData = playlistsData.filter((_, i) => i !== index)
     loadedPreviews.clear()
@@ -410,7 +405,7 @@ export async function confirmDeletePlaylist() {
     refreshPanel("custompl")
     refreshStats()
   } catch (err) {
-    showToast(err.message || _("Failed to delete custom playlist"), "error")
+    showToast(err.message, "error")
   } finally {
     pendingDeleteIndex = -1
   }
@@ -418,11 +413,8 @@ export async function confirmDeletePlaylist() {
 
 export async function loadPlaylistsData() {
   try {
-    const response = await fetch("/api/custom-playlists")
-    if (response.ok) {
-      const data = await response.json()
-      playlistsData = data.playlists || []
-    }
+    const data = await fetchJson("/api/custom-playlists")
+    playlistsData = data.playlists || []
   } catch (_error) {
     // silently fail
   }
@@ -447,8 +439,7 @@ export async function togglePlaylistPreview(index) {
   loadedPreviews.add(index)
 
   try {
-    const response = await fetch(`/api/custom-playlists/${index}/tracks`)
-    if (!response.ok) throw new Error("Failed to load")
+    const response = await fetchOk(`/api/custom-playlists/${index}/tracks`)
     preview.innerHTML = await response.text()
   } catch (_error) {
     preview.innerHTML = `<div class="playlist-preview-empty">${_("Failed to load tracks")}</div>`
@@ -539,17 +530,9 @@ async function refreshPreview(index) {
   }
 }
 
-/** Save the custom playlists (the whole list, as the server keeps it); throws with the server's error, if it sent one. */
-async function savePlaylists(playlists = playlistsData) {
-  const response = await fetch("/api/custom-playlists", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ playlists }),
-  })
-  if (!response.ok) {
-    const data = await response.json().catch(() => ({}))
-    throw new Error(data.error)
-  }
+/** Save the custom playlists (the whole list, as the server keeps it); throws with the server's error, else ``fallback``. */
+async function savePlaylists(playlists = playlistsData, fallback = "") {
+  await fetchOk("/api/custom-playlists", jsonBody("POST", { playlists }), { fallback })
 }
 
 export function initCustomPlaylists() {
@@ -579,9 +562,11 @@ export function initCustomPlaylists() {
   if (seedWrapper) closeOnClickOutside(seedPicker, seedWrapper)
 }
 
-export function clearPreviewCache() {
+// A sync changes what the playlists hold: their data and previews load again.
+onSyncSucceeded(() => {
+  loadPlaylistsData()
   loadedPreviews.clear()
-}
+})
 
 export function syncCustomPlaylist(index) {
   const pl = playlistsData[index]

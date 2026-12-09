@@ -1,6 +1,7 @@
-import { confirmAction } from "./confirm.js"
+import { confirmAndRun } from "./confirm.js"
+import { loadWhenShown } from "./filters.js"
 import { _, N_ } from "./i18n.js"
-import { escapeHtml, fetchJson, showToast, ytmPlaylistUrl } from "./utils.js"
+import { escapeHtml, fetchJson, jsonRequest, showToast, ytmPlaylistUrl } from "./utils.js"
 
 const CATEGORY_LABELS = {
   main: N_("Main"),
@@ -96,7 +97,7 @@ export async function discoverPlaylists() {
   }
 }
 
-export async function loadTrackedPlaylists() {
+async function loadTrackedPlaylists() {
   if (state.discovered) {
     render()
     return
@@ -111,53 +112,47 @@ export async function loadTrackedPlaylists() {
   }
 }
 
+loadWhenShown("playlists", loadTrackedPlaylists)
+
 export async function trackSelectedPlaylists() {
   const items = state.candidates.filter(p => state.selected.has(p.id)).map(p => ({ title: p.title, id: p.id }))
   if (items.length === 0) {
     showToast(_("Nothing selected"), "error")
     return
   }
-  try {
-    const data = await fetchJson("/api/playlists/track", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playlists: items }),
-    })
-    for (const p of state.candidates) {
-      if (state.selected.has(p.id)) p.tracked = true
-    }
-    state.selected.clear()
-    render()
-    showToast(_("Tracked %(n)s playlists", { n: data.tracked }))
-  } catch (e) {
-    showToast(e.message, "error")
-  }
+  await confirmAndRun({
+    run: () => jsonRequest("POST", "/api/playlists/track", { playlists: items }),
+    done: data => _("Tracked %(n)s playlists", { n: data.tracked }),
+    after: () => {
+      for (const p of state.candidates) {
+        if (state.selected.has(p.id)) p.tracked = true
+      }
+      state.selected.clear()
+      render()
+    },
+  })
 }
 
-export async function deleteYtmPlaylist(id, name) {
-  if (!(await confirmAction(_("Delete '%(name)s' from YouTube Music? This cannot be undone.", { name })))) return
-  try {
-    await fetchJson("/api/playlists/delete", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, name }),
-    })
-    state.candidates = state.candidates.filter(p => p.id !== id)
-    state.selected.delete(id)
-    render()
-    showToast(_("Deleted"))
-  } catch (e) {
-    showToast(e.message, "error")
-  }
+export function deleteYtmPlaylist(id, name) {
+  return confirmAndRun({
+    confirm: _("Delete '%(name)s' from YouTube Music? This cannot be undone.", { name }),
+    run: () => jsonRequest("DELETE", "/api/playlists/delete", { id, name }),
+    done: _("Deleted"),
+    after: () => {
+      state.candidates = state.candidates.filter(p => p.id !== id)
+      state.selected.delete(id)
+      render()
+    },
+  })
 }
 
-export async function pruneWeeklies() {
-  if (!(await confirmAction(_("Delete old weekly playlists from YouTube Music?")))) return
-  try {
-    const data = await fetchJson("/api/playlists/prune-weeklies", { method: "POST" })
-    showToast(_("Pruned %(n)s playlists", { n: data.deleted.length }))
-    discoverPlaylists()
-  } catch (e) {
-    showToast(e.message, "error")
-  }
+export function pruneWeeklies() {
+  return confirmAndRun({
+    confirm: _("Delete old weekly playlists from YouTube Music?"),
+    run: () => fetchJson("/api/playlists/prune-weeklies", { method: "POST" }),
+    done: data => _("Pruned %(n)s playlists", { n: data.deleted.length }),
+    after: () => {
+      discoverPlaylists()
+    },
+  })
 }

@@ -71,9 +71,15 @@ def source_label(name: str) -> str:
     return caps.label if caps else name
 
 
+def asks_for_api_secret(name: str) -> bool:
+    """Whether the source called ``name`` needs the user's own API secret: Last.fm checks signatures, Libre.fm takes any (it has one built in)."""
+    preset = PRESETS.get(name)
+    return preset is not None and not preset.default_api_secret
+
+
 def needs_api_secret(settings: Settings) -> bool:
-    """Whether the saved source still needs its API secret before it can connect: Last.fm checks signatures, Libre.fm does not."""
-    return settings.scrobble_source == SOURCE_LASTFM and not settings.audioscrobbler_api_secret
+    """Whether the saved source still needs its API secret before it can connect (``asks_for_api_secret``, and none is saved)."""
+    return asks_for_api_secret(settings.scrobble_source) and not settings.audioscrobbler_api_secret
 
 
 def same_account(a: str, b: str) -> bool:
@@ -177,6 +183,7 @@ __all__ = [
     "SubmitOutcome",
     "TokenPending",
     "TooManyListens",
+    "asks_for_api_secret",
     "build_audioscrobbler",
     "build_listenbrainz",
     "build_metadata",

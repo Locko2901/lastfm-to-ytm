@@ -1,5 +1,6 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
+import { showToast } from "./utils.js"
 
 let _resolver = null
 
@@ -60,7 +61,19 @@ export function initConfirm() {
   )
 }
 
-/** Ask to go ahead with ``message``, in the confirm dialog's defaults. */
-export function confirmAction(message) {
-  return confirmDialog({ message })
+/**
+ * Ask first, send the request, say how it went. ``confirm``: the question (a message, or confirmDialog's
+ * options; none asks nothing). ``run``: the request. When it went through, ``done`` (a text, or a function
+ * of what ``run`` returned) is a success toast and ``after`` (with the same) shows the change; when it, or
+ * ``after``, failed, an error toast says ``failed(error)``, or the error's message.
+ */
+export async function confirmAndRun({ confirm, run, done, after, failed }) {
+  if (confirm && !(await confirmDialog(typeof confirm === "string" ? { message: confirm } : confirm))) return
+  try {
+    const result = await run()
+    if (done) showToast(typeof done === "function" ? done(result) : done, "success")
+    await after?.(result)
+  } catch (error) {
+    showToast(failed ? failed(error) : error.message, "error")
+  }
 }

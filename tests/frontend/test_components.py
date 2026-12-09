@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import json
-from pathlib import Path
 
 import pytest
-from babel.messages.pofile import read_po
+
+from ._app import german
 
 expect = pytest.importorskip("playwright.sync_api").expect
 
@@ -79,7 +79,6 @@ def test_the_cache_dialog_shows_all_tags_without_selecting_the_row(page):
 
 
 STATS = {"resolved": 21, "overrides": 5, "blacklist": 4, "not_found": 7, "cached": 30, "tag_cached": 18, "tagged": 17}
-GERMAN = Path(__file__).resolve().parents[2] / "web" / "translations" / "de" / "LC_MESSAGES" / "messages.po"
 # The header's labels as the German catalog has them (the server renders them so in German).
 IN_GERMAN = """labels => {
   for (const el of document.querySelector('.stats-bar').querySelectorAll('.stat-label')) el.textContent = labels[el.textContent.trim()]
@@ -89,9 +88,7 @@ IN_GERMAN = """labels => {
 @pytest.mark.parametrize("language", ["en", "de"])
 def test_every_header_stat_card_updates_live(page, language):
     if language == "de":
-        with GERMAN.open("rb") as po:
-            catalog = read_po(po)
-        page.evaluate(IN_GERMAN, {message.id: message.string for message in catalog if isinstance(message.id, str) and message.string})
+        page.evaluate(IN_GERMAN, german())
     stats = {**STATS, "last_sync": "2026-05-28T08:00:00Z", "custom_playlists": 3}
     page.route("**/api/stats", lambda route, _req: route.fulfill(status=200, content_type="application/json", body=json.dumps(stats)))
     page.evaluate("() => window.refreshStats()")

@@ -1,6 +1,6 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { bindFileDropzone, showToast, withButtonLoading } from "./utils.js"
+import { bindFileDropzone, escapeHtml, fetchJson, fetchOk, jsonBody, showToast, withButtonLoading } from "./utils.js"
 
 let _pendingFile = null
 
@@ -19,7 +19,7 @@ function _clearError() {
 function _updateCacheCount() {
   const count = document.querySelectorAll("#teleporter-cache-menu input[type=checkbox]:checked").length
   const el = document.getElementById("teleporter-cache-count")
-  if (el) el.textContent = count > 0 ? `${count} selected` : ""
+  if (el) el.textContent = count > 0 ? _("%(count)s selected", { count }) : ""
 }
 
 export function toggleCacheDropdown() {
@@ -80,17 +80,7 @@ export async function teleporterExport() {
   try {
     await withButtonLoading(btn, _("Encrypting..."), async () => {
       const cacheKeys = [...document.querySelectorAll("#teleporter-cache-menu input[type=checkbox]:checked")].map(cb => cb.value)
-      const resp = await fetch("/api/teleporter/export", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ password, cache_keys: cacheKeys }),
-      })
-
-      if (!resp.ok) {
-        const data = await resp.json()
-        throw new Error(data.error || _("Export failed"))
-      }
-
+      const resp = await fetchOk("/api/teleporter/export", jsonBody("POST", { password, cache_keys: cacheKeys }), { fallback: _("Export failed") })
       const blob = await resp.blob()
       const url = URL.createObjectURL(blob)
       const a = document.createElement("a")
@@ -101,7 +91,7 @@ export async function teleporterExport() {
       showToast(_("Encrypted backup downloaded"), "success")
     })
   } catch (error) {
-    showToast(error.message || _("Export failed"), "error")
+    showToast(error.message, "error")
   }
 }
 
@@ -174,27 +164,20 @@ export async function teleporterPreview() {
   const btn = document.getElementById("teleporter-preview-btn")
   try {
     await withButtonLoading(btn, _("Decrypting..."), async () => {
-      const resp = await fetch("/api/teleporter/preview", {
-        method: "POST",
-        body: formData,
-      })
-
-      const data = await resp.json()
-      if (!resp.ok) throw new Error(data.error || _("Preview failed"))
+      const data = await fetchJson("/api/teleporter/preview", { method: "POST", body: formData }, { fallback: _("Preview failed") })
 
       const statsEl = document.getElementById("teleporter-preview-stats")
-      const filesHtml = data.files.map(f => `<span class="teleporter-file-badge">${f}</span>`).join(" ")
+      const filesHtml = data.files.map(f => `<span class="teleporter-file-badge">${escapeHtml(f)}</span>`).join(" ")
       statsEl.innerHTML = `
         <p><strong>${_("Files included")}:</strong> ${data.file_count}</p>
         <div class="teleporter-file-list">${filesHtml}</div>
-        ${data.exported_at ? `<p class="text-muted">${_("Exported")}: ${data.exported_at}</p>` : ""}
+        ${data.exported_at ? `<p class="text-muted">${_("Exported")}: ${escapeHtml(data.exported_at)}</p>` : ""}
       `
       document.getElementById("teleporter-preview").style.display = ""
     })
   } catch (error) {
-    const msg = error.message || _("Preview failed")
-    _showError(msg)
-    showToast(msg, "error")
+    _showError(error.message)
+    showToast(error.message, "error")
   }
 }
 
@@ -207,13 +190,7 @@ export async function teleporterImport() {
   const btn = document.getElementById("teleporter-import-btn")
   try {
     await withButtonLoading(btn, _("Restoring..."), async () => {
-      const resp = await fetch("/api/teleporter/import", {
-        method: "POST",
-        body: formData,
-      })
-
-      const data = await resp.json()
-      if (!resp.ok) throw new Error(data.error || _("Import failed"))
+      const data = await fetchJson("/api/teleporter/import", { method: "POST", body: formData }, { fallback: _("Import failed") })
 
       _pendingFile = null
       closeModal("teleporterModal")
@@ -222,9 +199,8 @@ export async function teleporterImport() {
       showToast(_("Restored %(count)s config files. Restart may be needed for changes to take effect.", { count: restoredCount }), "success")
     })
   } catch (error) {
-    const msg = error.message || _("Import failed")
-    _showError(msg)
-    showToast(msg, "error")
+    _showError(error.message)
+    showToast(error.message, "error")
   }
 }
 

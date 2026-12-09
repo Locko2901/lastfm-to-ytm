@@ -87,7 +87,8 @@ def test_each_history_import_has_its_own_file_picker_preview_and_import(page, op
 
     page.route("**/api/history/import", record)
     page.route("**/api/listen-history/import", record)
-    page.evaluate(f"window.{opener}()")
+    # The Export / Import button's action, as a click on it runs it.
+    page.evaluate(f"document.querySelector('[data-action=\"{opener}\"]').click()")
     page.wait_for_selector(f"#{modal}.active")
     with page.expect_file_chooser(timeout=2_000) as chooser:
         page.locator(f"#{modal} .import-dropzone").click()
