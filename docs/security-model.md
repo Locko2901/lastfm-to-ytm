@@ -117,7 +117,7 @@ moved to `runtime/` automatically. Every cache file is plain JSON written throug
 | `.playlist_cache.json` | Playlist IDs and last-synced video-ID templates | Medium (playlist IDs) |
 | `.tag_cache.json` | Tag lookups from ListenBrainz and MusicBrainz (90-day TTL) | Low |
 | `.mbid_cache.json` | Which MusicBrainz recording each track is (found: 180 days, missing: 7 days) | Low |
-| `backups/` | Copies of `.env` taken before the v3 migration and before **Import defaults** (folder `700`, files `600` in Docker) | High (credentials) |
+| `backups/` | Copies of `.env` taken before the v3 migration and before **Import defaults** (folder `700`, files `600`; next to `.env` when this folder can't be written) | High (credentials) |
 | `.theme_overrides.json` | Dashboard theme tweaks | None |
 | `.last_run_log.json` | Last sync's resolution map (powers the UI table) | Medium |
 | `.tag_sync_counter.json` | Tag-sync cadence counter | None |

@@ -223,7 +223,6 @@
                 <div class="settings-grid">
                   {{ setting_row('CUSTOM_PLAYLISTS_PRIVACY', _('Custom Playlist Visibility'), [('', _('Inherit from main')), ('PRIVATE', _('Private')), ('UNLISTED', _('Unlisted')), ('PUBLIC', _('Public'))]) }}
                   {{ setting_row('TAG_MIN_COUNT', _('Minimum tag share (%%)'), {'type': 'number', 'min': '1', 'placeholder': '10'}, _('Minimum share of the top tag\'s votes to include, in percent')) }}
-                  {{ setting_row('TAG_SLEEP_BETWEEN', _('Sleep Between Tag Fetches (seconds)'), {'type': 'text', 'inputmode': 'decimal', 'placeholder': '0.25'}, _('Delay between tag API calls to avoid rate limiting')) }}
                   {{ setting_row('DISCOVERY_REDISCOVER_DAYS', _('Discovery Rediscover Window (days)'), {'type': 'number', 'min': '0', 'step': '1', 'placeholder': '0'}, _('For discovery playlists that exclude already-heard tracks: only treat tracks played within the last N days as "already heard". Older favourites become eligible to resurface. 0 = exclude your entire history. Works with both recent scrobbles and the local database.')) }}
                 </div>
               </div>

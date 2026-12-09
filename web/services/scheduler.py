@@ -12,6 +12,8 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any
 
+from .env import SCHEDULER_SWITCH_DEFAULTS
+
 try:
     from apscheduler.schedulers.background import BackgroundScheduler
     from apscheduler.triggers.cron import CronTrigger
@@ -29,17 +31,23 @@ SCROBBLER_FIRST_POLL_DELAY_SECONDS = 30
 _RUNTIME_DIR = Path(os.environ.get("RUNTIME_DIR") or os.environ.get("CACHE_DIR") or str(Path(__file__).parent.parent.parent / "runtime"))
 _TAG_SYNC_COUNTER_FILE = _RUNTIME_DIR / ".tag_sync_counter.json"
 
-SCHEDULER_SWITCH_DEFAULTS = {"AUTO_SYNC_ENABLED": False, "AUTO_TAG_SYNC_ENABLED": False}
 
 _scheduler: BackgroundScheduler | None = None
 _scheduler_lock = threading.Lock()
 
-scheduler_state: dict[str, Any] = {
-    "enabled": SCHEDULER_SWITCH_DEFAULTS["AUTO_SYNC_ENABLED"],
+# The automated sync's schedule where .env leaves a part of it out: every 6 hours.
+SCHEDULE_DEFAULTS: dict[str, Any] = {
     "schedule_type": "interval",  # "interval" or "cron"
     "interval_hours": 6,
     "start_time": "",  # HH:MM format for interval start (e.g., "00:00" for midnight)
-    "cron_expression": "0 */6 * * *",  # Default: every 6 hours
+    "cron_expression": "0 */6 * * *",
+}
+# The custom playlists sync runs after every this many scheduled syncs.
+TAG_SYNC_FREQUENCY_DEFAULT = 1
+
+scheduler_state: dict[str, Any] = {
+    "enabled": SCHEDULER_SWITCH_DEFAULTS["AUTO_SYNC_ENABLED"],
+    **SCHEDULE_DEFAULTS,
     "tag_sync_enabled": SCHEDULER_SWITCH_DEFAULTS["AUTO_TAG_SYNC_ENABLED"],
     "next_run": None,
     "last_run": None,
@@ -155,12 +163,12 @@ def _update_next_run() -> None:
 
 
 def start_scheduler(
-    enabled: bool = True,
-    schedule_type: str = "interval",
-    interval_hours: float = 6,
-    start_time: str = "",
-    cron_expression: str = "0 */6 * * *",
-    tag_sync_enabled: bool = False,
+    enabled: bool,
+    schedule_type: str,
+    interval_hours: float,
+    start_time: str,
+    cron_expression: str,
+    tag_sync_enabled: bool,
 ) -> bool:
     """Start or reconfigure the scheduler.
 
@@ -204,16 +212,10 @@ def start_scheduler(
         return False
 
     try:
+        trigger: CronTrigger | IntervalTrigger
         if schedule_type == "cron":
             trigger = CronTrigger.from_crontab(cron_expression)
-            scheduler.add_job(
-                sync_func,
-                trigger=trigger,
-                id="auto_sync",
-                name="Automated Sync",
-                replace_existing=True,
-            )
-            logger.info(f"Scheduler configured with cron: {cron_expression}")
+            log_msg = f"Scheduler configured with cron: {cron_expression}"
         else:
             trigger_start = None
             if start_time:
@@ -226,17 +228,17 @@ def start_scheduler(
                     logger.warning(f"Invalid start_time '{start_time}', ignoring: {e}")
 
             trigger = IntervalTrigger(hours=interval_hours, start_date=trigger_start)
-            scheduler.add_job(
-                sync_func,
-                trigger=trigger,
-                id="auto_sync",
-                name="Automated Sync",
-                replace_existing=True,
-            )
             log_msg = f"Scheduler configured with interval: {interval_hours} hours"
             if start_time:
                 log_msg += f" starting at {start_time}"
-            logger.info(log_msg)
+        scheduler.add_job(
+            sync_func,
+            trigger=trigger,
+            id="auto_sync",
+            name="Automated Sync",
+            replace_existing=True,
+        )
+        logger.info(log_msg)
 
         if not scheduler.running:
             scheduler.start()
@@ -295,14 +297,14 @@ def _parse_scheduler_settings() -> dict[str, Any]:
 
     settings = parse_env_file()
     try:
-        interval_hours = float(settings.get("AUTO_SYNC_INTERVAL_HOURS", "6"))
+        interval_hours = float(settings.get("AUTO_SYNC_INTERVAL_HOURS", SCHEDULE_DEFAULTS["interval_hours"]))
     except ValueError:
-        interval_hours = 6.0
+        interval_hours = float(SCHEDULE_DEFAULTS["interval_hours"])
 
     try:
-        tag_sync_frequency = max(1, int(settings.get("AUTO_TAG_SYNC_FREQUENCY", "1")))
+        tag_sync_frequency = max(1, int(settings.get("AUTO_TAG_SYNC_FREQUENCY", TAG_SYNC_FREQUENCY_DEFAULT)))
     except (ValueError, TypeError):
-        tag_sync_frequency = 1
+        tag_sync_frequency = TAG_SYNC_FREQUENCY_DEFAULT
 
     def switch(key: str) -> bool:
         raw = settings.get(key)
@@ -310,10 +312,10 @@ def _parse_scheduler_settings() -> dict[str, Any]:
 
     return {
         "enabled": switch("AUTO_SYNC_ENABLED"),
-        "schedule_type": settings.get("AUTO_SYNC_TYPE", "interval").lower(),
+        "schedule_type": settings.get("AUTO_SYNC_TYPE", SCHEDULE_DEFAULTS["schedule_type"]).lower(),
         "interval_hours": interval_hours,
-        "start_time": settings.get("AUTO_SYNC_START_TIME", ""),
-        "cron_expression": settings.get("AUTO_SYNC_CRON", "0 */6 * * *"),
+        "start_time": settings.get("AUTO_SYNC_START_TIME", SCHEDULE_DEFAULTS["start_time"]),
+        "cron_expression": settings.get("AUTO_SYNC_CRON", SCHEDULE_DEFAULTS["cron_expression"]),
         "tag_sync_enabled": switch("AUTO_TAG_SYNC_ENABLED"),
         "tag_sync_frequency": tag_sync_frequency,
     }
