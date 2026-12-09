@@ -108,9 +108,9 @@ def send_apprise(
 ) -> bool:
     """Dispatch a notification to every Apprise URL. Returns True on success.
 
-    Apprise URLs are operator-configured (via ``.env``/the authenticated
-    settings UI) and intentionally include self-hosted LAN services such as
-    ntfy or Gotify, so no public-address SSRF guard is applied here.
+    Apprise URLs come from the install's own settings (``.env`` or the settings
+    page) and intentionally include self-hosted LAN services such as ntfy or
+    Gotify, so no public-address SSRF guard is applied here.
     """
     if not urls:
         return False

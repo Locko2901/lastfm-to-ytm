@@ -11,7 +11,7 @@ This tool has two sync flows: the **main playlist** (covered below) and, optiona
     - If `DEDUPLICATE=true`, ensure the final playlist does not include duplicates
 3. Resolve each track to a YouTube Music video ID. Tracks listed in the `_blacklist` section of `config/search_overrides.json` are filtered out first. Surviving tracks are resolved using a three-tier priority:
     1. **Manual overrides**: check the `_overrides` section of `config/search_overrides.json` (user-specified fixes)
-    2. **Search cache**: check `cache/.search_cache.json` (previously successful searches, 30-day TTL)
+    2. **Search cache**: check `runtime/.search_cache.json` (previously successful searches, 30-day TTL)
     3. **YouTube Music API**: only query the API if both of the above miss, then cache the result
 
     This cache-first approach minimizes API calls and ensures consistent results across runs.
@@ -134,7 +134,7 @@ Key nuances:
 `RECENCY_SESSION_WEIGHTING` (default `false`) boosts scrobbles that happened during your preferred listening hours before scoring:
 
 - Plays whose local-time hour falls inside the half-open window `RECENCY_SESSION_HOURS` (`[start, end)`, e.g. `9-23`) count as 1.5&times; a play; plays outside count as 1&times;. Windows may wrap past midnight (e.g. `22-4`).
-- The local hour is computed in `RECENCY_SESSION_TIMEZONE` (blank inherits the general `TIMEZONE`, then `UTC`).
+- The local hour is computed in `RECENCY_SESSION_TIMEZONE` (blank inherits `WEEKLY_TIMEZONE`, then the general `TIMEZONE`, then `UTC`).
 - The boosted count feeds the play-count normalization above, so it interacts with `RECENCY_NORMALIZATION` but **not** velocity (which uses raw counts).
 - It requires per-scrobble timestamps, so it is a **no-op** when `USE_LOCAL_HISTORY_DB=true` (the local history DB keeps only aggregated counts).
 - Because the boost feeds the score, it can change *which* tracks make the playlist near the `LIMIT` cutoff, not just their order: a song you mostly play during your listening window is nudged up, while equally-played background/late-night tracks can drop below the cutoff. The effect is mild (1.5&times; per in-window play), so it mostly nudges borderline tracks rather than reshuffling the whole list.

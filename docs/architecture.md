@@ -105,7 +105,7 @@ Both search and playlist operations track API usage for end-of-run logging:
 
 **Failure log** (`runtime/.last_failure.json`): Written by `_save_failure_log()` when a sync fails. Contains timestamp, error message, traceback, sync type, and an auto-generated **hint** (e.g., "Authentication expired" for 401 errors, "Rate limited" for 403). The web dashboard reads this to show failure banners with actionable advice.
 
-**Run log** (`runtime/.last_run_log.json`): Written by `_save_run_log()` after every successful sync. Stores minimal per-track data (artist, title, source); the web dashboard enriches this at display time by pulling video IDs and metadata from the search cache. Source values: `override`, `cache`, `search`, `blacklisted`, `not_found`.
+**Run log** (`runtime/.last_run_log.json`): Written by `save_run_log()` in `src/observability/failure_log.py` after every successful sync. Stores minimal per-track data (artist, title, source); the web dashboard enriches this at display time by pulling video IDs and metadata from the search cache. Source values: `override`, `cache`, `search`, `blacklisted`, `not_found`, `not_found_cached`.
 
 ---
 

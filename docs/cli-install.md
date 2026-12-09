@@ -7,7 +7,7 @@ Run the sync engine (and optionally the web dashboard) without Docker. You manag
 
 ## Prerequisites
 
-- Python 3.10+
+- Python 3.11+
 - A free [ListenBrainz](https://listenbrainz.org/) account that receives your listens (only its username is needed; see [Listen Sources](sources.md))
 - YouTube Music auth exported for `ytmusicapi`: see the [browser setup guide](https://ytmusicapi.readthedocs.io/en/stable/setup/browser.html)
 - _Optional but recommended:_ [uv](https://docs.astral.sh/uv/), a fast Python package/venv manager that replaces `python -m venv` + `pip`. Install it with `curl -LsSf https://astral.sh/uv/install.sh | sh` (macOS/Linux) or `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` (Windows). You can also `pipx install uv` or `pip install uv`.
