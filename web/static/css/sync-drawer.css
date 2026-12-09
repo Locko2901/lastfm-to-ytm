@@ -146,8 +146,9 @@
   touch-action: pan-y;
 }
 
+/* The empty console's text, translated in the template. */
 .sync-output:empty::before {
-  content: 'Click "Run" to start sync...';
+  content: attr(data-empty);
   color: var(--text-muted);
 }
 

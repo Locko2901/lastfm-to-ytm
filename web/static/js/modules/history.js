@@ -1,16 +1,21 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
+import { switchTab } from "./tabs.js"
 import {
   bindFileDropzone,
   escapeHtml,
   formatDateTime,
   getDateTimePrefs,
   getDateTimePrefsSync,
+  NA,
+  orNA,
   readJsonFile,
   refreshPanel,
   setPagination,
   setText,
   showToast,
+  trackLabel,
+  ytmWatchUrl,
 } from "./utils.js"
 
 let currentSubtab = "tracks"
@@ -176,12 +181,8 @@ export function switchHistoryView(tab = "tracks", filter = "all") {
   }
 
   applyHistorySubtab(tab)
-
-  if (window.switchTab) {
-    window.switchTab("history")
-  } else {
-    loadHistoryData()
-  }
+  // Switching to the tab loads it (filterByTab).
+  switchTab("history")
 }
 
 export async function loadHistoryData() {
@@ -205,11 +206,11 @@ async function loadHistoryStats() {
     setText("histStatFound", data.found_tracks)
     setText("histStatMissed", data.not_found_tracks)
     setText("histStatSyncs", data.total_syncs)
-    setText("histStatAvgDuration", data.avg_duration != null ? `${data.avg_duration}s` : _("n/a"))
-    setText("histStatCacheRate", data.cache_hit_rate != null ? `${data.cache_hit_rate}%` : _("n/a"))
+    setText("histStatAvgDuration", data.avg_duration, v => `${v}s`)
+    setText("histStatCacheRate", data.cache_hit_rate, v => `${v}%`)
     setText("histStatApiCalls", data.total_api_searches)
     setText("histStatActions", data.total_actions)
-    setText("histStatNearMisses", data.near_misses != null ? data.near_misses : _("n/a"))
+    setText("histStatNearMisses", data.near_misses)
 
     updateBackfillSection(data)
   } catch (_e) {}
@@ -231,20 +232,25 @@ function updateBackfillSection(data) {
 /** The YouTube Music side of a History track row: its link, or "Not found". */
 function ytmLink(t) {
   return t.video_id
-    ? `<a href="https://music.youtube.com/watch?v=${escapeHtml(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
+    ? `<a href="${ytmWatchUrl(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
     : `<span class="text-muted">${_("Not found")}</span>`
 }
 
+/** The data attributes of a row about a track, which the track actions read. */
+function trackAttrs(artist, title) {
+  return ` data-artist="${escapeHtml(artist.toLowerCase())}" data-title="${escapeHtml(title.toLowerCase())}" data-original-artist="${escapeHtml(artist)}" data-original-title="${escapeHtml(title)}"`
+}
+
 /**
- * One row of the History track lists (tracks, top tracks, near misses): ``rank`` goes before the
- * artist, ``ytm`` (the YouTube Music link by default) and ``badges`` on the right.
+ * One row of the History lists: ``first`` and ``second`` (HTML) on the left, ``ytm`` and ``badges``
+ * (HTML) on the right, ``attrs`` on the row. A track's row passes the track (``trackRow``).
  */
-function trackRow(t, { rank = "", ytm = ytmLink(t), badges = "" } = {}) {
+function historyRow({ attrs = "", first, second, ytm = "", badges = "" }) {
   return `
-      <div class="track-item" data-artist="${escapeHtml(t.artist.toLowerCase())}" data-title="${escapeHtml(t.title.toLowerCase())}" data-original-artist="${escapeHtml(t.artist)}" data-original-title="${escapeHtml(t.title)}">
+      <div class="track-item"${attrs}>
         <div class="track-info">
-          <span class="track-artist">${rank}${escapeHtml(t.artist)}</span>
-          <span class="track-title">${escapeHtml(t.title)}</span>
+          <span class="track-artist">${first}</span>
+          <span class="track-title">${second}</span>
         </div>
         <div class="track-ytm">
           ${ytm}
@@ -253,6 +259,14 @@ function trackRow(t, { rank = "", ytm = ytmLink(t), badges = "" } = {}) {
           </span>
         </div>
       </div>`
+}
+
+/**
+ * One row of the History track lists (tracks, top tracks, near misses): ``rank`` goes before the
+ * artist, ``ytm`` (the YouTube Music link by default) and ``badges`` on the right.
+ */
+function trackRow(t, { rank = "", ytm = ytmLink(t), badges = "" } = {}) {
+  return historyRow({ attrs: trackAttrs(t.artist, t.title), first: `${rank}${escapeHtml(t.artist)}`, second: escapeHtml(t.title), ytm, badges })
 }
 
 async function loadHistoryTracks() {
@@ -323,26 +337,19 @@ async function loadHistorySyncs() {
       .map(s => {
         const statusMap = { success: "success", error: "danger" }
         const statusBadge = statusMap[s.status] ?? "warning"
-        const duration = s.duration_secs != null ? `${s.duration_secs.toFixed(1)}s` : _("n/a")
-        const date = formatShortDate(s.started_at, prefs)
-        return `
-        <div class="track-item" data-action="showHistorySyncModal" data-sync-id="${s.id}" style="cursor: pointer;">
-          <div class="track-info">
-            <span class="track-artist">${date}</span>
-            <span class="track-title">${escapeHtml(s.sync_type)} · ${escapeHtml(s.trigger)}</span>
-          </div>
-          <div class="track-ytm">
-            <span>
+        const duration = orNA(s.duration_secs, v => `${v.toFixed(1)}s`)
+        return historyRow({
+          attrs: ` data-action="showHistorySyncModal" data-sync-id="${s.id}" style="cursor: pointer;"`,
+          first: formatShortDate(s.started_at, prefs),
+          second: `${escapeHtml(s.sync_type)} · ${escapeHtml(s.trigger)}`,
+          ytm: `<span>
               <span class="badge badge-${statusBadge}">${escapeHtml(s.status)}</span>
               <span class="badge badge-muted">${duration}</span>
-            </span>
-            <span class="track-ytm-id">
-              ${_("Resolved")}: ${s.tracks_resolved}/${s.tracks_total}
+            </span>`,
+          badges: `${_("Resolved")}: ${s.tracks_resolved}/${s.tracks_total}
               · ${_("Cache")}: ${s.cache_hits}/${s.cache_hits + s.cache_misses}
-              · ${_("API")}: ${s.api_searches}
-            </span>
-          </div>
-        </div>`
+              · ${_("API")}: ${s.api_searches}`,
+        })
       })
       .join("")
 
@@ -376,26 +383,15 @@ async function loadHistoryActions() {
 
     list.innerHTML = data.actions
       .map(a => {
-        const date = formatShortDate(a.timestamp, prefs)
-        const trackInfo = a.artist ? `${escapeHtml(a.artist)} · ${escapeHtml(a.title || "")}` : ""
-        const trackAttrs =
-          a.artist && a.title
-            ? ` data-artist="${escapeHtml(a.artist.toLowerCase())}" data-title="${escapeHtml(a.title.toLowerCase())}" data-original-artist="${escapeHtml(a.artist)}" data-original-title="${escapeHtml(a.title)}"`
-            : ""
-        return `
-        <div class="track-item"${trackAttrs}>
-          <div class="track-info">
-            <span class="track-artist">${date}</span>
-            <span class="track-title">${escapeHtml(actionLabel(a.action_type))}</span>
-          </div>
-          <div class="track-ytm">
-            <span>${trackInfo}</span>
-            <span class="track-ytm-id">
-              ${a.detail ? escapeHtml(a.detail) : ""}
-              <span class="badge badge-muted">${escapeHtml(a.source)}</span>
-            </span>
-          </div>
-        </div>`
+        const trackInfo = a.artist ? escapeHtml(trackLabel(a.artist, a.title || "")) : ""
+        return historyRow({
+          attrs: a.artist && a.title ? trackAttrs(a.artist, a.title) : "",
+          first: formatShortDate(a.timestamp, prefs),
+          second: escapeHtml(actionLabel(a.action_type)),
+          ytm: `<span>${trackInfo}</span>`,
+          badges: `${a.detail ? escapeHtml(a.detail) : ""}
+              <span class="badge badge-muted">${escapeHtml(a.source)}</span>`,
+        })
       })
       .join("")
 
@@ -659,15 +655,14 @@ function renderTrendCanvas(container, trend) {
       if (d.avg_cache_rate != null) dot(ctx, cx, yRight(d.avg_cache_rate, 100), colCache, 5)
       if (d.avg_duration != null) dot(ctx, cx, yRight(d.avg_duration, maxDur), colDuration, 5)
 
-      const na = _("n/a")
       tooltip.innerHTML = `
         <div class="trend-tip-date">${escapeHtml(formatTrendTipDate(d.date))}</div>
         <div class="trend-tip-row"><span style="color:${colSuccess}">${_("Success")}</span> ${d.success}</div>
         <div class="trend-tip-row"><span style="color:${colError}">${_("Error")}</span> ${d.error}</div>
-        <div class="trend-tip-row"><span style="color:${colCache}">${_("Cache Rate")}</span> ${d.avg_cache_rate == null ? na : `${d.avg_cache_rate}%`}</div>
-        <div class="trend-tip-row"><span style="color:${colDuration}">${_("Avg Duration")}</span> ${d.avg_duration == null ? na : `${d.avg_duration}s`}</div>
-        <div class="trend-tip-row"><span>${_("Avg Resolved")}</span> ${d.avg_resolved ?? na}</div>
-        <div class="trend-tip-row"><span>${_("Avg Missed")}</span> ${d.avg_missed ?? na}</div>
+        <div class="trend-tip-row"><span style="color:${colCache}">${_("Cache Rate")}</span> ${orNA(d.avg_cache_rate, v => `${v}%`)}</div>
+        <div class="trend-tip-row"><span style="color:${colDuration}">${_("Avg Duration")}</span> ${orNA(d.avg_duration, v => `${v}s`)}</div>
+        <div class="trend-tip-row"><span>${_("Avg Resolved")}</span> ${orNA(d.avg_resolved)}</div>
+        <div class="trend-tip-row"><span>${_("Avg Missed")}</span> ${orNA(d.avg_missed)}</div>
       `
       tooltip.classList.add("visible")
     }
@@ -1007,7 +1002,7 @@ function actionLabel(type) {
 }
 
 function formatShortDate(isoStr, prefs) {
-  if (!isoStr) return _("n/a")
+  if (!isoStr) return NA
   try {
     return formatDateTime(new Date(isoStr), prefs)
   } catch (_e) {

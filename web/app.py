@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.cache import track_id_key
 from src.envfile import read_env, write_env
+from src.ytm import ytm_playlist_url, ytm_watch_url
 
 from .routes import actions_bp, api_bp, auth_bp, events_bp, notifications_bp, scrobbler_bp, sync_bp
 from .services import (
@@ -99,6 +100,8 @@ babel = Babel(app, locale_selector=get_locale)
 _dist = Path(__file__).parent / "static" / "dist"
 app.jinja_env.globals["use_minified"] = (_dist / "app.min.js").exists() and (_dist / "bundle.min.css").exists()
 app.jinja_env.globals["track_id_key"] = track_id_key
+app.jinja_env.globals["ytm_watch_url"] = ytm_watch_url
+app.jinja_env.globals["ytm_playlist_url"] = ytm_playlist_url
 
 
 @app.context_processor
@@ -109,6 +112,7 @@ def inject_globals() -> dict[str, Any]:
     js_translations = {}
     if hasattr(catalog, "_catalog"):
         js_translations = {k: v for k, v in catalog._catalog.items() if k and v and isinstance(k, str)}
+    from .services.dashboard import docs_href
     from .services.env import DASHBOARD_SWITCH_DEFAULTS, playlist_docs, setting_docs
     from .services.theme import load_theme_overrides
 
@@ -120,6 +124,7 @@ def inject_globals() -> dict[str, Any]:
         "switch_defaults": DASHBOARD_SWITCH_DEFAULTS,
         "setting_docs": setting_docs,
         "playlist_docs": playlist_docs,
+        "docs_href": docs_href,
     }
 
 

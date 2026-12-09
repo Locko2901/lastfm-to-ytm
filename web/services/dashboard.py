@@ -42,6 +42,17 @@ from .state import sync_state
 
 DOCS_URL = "https://locko2901.github.io/scrobble-sync/"
 
+
+def docs_href(where: str = "") -> str:
+    """The docs address of ``"<page>#<anchor>"`` (the anchor is optional; "" is the docs' start page).
+
+    The templates call it, and tips.js fills in its address for ``"{page}#{anchor}"`` (data-docs-href).
+    """
+    page, _, anchor = where.partition("#")
+    href = f"{DOCS_URL}{page}/" if page else DOCS_URL
+    return f"{href}#{anchor}" if anchor else href
+
+
 _FALSY_VALUES = frozenset({"false", "0", "no", "off", "f", "n"})
 
 SCROBBLER_INTERVALS = {
@@ -90,7 +101,6 @@ class DashboardContext:
     display_tips: bool
     scrobbler_enabled: bool = False
     notices: dict[str, Any] = field(default_factory=dict)
-    docs_url: str = DOCS_URL
 
     @classmethod
     def build(cls) -> DashboardContext:

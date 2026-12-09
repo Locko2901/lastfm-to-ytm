@@ -78,22 +78,3 @@ export function unregisterPoller(name) {
     _pollers.delete(name)
   }
 }
-
-export function isPageVisible() {
-  return !document.hidden
-}
-
-export function onVisibilityChange(callback) {
-  const handler = () => callback(!document.hidden)
-  document.addEventListener("visibilitychange", handler)
-  return () => document.removeEventListener("visibilitychange", handler)
-}
-
-export function triggerPoller(name) {
-  const poller = _pollers.get(name)
-  if (poller?.callback) {
-    try {
-      poller.callback()
-    } catch (_e) {}
-  }
-}

@@ -14,6 +14,10 @@ import json
 import re
 from typing import Any
 
+from src.ytm import ytm_watch_url
+
+from ..i18n import N_
+
 EXPORT_FORMATS: dict[str, tuple[str, str]] = {
     "m3u": ("audio/x-mpegurl", "m3u8"),
     "csv": ("text/csv", "csv"),
@@ -21,17 +25,18 @@ EXPORT_FORMATS: dict[str, tuple[str, str]] = {
     "custom": ("text/plain; charset=utf-8", "txt"),
 }
 
+# Each placeholder's description, shown translated (``_()``) in the custom export dialog.
 CUSTOM_EXPORT_FIELDS: dict[str, str] = {
-    "index": "1-based position of the track in the playlist",
-    "artist": "Artist name",
-    "title": "Track title",
-    "yt_title": "YouTube Music title (falls back to the track title)",
-    "video_id": "YouTube Music video ID",
-    "url": "YouTube Music watch URL",
-    "source": "Where the match came from (cache, override, ...)",
-    "tags": "Comma-separated tags (custom/tag playlists only)",
-    "playlist": "Playlist name",
-    "count": "Total number of tracks in the playlist",
+    "index": N_("1-based position of the track in the playlist"),
+    "artist": N_("Artist name"),
+    "title": N_("Track title"),
+    "yt_title": N_("YouTube Music title (falls back to the track title)"),
+    "video_id": N_("YouTube Music video ID"),
+    "url": N_("YouTube Music watch URL"),
+    "source": N_("Where the match came from (cache, override, ...)"),
+    "tags": N_("Comma-separated tags (custom/tag playlists only)"),
+    "playlist": N_("Playlist name"),
+    "count": N_("Total number of tracks in the playlist"),
 }
 
 DEFAULT_CUSTOM_TEMPLATE = "{artist} - {title}"
@@ -40,8 +45,6 @@ DEFAULT_CUSTOM_SEPARATOR = "\n"
 
 _PLACEHOLDER_RE = re.compile(r"\{(\w+)\}")
 _EXTENSION_RE = re.compile(r"[^A-Za-z0-9]")
-
-_YTM_WATCH_URL = "https://music.youtube.com/watch?v="
 
 
 def sanitize_extension(ext: str | None) -> str:
@@ -113,7 +116,7 @@ def sanitize_export_formats(entries: Any) -> list[dict[str, str]]:
 
 def track_url(video_id: str) -> str:
     """Return the YouTube Music watch URL for a video ID (empty string if none)."""
-    return f"{_YTM_WATCH_URL}{video_id}" if video_id else ""
+    return ytm_watch_url(video_id) if video_id else ""
 
 
 def tracks_to_json(playlist_name: str, tracks: list[dict[str, Any]]) -> str:

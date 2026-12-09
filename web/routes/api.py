@@ -101,7 +101,6 @@ from ..services import (
     update_env_file,
 )
 from ..services import scrobbler as scrobbler_service
-from ..services.dashboard import DOCS_URL
 from ..services.data import get_scrobble_source, load_settings
 from ..services.env import SYNC_SCHEDULE_SETTINGS, restart_needed
 from ..services.http import ipv4_session
@@ -608,7 +607,7 @@ def panel_html(panel_name: str) -> ResponseReturnValue:
             tag_overrides=tag_overrides_data,
         )
     if panel_name == "notices":
-        return render_template("partials/_notices.html", notices=dashboard_notices(get_scrobble_source()), docs_url=DOCS_URL)
+        return render_template("partials/_notices.html", notices=dashboard_notices(get_scrobble_source()))
     if panel_name == "custompl":
         custom_playlists = load_custom_playlists_config()
         return render_template("partials/_panel_custompl.html", custom_playlists=custom_playlists)
@@ -1621,7 +1620,7 @@ def cache_playlist_tracks() -> ResponseReturnValue:
     """Resolve a playlist cache template's video IDs to artist/title."""
     name = request.args.get("name", "").strip()
     if not name:
-        return jsonify({"error": "name is required"}), 400
+        return jsonify({"error": _("name is required")}), 400
     return jsonify({"name": name, "tracks": get_playlist_cache_tracks(name)})
 
 
@@ -1767,7 +1766,7 @@ def cache_bulk_delete_search() -> ResponseReturnValue:
     payload = request.get_json(silent=True) or {}
     keys = payload.get("keys") or []
     if not isinstance(keys, list):
-        return jsonify({"error": "keys must be a list"}), 400
+        return jsonify({"error": _("keys must be a list")}), 400
     deleted = bulk_delete_search_cache([str(k) for k in keys])
     from ..services import history_record_action
 
@@ -1791,7 +1790,7 @@ def cache_bulk_delete_tags() -> ResponseReturnValue:
     payload = request.get_json(silent=True) or {}
     keys = payload.get("keys") or []
     if not isinstance(keys, list):
-        return jsonify({"error": "keys must be a list"}), 400
+        return jsonify({"error": _("keys must be a list")}), 400
     deleted = bulk_delete_tag_cache([str(k) for k in keys])
     from ..services import history_record_action
 
@@ -1815,10 +1814,10 @@ def cache_clear_playlist_entry() -> ResponseReturnValue:
     payload = request.get_json(silent=True) or {}
     name = (payload.get("name") or "").strip()
     if not name:
-        return jsonify({"error": "name is required"}), 400
+        return jsonify({"error": _("name is required")}), 400
     removed = remove_playlist_from_cache(name)
     if not removed:
-        return jsonify({"error": "playlist not found in cache"}), 404
+        return jsonify({"error": _("playlist not found in cache")}), 404
     from ..services import history_record_action
 
     history_record_action("cache_clear_playlist_entry", "", "", detail=name)
@@ -1832,10 +1831,10 @@ def cache_clear_playlist_track() -> ResponseReturnValue:
     name = (payload.get("name") or "").strip()
     video_id = (payload.get("video_id") or "").strip()
     if not name or not video_id:
-        return jsonify({"error": "name and video_id are required"}), 400
+        return jsonify({"error": _("name and video_id are required")}), 400
     removed = remove_track_from_playlist_cache(name, video_id)
     if not removed:
-        return jsonify({"error": "playlist or video_id not found"}), 404
+        return jsonify({"error": _("playlist or video_id not found")}), 404
     from ..services import history_record_action
 
     history_record_action("cache_clear_playlist_track", "", "", detail=f"{name} :: {video_id}")
@@ -1863,7 +1862,7 @@ def playlists_track() -> ResponseReturnValue:
     payload = request.get_json(silent=True) or {}
     items = payload.get("playlists") or []
     if not isinstance(items, list):
-        return jsonify({"error": "playlists must be a list"}), 400
+        return jsonify({"error": _("playlists must be a list")}), 400
     tracked = track_playlists_in_cache(items)
     from ..services import history_record_action
 
@@ -1878,7 +1877,7 @@ def playlists_delete() -> ResponseReturnValue:
     playlist_id = (payload.get("id") or "").strip()
     name = (payload.get("name") or "").strip() or None
     if not playlist_id:
-        return jsonify({"error": "id is required"}), 400
+        return jsonify({"error": _("id is required")}), 400
     result = delete_ytm_playlist(playlist_id, name)
     if not result.get("deleted"):
         return jsonify(result), 502

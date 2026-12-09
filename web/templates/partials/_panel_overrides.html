@@ -28,7 +28,7 @@
         {{ tag_pills(_tags) }}
       </div>
       <div class="track-ytm">
-        <a href="https://music.youtube.com/watch?v={{ o.video_id }}" target="_blank" rel="noopener">{{ o.video_id }}</a>
+        <a href="{{ ytm_watch_url(o.video_id) }}" target="_blank" rel="noopener">{{ o.video_id }}</a>
         <span class="track-ytm-id">
           {% if _to %}
           <span class="badge badge-tagoverride">{{ _('Tag Override') }}</span>

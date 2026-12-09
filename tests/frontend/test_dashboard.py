@@ -315,7 +315,7 @@ def test_scrobbler_minutes_are_whole_and_at_least_one(page):
     _show_scrobbler_tab(page, plays, pace="fast", pace_seconds=120)
     page.wait_for_selector("#scrobblerPlays .scrobbler-play:nth-child(2)")
     reasons = page.locator("#scrobblerPlays .scrobbler-reason").all_inner_texts()
-    assert reasons == ["Already scrobbled: A - T, 1 min apart", "Already scrobbled: A - T, 3 min apart"]
+    assert reasons == ["Already scrobbled: A · T, 1 min apart", "Already scrobbled: A · T, 3 min apart"]
     assert page.locator("#scrobblerPlays .scrobbler-play-when .text-muted").all_inner_texts() == ["±10 min", "±3 min"]
     assert page.locator("#scrobblerPace").inner_text() == "Every 2 min while the history changes"
 

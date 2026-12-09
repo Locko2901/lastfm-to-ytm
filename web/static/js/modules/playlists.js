@@ -1,32 +1,37 @@
 import { confirmAction } from "./confirm.js"
-import { _ } from "./i18n.js"
-import { escapeHtml, fetchJson, showToast } from "./utils.js"
+import { _, N_ } from "./i18n.js"
+import { escapeHtml, fetchJson, showToast, ytmPlaylistUrl } from "./utils.js"
 
 const CATEGORY_LABELS = {
-  main: "Main",
-  weekly: "Weekly",
-  custom: "Custom",
-  unknown: "Unknown",
+  main: N_("Main"),
+  weekly: N_("Weekly"),
+  custom: N_("Custom"),
+  unknown: N_("Unknown"),
+}
+
+/** A playlist's category, as its badge names it. */
+function categoryLabel(p) {
+  return escapeHtml(_(CATEGORY_LABELS[p.category] || CATEGORY_LABELS.unknown))
 }
 
 const state = { candidates: [], selected: new Set(), discovered: false, scanning: false }
 
 function trackedCardHtml(p) {
-  const cat = escapeHtml(_(CATEGORY_LABELS[p.category] || "Unknown"))
+  const cat = categoryLabel(p)
   return `<div class="management-card pl-card">
     <div class="management-info pl-card-info">
       <span class="pl-cat pl-cat-${p.category}">${cat}</span>
       <span class="pl-card-title">${escapeHtml(p.title)}</span>
     </div>
     <div class="management-actions">
-      <a class="playlist-link" href="https://music.youtube.com/playlist?list=${escapeHtml(p.id)}" target="_blank" rel="noopener">${_("Open")}</a>
+      <a class="playlist-link" href="${ytmPlaylistUrl(p.id)}" target="_blank" rel="noopener">${_("Open")}</a>
       <button class="btn btn-danger btn-sm" data-action="deleteYtmPlaylist" data-id="${escapeHtml(p.id)}" data-name="${escapeHtml(p.title)}">${_("Delete")}</button>
     </div>
   </div>`
 }
 
 function untrackedRowHtml(p) {
-  const cat = escapeHtml(_(CATEGORY_LABELS[p.category] || "Unknown"))
+  const cat = categoryLabel(p)
   const checked = state.selected.has(p.id) ? " checked" : ""
   return `<label class="pl-untracked-row">
     <input type="checkbox" data-pl-id="${escapeHtml(p.id)}"${checked}>

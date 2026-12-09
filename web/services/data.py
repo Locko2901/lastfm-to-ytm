@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any, TypeVar, cast
 
 from flask import g, has_request_context
+from flask_babel import gettext as _
 
 from src.cache import split_track_id_key, track_id, track_id_key
 from src.cache.playlist import PlaylistCache
@@ -37,6 +38,7 @@ from src.history import HistoryDB
 from src.listens import LocalScrobbleDB
 from src.playlist.weekly import _derive_weekly_prefix
 from src.sources.metadata import MbidCache
+from src.ytm import ytm_playlist_url, ytm_watch_url
 
 from .env import BROWSER_JSON_FILE, ENV_FILE
 
@@ -370,7 +372,7 @@ def discover_ytm_playlists() -> dict[str, Any]:
 
     settings = _get_settings()
     if settings is None:
-        return {"error": "Settings not configured", "candidates": []}
+        return {"error": _("Settings not configured"), "candidates": []}
 
     custom_names = {c["name"] for c in load_custom_playlists_config()}
     pc = load_playlist_cache()
@@ -384,7 +386,7 @@ def discover_ytm_playlists() -> dict[str, Any]:
         library = yt.get_library_playlists(limit=1000) or []
     except Exception:
         logger.warning("Failed to discover YTM playlists", exc_info=True)
-        return {"error": "Failed to reach YouTube Music", "candidates": []}
+        return {"error": _("Failed to reach YouTube Music"), "candidates": []}
 
     for pl in library:
         title = str(pl.get("title") or "")
@@ -455,7 +457,7 @@ def delete_ytm_playlist(playlist_id: str, name: str | None = None) -> dict[str, 
         yt.delete_playlist(playlist_id)
     except Exception:
         logger.warning("Failed to delete YTM playlist", exc_info=True)
-        return {"deleted": False, "error": "Failed to delete playlist on YouTube Music"}
+        return {"deleted": False, "error": _("Failed to delete playlist on YouTube Music")}
     if name:
         pc.remove(name)
     return {"deleted": True, "name": name}
@@ -467,7 +469,7 @@ def prune_old_weeklies_ytm() -> dict[str, Any]:
 
     settings = _get_settings()
     if settings is None:
-        return {"error": "Settings not configured", "deleted": []}
+        return {"error": _("Settings not configured"), "deleted": []}
     base_prefix = settings.weekly_playlist_prefix or _derive_weekly_prefix(settings.playlist_name)
     keep_weeks = settings.weekly_keep_weeks
     pc = load_playlist_cache()
@@ -478,7 +480,7 @@ def prune_old_weeklies_ytm() -> dict[str, Any]:
         to_prune = _prune_old_weeklies(yt, base_prefix, keep_weeks)
     except Exception:
         logger.warning("Failed to prune old weekly playlists", exc_info=True)
-        return {"error": "Failed to reach YouTube Music", "deleted": []}
+        return {"error": _("Failed to reach YouTube Music"), "deleted": []}
     deleted: list[str] = []
     for title, pid in to_prune:
         try:
@@ -652,7 +654,7 @@ def get_playlist_links() -> dict[str, Any]:
         main_entry = data.get(playlist_name, {})
         main_id = main_entry.get("id")
         if main_id:
-            result["main_url"] = f"https://music.youtube.com/playlist?list={main_id}"
+            result["main_url"] = ytm_playlist_url(main_id)
 
         if weekly_enabled:
             weekly_prefix = f"{weekly_prefix_base} week of "
@@ -660,7 +662,7 @@ def get_playlist_links() -> dict[str, Any]:
             if weekly_entries:
                 weekly_entries.sort(key=lambda x: x[0], reverse=True)
                 latest_name, latest_entry = weekly_entries[0]
-                result["weekly_url"] = f"https://music.youtube.com/playlist?list={latest_entry['id']}"
+                result["weekly_url"] = ytm_playlist_url(latest_entry["id"])
                 result["weekly_name"] = latest_name
 
         return result
@@ -685,7 +687,7 @@ def get_playlist_mappings() -> tuple[list[dict[str, Any]], dict[str, Any]]:
             key = track_id_key(m["artist"], m["title"])
             m["is_blacklisted"] = key in blacklist_keys
             m["is_overridden"] = key in override_keys
-            m["ytm_url"] = f"https://music.youtube.com/watch?v={m['video_id']}" if m.get("video_id") else None
+            m["ytm_url"] = ytm_watch_url(m["video_id"]) if m.get("video_id") else None
             playlist_mappings.append(m)
 
     return playlist_mappings, run_log
@@ -1040,7 +1042,7 @@ def delete_custom_playlist_data(index: int, delete_from_ytm: bool = False) -> di
     log = logging.getLogger(__name__)
     playlists = load_custom_playlists_config()
     if index < 0 or index >= len(playlists):
-        return {"error": "Invalid playlist index"}
+        return {"error": _("Invalid playlist index")}
 
     pl = playlists[index]
     name = pl["name"]
@@ -1062,7 +1064,7 @@ def delete_custom_playlist_data(index: int, delete_from_ytm: bool = False) -> di
                 temp_file.replace(cache_file)
         except Exception as e:
             log.warning("Failed to remove '%s' from playlist cache: %s", name, e)
-            warnings.append("Failed to remove from playlist cache")
+            warnings.append(_("Failed to remove from playlist cache"))
 
     if delete_from_ytm and ytm_playlist_id:
         try:
@@ -1072,7 +1074,7 @@ def delete_custom_playlist_data(index: int, delete_from_ytm: bool = False) -> di
             yt.delete_playlist(ytm_playlist_id)
         except Exception as e:
             log.warning("Failed to delete playlist '%s' from YTM: %s", name, e)
-            warnings.append("Failed to delete from YouTube Music")
+            warnings.append(_("Failed to delete from YouTube Music"))
 
     updated = [p for i, p in enumerate(playlists) if i != index]
     save_custom_playlists_config(updated)
@@ -1167,7 +1169,7 @@ def get_custom_playlist_tracks(index: int) -> list[dict[str, Any]]:
                 "tags": display_tags,
                 "video_id": vid,
                 "yt_title": info.get("yt_title"),
-                "ytm_url": f"https://music.youtube.com/watch?v={vid}",
+                "ytm_url": ytm_watch_url(vid),
                 "source": info.get("source", "cache"),
                 "is_overridden": is_overridden,
                 "is_blacklisted": is_blacklisted,

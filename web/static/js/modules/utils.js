@@ -792,9 +792,35 @@ export async function fetchJson(url, opts = {}, { withStatus = false } = {}) {
   return withStatus ? { status: r.status, data } : data
 }
 
-export function setText(id, val) {
+const YTM_URL = "https://music.youtube.com"
+
+/** A track's page on YouTube Music. */
+export function ytmWatchUrl(videoId) {
+  return `${YTM_URL}/watch?v=${encodeURIComponent(videoId)}`
+}
+
+/** A playlist's page on YouTube Music. */
+export function ytmPlaylistUrl(playlistId) {
+  return `${YTM_URL}/playlist?list=${encodeURIComponent(playlistId)}`
+}
+
+/** A track's label: artist and title with the app's one separator, a middle dot (a dash can be part of a title). */
+export function trackLabel(artist, title) {
+  return `${artist} · ${title}`
+}
+
+/** The one text for a missing value. */
+export const NA = _("n/a")
+
+/** ``value`` as shown (through ``format``), or NA when it is null or undefined. */
+export function orNA(value, format = v => v) {
+  return value == null ? NA : format(value)
+}
+
+/** Show ``val`` (through ``format``) in the element with this id, or NA when it is missing. */
+export function setText(id, val, format) {
   const el = document.getElementById(id)
-  if (el) el.textContent = val ?? _("n/a")
+  if (el) el.textContent = orNA(val, format)
 }
 
 export function setPagination(containerId, total, currentPage, pageSize, onPageChange) {

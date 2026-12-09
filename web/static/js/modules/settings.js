@@ -515,7 +515,7 @@ function initLocale() {
   })
 }
 
-export function initSettings(switchTabFn) {
+export function initSettings() {
   const settingsForm = document.getElementById("settingsForm")
   if (settingsForm) {
     settingsForm.addEventListener("submit", saveSettings)
@@ -537,17 +537,6 @@ export function initSettings(switchTabFn) {
   const importInput = document.getElementById("customThemeImportInput")
   if (importInput) {
     importInput.addEventListener("change", e => window.onCustomThemeImportChange?.(e))
-  }
-
-  return tabId => {
-    switchTabFn(tabId)
-    if (tabId === "settings") {
-      loadSettings()
-      loadSchedulerStatus()
-    }
-    if (tabId === "history" && window.loadHistoryData) {
-      window.loadHistoryData()
-    }
   }
 }
 

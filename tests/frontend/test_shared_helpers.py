@@ -7,6 +7,8 @@ import json
 
 import pytest
 
+from ._app import with_translations
+
 expect = pytest.importorskip("playwright.sync_api").expect
 
 
@@ -88,6 +90,42 @@ def test_arrow_keys_move_through_the_seed_picker_and_stop_at_the_ends(page):
     assert seen == [[0], [1], [1], [0], [0]]
 
 
+def test_enter_picks_the_highlighted_tag_suggestion_or_else_adds_what_was_typed(page):
+    page.route("**/api/tags/suggestions*", _json({"tags": ["rock", "pop", "jazz"]}))
+    page.evaluate("window.showCustomPlaylistModal()")
+    page.wait_for_selector("#customPlaylistModal.active")
+    field = page.locator("#custompl-tags-group .tag-input-field")
+    field.fill("o")
+    expect(page.locator("#custompl-tags-group .tag-input-dropdown .tag-input-option")).to_have_text(["rock", "pop", 'Add "o"'])
+    field.press("ArrowDown")
+    field.press("ArrowDown")
+    field.press("Enter")
+    pills = page.locator("#custompl-tags-group .tag-input-pill")
+    expect(pills).to_have_text(["pop"])
+    expect(field).to_have_value("")
+    field.fill("blues")
+    field.press("Enter")
+    expect(pills).to_have_text(["pop", "blues"])
+    assert page.input_value("#custompl-tags") == "pop, blues"
+
+
+def test_enter_picks_the_highlighted_seed(page):
+    page.route("**/api/discovery/seed-options", _json({"artists": ["Ada", "Bea", "Cy"], "tracks": [], "source": "history"}))
+    page.evaluate("window.showCustomPlaylistModal()")
+    page.wait_for_selector("#customPlaylistModal.active")
+    page.select_option("#custompl-kind", "discovery")
+    page.locator("#custompl-discovery-auto").uncheck()
+    field = page.locator("#custompl-seed-search")
+    field.focus()
+    field.press("a")
+    expect(page.locator("#custompl-seed-dropdown .tag-input-option")).to_have_text(["Ada", "Bea"])
+    field.press("ArrowDown")
+    field.press("ArrowDown")
+    field.press("Enter")
+    expect(page.locator("#custompl-seed-pills .tag-input-pill")).to_have_text(["Bea"])
+    expect(field).to_have_value("")
+
+
 def test_the_seed_picker_shows_its_options_once_they_arrive(page):
     held = []
     page.route("**/api/discovery/seed-options", lambda route, _request: held.append(route))
@@ -138,6 +176,58 @@ def test_a_blacklist_change_is_saved_and_rolled_back_when_the_save_fails(page):
     page.evaluate("window.blacklistFromPlaylist(0, 'Bo', 'Second')")
     _toast(page, "Second blacklisted from")
     assert {"ada|first", "bo|second"} <= set(bodies[-1]["playlists"][0]["blacklist"])
+
+
+def test_an_artist_blacklist_change_names_the_artist_and_the_playlist_in_one_sentence(page):
+    # A translation that puts the playlist first: only one message with both names can say it.
+    with_translations(
+        page,
+        {
+            "%(artist)s blacklisted from %(playlist)s": "In %(playlist)s blacklisted: %(artist)s",
+            "%(artist)s restored in %(playlist)s": "In %(playlist)s restored: %(artist)s",
+        },
+    )
+    saved = []
+
+    def save(route, request):
+        if request.method != "POST":
+            route.fallback()
+            return
+        saved.append(json.loads(request.post_data)["playlists"][0]["blacklist_artists"])
+        route.fulfill(content_type="application/json", body="{}")
+
+    page.route("**/api/custom-playlists", save)
+    page.evaluate("window.switchTab('custompl')")
+    page.evaluate("window.loadPlaylistsData()")
+    name = page.locator('.expandable-card[data-pl-index="0"] h3').first.text_content().strip()
+    page.evaluate("window.blacklistArtistFromPlaylist(0, 'Ada')")
+    _toast(page, f"In {name} blacklisted: Ada")
+    page.evaluate("window.blacklistArtistFromPlaylist(0, 'Ada')")
+    _toast(page, "Artist already blacklisted", "info")
+    page.evaluate("window.unblacklistArtistFromPlaylist(0, 'Ada')")
+    _toast(page, f"In {name} restored: Ada")
+    assert [("ada" in names) for names in saved] == [True, False]
+
+
+def test_a_failed_save_or_delete_without_an_error_from_the_server_says_what_failed(page):
+    def broken(route, request):
+        if request.method in ("POST", "DELETE"):
+            route.fulfill(status=500, body="oops")
+        else:
+            route.fallback()
+
+    page.route("**/api/custom-playlists", broken)
+    page.route("**/api/custom-playlists/0", broken)
+    page.evaluate("window.switchTab('custompl')")
+    page.evaluate("window.loadPlaylistsData()")
+    page.evaluate("window.showCustomPlaylistModal(0)")
+    page.wait_for_selector("#customPlaylistModal.active")
+    page.evaluate("window.saveCustomPlaylist()")
+    _toast(page, "Failed to save custom playlist", "error")
+    page.evaluate("window.closeModal('customPlaylistModal')")
+    page.evaluate("window.deleteCustomPlaylist(0, 'Mix')")
+    page.evaluate("window.confirmDeletePlaylist()")
+    _toast(page, "Failed to delete custom playlist", "error")
 
 
 def test_a_cached_playlist_reloads_its_tracks_after_one_is_removed(page):

@@ -9,3 +9,8 @@ export function _(msg, params) {
   }
   return translated
 }
+
+/** Marks a text for the catalog where a table defines it; it goes through _() where it is shown. */
+export function N_(msg) {
+  return msg
+}
