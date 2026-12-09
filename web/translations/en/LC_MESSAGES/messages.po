@@ -30,7 +30,7 @@ msgstr ""
 msgid "At least one tag is required."
 msgstr ""
 
-#: web/routes/actions.py:261 web/routes/api.py:234 web/routes/api.py:368
+#: web/routes/actions.py:261 web/routes/api.py:235 web/routes/api.py:368
 #: web/routes/api.py:1110
 msgid "No data provided"
 msgstr ""
@@ -40,34 +40,32 @@ msgstr ""
 msgid "Imported"
 msgstr ""
 
-#: web/routes/api.py:214
+#: web/routes/answers.py:18
+msgid "Failed to save credentials"
+msgstr ""
+
+#: web/routes/api.py:215
 msgid ".env already exists"
 msgstr ""
 
-#: web/routes/api.py:217 web/routes/api.py:459
+#: web/routes/api.py:218 web/routes/api.py:459
 msgid ".env.example not found"
 msgstr ""
 
-#: web/routes/api.py:226
+#: web/routes/api.py:227
 msgid "Failed to create configuration file"
 msgstr ""
 
-#: web/routes/api.py:241 web/routes/api.py:399
+#: web/routes/api.py:242 web/routes/api.py:399
 msgid "Unknown listen source"
 msgstr ""
 
-#: web/routes/api.py:243
+#: web/routes/api.py:244
 msgid "Username is required"
 msgstr ""
 
-#: web/routes/api.py:245
+#: web/routes/api.py:246
 msgid "Username and API key are required"
-msgstr ""
-
-#: web/routes/api.py:261 web/routes/auth.py:87 web/routes/scrobbler.py:163
-#: web/routes/scrobbler.py:215 web/routes/scrobbler.py:255
-#: web/routes/scrobbler.py:278
-msgid "Failed to save credentials"
 msgstr ""
 
 #: web/routes/api.py:295
@@ -159,8 +157,7 @@ msgstr ""
 msgid "Artist and title are required"
 msgstr ""
 
-#: web/routes/api.py:988 web/routes/scrobbler.py:103
-#: web/routes/scrobbler.py:125 web/routes/scrobbler.py:190
+#: web/routes/api.py:988 web/routes/scrobbler.py:55
 msgid "The listen source is not configured"
 msgstr ""
 
@@ -311,28 +308,28 @@ msgstr ""
 msgid "id is required"
 msgstr ""
 
-#: web/routes/auth.py:33
+#: web/routes/auth.py:34
 msgid "No headers provided"
 msgstr ""
 
-#: web/routes/auth.py:47
+#: web/routes/auth.py:48
 msgid ""
 "Missing required headers (cookie, x-goog-authuser). Make sure you copy "
 "from a /browse request while logged in."
 msgstr ""
 
-#: web/routes/auth.py:51
+#: web/routes/auth.py:52
 #, python-format
 msgid "Failed to parse headers: %(error_msg)s"
 msgstr ""
 
-#: web/routes/auth.py:67
+#: web/routes/auth.py:68
 msgid ""
 "YouTube Music answered these headers as signed out. Copy fresh headers "
 "from a private browser window; browser.json was left unchanged."
 msgstr ""
 
-#: web/routes/auth.py:77
+#: web/routes/auth.py:78
 #, python-format
 msgid ""
 "Could not check the headers with YouTube Music (%(error)s); browser.json "
@@ -383,70 +380,68 @@ msgstr ""
 msgid "Notification not found"
 msgstr ""
 
-#: web/routes/scrobbler.py:66
-msgid "Invalid paging parameters"
-msgstr ""
-
-#: web/routes/scrobbler.py:89
-msgid "The history scrobbler is disabled. Enable it in Settings first."
-msgstr ""
-
-#: web/routes/scrobbler.py:91 web/routes/scrobbler.py:94
-#: web/routes/scrobbler.py:105 web/routes/scrobbler.py:130
+#: web/routes/scrobbler.py:60
 msgid "A poll is already running."
 msgstr ""
 
-#: web/routes/scrobbler.py:127
+#: web/routes/scrobbler.py:91
+#, python-format
+msgid "%(source)s refused the request: %(error)s"
+msgstr ""
+
+#: web/routes/scrobbler.py:110
+msgid "Invalid paging parameters"
+msgstr ""
+
+#: web/routes/scrobbler.py:131
+msgid "The history scrobbler is disabled. Enable it in Settings first."
+msgstr ""
+
+#: web/routes/scrobbler.py:163
 msgid "Turn the dry run off before sending its plays."
 msgstr ""
 
-#: web/routes/scrobbler.py:143
+#: web/routes/scrobbler.py:179
 msgid "Enter the API secret of your Last.fm API account first."
 msgstr ""
 
-#: web/routes/scrobbler.py:156
+#: web/routes/scrobbler.py:192
 #, python-format
 msgid ""
 "Save %(source)s as the listen source first, then connect: the approval is"
 " for the saved source."
 msgstr ""
 
-#: web/routes/scrobbler.py:166
+#: web/routes/scrobbler.py:198
 msgid "Save your username first."
 msgstr ""
 
-#: web/routes/scrobbler.py:168
+#: web/routes/scrobbler.py:200
 msgid "ListenBrainz connects with your user token, not with an approval page."
 msgstr ""
 
-#: web/routes/scrobbler.py:177 web/routes/scrobbler.py:200
-#: web/routes/scrobbler.py:238
-#, python-format
-msgid "%(source)s refused the request: %(error)s"
-msgstr ""
-
-#: web/routes/scrobbler.py:187
+#: web/routes/scrobbler.py:218
 msgid "No token provided"
 msgstr ""
 
-#: web/routes/scrobbler.py:205
+#: web/routes/scrobbler.py:235
 #, python-format
 msgid ""
 "You approved access as %(name)s, but the username in Settings is "
 "%(user)s. Connect again as %(user)s."
 msgstr ""
 
-#: web/routes/scrobbler.py:230 web/static/js/modules/scrobbler.js:522
+#: web/routes/scrobbler.py:257 web/static/js/modules/scrobbler.js:522
 msgid "Paste your ListenBrainz user token first."
 msgstr ""
 
-#: web/routes/scrobbler.py:240
+#: web/routes/scrobbler.py:266
 msgid ""
 "ListenBrainz says this token is not valid. Copy it again from "
 "listenbrainz.org/settings."
 msgstr ""
 
-#: web/routes/scrobbler.py:245
+#: web/routes/scrobbler.py:271
 #, python-format
 msgid ""
 "This token belongs to %(name)s, but the username in Settings is %(user)s."

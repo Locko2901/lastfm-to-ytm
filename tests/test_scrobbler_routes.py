@@ -479,10 +479,51 @@ def test_auth_routes_report_an_env_file_that_cannot_be_written(scrobbler, monkey
         raise OSError("read-only file system")
 
     monkeypatch.setattr(scrobbler.routes, "update_env_file", read_only)
-    for path, body in (("start", {"api_secret": "NEW"}), ("finish", {"token": "TOKEN"}), ("disconnect", {})):
+    failed = (500, {"error": "Failed to save credentials"})
+    for path, body in (("start", {"api_secret": "NEW"}), ("finish", {"token": "TOKEN"}), ("token", {"token": "TKN", "user": ""}), ("disconnect", {})):
         resp = scrobbler.client.post(f"/api/scrobbler/auth/{path}", json=body)
-        assert resp.status_code == 500
-        assert resp.get_json()["error"]
+        assert (resp.status_code, resp.get_json()) == failed
+    from web.routes import api
+
+    monkeypatch.setattr(api, "update_env_file", read_only)
+    resp = scrobbler.client.post("/api/setup/source", json={"username": "me"})
+    assert (resp.status_code, resp.get_json()) == failed
+
+
+def test_a_refused_connect_step_answers_with_the_source_and_its_error(scrobbler):
+    scrobbler.client.post("/api/scrobbler/auth/start", json={"api_secret": "SHH"})
+    scrobbler.fake.error = SourceError("Invalid API key", 10)
+    for path, body in (("start", {}), ("finish", {"token": "TOKEN"})):
+        resp = scrobbler.client.post(f"/api/scrobbler/auth/{path}", json=body)
+        assert (resp.status_code, resp.get_json()) == (502, {"error": "Last.fm refused the request: Invalid API key"})
+    resp = scrobbler.client.post("/api/scrobbler/auth/token", json={"token": "TKN"})
+    assert (resp.status_code, resp.get_json()) == (502, {"error": "ListenBrainz refused the request: Invalid API key"})
+
+
+def test_the_routes_answer_as_before_without_settings_or_while_a_poll_runs(scrobbler, monkeypatch):
+    monkeypatch.setattr(scrobbler.routes, "load_settings", lambda **_kw: None)
+    client = scrobbler.client
+    assert client.get("/api/scrobbler/plays").get_json() == {"plays": [], "total": 0}
+    assert client.get("/api/scrobbler/polls").get_json() == {"polls": []}
+    assert client.get("/api/scrobbler/dry-run-plays").get_json() == {"eligible": 0, "too_old": 0}
+    for path, body in (("reset", {}), ("dry-run-plays", {"send": True}), ("auth/finish", {"token": "TOKEN"})):
+        resp = client.post(f"/api/scrobbler/{path}", json=body)
+        assert (resp.status_code, resp.get_json()) == (400, {"error": "The listen source is not configured"})
+    resp = client.post("/api/scrobbler/poll")
+    assert (resp.status_code, resp.get_json()) == (400, {"error": "The history scrobbler is disabled. Enable it in Settings first."})
+
+    monkeypatch.setattr(scrobbler.routes, "load_settings", scrobbler.load_settings)
+    busy = (409, {"error": "A poll is already running."})
+    monkeypatch.setattr(scrobbler.service, "is_polling", lambda: True)
+    resp = client.post("/api/scrobbler/poll")
+    assert (resp.status_code, resp.get_json()) == busy
+    monkeypatch.setattr(scrobbler.service, "is_polling", lambda: False)
+    monkeypatch.setattr(scrobbler.service, "poll_now", lambda _settings: None)
+    monkeypatch.setattr(scrobbler.service, "clear_store", lambda _settings: False)
+    monkeypatch.setattr(scrobbler.service, "record_dry_run_choice", lambda _settings, _send: None)
+    for path, body in (("poll", None), ("reset", {}), ("dry-run-plays", {"send": False})):
+        resp = client.post(f"/api/scrobbler/{path}", json=body)
+        assert (resp.status_code, resp.get_json()) == busy
 
 
 @pytest.mark.parametrize(

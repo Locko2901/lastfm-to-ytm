@@ -114,6 +114,7 @@ from ..services.scheduler import (
 )
 from ..services.teleporter import MIN_PASSWORD_LENGTH, export_config, import_config, preview_config
 from ..services.theme import load_theme_overrides, save_theme_overrides
+from .answers import save_failed
 
 if TYPE_CHECKING:
     from src.history import HistoryDB
@@ -257,8 +258,7 @@ def setup_source() -> ResponseReturnValue:
         update_env_file(updates)
         return jsonify({"status": "saved"})
     except OSError as e:
-        logger.error(f"Failed to save the listen source settings: {e}")
-        return jsonify({"error": _("Failed to save credentials")}), 500
+        return save_failed("save the listen source settings", e)
 
 
 @api_bp.route("/mappings")
