@@ -17,6 +17,7 @@ from typing import Any
 from ..config import Settings
 from ..listens.scrobble import Scrobble
 from ..observability.http_status import describe_sync_error, extract_http_status
+from ..sources import needs_api_secret, same_account
 from ..sources.base import (
     CONNECT_TOKEN,
     MAX_SCROBBLE_AGE_SECONDS,
@@ -29,7 +30,6 @@ from ..sources.base import (
     TooManyListens,
     iter_batches,
 )
-from ..sources.names import SOURCE_LASTFM
 from .dedup import Candidate, find_duplicate, window_seconds
 from .detect import BASELINE, RESET, Pending, SnapshotEntry, Step, confirm_step
 from .history import HistoryItem, HistorySignedOut
@@ -913,17 +913,17 @@ def live_problem(settings: Settings, connect: str, label: str) -> tuple[str, str
     if connect == CONNECT_TOKEN:
         if not s.listenbrainz_token:
             return ERROR_NOT_CONNECTED, f"Not connected to {label}: paste your user token in Settings"
-        if s.listenbrainz_token_user and s.listenbrainz_token_user.casefold() != s.listenbrainz_user.casefold():
+        if s.listenbrainz_token_user and not same_account(s.listenbrainz_token_user, s.listenbrainz_user):
             return (
                 ERROR_ACCOUNT_MISMATCH,
                 f"The {label} token belongs to {s.listenbrainz_token_user}, but the username is {s.listenbrainz_user}; use the right token",
             )
         return None
-    if s.scrobble_source == SOURCE_LASTFM and not s.audioscrobbler_api_secret:
+    if needs_api_secret(s):
         return ERROR_NOT_CONNECTED, f"Not connected to {label}: add the API secret and run the Connect step in Settings"
     if not s.audioscrobbler_session_key:
         return ERROR_NOT_CONNECTED, f"Not connected to {label}: run the Connect step in Settings"
-    if s.audioscrobbler_session_user and s.audioscrobbler_session_user.casefold() != s.audioscrobbler_user.casefold():
+    if s.audioscrobbler_session_user and not same_account(s.audioscrobbler_session_user, s.audioscrobbler_user):
         return (
             ERROR_ACCOUNT_MISMATCH,
             f"The {label} session belongs to {s.audioscrobbler_session_user}, but the username is {s.audioscrobbler_user}; "

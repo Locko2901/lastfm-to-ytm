@@ -13,7 +13,6 @@ from src.config import Settings
 from src.scrobbler.store import ALL_STATUSES, FAILED, OPEN_STATUSES, SCROBBLED, SKIPPED, WOULD_SCROBBLE
 from src.sources import (
     LISTENBRAINZ,
-    SOURCE_LASTFM,
     SOURCE_LISTENBRAINZ,
     SOURCE_NAMES,
     SourceError,
@@ -21,6 +20,8 @@ from src.sources import (
     build_audioscrobbler,
     build_listenbrainz,
     listenbrainz_api_url,
+    needs_api_secret,
+    same_account,
     source_label,
 )
 from src.sources.listenbrainz import ListenBrainzClient
@@ -137,6 +138,11 @@ def _token_checker(settings: Settings | None) -> ListenBrainzClient:
     return build_listenbrainz(settings, source_session(settings), token="")
 
 
+def _secret_missing() -> ResponseReturnValue:
+    """The answer while the saved source needs its API secret (``needs_api_secret``)."""
+    return jsonify({"error": _("Enter the API secret of your Last.fm API account first.")}), 400
+
+
 @scrobbler_bp.route("/auth/start", methods=["POST"])
 def auth_start() -> ResponseReturnValue:
     """Start the web approval (Libre.fm, Last.fm): save the API secret if given, fetch a token, return the approval URL."""
@@ -161,8 +167,8 @@ def auth_start() -> ResponseReturnValue:
     if settings.scrobble_source == SOURCE_LISTENBRAINZ:
         return jsonify({"error": _("ListenBrainz connects with your user token, not with an approval page.")}), 400
     label = source_label(settings.scrobble_source)
-    if settings.scrobble_source == SOURCE_LASTFM and not settings.audioscrobbler_api_secret:
-        return jsonify({"error": _("Enter the API secret of your Last.fm API account first.")}), 400
+    if needs_api_secret(settings):
+        return _secret_missing()
     client = build_audioscrobbler(settings, source_session(settings))
     try:
         token = client.get_token()
@@ -183,8 +189,8 @@ def auth_finish() -> ResponseReturnValue:
     if settings is None or settings.scrobble_source == SOURCE_LISTENBRAINZ:
         return jsonify({"error": _("The listen source is not configured")}), 400
     label = source_label(settings.scrobble_source)
-    if settings.scrobble_source == SOURCE_LASTFM and not settings.audioscrobbler_api_secret:
-        return jsonify({"error": _("Enter the API secret of your Last.fm API account first.")}), 400
+    if needs_api_secret(settings):
+        return _secret_missing()
     try:
         session_key, name = build_audioscrobbler(settings, source_session(settings)).get_session(token)
     except TokenPending:
@@ -192,7 +198,7 @@ def auth_finish() -> ResponseReturnValue:
     except SourceError as e:
         logger.warning("%s auth.getSession failed: %s", label, e)
         return jsonify({"error": _("%(source)s refused the request: %(error)s", source=label, error=str(e))}), 502
-    if name and name.casefold() != settings.audioscrobbler_user.casefold():
+    if name and not same_account(name, settings.audioscrobbler_user):
         return jsonify(
             {
                 "error": _(
@@ -232,7 +238,7 @@ def auth_token() -> ResponseReturnValue:
         return jsonify({"error": _("%(source)s refused the request: %(error)s", source=LISTENBRAINZ.label, error=str(e))}), 502
     if not name:
         return jsonify({"error": _("ListenBrainz says this token is not valid. Copy it again from listenbrainz.org/settings.")}), 400
-    if user and name.casefold() != user.casefold():
+    if user and not same_account(name, user):
         return jsonify(
             {
                 "error": _(

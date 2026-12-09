@@ -14,7 +14,16 @@ from src.observability.webhooks import fire_webhook
 from src.scrobbler import Poller, PollOutcome, ScrobblerStore, history_reader
 from src.scrobbler.pacing import next_poll_at, pace, poll_due
 from src.scrobbler.service import ERROR_HISTORY_AUTH, last_error_kind, live_problem, oldest_accepted_timestamp
-from src.sources import SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, SOURCES, ListenSource, build_source, source_label
+from src.sources import (
+    CONNECT_WEB,
+    SOURCE_LISTENBRAINZ,
+    SOURCE_NAMES,
+    ListenSource,
+    build_source,
+    needs_api_secret,
+    source_capabilities,
+    source_label,
+)
 
 from . import events as bus
 from . import notifications
@@ -59,7 +68,7 @@ def build_client(settings: Settings) -> ListenSource:
 
 def max_age(settings: Settings) -> int | None:
     """The configured source's maximum play age (None: no limit)."""
-    caps = SOURCES.get(settings.scrobble_source)
+    caps = source_capabilities(settings.scrobble_source)
     return caps.max_age_seconds if caps else None
 
 
@@ -226,11 +235,12 @@ def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[
     """Everything the dashboard shows about the scrobbler."""
     if settings is None:
         return {"configured": False, "enabled": False, "connections": connections(None)}
-    caps = SOURCES.get(settings.scrobble_source)
-    connect = caps.connect if caps else "web"
+    caps = source_capabilities(settings.scrobble_source)
+    connect = caps.connect if caps else CONNECT_WEB
     label = source_label(settings.scrobble_source)
-    token_flow = connect == "token"
-    connected_as = settings.listenbrainz_token_user if token_flow else settings.audioscrobbler_session_user
+    every = connections(settings)
+    connection = every[settings.scrobble_source]
+    age = max_age(settings)
     problem = live_problem(settings, connect, label)
     status: dict[str, Any] = {
         "configured": True,
@@ -241,13 +251,13 @@ def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[
         "source_label": label,
         "source_status": caps.status if caps else "",
         "connect": connect,
-        "max_age_days": None if caps is None or caps.max_age_seconds is None else round(caps.max_age_seconds / 86400),
-        "has_secret": token_flow or settings.scrobble_source != SOURCE_LASTFM or bool(settings.audioscrobbler_api_secret),
-        "connected": bool(settings.listenbrainz_token if token_flow else settings.audioscrobbler_session_key),
-        "session_user": connected_as,
+        "max_age_days": None if age is None else round(age / 86400),
+        "has_secret": not needs_api_secret(settings),
+        "connected": connection["connected"],
+        "session_user": connection["user"],
         "source_user": settings.source_user,
         "account_mismatch": bool(problem and problem[0] == "account_mismatch"),
-        "connections": connections(settings),
+        "connections": every,
         "polling": is_polling(),
         "next_poll": next_poll if settings.scrobbler_enabled else None,
         "idle_minutes": settings.scrobbler_idle_minutes,

@@ -21,7 +21,10 @@ from src.sources import (
     build_metadata,
     build_source,
     listenbrainz_api_url,
+    needs_api_secret,
     recent_with_diversity,
+    same_account,
+    source_capabilities,
     source_label,
 )
 from src.sources.base import SubmitEntry, between, capped, check_batch
@@ -94,6 +97,24 @@ def test_the_factory_builds_the_client_of_the_source():
     last = build_source(Settings(audioscrobbler_user="me", audioscrobbler_api_key="KEY", scrobble_source="lastfm"))
     assert last.preset is LASTFM
     assert [source_label(n) for n in ("listenbrainz", "librefm", "lastfm", "x")] == ["ListenBrainz", "Libre.fm", "Last.fm", "x"]
+
+
+def test_only_lastfm_needs_its_api_secret_before_connecting():
+    assert needs_api_secret(Settings(scrobble_source="lastfm"))
+    assert not needs_api_secret(Settings(scrobble_source="lastfm", audioscrobbler_api_secret="SECRET"))
+    assert not needs_api_secret(Settings(scrobble_source="librefm"))
+    assert not needs_api_secret(Settings(scrobble_source="listenbrainz"))
+
+
+def test_an_account_is_the_same_whatever_the_case():
+    assert same_account("Me", "mE")
+    assert not same_account("me", "someone")
+    assert not same_account("me", "")
+
+
+def test_capabilities_by_name():
+    assert source_capabilities("librefm") is LIBREFM.capabilities
+    assert source_capabilities("x") is None
 
 
 def test_the_settings_and_the_clients_share_one_set_of_names():

@@ -624,6 +624,17 @@ def test_the_web_flow_connects_only_the_saved_source(scrobbler):
     assert scrobbler.client.post("/api/scrobbler/auth/start", json={}).status_code == 400
 
 
+def test_the_status_names_no_account_without_its_token_or_session_key(scrobbler):
+    use_listenbrainz(scrobbler, "LISTENBRAINZ_TOKEN=\nLISTENBRAINZ_TOKEN_USER=me\n")
+    body = scrobbler.client.get("/api/scrobbler/status").get_json()
+    assert (body["connect"], body["connected"], body["session_user"]) == ("token", False, "")
+    scrobbler.env_file.write_text(
+        "SCROBBLE_SOURCE=librefm\nAUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_SESSION_KEY=\nAUDIOSCROBBLER_SESSION_USER=me\n", encoding="utf-8"
+    )
+    body = scrobbler.client.get("/api/scrobbler/status").get_json()
+    assert (body["connect"], body["connected"], body["session_user"], body["has_secret"]) == ("web", False, "", True)
+
+
 def test_connections_name_only_each_sources_own_credentials(scrobbler, monkeypatch):
     from web.services import scrobbler as service
 
