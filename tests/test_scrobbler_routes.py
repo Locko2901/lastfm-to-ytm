@@ -17,7 +17,7 @@ pytest.importorskip("flask")
 
 from dotenv import dotenv_values
 
-from src.config import Settings, resolve_source
+from src.config import Settings, source_from_env
 from src.scrobbler.detect import SnapshotEntry
 from src.scrobbler.service import ERROR_HISTORY, ERROR_HISTORY_AUTH, ERROR_SOURCE_UNAVAILABLE, PollOutcome
 from src.scrobbler.store import PENDING, SKIPPED, WOULD_SCROBBLE, NewPlay, ScrobblerStore
@@ -79,14 +79,8 @@ def scrobbler(client, web_paths, monkeypatch, tmp_path):
 
     def load_settings(**_kwargs):
         values = {k: v or "" for k, v in dotenv_values(env_file).items()}
-        source = resolve_source(
-            values.get("SCROBBLE_SOURCE"),
-            audioscrobbler_user=values.get("AUDIOSCROBBLER_USER", ""),
-            audioscrobbler_api_key=values.get("AUDIOSCROBBLER_API_KEY", ""),
-            listenbrainz_user=values.get("LISTENBRAINZ_USER", ""),
-        )
         return Settings(
-            scrobble_source=source,
+            scrobble_source=source_from_env(values),
             listenbrainz_user=values.get("LISTENBRAINZ_USER", ""),
             listenbrainz_token=values.get("LISTENBRAINZ_TOKEN", ""),
             listenbrainz_token_user=values.get("LISTENBRAINZ_TOKEN_USER", ""),
@@ -696,6 +690,17 @@ def test_changing_the_source_forgets_the_session_of_the_old_server(scrobbler):
     assert (values["SCROBBLE_SOURCE"], values["AUDIOSCROBBLER_SESSION_KEY"], values["AUDIOSCROBBLER_SESSION_USER"]) == ("librefm", "", "")
     assert scrobbler.client.post("/api/settings", json={"SCROBBLE_SOURCE": "librefm"}).status_code == 200
     assert scrobbler.client.post("/api/settings", json={"SCROBBLE_SOURCE": "elsewhere"}).status_code == 400
+
+
+@pytest.mark.parametrize(("chosen", "forgotten"), [("listenbrainz", True), ("librefm", False)])
+def test_setup_forgets_the_session_of_the_old_server_like_the_settings_do(scrobbler, chosen, forgotten):
+    scrobbler.env_file.write_text(
+        "SCROBBLE_SOURCE=librefm\nAUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_SESSION_KEY=SK\nAUDIOSCROBBLER_SESSION_USER=me\n", encoding="utf-8"
+    )
+    assert scrobbler.client.post("/api/setup/source", json={"source": chosen, "username": "me"}).status_code == 200
+    values = env_values(scrobbler.env_file)
+    session = (values["AUDIOSCROBBLER_SESSION_KEY"], values["AUDIOSCROBBLER_SESSION_USER"])
+    assert (values["SCROBBLE_SOURCE"], session) == (chosen, ("", "") if forgotten else ("SK", "me"))
 
 
 def test_the_settings_show_the_source_in_use_when_it_is_not_set(scrobbler):

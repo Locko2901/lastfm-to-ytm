@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.config import Settings, missing_source_settings, resolve_source
+from src.config import Settings, missing_source_settings, source_from_env
 from src.listens import Scrobble
 from src.sources import (
     DEFAULT_SOURCE,
@@ -26,6 +26,7 @@ from src.sources import (
     same_account,
     source_capabilities,
     source_label,
+    source_name,
 )
 from src.sources.base import SubmitEntry, between, capped, check_batch
 from src.sources.http import Pacer, header_seconds, pacer_for, user_agent
@@ -47,15 +48,28 @@ pytestmark = pytest.mark.usefixtures("no_network")
     ],
 )
 def test_the_source_is_the_setting_or_what_the_credentials_point_to(raw, audioscrobbler_user, key, lb_user, expected):
-    assert resolve_source(raw, audioscrobbler_user=audioscrobbler_user, audioscrobbler_api_key=key, listenbrainz_user=lb_user) == expected
+    env = {"SCROBBLE_SOURCE": raw, "AUDIOSCROBBLER_USER": audioscrobbler_user, "AUDIOSCROBBLER_API_KEY": key, "LISTENBRAINZ_USER": lb_user}
+    assert source_from_env(env) == expected
+    assert source_from_env({k: v for k, v in env.items() if v}) == expected
+
+
+def test_credentials_that_are_only_spaces_or_a_comment_point_nowhere():
+    assert source_from_env({"AUDIOSCROBBLER_USER": " ", "AUDIOSCROBBLER_API_KEY": "KEY"}) == "listenbrainz"
+    assert source_from_env({"AUDIOSCROBBLER_USER": "me", "AUDIOSCROBBLER_API_KEY": "KEY", "LISTENBRAINZ_USER": "# none"}) == "lastfm"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("listenbrainz", "listenbrainz"), (" LibreFM ", "librefm"), ("LASTFM", "lastfm"), ("", None), (None, None), ("koito", None)],
+)
+def test_a_source_name_ignores_case_and_spaces(raw, expected):
+    assert source_name(raw) == expected
 
 
 def test_each_source_names_what_it_misses():
-    assert missing_source_settings("listenbrainz", audioscrobbler_user="me", audioscrobbler_api_key="KEY", listenbrainz_user="") == [
-        "LISTENBRAINZ_USER"
-    ]
-    assert missing_source_settings("librefm", audioscrobbler_user="me", audioscrobbler_api_key="", listenbrainz_user="") == []
-    assert missing_source_settings("lastfm", audioscrobbler_user="", audioscrobbler_api_key="", listenbrainz_user="x") == [
+    assert missing_source_settings("listenbrainz", {"AUDIOSCROBBLER_USER": "me", "AUDIOSCROBBLER_API_KEY": "KEY"}) == ["LISTENBRAINZ_USER"]
+    assert missing_source_settings("librefm", {"AUDIOSCROBBLER_USER": "me", "AUDIOSCROBBLER_API_KEY": ""}) == []
+    assert missing_source_settings("lastfm", {"LISTENBRAINZ_USER": "x", "AUDIOSCROBBLER_USER": " "}) == [
         "AUDIOSCROBBLER_USER",
         "AUDIOSCROBBLER_API_KEY",
     ]

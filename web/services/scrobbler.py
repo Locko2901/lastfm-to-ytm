@@ -5,11 +5,12 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from src.config import Settings, resolve_source
+from src.config import Settings, source_from_env
 from src.observability.webhooks import fire_webhook
 from src.scrobbler import Poller, PollOutcome, ScrobblerStore, history_reader
 from src.scrobbler.pacing import next_poll_at, pace, poll_due
@@ -213,12 +214,7 @@ def connections(settings: Settings | None) -> dict[str, dict[str, Any]]:
         session_key, session_user = settings.audioscrobbler_session_key, settings.audioscrobbler_session_user
     else:
         env = parse_env_file()
-        source = resolve_source(
-            env.get("SCROBBLE_SOURCE"),
-            audioscrobbler_user=env.get("AUDIOSCROBBLER_USER", "").strip(),
-            audioscrobbler_api_key=env.get("AUDIOSCROBBLER_API_KEY", "").strip(),
-            listenbrainz_user=env.get("LISTENBRAINZ_USER", "").strip(),
-        )
+        source = source_from_env(env)
         token, token_user = env.get("LISTENBRAINZ_TOKEN", "").strip(), env.get("LISTENBRAINZ_TOKEN_USER", "").strip()
         session_key, session_user = env.get("AUDIOSCROBBLER_SESSION_KEY", "").strip(), env.get("AUDIOSCROBBLER_SESSION_USER", "").strip()
     result: dict[str, dict[str, Any]] = {}
@@ -229,6 +225,23 @@ def connections(settings: Settings | None) -> dict[str, dict[str, Any]]:
             owned = name == source and bool(session_key)
             result[name] = {"connected": owned, "user": session_user if owned else ""}
     return result
+
+
+def forget_session() -> dict[str, str]:
+    """The ``.env`` updates that forget the Audioscrobbler session."""
+    return {"AUDIOSCROBBLER_SESSION_KEY": "", "AUDIOSCROBBLER_SESSION_USER": ""}
+
+
+def source_updates(source: str, saved: Mapping[str, str]) -> dict[str, str]:
+    """The ``.env`` updates that save ``source`` as the listen source, ``saved`` being the ``.env`` before.
+
+    A session belongs to the server that approved it, so another source
+    forgets it; the ListenBrainz token stays valid whatever the source.
+    """
+    updates = {"SCROBBLE_SOURCE": source}
+    if source != source_from_env(saved):
+        updates.update(forget_session())
+    return updates
 
 
 def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[str, Any]:

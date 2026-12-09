@@ -14,7 +14,6 @@ from src.scrobbler.store import ALL_STATUSES, FAILED, OPEN_STATUSES, SCROBBLED, 
 from src.sources import (
     LISTENBRAINZ,
     SOURCE_LISTENBRAINZ,
-    SOURCE_NAMES,
     SourceError,
     TokenPending,
     build_audioscrobbler,
@@ -23,6 +22,7 @@ from src.sources import (
     needs_api_secret,
     same_account,
     source_label,
+    source_name,
 )
 from src.sources.listenbrainz import ListenBrainzClient
 
@@ -148,8 +148,8 @@ def auth_start() -> ResponseReturnValue:
     """Start the web approval (Libre.fm, Last.fm): save the API secret if given, fetch a token, return the approval URL."""
     data = request.get_json(silent=True) or {}
     secret = str(data.get("api_secret") or "").strip()
-    wanted = str(data.get("source") or "").strip().lower()
-    if wanted in SOURCE_NAMES and wanted != SOURCE_LISTENBRAINZ:
+    wanted = source_name(str(data.get("source") or ""))
+    if wanted is not None and wanted != SOURCE_LISTENBRAINZ:
         saved = load_settings(fresh=True)
         if saved is None or saved.scrobble_source != wanted:
             label = source_label(wanted)
@@ -260,9 +260,9 @@ def auth_token() -> ResponseReturnValue:
 def auth_disconnect() -> ResponseReturnValue:
     """Forget the token (``source`` ListenBrainz) or the session key, of the saved source when no ``source`` is sent."""
     data = request.get_json(silent=True) or {}
-    wanted = str(data.get("source") or "").strip().lower()
+    wanted = source_name(str(data.get("source") or ""))
     settings = load_settings()
-    if wanted not in SOURCE_NAMES:
+    if wanted is None:
         wanted = settings.scrobble_source if settings is not None else ""
     if wanted == SOURCE_LISTENBRAINZ:
         updates = {"LISTENBRAINZ_TOKEN": "", "LISTENBRAINZ_TOKEN_USER": ""}
@@ -270,7 +270,7 @@ def auth_disconnect() -> ResponseReturnValue:
         # The stored session belongs to the saved source: the one asked about has none.
         return jsonify({"status": "disconnected"})
     else:
-        updates = {"AUDIOSCROBBLER_SESSION_KEY": "", "AUDIOSCROBBLER_SESSION_USER": ""}
+        updates = service.forget_session()
     try:
         update_env_file(updates)
     except OSError as e:

@@ -21,9 +21,9 @@ from src.config import (
     SCROBBLER_POLL_MINUTES_MAX,
     SCROBBLER_POLL_MINUTES_MIN,
     invalid_scrobbler_interval,
-    resolve_source,
+    source_from_env,
 )
-from src.sources import SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, SourceError, source_label
+from src.sources import DEFAULT_SOURCE, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SourceError, source_label, source_name
 from src.sources.http import user_agent
 
 from ..services import (
@@ -233,27 +233,27 @@ def setup_source() -> ResponseReturnValue:
     if not data:
         return jsonify({"error": _("No data provided")}), 400
 
-    source = str(data.get("source") or SOURCE_LISTENBRAINZ).strip().lower()
+    source = source_name(str(data.get("source") or DEFAULT_SOURCE))
     username = str(data.get("username") or "").strip()
     api_key = str(data.get("api_key") or "").strip()
     api_secret = str(data.get("api_secret") or "").strip()
-    if source not in SOURCE_NAMES:
+    if source is None:
         return jsonify({"error": _("Unknown listen source")}), 400
     if not username:
         return jsonify({"error": _("Username is required")}), 400
     if source == SOURCE_LASTFM and not api_key:
         return jsonify({"error": _("Username and API key are required")}), 400
 
-    updates = {"SCROBBLE_SOURCE": source}
-    if source == SOURCE_LISTENBRAINZ:
-        updates["LISTENBRAINZ_USER"] = username
-    else:
-        updates["AUDIOSCROBBLER_USER"] = username
-        if api_key:
-            updates["AUDIOSCROBBLER_API_KEY"] = api_key
-        if api_secret:
-            updates["AUDIOSCROBBLER_API_SECRET"] = api_secret
     try:
+        updates = scrobbler_service.source_updates(source, parse_env_file())
+        if source == SOURCE_LISTENBRAINZ:
+            updates["LISTENBRAINZ_USER"] = username
+        else:
+            updates["AUDIOSCROBBLER_USER"] = username
+            if api_key:
+                updates["AUDIOSCROBBLER_API_KEY"] = api_key
+            if api_secret:
+                updates["AUDIOSCROBBLER_API_SECRET"] = api_secret
         update_env_file(updates)
         return jsonify({"status": "saved"})
     except OSError as e:
@@ -355,12 +355,7 @@ def settings_get() -> ResponseReturnValue:
                 result[key] = value
         else:
             result[key] = value
-    result["SCROBBLE_SOURCE"] = resolve_source(
-        settings.get("SCROBBLE_SOURCE"),
-        audioscrobbler_user=settings.get("AUDIOSCROBBLER_USER", ""),
-        audioscrobbler_api_key=settings.get("AUDIOSCROBBLER_API_KEY", ""),
-        listenbrainz_user=settings.get("LISTENBRAINZ_USER", ""),
-    )
+    result["SCROBBLE_SOURCE"] = source_from_env(settings)
     return jsonify(result)
 
 
@@ -399,20 +394,10 @@ def settings_update() -> ResponseReturnValue:
                 return jsonify({"error": interval_error}), 400
 
         if "SCROBBLE_SOURCE" in updates:
-            source = updates["SCROBBLE_SOURCE"].strip().lower()
-            if source not in SOURCE_NAMES:
+            source = source_name(updates["SCROBBLE_SOURCE"])
+            if source is None:
                 return jsonify({"error": _("Unknown listen source")}), 400
-            updates["SCROBBLE_SOURCE"] = source
-            env = parse_env_file()
-            previous = resolve_source(
-                env.get("SCROBBLE_SOURCE"),
-                audioscrobbler_user=env.get("AUDIOSCROBBLER_USER", ""),
-                audioscrobbler_api_key=env.get("AUDIOSCROBBLER_API_KEY", ""),
-                listenbrainz_user=env.get("LISTENBRAINZ_USER", ""),
-            )
-            if previous != source:
-                # A session belongs to the server that approved it; a token stays valid for ListenBrainz.
-                updates.update({"AUDIOSCROBBLER_SESSION_KEY": "", "AUDIOSCROBBLER_SESSION_USER": ""})
+            updates.update(scrobbler_service.source_updates(source, parse_env_file()))
 
         update_env_file(updates)
 

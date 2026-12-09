@@ -38,7 +38,16 @@ from .base import (
 from .listenbrainz import CAPABILITIES as LISTENBRAINZ
 from .listenbrainz import LABS_URL, ListenBrainzClient
 from .listenbrainz import session_transport as listenbrainz_transport
-from .names import DEFAULT_SOURCE, LISTENBRAINZ_API_URL, SOURCE_LASTFM, SOURCE_LIBREFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, listenbrainz_api_url
+from .names import (
+    DEFAULT_SOURCE,
+    LISTENBRAINZ_API_URL,
+    SOURCE_LASTFM,
+    SOURCE_LIBREFM,
+    SOURCE_LISTENBRAINZ,
+    SOURCE_NAMES,
+    listenbrainz_api_url,
+    source_name,
+)
 
 if TYPE_CHECKING:
     from ..config import Settings
@@ -180,4 +189,5 @@ __all__ = [
     "same_account",
     "source_capabilities",
     "source_label",
+    "source_name",
 ]
