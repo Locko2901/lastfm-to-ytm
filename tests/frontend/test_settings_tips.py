@@ -194,6 +194,31 @@ def test_every_tip_stays_inside_at_phone_width(page):
     assert _check_every_tip_stays_inside(page) >= 90
 
 
+# How far below its name a stacked row's control starts: the name is the label, or .setting-name when it has a tip.
+NAME_GAP = """(id) => {
+  const control = document.getElementById(id)
+  const name = control.closest('.form-group').querySelector(':scope > label, :scope > .setting-name')
+  return control.getBoundingClientRect().top - name.getBoundingClientRect().bottom
+}"""
+
+
+PHONE_ROWS = [("settings", "LIMIT", "PLAYLIST_NAME"), ("dialog", "custompl-description", "custompl-name")]
+
+
+@pytest.mark.parametrize(("where", "with_tip", "without_tip"), PHONE_ROWS)
+def test_on_phones_a_name_with_a_tip_has_the_same_gap_above_its_control(page, where, with_tip, without_tip):
+    page.set_viewport_size({"width": 390, "height": 844})
+    if where == "settings":
+        open_settings(page, "playlists")
+    else:
+        open_custom_playlist(page, "tags")
+    assert page.locator(f".form-group:has(#{with_tip}) .setting-name .tip-btn").count() == 1
+    assert page.locator(f".form-group:has(#{without_tip}) .tip-btn").count() == 0
+    gap = page.evaluate(NAME_GAP, without_tip)
+    assert gap > 4
+    assert page.evaluate(NAME_GAP, with_tip) == pytest.approx(gap, abs=0.5)
+
+
 def test_every_explanation_in_the_custom_playlist_dialog_is_a_tip(page):
     for kind, template, auto_seeds in PLAYLIST_KINDS:
         open_custom_playlist(page, kind, template, auto_seeds)
