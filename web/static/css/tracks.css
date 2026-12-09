@@ -16,14 +16,11 @@
   transition:
     background var(--transition),
     border-color var(--transition);
+  cursor: pointer;
 }
 
 .track-item:has(.track-index) {
   grid-template-columns: 40px 1fr 1fr auto;
-}
-
-.track-item {
-  cursor: pointer;
 }
 
 .track-item:hover {

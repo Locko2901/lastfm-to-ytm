@@ -284,7 +284,6 @@
   justify-content: center;
   font-weight: 600;
   font-size: 0.875rem;
-  transition: all var(--transition);
 }
 
 .setup-step .step-num {
