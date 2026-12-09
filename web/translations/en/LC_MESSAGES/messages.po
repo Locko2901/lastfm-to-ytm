@@ -30,7 +30,7 @@ msgstr ""
 msgid "At least one tag is required."
 msgstr ""
 
-#: web/routes/actions.py:261 web/routes/api.py:235 web/routes/api.py:368
+#: web/routes/actions.py:261 web/routes/api.py:235 web/routes/api.py:367
 #: web/routes/api.py:1110
 msgid "No data provided"
 msgstr ""
@@ -68,30 +68,30 @@ msgstr ""
 msgid "Username and API key are required"
 msgstr ""
 
-#: web/routes/api.py:295
+#: web/routes/api.py:294
 #, python-format
 msgid ""
 "The fastest poll interval must be a whole number of minutes from %(min)s "
 "to %(max)s"
 msgstr ""
 
-#: web/routes/api.py:302
+#: web/routes/api.py:301
 #, python-format
 msgid ""
 "The idle poll interval must be a whole number of minutes from the fastest"
 " interval (%(fastest)s) to %(max)s"
 msgstr ""
 
-#: web/routes/api.py:323
+#: web/routes/api.py:322
 #, python-format
 msgid "Invalid cron expression: %(error)s"
 msgstr ""
 
-#: web/routes/api.py:331
+#: web/routes/api.py:330
 msgid "Invalid start time format. Use HH:MM."
 msgstr ""
 
-#: web/routes/api.py:333
+#: web/routes/api.py:332
 msgid "Invalid start time: hour must be 0-23, minute 0-59"
 msgstr ""
 

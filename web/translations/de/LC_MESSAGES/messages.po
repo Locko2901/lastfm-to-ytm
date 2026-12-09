@@ -32,7 +32,7 @@ msgstr "Künstler und Titel sind erforderlich."
 msgid "At least one tag is required."
 msgstr "Mindestens ein Tag ist erforderlich."
 
-#: web/routes/actions.py:261 web/routes/api.py:235 web/routes/api.py:368
+#: web/routes/actions.py:261 web/routes/api.py:235 web/routes/api.py:367
 #: web/routes/api.py:1110
 msgid "No data provided"
 msgstr "Keine Daten übermittelt"
@@ -70,7 +70,7 @@ msgstr "Benutzername ist erforderlich"
 msgid "Username and API key are required"
 msgstr "Benutzername und API-Schlüssel sind erforderlich"
 
-#: web/routes/api.py:295
+#: web/routes/api.py:294
 #, python-format
 msgid ""
 "The fastest poll interval must be a whole number of minutes from %(min)s "
@@ -79,7 +79,7 @@ msgstr ""
 "Das schnellste Abfrageintervall muss eine ganze Zahl von Minuten zwischen"
 " %(min)s und %(max)s sein"
 
-#: web/routes/api.py:302
+#: web/routes/api.py:301
 #, python-format
 msgid ""
 "The idle poll interval must be a whole number of minutes from the fastest"
@@ -88,16 +88,16 @@ msgstr ""
 "Das Ruhe-Abfrageintervall muss eine ganze Zahl von Minuten zwischen dem "
 "schnellsten Intervall (%(fastest)s) und %(max)s sein"
 
-#: web/routes/api.py:323
+#: web/routes/api.py:322
 #, python-format
 msgid "Invalid cron expression: %(error)s"
 msgstr "Ungültiger Cron-Ausdruck: %(error)s"
 
-#: web/routes/api.py:331
+#: web/routes/api.py:330
 msgid "Invalid start time format. Use HH:MM."
 msgstr "Ungültiges Startzeit-Format. Verwende HH:MM."
 
-#: web/routes/api.py:333
+#: web/routes/api.py:332
 msgid "Invalid start time: hour must be 0-23, minute 0-59"
 msgstr "Ungültige Startzeit: Stunde muss 0-23, Minute 0-59 sein"
 

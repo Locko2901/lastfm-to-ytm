@@ -349,6 +349,20 @@ def test_raising_the_fastest_interval_above_the_saved_idle_one_is_refused(scrobb
     assert "(10)" in response.get_json()["error"]
 
 
+def test_a_settings_save_reads_env_once_for_its_checks(scrobbler, monkeypatch):
+    from web.routes import api
+
+    scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nSCROBBLER_IDLE_MINUTES=5\nAUTO_SYNC_ENABLED=true\n", encoding="utf-8")
+    reads = []
+    monkeypatch.setattr(api, "parse_env_file", lambda read=api.parse_env_file: reads.append(1) or read())
+    response = scrobbler.client.post("/api/settings", json={"SCROBBLE_SOURCE": "librefm", "SCROBBLER_POLL_MINUTES": "10"})
+    assert (response.status_code, len(reads)) == (400, 1)
+    assert "(10)" in response.get_json()["error"]
+    response = scrobbler.client.post("/api/settings", json={"SCROBBLE_SOURCE": "LibreFM", "SCROBBLER_POLL_MINUTES": "4"})
+    assert (response.status_code, len(reads)) == (200, 2)
+    assert env_values(scrobbler.env_file)["SCROBBLE_SOURCE"] == "librefm"
+
+
 def test_missing_deferral_setting_reads_as_on_and_saving_it_reschedules(scrobbler):
     scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nSCROBBLER_ENABLED=true\n", encoding="utf-8")
     assert scrobbler.client.get("/api/settings").get_json()["SCROBBLER_DEFER_TO_REALTIME"] is True

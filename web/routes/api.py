@@ -281,10 +281,9 @@ def cache_stats() -> ResponseReturnValue:
     return jsonify(get_cache_stats())
 
 
-def _scrobbler_interval_error(updates: dict[str, str]) -> str | None:
-    """Why the poll intervals, as submitted or saved, are invalid (see ``invalid_scrobbler_interval``)."""
-    current = parse_env_file()
-    fastest, idle = (str(updates.get(key, current.get(key, ""))) for key in ("SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES"))
+def _scrobbler_interval_error(after: dict[str, str]) -> str | None:
+    """Why the poll intervals ``after`` a save are invalid (see ``invalid_scrobbler_interval``)."""
+    fastest, idle = (after.get(key, "") for key in ("SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES"))
     problem = invalid_scrobbler_interval(fastest, idle)
     if problem is None:
         return None
@@ -382,14 +381,15 @@ def settings_update() -> ResponseReturnValue:
             else:
                 updates[key] = str(value) if value is not None else ""
 
-        # A save sends only what changed: the rest of the schedule is what .env holds.
+        # A save sends only what changed: the rest is what .env holds.
         saved = parse_env_file()
-        schedule_error = _schedule_error({key: updates.get(key, saved.get(key, "")) for key in SYNC_SCHEDULE_SETTINGS}, strict_start_time=False)
+        after = {**saved, **updates}
+        schedule_error = _schedule_error({key: after.get(key, "") for key in SYNC_SCHEDULE_SETTINGS}, strict_start_time=False)
         if schedule_error:
             return jsonify({"error": schedule_error}), 400
 
         if {"SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES"} & updates.keys():
-            interval_error = _scrobbler_interval_error(updates)
+            interval_error = _scrobbler_interval_error(after)
             if interval_error:
                 return jsonify({"error": interval_error}), 400
 
@@ -397,7 +397,7 @@ def settings_update() -> ResponseReturnValue:
             source = source_name(updates["SCROBBLE_SOURCE"])
             if source is None:
                 return jsonify({"error": _("Unknown listen source")}), 400
-            updates.update(scrobbler_service.source_updates(source, parse_env_file()))
+            updates.update(scrobbler_service.source_updates(source, saved))
 
         update_env_file(updates)
 
