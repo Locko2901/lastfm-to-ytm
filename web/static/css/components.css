@@ -20,10 +20,6 @@
   cursor: not-allowed;
 }
 
-.btn[hidden] {
-  display: none;
-}
-
 .btn-primary,
 .btn-success {
   background: var(--accent);
@@ -127,9 +123,32 @@
   padding: 0.75rem 1rem;
 }
 
-.auth-required-banner {
+/* The banners above the tabs: a box in a tint of the banner's colour (--banner-rgb), its icon in
+   that colour (--banner-icon). */
+.auth-required-banner,
+.sync-failure-banner,
+.data-update-banner {
+  background: rgba(var(--banner-rgb), 0.08);
+  border: 1px solid rgba(var(--banner-rgb), 0.2);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
   margin-bottom: 1rem;
   animation: slideDown 0.2s ease-out;
+}
+
+.auth-required-banner {
+  --banner-rgb: var(--warning-rgb);
+  --banner-icon: var(--warning);
+}
+
+.sync-failure-banner {
+  --banner-rgb: var(--danger-rgb);
+  --banner-icon: var(--danger);
+}
+
+.data-update-banner {
+  --banner-rgb: var(--accent-rgb);
+  --banner-icon: var(--accent);
 }
 
 /* The notices' container (refreshed after a save) adds no box of its own. */
@@ -149,8 +168,7 @@
   }
 }
 
-/* What the auth, data update and failure banners share: a row of an icon, the words, buttons and a
-   close button. Each banner has its own colours below. */
+/* What the banners' insides share: a row of an icon, the words, buttons and a close button. */
 .auth-banner-content,
 .data-update-content,
 .failure-banner-content {
@@ -197,34 +215,7 @@
   color: var(--text-primary);
 }
 
-.auth-banner-content {
-  --banner-icon: var(--warning);
-}
-
-.sync-failure-banner,
-.data-update-banner {
-  border-radius: var(--radius);
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-  animation: slideDown 0.2s ease-out;
-}
-
-.sync-failure-banner {
-  background: rgba(var(--danger-rgb), 0.08);
-  border: 1px solid rgba(var(--danger-rgb), 0.2);
-}
-
-.data-update-banner {
-  background: rgba(var(--accent-rgb), 0.08);
-  border: 1px solid rgba(var(--accent-rgb), 0.2);
-}
-
-.data-update-content {
-  --banner-icon: var(--accent);
-}
-
 .failure-banner-content {
-  --banner-icon: var(--danger);
   align-items: flex-start;
 }
 
@@ -437,7 +428,8 @@
   margin-top: 0.25rem;
 }
 
-.form-hint.source-unsupported {
+/* Words that warn: the unsupported source's note, a deprecated or playlist-changing setting. */
+:is(.form-hint, .settings-help).hint-warning {
   color: var(--warning);
 }
 
@@ -595,52 +587,6 @@
 .form-group-checkbox > label > span {
   font-size: 0.875rem;
   color: var(--text-primary);
-}
-
-.radio-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.radio-label {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.625rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-
-.radio-label:hover {
-  border-color: var(--accent);
-  background: var(--bg-hover);
-}
-
-.radio-label input[type="radio"] {
-  margin-top: 0.25rem;
-  accent-color: var(--accent);
-  flex-shrink: 0;
-}
-
-.radio-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.radio-text strong {
-  font-size: 0.875rem;
-  color: var(--text-primary);
-}
-
-.radio-text small {
-  font-size: 0.75rem;
-  color: var(--text-muted);
 }
 
 .filter-bar {
@@ -831,10 +777,6 @@
   pointer-events: none;
 }
 
-.notif-badge.hidden {
-  display: none;
-}
-
 .notif-panel {
   position: absolute;
   top: calc(100% + 0.5rem);
@@ -849,10 +791,6 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-
-.notif-panel.hidden {
-  display: none;
 }
 
 .notif-header {
@@ -907,10 +845,6 @@
   color: var(--text-secondary);
 }
 
-.notif-clear-btn.hidden {
-  display: none;
-}
-
 .notif-list {
   overflow-y: auto;
   flex: 1;
@@ -923,14 +857,11 @@
   padding: 0.625rem 1rem;
   border-bottom: 1px solid var(--border);
   font-size: 0.8125rem;
+  cursor: pointer;
 }
 
 .notif-item:last-child {
   border-bottom: none;
-}
-
-.notif-item {
-  cursor: pointer;
 }
 
 .notif-item:hover {
@@ -1006,10 +937,6 @@
   text-align: center;
   color: var(--text-muted);
   font-size: 0.8125rem;
-}
-
-.notif-empty.hidden {
-  display: none;
 }
 
 .empty-state {
@@ -1257,14 +1184,23 @@ body.tips-hidden .panel-description {
   color: var(--accent);
 }
 
+/* A link to a playlist on YouTube Music: the header's Main and Weekly, a custom playlist's card, a
+   playlist on the Playlists tab. */
 .playlist-link {
   display: flex;
   align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
   color: var(--text-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-decoration: none;
   transition: color var(--transition);
 }
 
 .playlist-link:hover {
+  background-color: rgba(var(--accent-rgb), 0.2);
   color: var(--accent);
 }
 
@@ -1408,15 +1344,6 @@ body.tips-hidden .panel-description {
   margin-top: 0.375rem;
 }
 
-.management-info .video-link {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.management-info .video-link:hover {
-  text-decoration: underline;
-}
-
 /* ── History panel ── */
 
 .history-subtabs {
@@ -1446,8 +1373,8 @@ body.tips-hidden .panel-description {
   padding: 0.3rem 0.5rem;
   border: 1px solid var(--border);
   border-radius: var(--radius, 6px);
-  background: var(--bg-secondary, var(--surface));
-  color: var(--text);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
   font-size: 0.8rem;
 }
 
@@ -1500,27 +1427,6 @@ body.tips-hidden .panel-description {
   display: block;
   width: 100%;
   height: 100%;
-}
-
-.trend-tooltip {
-  position: absolute;
-  pointer-events: none;
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm);
-  padding: 0.5rem 0.65rem;
-  font-size: 0.78rem;
-  line-height: 1.5;
-  color: var(--text-primary);
-  opacity: 0;
-  transition: opacity 0.12s ease;
-  z-index: 10;
-  box-shadow: 0 4px 12px var(--shadow);
-  white-space: nowrap;
-}
-
-.trend-tooltip.visible {
-  opacity: 1;
 }
 
 .trend-tip-date {
@@ -1610,10 +1516,6 @@ body.tips-hidden .panel-description {
   border-left: 1px solid rgba(var(--accent-rgb), 0.35);
   color: var(--accent);
   font-weight: 600;
-}
-
-.version-pill-update[hidden] {
-  display: none;
 }
 
 .version-pill-icon {

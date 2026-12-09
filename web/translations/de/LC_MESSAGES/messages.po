@@ -145,7 +145,7 @@ msgid "At least one tag is required."
 msgstr "Mindestens ein Tag ist erforderlich."
 
 #: web/routes/actions.py:261 web/routes/api.py:245 web/routes/api.py:377
-#: web/routes/api.py:1121
+#: web/routes/api.py:1122
 msgid "No data provided"
 msgstr "Keine Daten übermittelt"
 
@@ -248,23 +248,23 @@ msgstr "Keine Apprise-URL angegeben"
 msgid "Apprise test failed. Check the URL(s) and try again."
 msgstr "Apprise-Test fehlgeschlagen. URL(s) prüfen und erneut versuchen."
 
-#: web/routes/api.py:611
+#: web/routes/api.py:612
 msgid "Unknown panel"
 msgstr "Unbekanntes Panel"
 
-#: web/routes/api.py:668
+#: web/routes/api.py:669
 msgid "Invalid data: 'playlists' array required"
 msgstr "Ungültige Daten: 'playlists'-Array erforderlich"
 
-#: web/routes/api.py:672
+#: web/routes/api.py:673
 msgid "'playlists' must be an array"
 msgstr "'playlists' muss ein Array sein"
 
-#: web/routes/api.py:770
+#: web/routes/api.py:771
 msgid "Failed to save custom playlists"
 msgstr "Benutzerdefinierte Playlists konnten nicht gespeichert werden"
 
-#: web/routes/api.py:860
+#: web/routes/api.py:861
 msgid ""
 "This server can't restart itself: it runs without Gunicorn or the "
 "reloader. Restart it by hand."
@@ -272,123 +272,123 @@ msgstr ""
 "Dieser Server kann sich nicht selbst neu starten: Er läuft ohne Gunicorn "
 "oder den Reloader. Starte ihn von Hand neu."
 
-#: web/routes/api.py:913
+#: web/routes/api.py:914
 msgid "Artist and title are required"
 msgstr "Künstler und Titel sind erforderlich"
 
-#: web/routes/api.py:998 web/routes/scrobbler.py:55
+#: web/routes/api.py:999 web/routes/scrobbler.py:55
 msgid "The listen source is not configured"
 msgstr "Die Hörquelle ist nicht eingerichtet"
 
-#: web/routes/api.py:1004
+#: web/routes/api.py:1005
 #, python-format
 msgid "Failed to fetch from %(source)s"
 msgstr "Abruf von %(source)s fehlgeschlagen"
 
-#: web/routes/api.py:1007
+#: web/routes/api.py:1008
 msgid "Internal error"
 msgstr "Interner Fehler"
 
-#: web/routes/api.py:1146
+#: web/routes/api.py:1147
 msgid "Failed to configure scheduler. APScheduler may not be installed."
 msgstr ""
 "Scheduler konnte nicht konfiguriert werden. APScheduler ist "
 "möglicherweise nicht installiert."
 
-#: web/routes/api.py:1149
+#: web/routes/api.py:1150
 #, python-format
 msgid "Invalid value: %(error)s"
 msgstr "Ungültiger Wert: %(error)s"
 
-#: web/routes/api.py:1152
+#: web/routes/api.py:1153
 msgid "Failed to configure scheduler"
 msgstr "Scheduler konnte nicht konfiguriert werden"
 
-#: web/routes/api.py:1169
+#: web/routes/api.py:1170
 msgid "Failed to save theme overrides"
 msgstr "Theme-Anpassungen konnten nicht gespeichert werden"
 
-#: web/routes/api.py:1178 web/routes/api.py:1207 web/routes/api.py:1230
+#: web/routes/api.py:1179 web/routes/api.py:1208 web/routes/api.py:1231
 msgid "Password is required"
 msgstr "Passwort ist erforderlich"
 
-#: web/routes/api.py:1182
+#: web/routes/api.py:1183
 #, python-format
 msgid "Password must be at least %(count)d characters"
 msgstr "Passwort muss mindestens %(count)d Zeichen lang sein"
 
-#: web/routes/api.py:1197 web/static/js/modules/modals.js:613
-#: web/static/js/modules/modals.js:624 web/static/js/modules/teleporter.js:91
+#: web/routes/api.py:1198 web/static/js/modules/modals.js:614
+#: web/static/js/modules/modals.js:625 web/static/js/modules/teleporter.js:91
 #: web/static/js/modules/teleporter.js:104
 msgid "Export failed"
 msgstr "Export fehlgeschlagen"
 
-#: web/routes/api.py:1209 web/routes/api.py:1232
+#: web/routes/api.py:1210 web/routes/api.py:1233
 msgid "No file provided"
 msgstr "Keine Datei angegeben"
 
-#: web/routes/api.py:1217 web/routes/api.py:1240
+#: web/routes/api.py:1218 web/routes/api.py:1241
 msgid "Could not read the file: check your password and try again"
 msgstr ""
 "Die Datei konnte nicht gelesen werden: Passwort prüfen und erneut "
 "versuchen"
 
-#: web/routes/api.py:1220 web/static/js/modules/sync.js:117
+#: web/routes/api.py:1221 web/static/js/modules/sync.js:117
 #: web/static/js/modules/teleporter.js:183
 #: web/static/js/modules/teleporter.js:195
 msgid "Preview failed"
 msgstr "Vorschau fehlgeschlagen"
 
-#: web/routes/api.py:1243 web/static/js/modules/history.js:963
-#: web/static/js/modules/history.js:972 web/static/js/modules/modals.js:665
-#: web/static/js/modules/modals.js:684 web/static/js/modules/settings.js:856
+#: web/routes/api.py:1244 web/static/js/modules/history.js:963
+#: web/static/js/modules/history.js:972 web/static/js/modules/modals.js:666
+#: web/static/js/modules/modals.js:685 web/static/js/modules/settings.js:856
 #: web/static/js/modules/settings.js:865
 #: web/static/js/modules/teleporter.js:216
 #: web/static/js/modules/teleporter.js:225
 msgid "Import failed"
 msgstr "Import fehlgeschlagen"
 
-#: web/routes/api.py:1274 web/routes/api.py:1297 web/routes/api.py:1317
-#: web/routes/api.py:1331 web/routes/api.py:1355 web/routes/api.py:1464
-#: web/routes/api.py:1487 web/routes/api.py:1497 web/routes/api.py:1525
-#: web/routes/api.py:1534 web/routes/api.py:1543 web/routes/api.py:1557
+#: web/routes/api.py:1275 web/routes/api.py:1298 web/routes/api.py:1318
+#: web/routes/api.py:1332 web/routes/api.py:1356 web/routes/api.py:1465
+#: web/routes/api.py:1488 web/routes/api.py:1498 web/routes/api.py:1526
+#: web/routes/api.py:1535 web/routes/api.py:1544 web/routes/api.py:1558
 msgid "History database is not enabled"
 msgstr "Verlaufsdatenbank ist nicht aktiviert"
 
-#: web/routes/api.py:1321
+#: web/routes/api.py:1322
 msgid "Sync record not found"
 msgstr "Sync-Eintrag nicht gefunden"
 
-#: web/routes/api.py:1411
+#: web/routes/api.py:1412
 msgid "No file uploaded"
 msgstr "Keine Datei hochgeladen"
 
-#: web/routes/api.py:1414
+#: web/routes/api.py:1415
 msgid "Invalid import mode"
 msgstr "Ungültiger Importmodus"
 
-#: web/routes/api.py:1419
+#: web/routes/api.py:1420
 #, python-format
 msgid "Invalid JSON file: %(err)s"
 msgstr "Ungültige JSON-Datei: %(err)s"
 
-#: web/routes/api.py:1425
+#: web/routes/api.py:1426
 msgid "Invalid import file"
 msgstr "Ungültige Importdatei"
 
-#: web/routes/api.py:1435 web/routes/api.py:1446 web/routes/api.py:1455
+#: web/routes/api.py:1436 web/routes/api.py:1447 web/routes/api.py:1456
 msgid "The local history database is not enabled"
 msgstr "Die lokale Verlaufsdatenbank ist nicht aktiviert"
 
-#: web/routes/api.py:1619 web/routes/api.py:1675 web/routes/api.py:1813
+#: web/routes/api.py:1620 web/routes/api.py:1676 web/routes/api.py:1814
 msgid "name is required"
 msgstr "Name ist erforderlich"
 
-#: web/routes/api.py:1644
+#: web/routes/api.py:1645
 msgid "Unsupported export format"
 msgstr "Nicht unterstütztes Exportformat"
 
-#: web/routes/api.py:1648
+#: web/routes/api.py:1649
 #, python-format
 msgid ""
 "The template output is not valid .%(ext)s. Choose a plain-text extension "
@@ -397,39 +397,39 @@ msgstr ""
 "Die Ausgabe der Vorlage ist keine gültige .%(ext)s-Datei. Wähle eine "
 "Textendung wie txt oder nutze den eingebauten Export."
 
-#: web/routes/api.py:1678 web/routes/api.py:1692
+#: web/routes/api.py:1679 web/routes/api.py:1693
 msgid "Playlist has no cached tracks to export"
 msgstr "Die Playlist hat keine gecachten Tracks zum Exportieren"
 
-#: web/routes/api.py:1688 web/services/data.py:1045
+#: web/routes/api.py:1689 web/services/data.py:1045
 msgid "Invalid playlist index"
 msgstr "Ungültiger Playlist-Index"
 
-#: web/routes/api.py:1721
+#: web/routes/api.py:1722
 msgid "formats must be a list"
 msgstr "formats muss eine Liste sein"
 
-#: web/routes/api.py:1765 web/routes/api.py:1789
+#: web/routes/api.py:1766 web/routes/api.py:1790
 msgid "keys must be a list"
 msgstr "keys muss eine Liste sein"
 
-#: web/routes/api.py:1816
+#: web/routes/api.py:1817
 msgid "playlist not found in cache"
 msgstr "Playlist nicht im Cache gefunden"
 
-#: web/routes/api.py:1830
+#: web/routes/api.py:1831
 msgid "name and video_id are required"
 msgstr "Name und video_id sind erforderlich"
 
-#: web/routes/api.py:1833
+#: web/routes/api.py:1834
 msgid "playlist or video_id not found"
 msgstr "Playlist oder video_id nicht gefunden"
 
-#: web/routes/api.py:1861
+#: web/routes/api.py:1862
 msgid "playlists must be a list"
 msgstr "playlists muss eine Liste sein"
 
-#: web/routes/api.py:1876
+#: web/routes/api.py:1877
 msgid "id is required"
 msgstr "ID ist erforderlich"
 
@@ -760,65 +760,65 @@ msgstr "Nicht eingerichtet"
 msgid "Error"
 msgstr "Fehler"
 
-#: web/static/js/modules/cacheAdmin.js:108
+#: web/static/js/modules/cacheAdmin.js:119
 #, python-format
 msgid "%(total)s entries · %(found)s found · %(nf)s not-found"
 msgstr "%(total)s Einträge · %(found)s gefunden · %(nf)s nicht gefunden"
 
-#: web/static/js/modules/cacheAdmin.js:116
+#: web/static/js/modules/cacheAdmin.js:127
 #, python-format
 msgid "%(total)s entries · %(with)s with tags · %(empty)s empty"
 msgstr "%(total)s Einträge · %(with)s mit Tags · %(empty)s ohne"
 
-#: web/static/js/modules/cacheAdmin.js:125
+#: web/static/js/modules/cacheAdmin.js:136
 #, python-format
 msgid "%(n)s playlists · %(v)s cached video IDs"
 msgstr "%(n)s Playlists · %(v)s gecachte Video-IDs"
 
-#: web/static/js/modules/cacheAdmin.js:142
-#: web/static/js/modules/cacheAdmin.js:196
+#: web/static/js/modules/cacheAdmin.js:153
+#: web/static/js/modules/cacheAdmin.js:207
 msgid "No entries."
 msgstr "Keine Einträge."
 
-#: web/static/js/modules/cacheAdmin.js:152 web/static/js/modules/modals.js:697
-#: web/static/js/modules/modals.js:698
+#: web/static/js/modules/cacheAdmin.js:163 web/static/js/modules/modals.js:698
+#: web/static/js/modules/modals.js:699
 #: web/templates/partials/_panel_notfound.html:32
 #: web/templates/partials/_panel_tags.html:24
-#: web/templates/partials/_stats.html:17 web/templates/partials/_tabs.html:7
+#: web/templates/partials/_stats.html:7 web/templates/partials/_tabs.html:7
 msgid "Not Found"
 msgstr "Nicht gefunden"
 
-#: web/static/js/modules/cacheAdmin.js:153 web/static/js/modules/modals.js:693
+#: web/static/js/modules/cacheAdmin.js:164 web/static/js/modules/modals.js:694
 #: web/templates/partials/_custompl_tracks.html:22
-#: web/templates/partials/_panel_playlist.html:98
+#: web/templates/partials/_panel_playlist.html:99
 msgid "Cached"
 msgstr "Im Cache"
 
-#: web/static/js/modules/cacheAdmin.js:179
-#: web/static/js/modules/cacheAdmin.js:238
+#: web/static/js/modules/cacheAdmin.js:190
+#: web/static/js/modules/cacheAdmin.js:244
 #: web/templates/partials/_modal_cache_admin.html:62
 #: web/templates/partials/_modal_cache_admin.html:98
 msgid "selected"
 msgstr "ausgewählt"
 
-#: web/static/js/modules/cacheAdmin.js:212 web/static/js/modules/modals.js:812
+#: web/static/js/modules/cacheAdmin.js:218 web/static/js/modules/modals.js:813
 msgid "No tags"
 msgstr "Keine Tags"
 
-#: web/static/js/modules/cacheAdmin.js:250
+#: web/static/js/modules/cacheAdmin.js:256
 msgid "No cached playlists."
 msgstr "Keine gecachten Playlists."
 
-#: web/static/js/modules/cacheAdmin.js:265 web/static/js/modules/history.js:965
+#: web/static/js/modules/cacheAdmin.js:271 web/static/js/modules/history.js:965
 #: web/static/js/modules/settings.js:858
 msgid "tracks"
 msgstr "Tracks"
 
-#: web/static/js/modules/cacheAdmin.js:269
+#: web/static/js/modules/cacheAdmin.js:275
 msgid "Remove from cache"
 msgstr "Aus dem Cache entfernen"
 
-#: web/static/js/modules/cacheAdmin.js:280
+#: web/static/js/modules/cacheAdmin.js:286
 #: web/static/js/modules/customExport.js:265
 #: web/templates/partials/_modal_cache_admin.html:44
 #: web/templates/partials/_modal_cache_admin.html:74
@@ -827,39 +827,39 @@ msgstr "Aus dem Cache entfernen"
 #: web/templates/partials/_modal_cache_admin.html:119
 #: web/templates/partials/_modal_cache_admin.html:134
 #: web/templates/partials/_modals.html:719
-#: web/templates/partials/_panel_history.html:75
-#: web/templates/partials/_panel_history.html:97
-#: web/templates/partials/_panel_history.html:114
-#: web/templates/partials/_panel_history.html:123
-#: web/templates/partials/_panel_history.html:144
-#: web/templates/partials/_panel_history.html:161
-#: web/templates/partials/_panel_scrobbler.html:65
+#: web/templates/partials/_panel_history.html:48
+#: web/templates/partials/_panel_history.html:70
+#: web/templates/partials/_panel_history.html:87
+#: web/templates/partials/_panel_history.html:96
+#: web/templates/partials/_panel_history.html:117
+#: web/templates/partials/_panel_history.html:134
+#: web/templates/partials/_panel_scrobbler.html:46
 #: web/templates/partials/_panel_settings.html:331
 msgid "Loading..."
 msgstr "Lädt..."
 
-#: web/static/js/modules/cacheAdmin.js:281
+#: web/static/js/modules/cacheAdmin.js:287
 msgid "Failed to load tracks."
 msgstr "Tracks konnten nicht geladen werden."
 
-#: web/static/js/modules/cacheAdmin.js:283
+#: web/static/js/modules/cacheAdmin.js:289
 msgid "No cached tracks."
 msgstr "Keine gecachten Tracks."
 
-#: web/static/js/modules/cacheAdmin.js:293 web/static/js/modules/playlists.js:9
+#: web/static/js/modules/cacheAdmin.js:299 web/static/js/modules/playlists.js:9
 msgid "Unknown"
 msgstr "Unbekannt"
 
-#: web/static/js/modules/cacheAdmin.js:298
+#: web/static/js/modules/cacheAdmin.js:304
 msgid "Remove from cached template"
 msgstr "Aus gecachter Vorlage entfernen"
 
-#: web/static/js/modules/cacheAdmin.js:346
+#: web/static/js/modules/cacheAdmin.js:352
 #, python-format
 msgid "Failed to load cache data: %(msg)s"
 msgstr "Cache-Daten konnten nicht geladen werden: %(msg)s"
 
-#: web/static/js/modules/cacheAdmin.js:351
+#: web/static/js/modules/cacheAdmin.js:357
 msgid ""
 "Delete ALL search cache entries? Tracks will be re-searched on the next "
 "sync."
@@ -867,48 +867,48 @@ msgstr ""
 "ALLE Such-Cache-Einträge löschen? Tracks werden bei der nächsten "
 "Synchronisierung erneut gesucht."
 
-#: web/static/js/modules/cacheAdmin.js:354
+#: web/static/js/modules/cacheAdmin.js:360
 #, python-format
 msgid "Cleared %(n)s search cache entries"
 msgstr "%(n)s Such-Cache-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:362
+#: web/static/js/modules/cacheAdmin.js:368
 msgid "Delete all not-found search cache entries?"
 msgstr "Alle „nicht gefunden“-Such-Cache-Einträge löschen?"
 
-#: web/static/js/modules/cacheAdmin.js:365
+#: web/static/js/modules/cacheAdmin.js:371
 #, python-format
 msgid "Cleared %(n)s not-found entries"
 msgstr "%(n)s „nicht gefunden“-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:375
+#: web/static/js/modules/cacheAdmin.js:381
 #, python-format
 msgid "Delete %(n)s selected search cache entries?"
 msgstr "%(n)s ausgewählte Such-Cache-Einträge löschen?"
 
-#: web/static/js/modules/cacheAdmin.js:378
-#: web/static/js/modules/cacheAdmin.js:402
+#: web/static/js/modules/cacheAdmin.js:384
+#: web/static/js/modules/cacheAdmin.js:408
 #, python-format
 msgid "Deleted %(n)s entries"
 msgstr "%(n)s Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:386
+#: web/static/js/modules/cacheAdmin.js:392
 msgid "Delete ALL tag cache entries? Tags will be re-fetched on the next sync."
 msgstr ""
 "ALLE Tag-Cache-Einträge löschen? Tags werden bei der nächsten "
 "Synchronisierung erneut abgerufen."
 
-#: web/static/js/modules/cacheAdmin.js:389
+#: web/static/js/modules/cacheAdmin.js:395
 #, python-format
 msgid "Cleared %(n)s tag cache entries"
 msgstr "%(n)s Tag-Cache-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:399
+#: web/static/js/modules/cacheAdmin.js:405
 #, python-format
 msgid "Delete %(n)s selected tag cache entries?"
 msgstr "%(n)s ausgewählte Tag-Cache-Einträge löschen?"
 
-#: web/static/js/modules/cacheAdmin.js:412
+#: web/static/js/modules/cacheAdmin.js:418
 msgid ""
 "Clear the ENTIRE playlist cache? Your YouTube Music playlists will NOT be"
 " deleted, but the next sync will need to re-discover their IDs."
@@ -917,12 +917,12 @@ msgstr ""
 "NICHT gelöscht, aber die nächste Synchronisierung muss ihre IDs neu "
 "ermitteln."
 
-#: web/static/js/modules/cacheAdmin.js:418
+#: web/static/js/modules/cacheAdmin.js:424
 #, python-format
 msgid "Cleared %(n)s playlist cache entries"
 msgstr "%(n)s Playlist-Cache-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:427
+#: web/static/js/modules/cacheAdmin.js:433
 #, python-format
 msgid ""
 "Remove playlist '%(n)s' from the cache? The actual YTM playlist is left "
@@ -931,12 +931,12 @@ msgstr ""
 "Playlist „%(n)s“ aus dem Cache entfernen? Die eigentliche YTM-Playlist "
 "bleibt unangetastet."
 
-#: web/static/js/modules/cacheAdmin.js:430
+#: web/static/js/modules/cacheAdmin.js:436
 #, python-format
 msgid "Removed '%(n)s' from playlist cache"
 msgstr "„%(n)s“ aus dem Playlist-Cache entfernt"
 
-#: web/static/js/modules/cacheAdmin.js:442
+#: web/static/js/modules/cacheAdmin.js:448
 msgid "Removed track from cached template"
 msgstr "Track aus gecachter Vorlage entfernt"
 
@@ -1077,7 +1077,7 @@ msgstr ""
 
 #: web/static/js/modules/customExport.js:477
 #: web/templates/partials/_panel_custompl.html:119
-#: web/templates/partials/_panel_overrides.html:44
+#: web/templates/partials/_panel_overrides.html:45
 msgid "Edit"
 msgstr "Bearbeiten"
 
@@ -1127,7 +1127,7 @@ msgid "Please enter at least one artist"
 msgstr "Bitte mindestens einen Künstler eingeben"
 
 #: web/static/js/modules/customPlaylists.js:300
-#: web/static/js/modules/modals.js:504
+#: web/static/js/modules/modals.js:505
 msgid "Please enter at least one tag"
 msgstr "Bitte mindestens einen Tag eingeben"
 
@@ -1153,7 +1153,7 @@ msgid "Failed to load tracks"
 msgstr "Tracks konnten nicht geladen werden"
 
 #: web/static/js/modules/customPlaylists.js:466
-#: web/templates/partials/_panel_custompl.html:72
+#: web/templates/partials/_panel_custompl.html:73
 msgid "blacklisted"
 msgstr "auf Sperrliste"
 
@@ -1167,7 +1167,7 @@ msgid "%(title)s blacklisted from %(playlist)s"
 msgstr "%(title)s in %(playlist)s gesperrt"
 
 #: web/static/js/modules/customPlaylists.js:505
-#: web/static/js/modules/modals.js:479 web/static/js/modules/modals.js:488
+#: web/static/js/modules/modals.js:480 web/static/js/modules/modals.js:489
 msgid "Failed to blacklist track"
 msgstr "Track konnte nicht auf die Sperrliste gesetzt werden"
 
@@ -1283,7 +1283,7 @@ msgstr "Signalfarben"
 
 #: web/static/js/modules/customTheme.js:35 web/static/js/modules/history.js:500
 #: web/static/js/modules/history.js:660
-#: web/templates/partials/_panel_history.html:85
+#: web/templates/partials/_panel_history.html:58
 msgid "Success"
 msgstr "Erfolgreich"
 
@@ -1308,7 +1308,7 @@ msgid "Danger dim"
 msgstr "Gefahr (gedämpft)"
 
 #: web/static/js/modules/customTheme.js:41
-#: web/templates/macros/_track_actions.html:72
+#: web/templates/macros/_track_actions.html:75
 #: web/templates/partials/_modals.html:359
 #: web/templates/partials/_modals.html:1238
 msgid "Tags"
@@ -1447,7 +1447,7 @@ msgid "Cache Rate"
 msgstr "Cache-Quote"
 
 #: web/static/js/modules/history.js:503 web/static/js/modules/history.js:663
-#: web/templates/partials/_panel_history.html:34
+#: web/templates/partials/_panel_history.html:20
 msgid "Avg Duration"
 msgstr "Ø Dauer"
 
@@ -1500,19 +1500,19 @@ msgid "rows pruned"
 msgstr "Zeilen entfernt"
 
 #: web/static/js/modules/history.js:937 web/static/js/modules/settings.js:830
-#: web/templates/partials/_panel_history.html:56
+#: web/templates/partials/_panel_history.html:29
 msgid "Tracks"
 msgstr "Tracks"
 
 #: web/static/js/modules/history.js:937
-#: web/templates/partials/_panel_history.html:57
+#: web/templates/partials/_panel_history.html:30
 msgid "Syncs"
 msgstr "Synchronisierungen"
 
 #: web/static/js/modules/history.js:937
 #: web/templates/partials/_modals.html:1258
-#: web/templates/partials/_panel_history.html:46
-#: web/templates/partials/_panel_history.html:58
+#: web/templates/partials/_panel_history.html:23
+#: web/templates/partials/_panel_history.html:31
 msgid "Actions"
 msgstr "Aktionen"
 
@@ -1532,14 +1532,14 @@ msgstr "Override hinzugefügt"
 msgid "Removed override"
 msgstr "Override entfernt"
 
-#: web/static/js/modules/history.js:985 web/static/js/modules/modals.js:307
-#: web/static/js/modules/modals.js:699 web/static/js/modules/modals.js:818
+#: web/static/js/modules/history.js:985 web/static/js/modules/modals.js:308
+#: web/static/js/modules/modals.js:700 web/static/js/modules/modals.js:819
 #: web/templates/partials/_custompl_tracks.html:21
 #: web/templates/partials/_panel_cache.html:22
-#: web/templates/partials/_panel_cache.html:51
+#: web/templates/partials/_panel_cache.html:53
 #: web/templates/partials/_panel_playlist.html:24
-#: web/templates/partials/_panel_playlist.html:97
-#: web/templates/partials/_stats.html:13
+#: web/templates/partials/_panel_playlist.html:98
+#: web/templates/partials/_stats.html:6
 msgid "Blacklisted"
 msgstr "Auf Sperrliste"
 
@@ -1599,63 +1599,63 @@ msgstr "YouTube-Ersetzung"
 msgid "Playlist ID healed"
 msgstr "Playlist-ID repariert"
 
-#: web/static/js/modules/modals.js:37
+#: web/static/js/modules/modals.js:38
 msgid "View on Last.fm"
 msgstr "Auf Last.fm ansehen"
 
-#: web/static/js/modules/modals.js:38
+#: web/static/js/modules/modals.js:39
 msgid "View on Libre.fm"
 msgstr "Auf Libre.fm ansehen"
 
-#: web/static/js/modules/modals.js:40
+#: web/static/js/modules/modals.js:41
 msgid "Find on MusicBrainz"
 msgstr "Auf MusicBrainz suchen"
 
-#: web/static/js/modules/modals.js:137
+#: web/static/js/modules/modals.js:138
 msgid "Tag override removed"
 msgstr "Tag-Override entfernt"
 
-#: web/static/js/modules/modals.js:139
+#: web/static/js/modules/modals.js:140
 msgid "Failed to remove tag override"
 msgstr "Tag-Override konnte nicht entfernt werden"
 
-#: web/static/js/modules/modals.js:164
+#: web/static/js/modules/modals.js:165
 msgid "Tag cache cleared; tags are looked up again on the next sync"
 msgstr ""
 "Tag-Cache geleert; die Tags werden bei der nächsten Synchronisierung neu "
 "nachgeschlagen"
 
-#: web/static/js/modules/modals.js:168
+#: web/static/js/modules/modals.js:169
 msgid "Failed to clear tag cache entry"
 msgstr "Tag-Cache-Eintrag konnte nicht geleert werden"
 
-#: web/static/js/modules/modals.js:207
-#: web/templates/partials/_panel_playlist.html:89
+#: web/static/js/modules/modals.js:208
+#: web/templates/partials/_panel_playlist.html:90
 msgid "Will re-search on next sync"
 msgstr "Wird bei der nächsten Synchronisierung erneut gesucht"
 
-#: web/static/js/modules/modals.js:209
+#: web/static/js/modules/modals.js:210
 #: web/templates/partials/_panel_playlist.html:26
-#: web/templates/partials/_panel_playlist.html:90
+#: web/templates/partials/_panel_playlist.html:91
 msgid "Pending Retry"
 msgstr "Erneuter Versuch ausstehend"
 
-#: web/static/js/modules/modals.js:220 web/static/js/modules/modals.js:371
-#: web/static/js/modules/modals.js:383 web/static/js/modules/modals.js:695
-#: web/static/js/modules/modals.js:809 web/static/js/modules/modals.js:817
-#: web/templates/macros/_track_actions.html:30
-#: web/templates/macros/_track_actions.html:79
+#: web/static/js/modules/modals.js:221 web/static/js/modules/modals.js:372
+#: web/static/js/modules/modals.js:384 web/static/js/modules/modals.js:696
+#: web/static/js/modules/modals.js:810 web/static/js/modules/modals.js:818
+#: web/templates/macros/_track_actions.html:33
+#: web/templates/macros/_track_actions.html:82
 #: web/templates/partials/_custompl_tracks.html:20
 #: web/templates/partials/_modals.html:1266
-#: web/templates/partials/_panel_cache.html:50
-#: web/templates/partials/_panel_playlist.html:95
+#: web/templates/partials/_panel_cache.html:52
+#: web/templates/partials/_panel_playlist.html:96
 #: web/templates/partials/_panel_tags.html:62
 msgid "Override"
 msgstr "Override"
 
-#: web/static/js/modules/modals.js:222 web/static/js/modules/modals.js:256
-#: web/static/js/modules/modals.js:312 web/static/js/modules/modals.js:648
-#: web/templates/macros/_track_actions.html:45
+#: web/static/js/modules/modals.js:223 web/static/js/modules/modals.js:257
+#: web/static/js/modules/modals.js:313 web/static/js/modules/modals.js:649
+#: web/templates/macros/_track_actions.html:48
 #: web/templates/partials/_custompl_tracks.html:38
 #: web/templates/partials/_modals.html:149
 #: web/templates/partials/_modals.html:219
@@ -1663,116 +1663,116 @@ msgstr "Override"
 msgid "Blacklist"
 msgstr "Sperrliste"
 
-#: web/static/js/modules/modals.js:228
+#: web/static/js/modules/modals.js:229
 msgid "Cache cleared; the next sync tries again"
 msgstr "Cache geleert; die nächste Synchronisierung versucht es erneut"
 
-#: web/static/js/modules/modals.js:232
+#: web/static/js/modules/modals.js:233
 msgid "Failed to clear cache entry"
 msgstr "Cache-Eintrag konnte nicht geleert werden"
 
-#: web/static/js/modules/modals.js:248
+#: web/static/js/modules/modals.js:249
 msgid "Failed to unblacklist"
 msgstr "Entfernen von der Sperrliste fehlgeschlagen"
 
-#: web/static/js/modules/modals.js:281 web/static/js/modules/modals.js:461
+#: web/static/js/modules/modals.js:282 web/static/js/modules/modals.js:462
 msgid "Blacklisted via web dashboard"
 msgstr "Über Web-Dashboard gesperrt"
 
-#: web/static/js/modules/modals.js:294
+#: web/static/js/modules/modals.js:295
 msgid "Failed to blacklist"
 msgstr "Sperren fehlgeschlagen"
 
-#: web/static/js/modules/modals.js:313
-#: web/templates/macros/_track_actions.html:58
+#: web/static/js/modules/modals.js:314
+#: web/templates/macros/_track_actions.html:61
 #: web/templates/partials/_custompl_tracks.html:33
-#: web/templates/partials/_panel_blacklist.html:41
-#: web/templates/partials/_panel_blacklist.html:63
+#: web/templates/partials/_panel_blacklist.html:42
+#: web/templates/partials/_panel_blacklist.html:64
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: web/static/js/modules/modals.js:326
+#: web/static/js/modules/modals.js:327
 msgid "Failed to blacklist track. Please try again."
 msgstr "Track konnte nicht gesperrt werden. Bitte erneut versuchen."
 
-#: web/static/js/modules/modals.js:338
+#: web/static/js/modules/modals.js:339
 msgid "Override via web dashboard"
 msgstr "Override über Web-Dashboard"
 
-#: web/static/js/modules/modals.js:344 web/static/js/modules/modals.js:471
-#: web/static/js/modules/modals.js:539 web/static/js/modules/setup.js:130
+#: web/static/js/modules/modals.js:345 web/static/js/modules/modals.js:472
+#: web/static/js/modules/modals.js:540 web/static/js/modules/setup.js:130
 msgid "Saving..."
 msgstr "Speichert..."
 
-#: web/static/js/modules/modals.js:355
+#: web/static/js/modules/modals.js:356
 msgid "Invalid input"
 msgstr "Ungültige Eingabe"
 
-#: web/static/js/modules/modals.js:358 web/static/js/modules/modals.js:412
+#: web/static/js/modules/modals.js:359 web/static/js/modules/modals.js:413
 msgid "Failed to save override"
 msgstr "Override konnte nicht gespeichert werden"
 
-#: web/static/js/modules/modals.js:398
-#: web/templates/macros/_track_actions.html:39
+#: web/static/js/modules/modals.js:399
+#: web/templates/macros/_track_actions.html:42
 #: web/templates/partials/_modals.html:371
 msgid "Remove Override"
 msgstr "Override entfernen"
 
-#: web/static/js/modules/modals.js:406
+#: web/static/js/modules/modals.js:407
 msgid "Override saved!"
 msgstr "Override gespeichert!"
 
-#: web/static/js/modules/modals.js:425
+#: web/static/js/modules/modals.js:426
 msgid "Please fill in all required fields"
 msgstr "Bitte alle Pflichtfelder ausfüllen"
 
-#: web/static/js/modules/modals.js:441 web/static/js/modules/modals.js:450
+#: web/static/js/modules/modals.js:442 web/static/js/modules/modals.js:451
 msgid "Failed to add override"
 msgstr "Override konnte nicht hinzugefügt werden"
 
-#: web/static/js/modules/modals.js:444
+#: web/static/js/modules/modals.js:445
 msgid "Override added!"
 msgstr "Override hinzugefügt!"
 
-#: web/static/js/modules/modals.js:464
+#: web/static/js/modules/modals.js:465
 msgid "Please fill in artist and title"
 msgstr "Bitte Künstler und Titel ausfüllen"
 
-#: web/static/js/modules/modals.js:482
+#: web/static/js/modules/modals.js:483
 msgid "Track blacklisted!"
 msgstr "Track gesperrt!"
 
-#: web/static/js/modules/modals.js:529
+#: web/static/js/modules/modals.js:530
 msgid "No tag changes detected"
 msgstr "Keine Tag-Änderungen erkannt"
 
-#: web/static/js/modules/modals.js:549 web/static/js/modules/modals.js:561
+#: web/static/js/modules/modals.js:550 web/static/js/modules/modals.js:562
 msgid "Failed to save tag override"
 msgstr "Tag-Override konnte nicht gespeichert werden"
 
-#: web/static/js/modules/modals.js:552
+#: web/static/js/modules/modals.js:553
 msgid "Tag override saved!"
 msgstr "Tag-Override gespeichert!"
 
-#: web/static/js/modules/modals.js:622
+#: web/static/js/modules/modals.js:623
 msgid "Export downloaded"
 msgstr "Export heruntergeladen"
 
-#: web/static/js/modules/modals.js:648 web/templates/partials/_modals.html:1325
+#: web/static/js/modules/modals.js:649 web/templates/partials/_modals.html:1325
 #: web/templates/partials/_panel_playlist.html:22
-#: web/templates/partials/_stats.html:9 web/templates/partials/_tabs.html:4
+#: web/templates/partials/_stats.html:5 web/templates/partials/_tabs.html:4
 msgid "Overrides"
 msgstr "Overrides"
 
-#: web/static/js/modules/modals.js:648
+#: web/static/js/modules/modals.js:649
 msgid "Tag Overrides"
 msgstr "Tag-Overrides"
 
-#: web/static/js/modules/modals.js:658
+#: web/static/js/modules/modals.js:659
 msgid "Importing..."
 msgstr "Importiert..."
 
-#: web/static/js/modules/modals.js:670
+#: web/static/js/modules/modals.js:671
 #, python-format
 msgid ""
 "Imported %(overrides)s overrides, %(blacklist)s blacklist, and "
@@ -1781,55 +1781,55 @@ msgstr ""
 "%(overrides)s Overrides, %(blacklist)s Sperrliste und %(tag_overrides)s "
 "Tag-Override-Einträge importiert"
 
-#: web/static/js/modules/modals.js:694
-#: web/templates/partials/_panel_playlist.html:99
+#: web/static/js/modules/modals.js:695
+#: web/templates/partials/_panel_playlist.html:100
 msgid "Search"
 msgstr "Suche"
 
-#: web/static/js/modules/modals.js:696
+#: web/static/js/modules/modals.js:697
 msgid "Cache Backfill"
 msgstr "Nachbefüllung aus Cache"
 
-#: web/static/js/modules/modals.js:700
+#: web/static/js/modules/modals.js:701
 msgid "Override Backfill"
 msgstr "Nachbefüllung aus Overrides"
 
-#: web/static/js/modules/modals.js:778
+#: web/static/js/modules/modals.js:779
 msgid "Failed to load details"
 msgstr "Details konnten nicht geladen werden"
 
-#: web/static/js/modules/modals.js:797
+#: web/static/js/modules/modals.js:798
 #: web/static/js/modules/playlistGraph.js:90
 msgid "Plays"
 msgstr "Wiedergaben"
 
-#: web/static/js/modules/modals.js:819
+#: web/static/js/modules/modals.js:820
 #: web/templates/partials/_panel_notfound.html:33
 msgid "Cached:"
 msgstr "Im Cache:"
 
-#: web/static/js/modules/modals.js:830
-#: web/templates/partials/_panel_custompl.html:43
+#: web/static/js/modules/modals.js:831
+#: web/templates/partials/_panel_custompl.html:44
 msgid "Open in YouTube Music"
 msgstr "In YouTube Music öffnen"
 
-#: web/static/js/modules/modals.js:841
+#: web/static/js/modules/modals.js:842
 msgid "Error loading details"
 msgstr "Fehler beim Laden der Details"
 
-#: web/static/js/modules/modals.js:900
+#: web/static/js/modules/modals.js:901
 msgid "Loading sync details..."
 msgstr "Sync-Details werden geladen..."
 
-#: web/static/js/modules/modals.js:908
+#: web/static/js/modules/modals.js:909
 msgid "Failed to load sync details"
 msgstr "Sync-Details konnten nicht geladen werden"
 
-#: web/static/js/modules/modals.js:938
+#: web/static/js/modules/modals.js:939
 msgid "Sync details"
 msgstr "Sync-Details"
 
-#: web/static/js/modules/modals.js:939
+#: web/static/js/modules/modals.js:940
 msgid "Error loading sync details"
 msgstr "Fehler beim Laden der Sync-Details"
 
@@ -1864,11 +1864,11 @@ msgstr "Keine Score-Daten vorhanden. Starte zuerst eine Synchronisierung."
 msgid "Hide Graph"
 msgstr "Diagramm ausblenden"
 
-#: web/static/js/modules/playlists.js:6 web/templates/dashboard.html:18
+#: web/static/js/modules/playlists.js:6 web/templates/dashboard.html:19
 msgid "Main"
 msgstr "Haupt"
 
-#: web/static/js/modules/playlists.js:7 web/templates/dashboard.html:30
+#: web/static/js/modules/playlists.js:7 web/templates/dashboard.html:31
 msgid "Weekly"
 msgstr "Wöchentlich"
 
@@ -1938,7 +1938,7 @@ msgid "Pruned %(n)s playlists"
 msgstr "%(n)s Playlists entfernt"
 
 #: web/static/js/modules/scrobbler.js:25 web/static/js/modules/scrobbler.js:238
-#: web/templates/partials/_panel_scrobbler.html:52
+#: web/templates/partials/_panel_scrobbler.html:33
 msgid "Scrobbled"
 msgstr "Gescrobbelt"
 
@@ -1947,13 +1947,13 @@ msgid "Would scrobble"
 msgstr "Würde scrobbeln"
 
 #: web/static/js/modules/scrobbler.js:27
-#: web/templates/partials/_panel_scrobbler.html:53
+#: web/templates/partials/_panel_scrobbler.html:34
 msgid "Skipped"
 msgstr "Übersprungen"
 
 #: web/static/js/modules/scrobbler.js:28
-#: web/templates/partials/_panel_scrobbler.html:41
-#: web/templates/partials/_panel_scrobbler.html:54
+#: web/templates/partials/_panel_scrobbler.html:26
+#: web/templates/partials/_panel_scrobbler.html:35
 msgid "Waiting"
 msgstr "Wartet"
 
@@ -1962,8 +1962,8 @@ msgid "Sending"
 msgstr "Wird gesendet"
 
 #: web/static/js/modules/scrobbler.js:30 web/static/js/modules/sync.js:128
-#: web/templates/partials/_panel_history.html:86
-#: web/templates/partials/_panel_scrobbler.html:55
+#: web/templates/partials/_panel_history.html:59
+#: web/templates/partials/_panel_scrobbler.html:36
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
@@ -2290,7 +2290,7 @@ msgid "Would scrobble (24h)"
 msgstr "Würde scrobbeln (24 Std.)"
 
 #: web/static/js/modules/scrobbler.js:237
-#: web/templates/partials/_panel_scrobbler.html:33
+#: web/templates/partials/_panel_scrobbler.html:24
 msgid "Scrobbled (24h)"
 msgstr "Gescrobbelt (24 Std.)"
 
@@ -2413,7 +2413,7 @@ msgid "Start over?"
 msgstr "Neu anfangen?"
 
 #: web/static/js/modules/scrobbler.js:376
-#: web/templates/partials/_panel_scrobbler.html:59
+#: web/templates/partials/_panel_scrobbler.html:40
 msgid "Start over"
 msgstr "Neu anfangen"
 
@@ -2700,7 +2700,7 @@ msgid "Automation Disabled"
 msgstr "Automatisierung deaktiviert"
 
 #: web/static/js/modules/setup.js:77 web/static/js/modules/setup.js:91
-#: web/static/js/modules/setup.js:150 web/static/js/modules/utils.js:837
+#: web/static/js/modules/setup.js:150 web/static/js/modules/utils.js:836
 #: web/templates/partials/_modals.html:116
 msgid "Next"
 msgstr "Weiter"
@@ -2870,7 +2870,7 @@ msgid "No preview data available"
 msgstr "Keine Vorschaudaten vorhanden"
 
 #: web/static/js/modules/sync.js:381
-#: web/templates/partials/_panel_custompl.html:63
+#: web/templates/partials/_panel_custompl.html:64
 msgid "None"
 msgstr "Keine"
 
@@ -2936,7 +2936,7 @@ msgid "Add"
 msgstr "Hinzufügen"
 
 #: web/static/js/modules/tagInput.js:219
-#: web/templates/partials/_panel_overrides.html:51
+#: web/templates/partials/_panel_overrides.html:52
 msgid "Remove"
 msgstr "Entfernen"
 
@@ -3007,7 +3007,7 @@ msgstr " • Nächste: %(time)s"
 msgid "Now Playing disabled. Re-enable in Settings → Display"
 msgstr "„Now Playing“ deaktiviert. In Einstellungen → Anzeige wieder aktivieren"
 
-#: web/static/js/modules/utils.js:528 web/templates/partials/_stats.html:31
+#: web/static/js/modules/utils.js:528 web/templates/partials/_stats.html:10
 msgid "Never"
 msgstr "Nie"
 
@@ -3030,23 +3030,28 @@ msgstr "vor %(count)s Std."
 msgid "%(count)sd ago"
 msgstr "vor %(count)s Tg."
 
-#: web/static/js/modules/utils.js:674
+#: web/static/js/modules/utils.js:659
 msgid "Please select a JSON file"
 msgstr "Bitte eine JSON-Datei auswählen"
 
-#: web/static/js/modules/utils.js:682
+#: web/static/js/modules/utils.js:667
 msgid "Invalid JSON file"
 msgstr "Ungültige JSON-Datei"
 
-#: web/static/js/modules/utils.js:813
+#: web/static/js/modules/utils.js:805
+#: web/templates/macros/_track_actions.html:97
+msgid "Show all tags"
+msgstr "Alle Tags anzeigen"
+
+#: web/static/js/modules/utils.js:812
 msgid "n/a"
 msgstr "k. A."
 
-#: web/static/js/modules/utils.js:836
+#: web/static/js/modules/utils.js:835
 msgid "Previous"
 msgstr "Zurück"
 
-#: web/static/js/modules/utils.js:842
+#: web/static/js/modules/utils.js:841
 msgid "total"
 msgstr "gesamt"
 
@@ -3062,33 +3067,33 @@ msgstr "„Now Playing“ ausblenden"
 msgid "Re-enable in Settings → Display"
 msgstr "In Einstellungen → Anzeige wieder aktivieren"
 
-#: web/templates/dashboard.html:14 web/templates/dashboard.html:23
+#: web/templates/dashboard.html:15 web/templates/dashboard.html:24
 #, python-format
 msgid "Open %(name)s on YouTube Music"
 msgstr "%(name)s in YouTube Music öffnen"
 
-#: web/templates/dashboard.html:33
+#: web/templates/dashboard.html:34
 msgid "Scheduled sync enabled"
 msgstr "Geplante Synchronisierung aktiviert"
 
-#: web/templates/dashboard.html:38
+#: web/templates/dashboard.html:39
 msgid "Scheduled"
 msgstr "Geplant"
 
-#: web/templates/dashboard.html:40
+#: web/templates/dashboard.html:41
 msgid "Server time"
 msgstr "Serverzeit"
 
-#: web/templates/dashboard.html:50 web/templates/dashboard.html:59
+#: web/templates/dashboard.html:51 web/templates/dashboard.html:60
 #: web/templates/partials/_panel_settings.html:83
 msgid "Notifications"
 msgstr "Benachrichtigungen"
 
-#: web/templates/dashboard.html:61
+#: web/templates/dashboard.html:62
 msgid "Clear all"
 msgstr "Alle löschen"
 
-#: web/templates/dashboard.html:62
+#: web/templates/dashboard.html:63
 #: web/templates/partials/_modal_cache_admin.html:142
 #: web/templates/partials/_modals.html:491
 #: web/templates/partials/_modals.html:670
@@ -3101,23 +3106,27 @@ msgstr "Alle löschen"
 msgid "Close"
 msgstr "Schließen"
 
-#: web/templates/dashboard.html:72
+#: web/templates/dashboard.html:73
 msgid "No notifications yet"
 msgstr "Noch keine Benachrichtigungen"
 
-#: web/templates/dashboard.html:75
+#: web/templates/dashboard.html:76
 msgid "Documentation"
 msgstr "Dokumentation"
 
-#: web/templates/dashboard.html:81
+#: web/templates/dashboard.html:82
 #: web/templates/partials/_modal_cache_admin.html:12
 msgid "Cache Management"
 msgstr "Cache-Verwaltung"
 
-#: web/templates/dashboard.html:88
+#: web/templates/dashboard.html:89
 #: web/templates/partials/_panel_settings.html:14
 msgid "Settings"
 msgstr "Einstellungen"
+
+#: web/templates/macros/_components.html:14
+msgid "Dismiss"
+msgstr "Ausblenden"
 
 #: web/templates/macros/_form.html:81
 msgid "Checking..."
@@ -3256,37 +3265,33 @@ msgstr "Das Verbinden mit Last.fm braucht das gemeinsame Secret deines API-Konto
 msgid "Clear search"
 msgstr "Suche löschen"
 
-#: web/templates/macros/_track_actions.html:51
+#: web/templates/macros/_track_actions.html:54
 msgid "Exclude all tracks by this artist"
 msgstr "Alle Tracks dieses Künstlers ausschließen"
 
-#: web/templates/macros/_track_actions.html:52
+#: web/templates/macros/_track_actions.html:55
 #: web/templates/partials/_custompl_tracks.html:49
 #: web/templates/partials/_modals.html:158
 #: web/templates/partials/_modals.html:183
 #: web/templates/partials/_modals.html:228
 #: web/templates/partials/_modals.html:252
-#: web/templates/partials/_panel_blacklist.html:25
+#: web/templates/partials/_panel_blacklist.html:26
 msgid "Blacklist Artist"
 msgstr "Künstler sperren"
 
-#: web/templates/macros/_track_actions.html:64
+#: web/templates/macros/_track_actions.html:67
 msgid "Clear from cache & retry on next sync"
 msgstr "Aus Cache löschen und bei nächster Synchronisierung erneut versuchen"
 
-#: web/templates/macros/_track_actions.html:79
+#: web/templates/macros/_track_actions.html:82
 msgid "Artist tag"
 msgstr "Künstler-Tag"
 
-#: web/templates/macros/_track_actions.html:79
+#: web/templates/macros/_track_actions.html:82
 msgid "Track tag"
 msgstr "Track-Tag"
 
-#: web/templates/macros/_track_actions.html:91
-msgid "Show all tags"
-msgstr "Alle Tags anzeigen"
-
-#: web/templates/macros/_track_actions.html:105
+#: web/templates/macros/_track_actions.html:111
 msgid "View details"
 msgstr "Details anzeigen"
 
@@ -3494,7 +3499,7 @@ msgid "Why blacklist this artist?"
 msgstr "Warum diesen Künstler sperren?"
 
 #: web/templates/partials/_modals.html:192
-#: web/templates/partials/_panel_blacklist.html:17
+#: web/templates/partials/_panel_blacklist.html:18
 msgid "Add to Blacklist"
 msgstr "Zur Sperrliste hinzufügen"
 
@@ -3529,7 +3534,7 @@ msgstr "Override speichern"
 
 #: web/templates/partials/_modals.html:299
 #: web/templates/partials/_panel_overrides.html:18
-#: web/templates/partials/_panel_overrides.html:66
+#: web/templates/partials/_panel_overrides.html:67
 msgid "Add Override"
 msgstr "Override hinzufügen"
 
@@ -3572,12 +3577,12 @@ msgstr "Genre-Tags"
 
 #: web/templates/partials/_modals.html:393
 #: web/templates/partials/_modals.html:397
-#: web/templates/partials/_panel_custompl.html:54
+#: web/templates/partials/_panel_custompl.html:55
 msgid "Artists"
 msgstr "Künstler"
 
 #: web/templates/partials/_modals.html:393
-#: web/templates/partials/_panel_custompl.html:56
+#: web/templates/partials/_panel_custompl.html:57
 msgid "Discovery"
 msgstr "Entdecken"
 
@@ -3724,7 +3729,7 @@ msgstr ""
 " aus deinem Hörverlauf dürfen zurück in die Playlist."
 
 #: web/templates/partials/_modals.html:414
-#: web/templates/partials/_panel_custompl.html:58
+#: web/templates/partials/_panel_custompl.html:59
 msgid "Template"
 msgstr "Vorlage"
 
@@ -3888,10 +3893,10 @@ msgstr "Beliebig"
 
 #: web/templates/partials/_modals.html:431
 #: web/templates/partials/_panel_cache.html:18
-#: web/templates/partials/_panel_history.html:68
-#: web/templates/partials/_panel_history.html:84
+#: web/templates/partials/_panel_history.html:41
+#: web/templates/partials/_panel_history.html:57
 #: web/templates/partials/_panel_playlist.html:21
-#: web/templates/partials/_panel_scrobbler.html:51
+#: web/templates/partials/_panel_scrobbler.html:32
 #: web/templates/partials/_panel_tags.html:16
 msgid "All"
 msgstr "Alle"
@@ -4504,13 +4509,13 @@ msgid "Duration"
 msgstr "Dauer"
 
 #: web/templates/partials/_modals.html:1317
-#: web/templates/partials/_panel_history.html:26
-#: web/templates/partials/_panel_history.html:70
+#: web/templates/partials/_panel_history.html:18
+#: web/templates/partials/_panel_history.html:43
 msgid "Missed"
 msgstr "Verpasst"
 
 #: web/templates/partials/_modals.html:1329
-#: web/templates/partials/_panel_history.html:42
+#: web/templates/partials/_panel_history.html:22
 msgid "API Searches"
 msgstr "API-Suchen"
 
@@ -4543,7 +4548,7 @@ msgstr "Auf Basis zurücksetzen"
 msgid "Save"
 msgstr "Speichern"
 
-#: web/templates/partials/_notices.html:9
+#: web/templates/partials/_notices.html:8
 msgid ""
 "Last.fm is unsupported: reading from it needs an API key whose owner pays"
 " for Last.fm Pro, and it gets no fixes or help. ListenBrainz is free; "
@@ -4554,21 +4559,16 @@ msgstr ""
 "Fehlerbehebungen oder Hilfe. ListenBrainz ist kostenlos; wechsle die "
 "Hörquelle in den Einstellungen."
 
-#: web/templates/partials/_notices.html:10
+#: web/templates/partials/_notices.html:9
 msgid "Open settings"
 msgstr "Einstellungen öffnen"
 
-#: web/templates/partials/_notices.html:11
-#: web/templates/partials/_notices.html:30
+#: web/templates/partials/_notices.html:10
+#: web/templates/partials/_notices.html:21
 msgid "How to switch"
 msgstr "So wechselst du"
 
-#: web/templates/partials/_notices.html:12
-#: web/templates/partials/_notices.html:31
-msgid "Dismiss"
-msgstr "Ausblenden"
-
-#: web/templates/partials/_notices.html:28
+#: web/templates/partials/_notices.html:19
 #, python-format
 msgid ""
 "This install runs the image under its old name %(image)s, which gets "
@@ -4579,7 +4579,7 @@ msgstr ""
 "der nur bis %(until)s Updates bekommt. Wechsle zu %(new_image)s, um "
 "weiter Updates zu bekommen."
 
-#: web/templates/partials/_panel_blacklist.html:8
+#: web/templates/partials/_panel_blacklist.html:9
 msgid ""
 "Tracks excluded from every playlist. Blacklisted entries are skipped "
 "during sync even if they appear in your listening history; use it to "
@@ -4590,20 +4590,20 @@ msgstr ""
 "Hörverlauf vorkommen; so filterst du Tracks heraus, die nie wieder "
 "auftauchen sollen."
 
-#: web/templates/partials/_panel_blacklist.html:32
+#: web/templates/partials/_panel_blacklist.html:33
 msgid "All tracks"
 msgstr "Alle Tracks"
 
-#: web/templates/partials/_panel_blacklist.html:34
-#: web/templates/partials/_panel_blacklist.html:55
+#: web/templates/partials/_panel_blacklist.html:35
+#: web/templates/partials/_panel_blacklist.html:56
 msgid "Reason:"
 msgstr "Grund:"
 
-#: web/templates/partials/_panel_blacklist.html:77
+#: web/templates/partials/_panel_blacklist.html:78
 msgid "No Blacklisted Tracks"
 msgstr "Keine gesperrten Tracks"
 
-#: web/templates/partials/_panel_blacklist.html:78
+#: web/templates/partials/_panel_blacklist.html:79
 msgid ""
 "Blacklisted tracks will be skipped during sync and won't appear in your "
 "playlist."
@@ -4647,17 +4647,17 @@ msgstr "Hat Tags"
 msgid "No Tags"
 msgstr "Keine Tags"
 
-#: web/templates/partials/_panel_cache.html:72
+#: web/templates/partials/_panel_cache.html:71
 msgid "No Cached Searches"
 msgstr "Keine gecachten Suchen"
 
-#: web/templates/partials/_panel_cache.html:73
+#: web/templates/partials/_panel_cache.html:72
 msgid "Run a sync to populate the search cache with YouTube Music matches."
 msgstr ""
 "Führe eine Synchronisierung aus, um den Such-Cache mit YouTube-Music-"
 "Treffern zu füllen."
 
-#: web/templates/partials/_panel_custompl.html:9
+#: web/templates/partials/_panel_custompl.html:10
 msgid ""
 "Auto-generated YouTube Music playlists based on MusicBrainz genre tags. "
 "Define tag rules and the system creates and maintains playlists from your"
@@ -4669,48 +4669,48 @@ msgstr ""
 "Playlists aus deinem Hörverlauf. Die Tags siehst du im Tab <strong>Track-"
 "Tags</strong>."
 
-#: web/templates/partials/_panel_custompl.html:18
+#: web/templates/partials/_panel_custompl.html:19
 #: web/templates/partials/_panel_custompl.html:162
 msgid "Add Playlist"
 msgstr "Playlist hinzufügen"
 
-#: web/templates/partials/_panel_custompl.html:22
+#: web/templates/partials/_panel_custompl.html:23
 msgid "Choose which playlists to sync"
 msgstr "Wähle, welche Playlists synchronisiert werden"
 
-#: web/templates/partials/_panel_custompl.html:28
+#: web/templates/partials/_panel_custompl.html:29
 msgid "Sync Multiple…"
 msgstr "Mehrere synchronisieren…"
 
-#: web/templates/partials/_panel_custompl.html:60
+#: web/templates/partials/_panel_custompl.html:61
 msgid "Match:"
 msgstr "Übereinstimmung:"
 
-#: web/templates/partials/_panel_custompl.html:63
+#: web/templates/partials/_panel_custompl.html:64
 msgid "Limit:"
 msgstr "Limit:"
 
-#: web/templates/partials/_panel_custompl.html:64
+#: web/templates/partials/_panel_custompl.html:65
 msgid "Visibility:"
 msgstr "Sichtbarkeit:"
 
-#: web/templates/partials/_panel_custompl.html:66
+#: web/templates/partials/_panel_custompl.html:67
 msgid "No Backfill"
 msgstr "Keine Nachbefüllung"
 
-#: web/templates/partials/_panel_custompl.html:67
+#: web/templates/partials/_panel_custompl.html:68
 msgid "No Auto-sync"
 msgstr "Kein Auto-Sync"
 
-#: web/templates/partials/_panel_custompl.html:69
+#: web/templates/partials/_panel_custompl.html:70
 msgid "Includes heard tracks"
 msgstr "Mit gehörten Tracks"
 
-#: web/templates/partials/_panel_custompl.html:90
+#: web/templates/partials/_panel_custompl.html:91
 msgid "Manual seeds"
 msgstr "Eigene Startpunkte"
 
-#: web/templates/partials/_panel_custompl.html:92
+#: web/templates/partials/_panel_custompl.html:93
 msgid "Seed:"
 msgstr "Startpunkt:"
 
@@ -4751,7 +4751,7 @@ msgstr ""
 "Erstelle Playlists, die sich anhand der MusicBrainz-Genre-Tags aus deinem"
 " Hörverlauf selbst füllen."
 
-#: web/templates/partials/_panel_history.html:10
+#: web/templates/partials/_panel_history.html:11
 msgid ""
 "Track history, sync metrics, and action log. All data is stored locally "
 "in a SQLite database."
@@ -4759,52 +4759,52 @@ msgstr ""
 "Track-Verlauf, Sync-Metriken und Aktionsprotokoll. Alle Daten werden "
 "lokal in einer SQLite-Datenbank gespeichert."
 
-#: web/templates/partials/_panel_history.html:17
+#: web/templates/partials/_panel_history.html:16
 msgid "Total Tracks"
 msgstr "Tracks gesamt"
 
-#: web/templates/partials/_panel_history.html:21
-#: web/templates/partials/_panel_history.html:69
+#: web/templates/partials/_panel_history.html:17
+#: web/templates/partials/_panel_history.html:42
 msgid "Found"
 msgstr "Gefunden"
 
-#: web/templates/partials/_panel_history.html:30
+#: web/templates/partials/_panel_history.html:19
 msgid "Total Syncs"
 msgstr "Synchronisierungen gesamt"
 
-#: web/templates/partials/_panel_history.html:38
+#: web/templates/partials/_panel_history.html:21
 msgid "Cache Hit Rate"
 msgstr "Cache-Trefferquote"
 
-#: web/templates/partials/_panel_history.html:50
-#: web/templates/partials/_panel_history.html:60
+#: web/templates/partials/_panel_history.html:24
+#: web/templates/partials/_panel_history.html:33
 msgid "Near Misses"
 msgstr "Beinahe-Treffer"
 
-#: web/templates/partials/_panel_history.html:59
+#: web/templates/partials/_panel_history.html:32
 msgid "Top Tracks"
 msgstr "Top-Tracks"
 
-#: web/templates/partials/_panel_history.html:61
+#: web/templates/partials/_panel_history.html:34
 msgid "Trend"
 msgstr "Trend"
 
-#: web/templates/partials/_panel_history.html:66
+#: web/templates/partials/_panel_history.html:39
 #: web/templates/partials/_panel_playlist.html:19
 msgid "Search tracks..."
 msgstr "Tracks suchen..."
 
-#: web/templates/partials/_panel_history.html:89
-#: web/templates/partials/_panel_history.html:106
+#: web/templates/partials/_panel_history.html:62
+#: web/templates/partials/_panel_history.html:79
 msgid "From"
 msgstr "Von"
 
-#: web/templates/partials/_panel_history.html:91
-#: web/templates/partials/_panel_history.html:108
+#: web/templates/partials/_panel_history.html:64
+#: web/templates/partials/_panel_history.html:81
 msgid "To"
 msgstr "Bis"
 
-#: web/templates/partials/_panel_history.html:139
+#: web/templates/partials/_panel_history.html:112
 msgid ""
 "Recently scrobbled tracks that were found on YouTube Music but ranked "
 "just past the playlist LIMIT. Raise LIMIT or tune the recency settings to"
@@ -4814,27 +4814,27 @@ msgstr ""
 " knapp hinter dem LIMIT der Playlist landeten. Erhöhe das LIMIT oder "
 "passe die Aktualitätseinstellungen an, um sie aufzunehmen."
 
-#: web/templates/partials/_panel_history.html:153
+#: web/templates/partials/_panel_history.html:126
 msgid "7 days"
 msgstr "7 Tage"
 
-#: web/templates/partials/_panel_history.html:154
+#: web/templates/partials/_panel_history.html:127
 msgid "14 days"
 msgstr "14 Tage"
 
-#: web/templates/partials/_panel_history.html:155
+#: web/templates/partials/_panel_history.html:128
 msgid "30 days"
 msgstr "30 Tage"
 
-#: web/templates/partials/_panel_history.html:156
+#: web/templates/partials/_panel_history.html:129
 msgid "90 days"
 msgstr "90 Tage"
 
-#: web/templates/partials/_panel_history.html:175
+#: web/templates/partials/_panel_history.html:148
 msgid "History Database Disabled"
 msgstr "Verlaufsdatenbank deaktiviert"
 
-#: web/templates/partials/_panel_history.html:176
+#: web/templates/partials/_panel_history.html:149
 msgid ""
 "Enable the history database in Settings to track songs, syncs, and "
 "actions over time."
@@ -4842,7 +4842,7 @@ msgstr ""
 "Aktiviere die Verlaufsdatenbank in den Einstellungen, um Songs, "
 "Synchronisierungen und Aktionen über die Zeit zu verfolgen."
 
-#: web/templates/partials/_panel_history.html:177
+#: web/templates/partials/_panel_history.html:150
 msgid "Open Settings"
 msgstr "Einstellungen öffnen"
 
@@ -4882,16 +4882,16 @@ msgstr ""
 "und Suchergebnissen, damit erzwingst du die richtige Version eines "
 "Tracks."
 
-#: web/templates/partials/_panel_overrides.html:34
-#: web/templates/partials/_panel_playlist.html:96
+#: web/templates/partials/_panel_overrides.html:35
+#: web/templates/partials/_panel_playlist.html:97
 msgid "Tag Override"
 msgstr "Tag-Override"
 
-#: web/templates/partials/_panel_overrides.html:64
+#: web/templates/partials/_panel_overrides.html:65
 msgid "No Overrides"
 msgstr "Keine Overrides"
 
-#: web/templates/partials/_panel_overrides.html:65
+#: web/templates/partials/_panel_overrides.html:66
 msgid ""
 "Overrides let you manually specify which YouTube video should be used for"
 " a track."
@@ -4912,17 +4912,17 @@ msgstr ""
 "klicke mit der rechten Maustaste auf einen Track, um ihn zu korrigieren "
 "oder zu ersetzen."
 
-#: web/templates/partials/_panel_playlist.html:119
+#: web/templates/partials/_panel_playlist.html:120
 msgid "No Playlist Data"
 msgstr "Keine Playlist-Daten"
 
-#: web/templates/partials/_panel_playlist.html:120
+#: web/templates/partials/_panel_playlist.html:121
 msgid "Run a sync to generate playlist mappings and see them here."
 msgstr ""
 "Führe eine Synchronisierung aus, um Playlist-Zuordnungen zu generieren "
 "und sie hier zu sehen."
 
-#: web/templates/partials/_panel_playlist.html:121
+#: web/templates/partials/_panel_playlist.html:122
 msgid "Run Sync"
 msgstr "Synchronisierung starten"
 
@@ -4956,7 +4956,7 @@ msgstr ""
 "Klicke auf „Playlists finden“, um deine YouTube-Music-Bibliothek nach "
 "automatisch erzeugten Playlists zu durchsuchen."
 
-#: web/templates/partials/_panel_scrobbler.html:11
+#: web/templates/partials/_panel_scrobbler.html:12
 msgid ""
 "Plays found in your YouTube Music history (for example from the phone "
 "app) are checked against your recent listens at your listen source and "
@@ -4968,27 +4968,27 @@ msgstr ""
 "abgeglichen und nur gescrobbelt, wenn sie noch nicht erfasst sind. Im "
 "Probelauf wird hier jede Entscheidung festgehalten, aber nichts gesendet."
 
-#: web/templates/partials/_panel_scrobbler.html:20
+#: web/templates/partials/_panel_scrobbler.html:19
 msgid "Mode"
 msgstr "Modus"
 
-#: web/templates/partials/_panel_scrobbler.html:24
+#: web/templates/partials/_panel_scrobbler.html:20
 msgid "Last poll"
 msgstr "Letzte Abfrage"
 
-#: web/templates/partials/_panel_scrobbler.html:28
+#: web/templates/partials/_panel_scrobbler.html:21
 msgid "Next poll"
 msgstr "Nächste Abfrage"
 
-#: web/templates/partials/_panel_scrobbler.html:37
+#: web/templates/partials/_panel_scrobbler.html:25
 msgid "Skipped (24h)"
 msgstr "Übersprungen (24 Std.)"
 
-#: web/templates/partials/_panel_scrobbler.html:45
+#: web/templates/partials/_panel_scrobbler.html:27
 msgid "Failed (24h)"
 msgstr "Fehlgeschlagen (24 Std.)"
 
-#: web/templates/partials/_panel_scrobbler.html:58
+#: web/templates/partials/_panel_scrobbler.html:39
 msgid "Poll now"
 msgstr "Jetzt abfragen"
 
@@ -6063,7 +6063,7 @@ msgid "Search tagged tracks..."
 msgstr "Getaggte Tracks durchsuchen..."
 
 #: web/templates/partials/_panel_tags.html:26
-#: web/templates/partials/_stats.html:25 web/templates/partials/_tabs.html:9
+#: web/templates/partials/_stats.html:9 web/templates/partials/_tabs.html:9
 msgid "Track Tags"
 msgstr "Track-Tags"
 
@@ -6140,15 +6140,15 @@ msgstr ""
 "nachgeschlagen. Starte eine Synchronisierung mit aktivierten "
 "benutzerdefinierten Playlists, um den Tag-Cache zu füllen."
 
-#: web/templates/partials/_stats.html:5
+#: web/templates/partials/_stats.html:4
 msgid "Playlist Tracks"
 msgstr "Playlist-Tracks"
 
-#: web/templates/partials/_stats.html:21
+#: web/templates/partials/_stats.html:8
 msgid "Cached Searches"
 msgstr "Gecachte Suchen"
 
-#: web/templates/partials/_stats.html:33
+#: web/templates/partials/_stats.html:11
 msgid "Last Sync"
 msgstr "Letzte Synchronisierung"
 

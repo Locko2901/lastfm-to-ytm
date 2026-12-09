@@ -16,6 +16,13 @@ input[type="number"]::-webkit-inner-spin-button {
   margin: 0;
 }
 
+/* Hidden means hidden: the hidden attribute and the hidden class win over the display a component sets. */
+.hidden,
+[hidden] {
+  /* biome-ignore lint/complexity/noImportantStyles: it must win over every component's display. */
+  display: none !important;
+}
+
 html {
   overflow-x: hidden;
 }

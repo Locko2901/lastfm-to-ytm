@@ -22,12 +22,10 @@
   .modal-close {
     min-height: 44px;
     min-width: 44px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
   }
 
   .stat-card:hover,
+  .stat-card[data-action]:hover,
   .track-item:hover {
     background: var(--bg-card);
     border-color: var(--border);
@@ -228,7 +226,11 @@
   .track-item {
     grid-template-columns: 1fr;
     gap: 0.375rem;
-    padding: 0.625rem 0.75rem;
+    padding: 0.5rem 0.25rem;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--border);
+    border-radius: 0;
   }
 
   .track-item:has(.track-index) {
@@ -236,10 +238,6 @@
   }
 
   .track-index {
-    display: none;
-  }
-
-  .track-album {
     display: none;
   }
 
@@ -272,14 +270,6 @@
 
   .track-tags {
     flex-basis: 100%;
-  }
-
-  .track-item {
-    background: transparent;
-    border: none;
-    border-bottom: 1px solid var(--border);
-    border-radius: 0;
-    padding: 0.5rem 0.25rem;
   }
 
   .track-item:last-child {
@@ -513,38 +503,6 @@
     padding: 0.5rem;
   }
 
-  .auth-steps {
-    gap: 0.625rem;
-  }
-
-  .auth-step {
-    gap: 0.625rem;
-  }
-
-  .auth-step-num {
-    width: 22px;
-    height: 22px;
-    font-size: 0.6875rem;
-  }
-
-  .auth-step-title {
-    font-size: 0.8125rem;
-  }
-
-  .auth-step-desc {
-    font-size: 0.75rem;
-  }
-
-  .auth-input-container {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .auth-input-container .btn {
-    width: 100%;
-    justify-content: center;
-  }
-
   .setup-steps {
     --setup-step-gap: 1rem;
   }
@@ -553,29 +511,21 @@
     display: none;
   }
 
-  .auth-required-banner,
-  .sync-failure-banner,
-  .data-update-banner {
+  :is(.auth-required-banner, .sync-failure-banner, .data-update-banner) {
     padding: 0.625rem 0.75rem;
     margin-bottom: 0.75rem;
   }
 
-  .auth-banner-content,
-  .failure-banner-content,
-  .data-update-content {
+  :is(.auth-banner-content, .data-update-content, .failure-banner-content) {
     gap: 0.5rem;
   }
 
-  .auth-banner-content > span,
-  .failure-banner-content > span,
-  .data-update-content > span {
+  :is(.auth-banner-content, .data-update-content, .failure-banner-content) > span {
     font-size: 0.8125rem;
     min-width: unset;
   }
 
-  .auth-banner-content .btn,
-  .failure-banner-content .btn,
-  .data-update-content .btn {
+  :is(.auth-banner-content, .data-update-content, .failure-banner-content) .btn {
     width: 100%;
   }
 

@@ -555,6 +555,7 @@ def stats() -> ResponseReturnValue:
             "cached": cache_stats.get("found", 0),
             "last_sync": last_sync,
             "tag_cached": tag_stats.get("total", 0),
+            "tagged": tag_stats.get("with_tags", 0),
             "custom_playlists": len(custom_playlists),
         }
     )

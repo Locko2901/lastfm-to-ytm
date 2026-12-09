@@ -1,7 +1,18 @@
 import { confirmAction } from "./confirm.js"
 import { _ } from "./i18n.js"
 import { showModal } from "./modals.js"
-import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, getDateTimePrefsSync, NA, refreshPanel, refreshStats, showToast } from "./utils.js"
+import {
+  escapeHtml,
+  fetchJson,
+  formatDateTime,
+  getDateTimePrefs,
+  getDateTimePrefsSync,
+  NA,
+  refreshPanel,
+  refreshStats,
+  showToast,
+  tagPills,
+} from "./utils.js"
 
 const state = {
   search: { items: [], selected: new Set(), filter: "" },
@@ -203,12 +214,7 @@ function renderTagsList() {
       const checked = state.tags.selected.has(it.key) ? " checked" : ""
       const tagsHtml =
         it.tags.length > 0
-          ? `<span class="cache-admin-row-tags">${it.tags
-              .slice(0, 6)
-              .map(t => `<span class="cache-admin-tag-pill">${escapeHtml(t)}</span>`)
-              .join("")}${
-              it.tags.length > 6 ? `<span class="cache-admin-tag-pill cache-admin-tag-pill-more">+${it.tags.length - 6}</span>` : ""
-            }</span>`
+          ? `<span class="track-tags cache-admin-row-tags">${tagPills(it.tags)}</span>`
           : `<span class="cache-admin-row-meta">${_("No tags")}</span>`
       return `<label class="cache-admin-row cache-admin-row--tags">
         <input type="checkbox" class="toggle-switch" data-cache-key="${escapeHtml(it.key)}"${checked}>

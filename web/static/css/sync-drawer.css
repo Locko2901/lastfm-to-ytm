@@ -70,7 +70,7 @@
 }
 
 .sync-drawer-header:hover {
-  background: var(--bg-hover);
+  background: var(--bg-card-hover);
 }
 
 .sync-drawer-title {
@@ -133,7 +133,7 @@
 
 .sync-output {
   background: var(--bg-input);
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 0.75rem;
   line-height: 1.7;
   padding: 1rem max(1rem, calc((100vw - 1600px) / 2 + 1rem));

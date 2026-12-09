@@ -25,7 +25,7 @@
       <div class="track-info">
         <span class="track-artist">{{ t.artist }}</span>
         <span class="track-title">{{ t.title }}</span>
-        {{ tag_pills(track_tags_map.get(track_id_key(t.artist, t.title), [])) }}
+        {{ tag_pills(_tags) }}
       </div>
 
       <div class="track-ytm">

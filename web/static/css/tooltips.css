@@ -70,6 +70,19 @@
   border-right: none;
 }
 
+/* A tooltip inside a chart (the History trend): the same look, placed by the chart's script beside
+   the pointer, in the chart's box, without an arrow, each row on one line. */
+.tooltip.tooltip-chart {
+  position: absolute;
+  z-index: 10;
+  max-width: none;
+  white-space: nowrap;
+}
+
+.tooltip.tooltip-chart::before {
+  content: none;
+}
+
 /* The rich tip: the same look, words that may hold a link, readable width for longer text (tooltips.js
    sets max-width to fit the window and the dialog). It stays in the page beside its question mark, so
    it is hidden from view and focus while closed, and it takes pointer events while open. */

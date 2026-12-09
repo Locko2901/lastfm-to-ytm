@@ -1,3 +1,4 @@
+{% from "macros/_components.html" import stat_card %}
 <div class="tab-panel" id="panel-scrobbler">
   <div class="panel-description">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -15,35 +16,15 @@
   <div id="scrobblerBanner" class="warning-box scrobbler-banner" hidden></div>
 
   <div class="stats-bar scrobbler-stats">
-    <div class="stat-card">
-      <div class="stat-value" id="scrobblerMode">-</div>
-      <div class="stat-label">{{ _('Mode') }}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value stat-value-time" id="scrobblerLastPoll">-</div>
-      <div class="stat-label">{{ _('Last poll') }}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value stat-value-time" id="scrobblerNextPoll">-</div>
-      <div class="stat-label">{{ _('Next poll') }}</div>
-      <div class="stat-note" id="scrobblerPace"></div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value green" id="scrobblerDone">-</div>
-      <div class="stat-label" id="scrobblerDoneLabel">{{ _('Scrobbled (24h)') }}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value" id="scrobblerSkipped">-</div>
-      <div class="stat-label">{{ _('Skipped (24h)') }}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value yellow" id="scrobblerOpen">-</div>
-      <div class="stat-label">{{ _('Waiting') }}</div>
-    </div>
-    <div class="stat-card">
-      <div class="stat-value red" id="scrobblerFailed">-</div>
-      <div class="stat-label">{{ _('Failed (24h)') }}</div>
-    </div>
+    {{ stat_card(_('Mode'), 'scrobblerMode') }}
+    {{ stat_card(_('Last poll'), 'scrobblerLastPoll', time=true) }}
+    {% call stat_card(_('Next poll'), 'scrobblerNextPoll', time=true) %}
+    <div class="stat-note" id="scrobblerPace"></div>
+    {% endcall %}
+    {{ stat_card(_('Scrobbled (24h)'), 'scrobblerDone', 'green', label_id='scrobblerDoneLabel') }}
+    {{ stat_card(_('Skipped (24h)'), 'scrobblerSkipped') }}
+    {{ stat_card(_('Waiting'), 'scrobblerOpen', 'yellow') }}
+    {{ stat_card(_('Failed (24h)'), 'scrobblerFailed', 'red') }}
   </div>
 
   <div class="filter-bar">

@@ -1,4 +1,5 @@
 {# j2lint: disable=S7 #}
+{% from "macros/_track_actions.html" import tag_pill, track_label %}
 <div class="tab-panel" id="panel-custompl">
   <div class="panel-description">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -74,29 +75,28 @@
         <div class="custom-pl-tags">
           {% if pl.kind == 'artists' %}
           {% for artist in pl.artists %}
-          <span class="tag-pill">{{ artist }}</span>
+          {{ tag_pill(artist) }}
           {% endfor %}
           {% elif pl.kind == 'discovery' %}
           {% if pl.discovery_seed_auto is defined and not pl.discovery_seed_auto %}
           {% if pl.discovery_seed == 'tracks' %}
           {% for t in pl.discovery_seed_tracks %}
-          <span class="tag-pill">{{ t.artist }} · {{ t.track }}</span>
+          {{ tag_pill(track_label(t.artist, t.track)) }}
           {% endfor %}
           {% else %}
           {% for a in pl.discovery_seed_artists %}
-          <span class="tag-pill">{{ a }}</span>
+          {{ tag_pill(a) }}
           {% endfor %}
           {% endif %}
-          <span class="tag-pill">{{ _('Manual seeds') }}</span>
+          {{ tag_pill(_('Manual seeds')) }}
           {% else %}
-          <span class="tag-pill">{{ _('Seed:') }}
-            {{ _('top tracks') if pl.discovery_seed == 'tracks' else _('top artists') }}</span>
+          {{ tag_pill(_('Seed:') ~ ' ' ~ (_('top tracks') if pl.discovery_seed == 'tracks' else _('top artists'))) }}
           {% endif %}
           {% elif pl.kind == 'filter' %}
-          <span class="tag-pill">{{ pl.filter_template | replace('_', ' ') }}</span>
+          {{ tag_pill(pl.filter_template | replace('_', ' ')) }}
           {% else %}
           {% for tag in pl.tags %}
-          <span class="tag-pill">{{ tag }}</span>
+          {{ tag_pill(tag) }}
           {% endfor %}
           {% endif %}
         </div>

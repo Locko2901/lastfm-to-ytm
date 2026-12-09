@@ -25,7 +25,7 @@
 {% endif %}
 <span class="form-hint" data-show-if="{{ select_id }}=librefm"
   data-stays>{{ _('Experimental: Libre.fm often takes 5 to 30 seconds per request, so syncs are slow. Tags and similar tracks come from ListenBrainz and MusicBrainz.') }}</span>
-<span class="form-hint source-unsupported" data-show-if="{{ select_id }}=lastfm"
+<span class="form-hint hint-warning" data-show-if="{{ select_id }}=lastfm"
   data-stays>{{ _('Unsupported: reading from Last.fm needs an API key whose owner pays for Last.fm Pro. It stays for those who have one, without fixes or help. ListenBrainz is free.') }}</span>
 {% endcall %}
 {% endmacro %}
