@@ -1,5 +1,6 @@
 import { confirmAndRun, confirmDialog } from "./confirm.js"
 import { onEvent } from "./events.js"
+import { loadWhenShown } from "./filters.js"
 import { _ } from "./i18n.js"
 import {
   escapeHtml,
@@ -570,6 +571,8 @@ export async function scrobblerDisconnect(el) {
     failed: e => _("Could not disconnect: %(error)s", { error: e.message }),
   })
 }
+
+loadWhenShown("scrobbler", loadScrobblerData)
 
 export function initScrobbler() {
   for (const chip of document.querySelectorAll("[data-scrobbler-filter]")) {

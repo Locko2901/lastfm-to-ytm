@@ -82,7 +82,7 @@ def test_reattaching_after_a_broken_stream_leaves_the_drawer_as_it_was(page):
     page.route("**/api/status", _json({"running": True, "started_at": "2026-12-04T10:00:00Z"}))
     _attach(page)
     page.wait_for_function("() => document.getElementById('syncStatusText').textContent === 'Running...'")
-    page.evaluate("window.closeSyncDrawer()")
+    page.evaluate("document.getElementById('syncDrawer').classList.add('collapsed')")
     page.wait_for_timeout(300)
     held[0].abort()
     page.wait_for_function("() => document.getElementById('syncStatusText').textContent === 'Completed'")
@@ -127,7 +127,7 @@ def test_a_stopped_run_shows_neither_success_nor_error(page):
     page.evaluate("() => { import('/static/js/modules/sync.js').then(m => m.runSync()) }")
     page.wait_for_function("() => document.getElementById('syncStatusText').textContent === 'Running...'")
     assert _end_state(page)["stop"] is True
-    page.evaluate("window.stopSync()")
+    page.evaluate("import('/static/js/modules/sync.js').then(m => m.stopSync())")
     page.wait_for_function("() => document.getElementById('syncStatusText').textContent === 'Stopped'")
     assert _end_state(page) == {"indicator": "sync-indicator", "label": "Stopped", "run": True, "stop": False}
     assert page.locator("#reattachSyncBtn").is_hidden()

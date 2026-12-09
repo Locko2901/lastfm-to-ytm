@@ -48,5 +48,5 @@ def test_the_indicator_hides_when_the_scheduler_is_off_or_its_status_fails(page)
     page.route("**/api/scheduler/status", status)
     indicator = page.locator("#autoSyncIndicator")
     for hidden in [False, True, False, True]:
-        page.evaluate("window.updateAutoSyncIndicator()")
+        page.evaluate("import('/static/js/modules/utils.js').then(m => m.updateAutoSyncIndicator())")
         expect(indicator).to_have_class("auto-sync-indicator hidden" if hidden else "auto-sync-indicator")

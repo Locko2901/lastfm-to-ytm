@@ -1,7 +1,7 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { updateConditional, watchConditional } from "./settings.js"
-import { runSyncCustomPlaylists } from "./sync.js"
+import { onSyncSucceeded, runSyncCustomPlaylists } from "./sync.js"
 import { closeDropdown, closeOnClickOutside, dropdownKeydown, getTagInputValue, loadOnce, makePill, setTagInputValue } from "./tagInput.js"
 import { enhanceTips } from "./tips.js"
 import { fetchJson, fetchOk, jsonBody, jsonRequest, refreshPanel, refreshStats, showToast, trackLabel } from "./utils.js"
@@ -562,9 +562,11 @@ export function initCustomPlaylists() {
   if (seedWrapper) closeOnClickOutside(seedPicker, seedWrapper)
 }
 
-export function clearPreviewCache() {
+// A sync changes what the playlists hold: their data and previews load again.
+onSyncSucceeded(() => {
+  loadPlaylistsData()
   loadedPreviews.clear()
-}
+})
 
 export function syncCustomPlaylist(index) {
   const pl = playlistsData[index]

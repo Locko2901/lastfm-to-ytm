@@ -1,4 +1,5 @@
 import { dbDataManager, dbSizeKb } from "./dataImport.js"
+import { loadWhenShown } from "./filters.js"
 import { _ } from "./i18n.js"
 import { switchTab } from "./tabs.js"
 import {
@@ -184,7 +185,7 @@ export function switchHistoryView(tab = "tracks", filter = "all") {
   switchTab("history")
 }
 
-export async function loadHistoryData() {
+async function loadHistoryData() {
   await loadHistoryStats()
   if (currentSubtab === "tracks") loadHistoryTracks()
   else if (currentSubtab === "syncs") loadHistorySyncs()
@@ -888,11 +889,7 @@ export const historyData = dbDataManager({
   after: () => refreshHistoryPanelState(),
 })
 
-export const clearHistory = historyData.clear
-export const historyExport = historyData.exportDump
-export const showHistoryDataModal = historyData.show
-export const confirmHistoryImportMerge = historyData.importMerge
-export const confirmHistoryImportReplace = historyData.importReplace
+loadWhenShown("history", loadHistoryData)
 
 function sourceBadge(source) {
   const map = { search: "search", cache: "cached", override: "override", cache_backfill: "muted", override_backfill: "muted" }

@@ -1,4 +1,5 @@
 import { confirmAndRun } from "./confirm.js"
+import { loadWhenShown } from "./filters.js"
 import { _, N_ } from "./i18n.js"
 import { escapeHtml, fetchJson, jsonRequest, showToast, ytmPlaylistUrl } from "./utils.js"
 
@@ -96,7 +97,7 @@ export async function discoverPlaylists() {
   }
 }
 
-export async function loadTrackedPlaylists() {
+async function loadTrackedPlaylists() {
   if (state.discovered) {
     render()
     return
@@ -110,6 +111,8 @@ export async function loadTrackedPlaylists() {
     // leave default empty-state in place
   }
 }
+
+loadWhenShown("playlists", loadTrackedPlaylists)
 
 export async function trackSelectedPlaylists() {
   const items = state.candidates.filter(p => state.selected.has(p.id)).map(p => ({ title: p.title, id: p.id }))

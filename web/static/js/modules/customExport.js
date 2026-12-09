@@ -379,7 +379,7 @@ export async function saveCustomExportFormat() {
     await persistFormats(next)
     renderFormatOptions(draft.name)
     onFormatSelected()
-    if (window._renderExportFormatsSettings) window._renderExportFormatsSettings()
+    renderExportFormatsSettings()
     showToast(_("Export format saved"), "success")
   } catch {
     showToast(_("Failed to save export format"), "error")
@@ -393,7 +393,7 @@ export async function deleteCustomExportFormat() {
   await deleteFormat(name, () => {
     renderFormatOptions("__new__")
     applyFormat(null)
-    if (window._renderExportFormatsSettings) window._renderExportFormatsSettings()
+    renderExportFormatsSettings()
   })
 }
 
@@ -502,8 +502,4 @@ export async function restoreDefaultExportFormats() {
 export async function deleteExportFormatByName(name) {
   if (!name) return
   await deleteFormat(name, renderExportFormatsSettings)
-}
-
-export function initExportFormats() {
-  window._renderExportFormatsSettings = renderExportFormatsSettings
 }

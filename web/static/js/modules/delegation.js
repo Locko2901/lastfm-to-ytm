@@ -1,188 +1,294 @@
+/**
+ * Every click on an element with data-action runs that action, from the one table below. An action
+ * gets the element, and reads what it acts on from its data attributes.
+ */
+
+import { appriseAdd, appriseDeleteEntry, appriseTestEntry, appriseTestNew, appriseToggleEntry } from "./apprise.js"
+import { closeAuthModal, connectAuth } from "./auth.js"
+import {
+  _onTogglePlaylist as cacheAdminTogglePlaylist,
+  cacheBulkDeleteSearch,
+  cacheBulkDeleteTags,
+  cacheClearPlaylistAll,
+  cacheClearSearchAll,
+  cacheClearSearchNotfound,
+  cacheClearTagsAll,
+  cacheRemovePlaylistEntry,
+  cacheRemovePlaylistTrack,
+  reloadCacheAdmin,
+  showCacheAdminModal,
+} from "./cacheAdmin.js"
+import { appConfirmAccept, appConfirmCancel } from "./confirm.js"
+import {
+  deleteCustomExportFormat,
+  deleteExportFormatByName,
+  downloadCustomExport,
+  editExportFormat,
+  restoreDefaultExportFormats,
+  saveCustomExportFormat,
+  showCustomExportModal,
+} from "./customExport.js"
+import {
+  blacklistArtistFromPlaylist,
+  blacklistFromPlaylist,
+  confirmDeletePlaylist,
+  confirmSyncPlaylists,
+  deleteCustomPlaylist,
+  editCustomPlaylist,
+  previewCustomPlaylist,
+  saveCustomPlaylist,
+  showCustomPlaylistModal,
+  showSyncPlaylistsModal,
+  syncCustomPlaylist,
+  syncPlaylistsSelectAll,
+  syncPlaylistsSelectNone,
+  togglePlaylistPreview,
+  unblacklistArtistFromPlaylist,
+  unblacklistFromPlaylist,
+} from "./customPlaylists.js"
+import {
+  cancelCustomThemeModal,
+  exportCustomTheme,
+  resetCustomTheme,
+  saveCustomThemeFromModal,
+  showCustomThemeModal,
+  triggerImportCustomTheme,
+} from "./customTheme.js"
+import { toggleCustomPlaylistExport, togglePlaylistExport } from "./exportMenu.js"
+import { goToFilter } from "./filters.js"
+import { historyBackfill, historyData, historyVacuum, switchHistoryView } from "./history.js"
+import {
+  clearCacheEntry,
+  clearTagCacheEntry,
+  closeModal,
+  confirmImport,
+  detailBlacklist,
+  detailOverride,
+  exportData,
+  removeTagOverride,
+  showAddBlacklistArtistModal,
+  showAddBlacklistModal,
+  showAddOverrideModal,
+  showBlacklistArtistModal,
+  showBlacklistModal,
+  showExportImportModal,
+  showHistorySyncModal,
+  showModal,
+  showOverrideModal,
+  showTagOverrideModal,
+  showTrackDetailModal,
+  unblacklistTrack,
+} from "./modals.js"
+import { dismissNotice } from "./notices.js"
+import { togglePlaylistGraph } from "./playlistGraph.js"
+import { deleteYtmPlaylist, discoverPlaylists, pruneWeeklies, trackSelectedPlaylists } from "./playlists.js"
+import { scrobblerConnect, scrobblerConnectToken, scrobblerDisconnect, scrobblerPollNow, scrobblerReset } from "./scrobbler.js"
+import {
+  closeSettingsModal,
+  dismissEnvUpdateBanner,
+  dismissReloadBanner,
+  dismissRestartBanner,
+  downloadEnvExample,
+  importMissingSettings,
+  localHistoryData,
+  restartServer,
+  showSettingsField,
+  showSettingsModal,
+  testWebhook,
+} from "./settings.js"
+import {
+  closeSetupWizard,
+  dismissAndCloseFailureModal,
+  dismissAuthBanner,
+  dismissSyncFailureBanner,
+  onAuthModalClose,
+  openAuthFromSetup,
+  setupNextStep,
+  setupPrevStep,
+  showFailureLogModal,
+} from "./setup.js"
+import {
+  dismissDataUpdateBanner,
+  goToSyncAndRun,
+  openSyncDrawer,
+  previewSync,
+  reattachSync,
+  runSyncDefault,
+  runSyncFromPreview,
+  stopSync,
+  toggleSyncDrawer,
+} from "./sync.js"
+import { switchTab } from "./tabs.js"
+import {
+  clearTeleporterFile,
+  showTeleporterModal,
+  teleporterExport,
+  teleporterImport,
+  teleporterPreview,
+  toggleTeleporterPassword,
+} from "./teleporter.js"
+import { hideNowPlaying } from "./utils.js"
+
+/** Close the YouTube Music dialog; the setup wizard, when it is open on that step, shows what changed. */
+export function closeAuthDialog() {
+  closeAuthModal()
+  onAuthModalClose()
+}
+
+/** An action's handler, for a track row's data attributes: artist, title and the tab it is on. */
+const track = handler => el => handler(el.dataset.artist, el.dataset.title, el.dataset.tab)
+/** An action's handler for a custom playlist, by its index. */
+const playlist = handler => el => handler(parseInt(el.dataset.index, 10))
+/** An action's handler for a custom playlist's track or artist (blacklisting one from it). */
+const inPlaylist = handler => el => handler(parseInt(el.dataset.plIndex, 10), el.dataset.artist, el.dataset.title)
+
 const actionHandlers = {
-  hideNowPlaying: () => window.hideNowPlaying(),
-  showSettingsModal: () => window.showSettingsModal(),
-  closeSettingsModal: () => window.closeSettingsModal(),
-  goToSyncAndRun: () => window.goToSyncAndRun(),
-  toggleSyncDrawer: () => window.toggleSyncDrawer(),
-  runSyncDefault: () => window.runSyncDefault(),
-  previewSync: () => window.previewSync(),
-  runSyncFromPreview: () => window.runSyncFromPreview(),
-  stopSync: () => window.stopSync(),
-  reattachSync: () => window.reattachSync(),
-  showAddBlacklistModal: () => window.showAddBlacklistModal(),
-  showAddBlacklistArtistModal: () => window.showAddBlacklistArtistModal(),
-  showAddOverrideModal: () => window.showAddOverrideModal(),
-  showExportImportModal: () => window.showExportImportModal(),
-  showTeleporterModal: () => window.showTeleporterModal(),
-  teleporterExport: () => window.teleporterExport(),
-  teleporterPreview: () => window.teleporterPreview(),
-  teleporterImport: () => window.teleporterImport(),
-  clearTeleporterFile: () => window.clearTeleporterFile(),
-  toggleTeleporterPassword: el => window.toggleTeleporterPassword(el.dataset.target),
-  closeSetupWizard: () => window.closeSetupWizard(),
-  openAuthFromSetup: () => window.openAuthFromSetup(),
-  setupPrevStep: () => window.setupPrevStep(),
-  setupNextStep: () => window.setupNextStep(),
-  closeAuthModal: () => window.closeAuthModal(),
-  connectAuth: () => window.connectAuth(),
-  openSyncDrawer: () => window.openSyncDrawer(),
-  historyBackfill: () => window.historyBackfill(),
-  historyVacuum: () => window.historyVacuum(),
-  historyExport: () => window.historyExport(),
-  showHistoryDataModal: () => window.showHistoryDataModal(),
-  clearHistory: () => window.clearHistory(),
-  confirmHistoryImportMerge: () => window.confirmHistoryImportMerge(),
-  confirmHistoryImportReplace: () => window.confirmHistoryImportReplace(),
-  clearLocalHistory: () => window.clearLocalHistory(),
-  localHistoryExport: () => window.localHistoryExport(),
-  showLocalHistoryDataModal: () => window.showLocalHistoryDataModal(),
-  confirmLocalHistoryImportMerge: () => window.confirmLocalHistoryImportMerge(),
-  confirmLocalHistoryImportReplace: () => window.confirmLocalHistoryImportReplace(),
-  restartServer: el => window.restartServer(el),
-  dismissRestartBanner: () => window.dismissRestartBanner(),
-  dismissReloadBanner: () => window.dismissReloadBanner(),
-  dismissEnvUpdateBanner: () => window.dismissEnvUpdateBanner(),
-  dismissNotice: el => window.dismissNotice(el),
-  importMissingSettings: () => window.importMissingSettings(),
-  downloadEnvExample: () => window.downloadEnvExample(),
-  testWebhook: () => window.testWebhook(),
-  appriseAdd: () => window.appriseAdd(),
-  appriseTestNew: () => window.appriseTestNew(),
-  appriseTestEntry: el => window.appriseTestEntry(el.dataset.index),
-  appriseToggleEntry: el => window.appriseToggleEntry(el.dataset.index),
-  appriseDeleteEntry: el => window.appriseDeleteEntry(el.dataset.index),
-  dismissAuthBanner: () => window.dismissAuthBanner(),
-  showFailureLogModal: () => window.showFailureLogModal(),
-  dismissSyncFailureBanner: () => window.dismissSyncFailureBanner(),
-  dismissAndCloseFailureModal: () => window.dismissAndCloseFailureModal(),
+  hideNowPlaying: () => hideNowPlaying(),
+  showSettingsModal: () => showSettingsModal(),
+  closeSettingsModal: () => closeSettingsModal(),
+  goToSyncAndRun: () => goToSyncAndRun(),
+  toggleSyncDrawer: () => toggleSyncDrawer(),
+  runSyncDefault: () => runSyncDefault(),
+  previewSync: () => previewSync(),
+  runSyncFromPreview: () => runSyncFromPreview(),
+  stopSync: () => stopSync(),
+  reattachSync: () => reattachSync(),
+  openSyncDrawer: () => openSyncDrawer(),
+  showAddBlacklistModal: () => showAddBlacklistModal(),
+  showAddBlacklistArtistModal: () => showAddBlacklistArtistModal(),
+  showAddOverrideModal: () => showAddOverrideModal(),
+  showExportImportModal: () => showExportImportModal(),
+  showTeleporterModal: () => showTeleporterModal(),
+  teleporterExport: () => teleporterExport(),
+  teleporterPreview: () => teleporterPreview(),
+  teleporterImport: () => teleporterImport(),
+  clearTeleporterFile: () => clearTeleporterFile(),
+  toggleTeleporterPassword: el => toggleTeleporterPassword(el.dataset.target),
+  closeSetupWizard: () => closeSetupWizard(),
+  openAuthFromSetup: () => openAuthFromSetup(),
+  setupPrevStep: () => setupPrevStep(),
+  setupNextStep: () => setupNextStep(),
+  closeAuthModal: () => closeAuthDialog(),
+  connectAuth: () => connectAuth(),
+  historyBackfill: () => historyBackfill(),
+  historyVacuum: () => historyVacuum(),
+  historyExport: () => historyData.exportDump(),
+  showHistoryDataModal: () => historyData.show(),
+  clearHistory: () => historyData.clear(),
+  confirmHistoryImportMerge: () => historyData.importMerge(),
+  confirmHistoryImportReplace: () => historyData.importReplace(),
+  clearLocalHistory: () => localHistoryData.clear(),
+  localHistoryExport: () => localHistoryData.exportDump(),
+  showLocalHistoryDataModal: () => localHistoryData.show(),
+  confirmLocalHistoryImportMerge: () => localHistoryData.importMerge(),
+  confirmLocalHistoryImportReplace: () => localHistoryData.importReplace(),
+  restartServer: el => restartServer(el),
+  dismissRestartBanner: () => dismissRestartBanner(),
+  dismissReloadBanner: () => dismissReloadBanner(),
+  dismissEnvUpdateBanner: () => dismissEnvUpdateBanner(),
+  dismissNotice: el => dismissNotice(el),
+  importMissingSettings: () => importMissingSettings(),
+  downloadEnvExample: () => downloadEnvExample(),
+  testWebhook: () => testWebhook(),
+  appriseAdd: () => appriseAdd(),
+  appriseTestNew: () => appriseTestNew(),
+  appriseTestEntry: el => appriseTestEntry(el.dataset.index),
+  appriseToggleEntry: el => appriseToggleEntry(el.dataset.index),
+  appriseDeleteEntry: el => appriseDeleteEntry(el.dataset.index),
+  dismissAuthBanner: () => dismissAuthBanner(),
+  showFailureLogModal: () => showFailureLogModal(),
+  dismissSyncFailureBanner: () => dismissSyncFailureBanner(),
+  dismissAndCloseFailureModal: () => dismissAndCloseFailureModal(),
   reloadPage: () => window.location.reload(),
-  dismissDataUpdateBanner: () => window.dismissDataUpdateBanner(),
-  switchHistoryView: el => window.switchHistoryView(el.dataset.historyViewTab || "tracks", el.dataset.historyViewFilter || "all"),
-  showSettingsField: el => window.showSettingsField(el.dataset.settingsPage, el.dataset.field),
-  scrobblerConnect: el => window.scrobblerConnect(el),
-  scrobblerConnectToken: el => window.scrobblerConnectToken(el),
-  scrobblerDisconnect: el => window.scrobblerDisconnect(el),
-  scrobblerPollNow: () => window.scrobblerPollNow(),
-  scrobblerReset: () => window.scrobblerReset(),
+  dismissDataUpdateBanner: () => dismissDataUpdateBanner(),
+  switchHistoryView: el => switchHistoryView(el.dataset.historyViewTab || "tracks", el.dataset.historyViewFilter || "all"),
+  showSettingsField: el => showSettingsField(el.dataset.settingsPage, el.dataset.field),
+  scrobblerConnect: el => scrobblerConnect(el),
+  scrobblerConnectToken: el => scrobblerConnectToken(el),
+  scrobblerDisconnect: el => scrobblerDisconnect(el),
+  scrobblerPollNow: () => scrobblerPollNow(),
+  scrobblerReset: () => scrobblerReset(),
 
-  closeModal: el => window.closeModal(el.dataset.modal),
-  showModal: el => window.showModal(el.dataset.modal),
+  closeModal: el => closeModal(el.dataset.modal),
+  showModal: el => showModal(el.dataset.modal),
 
-  goToFilter: el => window.goToFilter(el.dataset.tab, el.dataset.filter),
-  switchTab: el => window.switchTab(el.dataset.tab),
-  togglePlaylistGraph: () => window.togglePlaylistGraph(),
-  togglePlaylistExport: () => window.togglePlaylistExport(),
-  toggleCustomPlaylistExport: el => window.toggleCustomPlaylistExport(el.dataset.index),
-  showCustomExportModal: el => window.showCustomExportModal(el),
-  downloadCustomExport: () => window.downloadCustomExport(),
-  saveCustomExportFormat: () => window.saveCustomExportFormat(),
-  deleteCustomExportFormat: () => window.deleteCustomExportFormat(),
-  deleteExportFormatByName: el => window.deleteExportFormatByName(el.dataset.name),
-  editExportFormat: el => window.editExportFormat(el.dataset.name),
-  restoreDefaultExportFormats: () => window.restoreDefaultExportFormats(),
-  appConfirmAccept: () => window.appConfirmAccept(),
-  appConfirmCancel: () => window.appConfirmCancel(),
+  goToFilter: el => goToFilter(el.dataset.tab, el.dataset.filter),
+  switchTab: el => switchTab(el.dataset.tab),
+  togglePlaylistGraph: () => togglePlaylistGraph(),
+  togglePlaylistExport: () => togglePlaylistExport(),
+  toggleCustomPlaylistExport: el => toggleCustomPlaylistExport(el.dataset.index),
+  showCustomExportModal: el => showCustomExportModal(el),
+  downloadCustomExport: () => downloadCustomExport(),
+  saveCustomExportFormat: () => saveCustomExportFormat(),
+  deleteCustomExportFormat: () => deleteCustomExportFormat(),
+  deleteExportFormatByName: el => deleteExportFormatByName(el.dataset.name),
+  editExportFormat: el => editExportFormat(el.dataset.name),
+  restoreDefaultExportFormats: () => restoreDefaultExportFormats(),
+  appConfirmAccept: () => appConfirmAccept(),
+  appConfirmCancel: () => appConfirmCancel(),
 
-  showOverrideModal: el => {
-    const { artist, title, tab, videoId } = el.dataset
-    window.showOverrideModal(artist, title, tab, videoId || undefined)
-  },
-  showBlacklistModal: el => {
-    const { artist, title, tab } = el.dataset
-    window.showBlacklistModal(artist, title, tab)
-  },
-  showBlacklistArtistModal: el => {
-    const { artist, tab } = el.dataset
-    window.showBlacklistArtistModal(artist, tab)
-  },
-  unblacklistTrack: el => {
-    const { artist, title, tab } = el.dataset
-    window.unblacklistTrack(artist, title, el, tab)
-  },
-  clearCacheEntry: el => {
-    const { artist, title, tab } = el.dataset
-    window.clearCacheEntry(artist, title, el, tab)
-  },
+  showOverrideModal: el => showOverrideModal(el.dataset.artist, el.dataset.title, el.dataset.tab, el.dataset.videoId || undefined),
+  showBlacklistModal: track(showBlacklistModal),
+  showBlacklistArtistModal: el => showBlacklistArtistModal(el.dataset.artist, el.dataset.tab),
+  unblacklistTrack: el => unblacklistTrack(el.dataset.artist, el.dataset.title, el, el.dataset.tab),
+  clearCacheEntry: el => clearCacheEntry(el.dataset.artist, el.dataset.title, el, el.dataset.tab),
   showTagOverrideModal: el => {
     const { artist, title, tab, tags } = el.dataset
-    const sourceTags = el.dataset.sourceTags || ""
-    const hasOverride = el.dataset.hasOverride || ""
-    window.showTagOverrideModal(artist, title, tab, tags || "", sourceTags, hasOverride)
+    showTagOverrideModal(artist, title, tab, tags || "", el.dataset.sourceTags || "", el.dataset.hasOverride || "")
   },
-  removeTagOverride: el => {
-    const { artist, title, tab } = el.dataset
-    window.removeTagOverride(artist, title, tab)
-  },
-  clearTagCacheEntry: el => {
-    const { artist, title, tab } = el.dataset
-    window.clearTagCacheEntry(artist, title, el, tab)
-  },
-  showCustomPlaylistModal: () => window.showCustomPlaylistModal(),
-  editCustomPlaylist: el => window.editCustomPlaylist(parseInt(el.dataset.index, 10)),
-  deleteCustomPlaylist: el => window.deleteCustomPlaylist(parseInt(el.dataset.index, 10), el.dataset.name),
-  syncCustomPlaylist: el => window.syncCustomPlaylist(parseInt(el.dataset.index, 10)),
-  previewCustomPlaylist: el => window.previewCustomPlaylist(parseInt(el.dataset.index, 10)),
-  showSyncPlaylistsModal: () => window.showSyncPlaylistsModal(),
-  syncPlaylistsSelectAll: () => window.syncPlaylistsSelectAll(),
-  syncPlaylistsSelectNone: () => window.syncPlaylistsSelectNone(),
-  confirmSyncPlaylists: () => window.confirmSyncPlaylists(),
-  confirmDeletePlaylist: () => window.confirmDeletePlaylist(),
-  saveCustomPlaylist: () => window.saveCustomPlaylist(),
-  togglePlaylistPreview: el => window.togglePlaylistPreview(parseInt(el.dataset.index, 10)),
-  blacklistFromPlaylist: el => {
-    const { artist, title, plIndex } = el.dataset
-    window.blacklistFromPlaylist(parseInt(plIndex, 10), artist, title)
-  },
-  unblacklistFromPlaylist: el => {
-    const { artist, title, plIndex } = el.dataset
-    window.unblacklistFromPlaylist(parseInt(plIndex, 10), artist, title)
-  },
-  blacklistArtistFromPlaylist: el => {
-    const { artist, plIndex } = el.dataset
-    window.blacklistArtistFromPlaylist(parseInt(plIndex, 10), artist)
-  },
-  unblacklistArtistFromPlaylist: el => {
-    const { artist, plIndex } = el.dataset
-    window.unblacklistArtistFromPlaylist(parseInt(plIndex, 10), artist)
-  },
+  removeTagOverride: track(removeTagOverride),
+  clearTagCacheEntry: el => clearTagCacheEntry(el.dataset.artist, el.dataset.title, el, el.dataset.tab),
+  showCustomPlaylistModal: () => showCustomPlaylistModal(),
+  editCustomPlaylist: playlist(editCustomPlaylist),
+  deleteCustomPlaylist: el => deleteCustomPlaylist(parseInt(el.dataset.index, 10), el.dataset.name),
+  syncCustomPlaylist: playlist(syncCustomPlaylist),
+  previewCustomPlaylist: playlist(previewCustomPlaylist),
+  showSyncPlaylistsModal: () => showSyncPlaylistsModal(),
+  syncPlaylistsSelectAll: () => syncPlaylistsSelectAll(),
+  syncPlaylistsSelectNone: () => syncPlaylistsSelectNone(),
+  confirmSyncPlaylists: () => confirmSyncPlaylists(),
+  confirmDeletePlaylist: () => confirmDeletePlaylist(),
+  saveCustomPlaylist: () => saveCustomPlaylist(),
+  togglePlaylistPreview: playlist(togglePlaylistPreview),
+  blacklistFromPlaylist: inPlaylist(blacklistFromPlaylist),
+  unblacklistFromPlaylist: inPlaylist(unblacklistFromPlaylist),
+  blacklistArtistFromPlaylist: inPlaylist(blacklistArtistFromPlaylist),
+  unblacklistArtistFromPlaylist: inPlaylist(unblacklistArtistFromPlaylist),
   expandTags: el => {
     const container = el.closest(".track-tags")
     if (container) container.classList.toggle("expanded")
   },
 
-  exportData: el => window.exportData(el.dataset.type || "all"),
-  confirmImport: () => window.confirmImport(),
-  showHistorySyncModal: el => window.showHistorySyncModal(parseInt(el.dataset.syncId, 10)),
-  showTrackDetailModal: el => {
-    const { artist, title } = el.dataset
-    window.showTrackDetailModal(artist, title)
-  },
-  detailOverride: () => window.detailOverride(),
-  detailBlacklist: () => window.detailBlacklist(),
+  exportData: el => exportData(el.dataset.type || "all"),
+  confirmImport: () => confirmImport(),
+  showHistorySyncModal: el => showHistorySyncModal(parseInt(el.dataset.syncId, 10)),
+  showTrackDetailModal: el => showTrackDetailModal(el.dataset.artist, el.dataset.title),
+  detailOverride: () => detailOverride(),
+  detailBlacklist: () => detailBlacklist(),
 
-  showCacheAdminModal: () => window.showCacheAdminModal(),
-  reloadCacheAdmin: () => window.reloadCacheAdmin(),
-  cacheClearSearchAll: () => window.cacheClearSearchAll(),
-  cacheClearSearchNotfound: () => window.cacheClearSearchNotfound(),
-  cacheBulkDeleteSearch: () => window.cacheBulkDeleteSearch(),
-  cacheClearTagsAll: () => window.cacheClearTagsAll(),
-  cacheBulkDeleteTags: () => window.cacheBulkDeleteTags(),
-  cacheClearPlaylistAll: () => window.cacheClearPlaylistAll(),
-  cacheRemovePlaylist: el => window.cacheRemovePlaylistEntry(el.dataset.name),
-  cacheRemovePlaylistTrack: el => window.cacheRemovePlaylistTrack(el.dataset.name, el.dataset.videoId),
-  cacheAdminTogglePlaylist: el => window.cacheAdminTogglePlaylist(el.dataset.name),
+  showCacheAdminModal: () => showCacheAdminModal(),
+  reloadCacheAdmin: () => reloadCacheAdmin(),
+  cacheClearSearchAll: () => cacheClearSearchAll(),
+  cacheClearSearchNotfound: () => cacheClearSearchNotfound(),
+  cacheBulkDeleteSearch: () => cacheBulkDeleteSearch(),
+  cacheClearTagsAll: () => cacheClearTagsAll(),
+  cacheBulkDeleteTags: () => cacheBulkDeleteTags(),
+  cacheClearPlaylistAll: () => cacheClearPlaylistAll(),
+  cacheRemovePlaylist: el => cacheRemovePlaylistEntry(el.dataset.name),
+  cacheRemovePlaylistTrack: el => cacheRemovePlaylistTrack(el.dataset.name, el.dataset.videoId),
+  cacheAdminTogglePlaylist: el => cacheAdminTogglePlaylist(el.dataset.name),
 
-  discoverPlaylists: () => window.discoverPlaylists(),
-  trackSelectedPlaylists: () => window.trackSelectedPlaylists(),
-  deleteYtmPlaylist: el => window.deleteYtmPlaylist(el.dataset.id, el.dataset.name),
-  pruneWeeklies: () => window.pruneWeeklies(),
+  discoverPlaylists: () => discoverPlaylists(),
+  trackSelectedPlaylists: () => trackSelectedPlaylists(),
+  deleteYtmPlaylist: el => deleteYtmPlaylist(el.dataset.id, el.dataset.name),
+  pruneWeeklies: () => pruneWeeklies(),
 
-  showCustomThemeModal: () => window.showCustomThemeModal(),
-  cancelCustomThemeModal: () => window.cancelCustomThemeModal(),
-  saveCustomThemeFromModal: () => window.saveCustomThemeFromModal(),
-  resetCustomTheme: () => window.resetCustomTheme(),
-  exportCustomTheme: () => window.exportCustomTheme(),
-  triggerImportCustomTheme: () => window.triggerImportCustomTheme(),
+  showCustomThemeModal: () => showCustomThemeModal(),
+  cancelCustomThemeModal: () => cancelCustomThemeModal(),
+  saveCustomThemeFromModal: () => saveCustomThemeFromModal(),
+  resetCustomTheme: () => resetCustomTheme(),
+  exportCustomTheme: () => exportCustomTheme(),
+  triggerImportCustomTheme: () => triggerImportCustomTheme(),
 }
 
 export function initDelegation() {
@@ -209,7 +315,7 @@ export function initDelegation() {
     const artist = row.dataset.originalArtist
     const title = row.dataset.originalTitle
     if (artist && title) {
-      window.showTrackDetailModal(artist, title)
+      showTrackDetailModal(artist, title)
     }
   })
 }

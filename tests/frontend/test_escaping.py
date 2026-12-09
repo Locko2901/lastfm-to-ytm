@@ -98,7 +98,14 @@ def test_an_apprise_url_keeps_its_quotes_in_text_in_its_tooltip_and_in_the_edit_
     # Settings load after the dialog opens and render the Apprise list again: set the URL after that.
     page.wait_for_function("() => window._originalSettings")
     page.locator('.settings-nav-item[data-settings-nav="notifications"]').click()
-    page.evaluate("(url) => { document.getElementById('APPRISE_URLS').value = url; window._renderAppriseList() }", url)
+    page.evaluate(
+        """async (url) => {
+          document.getElementById('APPRISE_URLS').value = url
+          const { renderAppriseList } = await import('/static/js/modules/apprise.js')
+          renderAppriseList()
+        }""",
+        url,
+    )
     label = page.locator(".apprise-url").first
     assert label.text_content() == url
     assert label.get_attribute("data-tooltip") == url

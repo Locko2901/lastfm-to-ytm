@@ -1,6 +1,7 @@
 import { onEvent, openStream } from "./events.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
+import { checkFailureLog } from "./setup.js"
 import {
   fetchJson,
   fetchOk,
@@ -8,6 +9,7 @@ import {
   jsonBody,
   pollUntil,
   refreshPanel,
+  refreshStats,
   removeBanner,
   showToast,
   storageGet,
@@ -30,6 +32,13 @@ const REATTACH_TRIES = 5
 const REATTACH_DELAY_MS = 2000
 const MAX_STREAM_ERRORS = 3
 const DRAWER_HEIGHT_KEY = "syncDrawerHeight"
+// What else the page refreshes after a sync went through: other modules register it (they import this one).
+const afterSuccess = []
+
+/** Run ``refresh`` after each sync that went through (not a preview). */
+export function onSyncSucceeded(refresh) {
+  afterSuccess.push(refresh)
+}
 
 function setReattachButton(visible) {
   const btn = document.getElementById("reattachSyncBtn")
@@ -45,12 +54,6 @@ export function toggleSyncDrawer() {
 export function openSyncDrawer() {
   const drawer = document.getElementById("syncDrawer")
   drawer?.classList.remove("collapsed")
-  requestAnimationFrame(() => updateNowPlayingPosition())
-}
-
-export function closeSyncDrawer() {
-  const drawer = document.getElementById("syncDrawer")
-  drawer?.classList.add("collapsed")
   requestAnimationFrame(() => updateNowPlayingPosition())
 }
 
@@ -122,7 +125,7 @@ function attachSyncStream() {
         } else {
           showToast(_("Preview failed. Check output for errors."), "error")
         }
-        if (window.checkFailureLog) window.checkFailureLog()
+        checkFailureLog()
         return
       }
 
@@ -130,7 +133,7 @@ function attachSyncStream() {
 
       showToast(success ? _("Sync completed successfully!") : _("Sync failed. Check output for errors."), success ? "success" : "error")
 
-      if (window.refreshStats) window.refreshStats()
+      refreshStats()
 
       if (success) {
         refreshPanel("playlist")
@@ -140,11 +143,10 @@ function attachSyncStream() {
         refreshPanel("blacklist")
         refreshPanel("tags")
         refreshPanel("custompl")
-        if (window.loadPlaylistsData) window.loadPlaylistsData()
-        if (window.clearPreviewCache) window.clearPreviewCache()
+        for (const refresh of afterSuccess) refresh()
       }
 
-      if (window.checkFailureLog) window.checkFailureLog()
+      checkFailureLog()
     }
   }
 
@@ -571,7 +573,7 @@ export function startDataWatcher() {
       return
     }
     showDataUpdateBanner()
-    if (window.checkFailureLog) window.checkFailureLog()
+    checkFailureLog()
   })
 }
 

@@ -37,7 +37,7 @@ const hasOverride = item => item.dataset.hasoverride === "yes"
 const isBlacklisted = item => item.dataset.blacklisted === "yes"
 const TAG_TESTS = { "has-tags": hasTags, "no-tags": item => !hasTags(item) }
 
-export function filterTracks() {
+function filterTracks() {
   applyPanelFilter({
     items: document.querySelectorAll("#playlistTracks .track-item"),
     searchId: "playlistSearch",
@@ -52,11 +52,11 @@ export function filterTracks() {
   })
 }
 
-export function filterNotFound() {
+function filterNotFound() {
   applyPanelFilter({ items: document.querySelectorAll(".notfound-item"), searchId: "notfoundSearch", fields: ["artist", "title", "tags"] })
 }
 
-export function filterCache() {
+function filterCache() {
   applyPanelFilter({
     items: document.querySelectorAll(".cache-item"),
     searchId: "cacheSearch",
@@ -71,7 +71,7 @@ export function filterCache() {
   })
 }
 
-export function filterTags() {
+function filterTags() {
   applyPanelFilter({
     items: document.querySelectorAll(".tag-item"),
     searchId: "tagsSearch",
@@ -87,13 +87,19 @@ export function filterTags() {
   })
 }
 
+// The tabs whose lists load when they are shown, and how: their modules register here (they import this one).
+const tabLoaders = {}
+
+/** Load ``tab``'s list (``load``) each time the tab is shown. */
+export function loadWhenShown(tab, load) {
+  tabLoaders[tab] = load
+}
+
 export function filterByTab(tabContext) {
   if (tabContext === "cache") filterCache()
   else if (tabContext === "notfound") filterNotFound()
   else if (tabContext === "tags") filterTags()
-  else if (tabContext === "history" && window.loadHistoryData) window.loadHistoryData()
-  else if (tabContext === "playlists" && window.loadTrackedPlaylists) window.loadTrackedPlaylists()
-  else if (tabContext === "scrobbler" && window.loadScrobblerData) window.loadScrobblerData()
+  else if (tabLoaders[tabContext]) tabLoaders[tabContext]()
   else filterTracks()
 }
 

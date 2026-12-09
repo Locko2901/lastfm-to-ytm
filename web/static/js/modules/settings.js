@@ -1,9 +1,12 @@
+import { renderAppriseList } from "./apprise.js"
 import { confirmDialog } from "./confirm.js"
+import { renderExportFormatsSettings } from "./customExport.js"
 import {
   applyCustomTheme,
   DEFAULT_THEME,
   getCurrentParent,
   loadCustomTheme,
+  onCustomThemeImportChange,
   onParentThemeChanged,
   setCustomEnabled,
   THEME_KEY,
@@ -29,6 +32,7 @@ import {
   jsonRequest,
   pollUntil,
   removeBanner,
+  restartNowPlaying,
   sendTestNotification,
   showAutoSyncIndicator,
   showToast,
@@ -53,7 +57,7 @@ function readFormSettings(form) {
   return out
 }
 
-export async function loadSettings() {
+async function loadSettings() {
   try {
     const settings = await fetchJson("/api/settings")
 
@@ -84,8 +88,8 @@ export async function loadSettings() {
 
     refreshHistoryBackfillVisibility()
     refreshLocalHistoryVisibility()
-    if (window._renderAppriseList) window._renderAppriseList()
-    if (window._renderExportFormatsSettings) window._renderExportFormatsSettings()
+    renderAppriseList()
+    renderExportFormatsSettings()
     refreshScrobblerAuthStatus()
 
     const form = document.getElementById("settingsForm")
@@ -107,7 +111,7 @@ function reportFirstInvalidField(form) {
   return true
 }
 
-export async function saveSettings(event) {
+async function saveSettings(event) {
   event.preventDefault()
 
   const form = document.getElementById("settingsForm")
@@ -142,9 +146,7 @@ export async function saveSettings(event) {
     invalidateSettingsCache()
     window._originalSettings = { ...settings }
 
-    if (window.restartNowPlaying) {
-      window.restartNowPlaying()
-    }
+    restartNowPlaying()
 
     if (changedSettings.includes("HISTORY_DB_ENABLED")) {
       setTabVisibility("history", settings.HISTORY_DB_ENABLED)
@@ -514,7 +516,7 @@ export function initSettings() {
 
   const importInput = document.getElementById("customThemeImportInput")
   if (importInput) {
-    importInput.addEventListener("change", e => window.onCustomThemeImportChange?.(e))
+    importInput.addEventListener("change", onCustomThemeImportChange)
   }
 }
 
@@ -722,7 +724,7 @@ function refreshLocalHistoryVisibility() {
 }
 
 /** The local history database's data dialog and its status line. */
-const localHistoryData = dbDataManager({
+export const localHistoryData = dbDataManager({
   ids: { modal: "localHistoryDataModal", status: "localHistoryStatus", import: "local-history-import" },
   exportUrl: "/api/listen-history/export",
   importUrl: "/api/listen-history/import",
@@ -750,12 +752,6 @@ function loadLocalHistoryStatus() {
   if (document.getElementById("USE_LOCAL_HISTORY_DB")?.checked === false) localHistoryData.showStatus(null)
   else return localHistoryData.loadStatus()
 }
-
-export const clearLocalHistory = localHistoryData.clear
-export const localHistoryExport = localHistoryData.exportDump
-export const showLocalHistoryDataModal = localHistoryData.show
-export const confirmLocalHistoryImportMerge = localHistoryData.importMerge
-export const confirmLocalHistoryImportReplace = localHistoryData.importReplace
 
 export async function loadSchedulerStatus() {
   const status = await fetchSchedulerStatus()

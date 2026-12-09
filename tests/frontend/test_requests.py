@@ -69,14 +69,14 @@ def test_json_request_sends_its_body_as_json_and_nothing_without_one(page):
 
 def test_a_server_error_still_shows_the_servers_text(page):
     page.route("**/api/history/backfill", _answer(500, {"error": "History database is disabled"}))
-    page.evaluate("window.historyBackfill()")
+    page.evaluate("import('/static/js/modules/history.js').then(m => m.historyBackfill())")
     _toast(page, "History database is disabled")
 
 
 def test_an_error_page_instead_of_json_shows_what_failed(page):
     # Before, the toast showed the browser's JSON parse error ("Unexpected token '<' ...").
     page.route("**/api/history/backfill", _answer(502, ERROR_PAGE, "text/html"))
-    page.evaluate("window.historyBackfill()")
+    page.evaluate("import('/static/js/modules/history.js').then(m => m.historyBackfill())")
     _toast(page, "Backfill failed")
 
 

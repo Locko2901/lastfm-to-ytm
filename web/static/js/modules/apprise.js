@@ -184,7 +184,6 @@ function testUrl(url) {
 }
 
 export function initApprise() {
-  window._renderAppriseList = renderAppriseList
   const input = document.getElementById("appriseNewUrl")
   if (input) {
     input.addEventListener("keydown", ev => {
