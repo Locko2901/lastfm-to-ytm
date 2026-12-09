@@ -6,7 +6,7 @@ import json
 from collections import deque
 from threading import Lock
 
-from web.services.state import stream_state_output
+from web.services.state import sse, stream_state_output
 
 
 class Run:
@@ -52,3 +52,19 @@ def test_a_run_with_output_every_few_seconds_needs_no_ping():
     events = run.events()
     assert ": ping\n\n" not in [event for _at, event in events]
     assert json.loads(events[-1][1][len("data: ") :]) == {"finished": True, "exit_code": 0}
+
+
+def test_a_message_is_its_json_after_its_type():
+    assert sse({"line": "a"}) == 'data: {"line": "a"}\n\n'
+    assert sse({"running": False}, "snapshot") == 'event: snapshot\ndata: {"running": false}\n\n'
+
+
+def test_both_streams_answer_with_the_same_headers(client):
+    for path in ("/sync_output", "/api/events"):
+        resp = client.get(path, buffered=False)
+        try:
+            assert resp.mimetype == "text/event-stream"
+            sent = {key: resp.headers.get(key) for key in ("Cache-Control", "X-Accel-Buffering", "Connection")}
+            assert sent == {"Cache-Control": "no-cache", "X-Accel-Buffering": "no", "Connection": "keep-alive"}, path
+        finally:
+            resp.close()

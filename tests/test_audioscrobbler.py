@@ -341,15 +341,92 @@ def test_listens_between_give_up_beyond_the_page_cap(monkeypatch):
         client(transport).listens_between(0, 400)
 
 
-def test_history_since_reads_newer_listens_and_stops_at_the_cap():
-    transport = FakeTransport(
-        recent_page([track("A", "One", 300), track("B", "Two", 200)], 1, 1),
-        recent_page([track("C", "Three", 150)], 1, 1),
-    )
-    pages = list(client(transport).history(100, max_listens=3))
-    assert [[s.ts for s in p] for p in pages] == [[300, 200], [150]]
-    assert transport.calls[0][1]["from"] == "101"
-    assert "to" not in transport.calls[0][1]
+class RecentTracksServer:
+    """Answers ``user.getRecentTracks`` like Libre.fm: the newest ``limit`` listens from ``from`` to ``to`` (both included).
+
+    Only page 1, the now playing row on top when something plays, and error 7
+    (invalid resource) for a range without listens. ``listens`` are ``(ts, name)``.
+    """
+
+    def __init__(self, listens, *, playing=False):
+        self.listens = list(listens)
+        self.playing = playing
+        self.calls = []
+
+    def __call__(self, _http_method, params):
+        self.calls.append(dict(params))
+        low, high = int(params.get("from", 0)), int(params.get("to", 2**40))
+        found = sorted((item for item in self.listens if low <= item[0] <= high), key=lambda item: -item[0])[: int(params["limit"])]
+        if not found and not self.playing:
+            return ok({"error": {"#text": "Invalid resource specified", "code": "7"}})
+        rows = [track("Now", "Playing", nowplaying=True)] if self.playing else []
+        return recent_page(rows + [track("A", name, ts) for ts, name in found], 1, 1)
+
+
+def sync(source, stored, cap):
+    """One sync of the local history DB: read from the newest listen stored on, keep each page."""
+    since = max((s.ts for s in stored), default=None)
+    for page in source.history(since, max_listens=cap):
+        stored.extend(page)
+
+
+def test_a_capped_history_reads_the_oldest_new_listens_first_and_the_next_sync_goes_on():
+    old = [(1_000 + i, f"old {i}") for i in range(5)]
+    new = [(10_000 + 60 * i, f"new {i}") for i in range(700)]
+    new.append((new[399][0], "same second as the 400th"))
+    server = RecentTracksServer(old + new, playing=True)
+    source = client(server, preset=LIBREFM)
+    stored = parse_tracks([track("A", name, ts) for ts, name in old])
+    sync(source, stored, 400)
+    assert sorted((s.ts, s.track) for s in stored) == sorted(old + new)[:406]
+    sync(source, stored, 400)
+    assert [s.ts for s in stored] == sorted(s.ts for s in stored)
+    assert sorted((s.ts, s.track) for s in stored) == sorted(old + new)
+
+
+def test_two_capped_syncs_store_every_libre_fm_listen_once_and_in_order(tmp_path, monkeypatch):
+    from src.config import Settings
+    from src.listens import LocalScrobbleDB
+    from src.workflows import _common
+
+    listens = [(10_000 + 60 * i, f"t{i}") for i in range(500)]
+    server = RecentTracksServer(listens, playing=True)
+    monkeypatch.setattr(_common, "build_source", lambda _settings: client(server, preset=LIBREFM))
+    ingested = []
+    ingest = LocalScrobbleDB.ingest_scrobbles
+    monkeypatch.setattr(LocalScrobbleDB, "ingest_scrobbles", lambda db, page: ingested.extend(s.ts for s in page) or ingest(db, page))
+    path = str(tmp_path / "local.db")
+    settings = Settings(scrobble_source="librefm", audioscrobbler_user="me", local_history_db_file=path, local_history_db_max_scrobbles=300)
+
+    _common.sync_local_history(settings).close()
+    assert ingested == [ts for ts, _track in listens[:300]]
+    db = _common.sync_local_history(settings)
+    assert ingested == [ts for ts, _track in listens]
+    assert (db.get_track_count(), db.get_total_plays(), db.get_last_scrobble_uts()) == (500, 500, listens[-1][0])
+    db.close()
+
+
+def test_a_capped_read_of_less_than_a_page_since_the_last_sync_is_one_call():
+    server = RecentTracksServer([(100, "a"), (150, "b"), (300, "c")], playing=True)
+    pages = list(client(server, preset=LIBREFM).history(100, max_listens=50))
+    assert [[s.ts for s in p] for p in pages] == [[150, 300]]
+    assert [(call["from"], call.get("to")) for call in server.calls] == [("101", None)]
+
+
+def test_without_a_cap_the_whole_history_comes_newest_first():
+    listens = [(1_600_000_000 + 3_600 * i, f"t{i}") for i in range(1_000)]
+    server = RecentTracksServer(listens)
+    read = [s.ts for p in client(server, preset=LIBREFM).history(None) for s in p]
+    assert read == sorted((ts for ts, _name in listens), reverse=True)
+    assert len(server.calls) == 8
+
+
+def test_with_a_cap_the_whole_history_comes_oldest_first_in_time_windows():
+    listens = [(1_600_000_000 + 3_600 * i, f"t{i}") for i in range(1_000)]
+    server = RecentTracksServer(listens)
+    read = [s.ts for p in client(server, preset=LIBREFM).history(None, max_listens=300) for s in p]
+    assert read == [ts for ts, _name in listens][:300]
+    assert len(server.calls) == 25
 
 
 def test_an_invalid_resource_answer_reads_as_no_listens():

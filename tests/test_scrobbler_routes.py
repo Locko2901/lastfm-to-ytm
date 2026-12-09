@@ -17,7 +17,7 @@ pytest.importorskip("flask")
 
 from dotenv import dotenv_values
 
-from src.config import Settings, resolve_source
+from src.config import Settings, source_from_env
 from src.scrobbler.detect import SnapshotEntry
 from src.scrobbler.service import ERROR_HISTORY, ERROR_HISTORY_AUTH, ERROR_SOURCE_UNAVAILABLE, PollOutcome
 from src.scrobbler.store import PENDING, SKIPPED, WOULD_SCROBBLE, NewPlay, ScrobblerStore
@@ -79,14 +79,8 @@ def scrobbler(client, web_paths, monkeypatch, tmp_path):
 
     def load_settings(**_kwargs):
         values = {k: v or "" for k, v in dotenv_values(env_file).items()}
-        source = resolve_source(
-            values.get("SCROBBLE_SOURCE"),
-            audioscrobbler_user=values.get("AUDIOSCROBBLER_USER", ""),
-            audioscrobbler_api_key=values.get("AUDIOSCROBBLER_API_KEY", ""),
-            listenbrainz_user=values.get("LISTENBRAINZ_USER", ""),
-        )
         return Settings(
-            scrobble_source=source,
+            scrobble_source=source_from_env(values),
             listenbrainz_user=values.get("LISTENBRAINZ_USER", ""),
             listenbrainz_token=values.get("LISTENBRAINZ_TOKEN", ""),
             listenbrainz_token_user=values.get("LISTENBRAINZ_TOKEN_USER", ""),
@@ -180,6 +174,28 @@ def test_plays_reject_bad_paging(scrobbler):
 def test_poll_now_refuses_when_disabled(scrobbler):
     scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_API_KEY=KEY\nSCROBBLER_ENABLED=false\n", encoding="utf-8")
     assert scrobbler.client.post("/api/scrobbler/poll").status_code == 400
+
+
+def test_the_last_polls_error_reaches_the_page_through_the_catalog(scrobbler, monkeypatch):
+    store = ScrobblerStore(scrobbler.db)
+    values = {"source": "Libre.fm", "count": 2, "error": "boom"}
+    poll_id = store.start_poll(1.0, False)
+    store.finish_poll(poll_id, 2.0, "error", error="Libre.fm refused 2 play(s): boom", error_message="plays_refused", error_values=values)
+    monkeypatch.setattr(scrobbler.service, "_", lambda text: f"[{text}]")
+    assert scrobbler.client.get("/api/scrobbler/status").get_json()["last_poll"]["error"] == "[Libre.fm refused 2 play(s): boom]"
+    # A poll stored before its message was kept shows its English text.
+    poll_id = store.start_poll(3.0, False)
+    store.finish_poll(poll_id, 4.0, "error", error="Could not read recent listens from Last.fm")
+    assert scrobbler.client.get("/api/scrobbler/status").get_json()["last_poll"]["error"] == "Could not read recent listens from Last.fm"
+
+
+def test_a_poll_run_from_the_page_answers_its_error_through_the_catalog(scrobbler, monkeypatch):
+    outcome = PollOutcome(status="error", error="Libre.fm's daily scrobble limit is reached; plays will be retried")
+    outcome.error_message, outcome.error_values = "daily_limit", {"source": "Libre.fm"}
+    monkeypatch.setattr(scrobbler.service, "poll_now", lambda _settings: outcome)
+    monkeypatch.setattr(scrobbler.service, "_", lambda text: f"[{text}]")
+    body = scrobbler.client.post("/api/scrobbler/poll").get_json()
+    assert body["error"] == "[Libre.fm's daily scrobble limit is reached; plays will be retried]"
 
 
 def test_poll_now_returns_the_outcome(scrobbler, monkeypatch):
@@ -355,6 +371,20 @@ def test_raising_the_fastest_interval_above_the_saved_idle_one_is_refused(scrobb
     assert "(10)" in response.get_json()["error"]
 
 
+def test_a_settings_save_reads_env_once_for_its_checks(scrobbler, monkeypatch):
+    from web.routes import api
+
+    scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nSCROBBLER_IDLE_MINUTES=5\nAUTO_SYNC_ENABLED=true\n", encoding="utf-8")
+    reads = []
+    monkeypatch.setattr(api, "parse_env_file", lambda read=api.parse_env_file: reads.append(1) or read())
+    response = scrobbler.client.post("/api/settings", json={"SCROBBLE_SOURCE": "librefm", "SCROBBLER_POLL_MINUTES": "10"})
+    assert (response.status_code, len(reads)) == (400, 1)
+    assert "(10)" in response.get_json()["error"]
+    response = scrobbler.client.post("/api/settings", json={"SCROBBLE_SOURCE": "LibreFM", "SCROBBLER_POLL_MINUTES": "4"})
+    assert (response.status_code, len(reads)) == (200, 2)
+    assert env_values(scrobbler.env_file)["SCROBBLE_SOURCE"] == "librefm"
+
+
 def test_missing_deferral_setting_reads_as_on_and_saving_it_reschedules(scrobbler):
     scrobbler.env_file.write_text("AUDIOSCROBBLER_USER=me\nSCROBBLER_ENABLED=true\n", encoding="utf-8")
     assert scrobbler.client.get("/api/settings").get_json()["SCROBBLER_DEFER_TO_REALTIME"] is True
@@ -485,10 +515,51 @@ def test_auth_routes_report_an_env_file_that_cannot_be_written(scrobbler, monkey
         raise OSError("read-only file system")
 
     monkeypatch.setattr(scrobbler.routes, "update_env_file", read_only)
-    for path, body in (("start", {"api_secret": "NEW"}), ("finish", {"token": "TOKEN"}), ("disconnect", {})):
+    failed = (500, {"error": "Failed to save credentials"})
+    for path, body in (("start", {"api_secret": "NEW"}), ("finish", {"token": "TOKEN"}), ("token", {"token": "TKN", "user": ""}), ("disconnect", {})):
         resp = scrobbler.client.post(f"/api/scrobbler/auth/{path}", json=body)
-        assert resp.status_code == 500
-        assert resp.get_json()["error"]
+        assert (resp.status_code, resp.get_json()) == failed
+    from web.routes import api
+
+    monkeypatch.setattr(api, "update_env_file", read_only)
+    resp = scrobbler.client.post("/api/setup/source", json={"username": "me"})
+    assert (resp.status_code, resp.get_json()) == failed
+
+
+def test_a_refused_connect_step_answers_with_the_source_and_its_error(scrobbler):
+    scrobbler.client.post("/api/scrobbler/auth/start", json={"api_secret": "SHH"})
+    scrobbler.fake.error = SourceError("Invalid API key", 10)
+    for path, body in (("start", {}), ("finish", {"token": "TOKEN"})):
+        resp = scrobbler.client.post(f"/api/scrobbler/auth/{path}", json=body)
+        assert (resp.status_code, resp.get_json()) == (502, {"error": "Last.fm refused the request: Invalid API key"})
+    resp = scrobbler.client.post("/api/scrobbler/auth/token", json={"token": "TKN"})
+    assert (resp.status_code, resp.get_json()) == (502, {"error": "ListenBrainz refused the request: Invalid API key"})
+
+
+def test_the_routes_answer_as_before_without_settings_or_while_a_poll_runs(scrobbler, monkeypatch):
+    monkeypatch.setattr(scrobbler.routes, "load_settings", lambda **_kw: None)
+    client = scrobbler.client
+    assert client.get("/api/scrobbler/plays").get_json() == {"plays": [], "total": 0}
+    assert client.get("/api/scrobbler/polls").get_json() == {"polls": []}
+    assert client.get("/api/scrobbler/dry-run-plays").get_json() == {"eligible": 0, "too_old": 0}
+    for path, body in (("reset", {}), ("dry-run-plays", {"send": True}), ("auth/finish", {"token": "TOKEN"})):
+        resp = client.post(f"/api/scrobbler/{path}", json=body)
+        assert (resp.status_code, resp.get_json()) == (400, {"error": "The listen source is not configured"})
+    resp = client.post("/api/scrobbler/poll")
+    assert (resp.status_code, resp.get_json()) == (400, {"error": "The history scrobbler is disabled. Enable it in Settings first."})
+
+    monkeypatch.setattr(scrobbler.routes, "load_settings", scrobbler.load_settings)
+    busy = (409, {"error": "A poll is already running."})
+    monkeypatch.setattr(scrobbler.service, "is_polling", lambda: True)
+    resp = client.post("/api/scrobbler/poll")
+    assert (resp.status_code, resp.get_json()) == busy
+    monkeypatch.setattr(scrobbler.service, "is_polling", lambda: False)
+    monkeypatch.setattr(scrobbler.service, "poll_now", lambda _settings: None)
+    monkeypatch.setattr(scrobbler.service, "clear_store", lambda _settings: False)
+    monkeypatch.setattr(scrobbler.service, "record_dry_run_choice", lambda _settings, _send: None)
+    for path, body in (("poll", None), ("reset", {}), ("dry-run-plays", {"send": False})):
+        resp = client.post(f"/api/scrobbler/{path}", json=body)
+        assert (resp.status_code, resp.get_json()) == busy
 
 
 @pytest.mark.parametrize(
@@ -624,6 +695,17 @@ def test_the_web_flow_connects_only_the_saved_source(scrobbler):
     assert scrobbler.client.post("/api/scrobbler/auth/start", json={}).status_code == 400
 
 
+def test_the_status_names_no_account_without_its_token_or_session_key(scrobbler):
+    use_listenbrainz(scrobbler, "LISTENBRAINZ_TOKEN=\nLISTENBRAINZ_TOKEN_USER=me\n")
+    body = scrobbler.client.get("/api/scrobbler/status").get_json()
+    assert (body["connect"], body["connected"], body["session_user"]) == ("token", False, "")
+    scrobbler.env_file.write_text(
+        "SCROBBLE_SOURCE=librefm\nAUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_SESSION_KEY=\nAUDIOSCROBBLER_SESSION_USER=me\n", encoding="utf-8"
+    )
+    body = scrobbler.client.get("/api/scrobbler/status").get_json()
+    assert (body["connect"], body["connected"], body["session_user"], body["has_secret"]) == ("web", False, "", True)
+
+
 def test_connections_name_only_each_sources_own_credentials(scrobbler, monkeypatch):
     from web.services import scrobbler as service
 
@@ -685,6 +767,17 @@ def test_changing_the_source_forgets_the_session_of_the_old_server(scrobbler):
     assert (values["SCROBBLE_SOURCE"], values["AUDIOSCROBBLER_SESSION_KEY"], values["AUDIOSCROBBLER_SESSION_USER"]) == ("librefm", "", "")
     assert scrobbler.client.post("/api/settings", json={"SCROBBLE_SOURCE": "librefm"}).status_code == 200
     assert scrobbler.client.post("/api/settings", json={"SCROBBLE_SOURCE": "elsewhere"}).status_code == 400
+
+
+@pytest.mark.parametrize(("chosen", "forgotten"), [("listenbrainz", True), ("librefm", False)])
+def test_setup_forgets_the_session_of_the_old_server_like_the_settings_do(scrobbler, chosen, forgotten):
+    scrobbler.env_file.write_text(
+        "SCROBBLE_SOURCE=librefm\nAUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_SESSION_KEY=SK\nAUDIOSCROBBLER_SESSION_USER=me\n", encoding="utf-8"
+    )
+    assert scrobbler.client.post("/api/setup/source", json={"source": chosen, "username": "me"}).status_code == 200
+    values = env_values(scrobbler.env_file)
+    session = (values["AUDIOSCROBBLER_SESSION_KEY"], values["AUDIOSCROBBLER_SESSION_USER"])
+    assert (values["SCROBBLE_SOURCE"], session) == (chosen, ("", "") if forgotten else ("SK", "me"))
 
 
 def test_the_settings_show_the_source_in_use_when_it_is_not_set(scrobbler):

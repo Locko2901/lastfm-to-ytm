@@ -20,10 +20,11 @@ from src.config import (
     SCROBBLER_FASTEST,
     SCROBBLER_POLL_MINUTES_MAX,
     SCROBBLER_POLL_MINUTES_MIN,
+    Settings,
     invalid_scrobbler_interval,
-    resolve_source,
+    source_from_env,
 )
-from src.sources import SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, SourceError, source_label
+from src.sources import DEFAULT_SOURCE, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SourceError, source_label, source_name
 from src.sources.http import user_agent
 
 from ..services import (
@@ -103,7 +104,7 @@ from ..services import (
 from ..services import scrobbler as scrobbler_service
 from ..services.data import get_scrobble_source, load_settings
 from ..services.env import SYNC_SCHEDULE_SETTINGS, restart_needed
-from ..services.http import ipv4_session
+from ..services.http import source_session
 from ..services.notices import dashboard_notices
 from ..services.scheduler import (
     SCHEDULE_DEFAULTS,
@@ -114,6 +115,7 @@ from ..services.scheduler import (
 )
 from ..services.teleporter import MIN_PASSWORD_LENGTH, export_config, import_config, preview_config
 from ..services.theme import load_theme_overrides, save_theme_overrides
+from .answers import save_failed
 
 if TYPE_CHECKING:
     from src.history import HistoryDB
@@ -226,6 +228,15 @@ def setup_init() -> ResponseReturnValue:
         return jsonify({"error": _("Failed to create configuration file")}), 500
 
 
+def _unknown_source() -> ResponseReturnValue:
+    return jsonify({"error": _("Unknown listen source")}), 400
+
+
+def _settings_missing() -> ResponseReturnValue:
+    """The answer of a route that needs the settings while they can't be read."""
+    return jsonify({"error": _("Settings not configured")}), 400
+
+
 @api_bp.route("/setup/source", methods=["POST"])
 def setup_source() -> ResponseReturnValue:
     """Save the listen source and its credentials during setup (the route keeps its 2.x name until the rebrand)."""
@@ -233,32 +244,31 @@ def setup_source() -> ResponseReturnValue:
     if not data:
         return jsonify({"error": _("No data provided")}), 400
 
-    source = str(data.get("source") or SOURCE_LISTENBRAINZ).strip().lower()
+    source = source_name(str(data.get("source") or DEFAULT_SOURCE))
     username = str(data.get("username") or "").strip()
     api_key = str(data.get("api_key") or "").strip()
     api_secret = str(data.get("api_secret") or "").strip()
-    if source not in SOURCE_NAMES:
-        return jsonify({"error": _("Unknown listen source")}), 400
+    if source is None:
+        return _unknown_source()
     if not username:
         return jsonify({"error": _("Username is required")}), 400
     if source == SOURCE_LASTFM and not api_key:
         return jsonify({"error": _("Username and API key are required")}), 400
 
-    updates = {"SCROBBLE_SOURCE": source}
-    if source == SOURCE_LISTENBRAINZ:
-        updates["LISTENBRAINZ_USER"] = username
-    else:
-        updates["AUDIOSCROBBLER_USER"] = username
-        if api_key:
-            updates["AUDIOSCROBBLER_API_KEY"] = api_key
-        if api_secret:
-            updates["AUDIOSCROBBLER_API_SECRET"] = api_secret
     try:
+        updates = scrobbler_service.source_updates(source, parse_env_file())
+        if source == SOURCE_LISTENBRAINZ:
+            updates["LISTENBRAINZ_USER"] = username
+        else:
+            updates["AUDIOSCROBBLER_USER"] = username
+            if api_key:
+                updates["AUDIOSCROBBLER_API_KEY"] = api_key
+            if api_secret:
+                updates["AUDIOSCROBBLER_API_SECRET"] = api_secret
         update_env_file(updates)
         return jsonify({"status": "saved"})
     except OSError as e:
-        logger.error(f"Failed to save the listen source settings: {e}")
-        return jsonify({"error": _("Failed to save credentials")}), 500
+        return save_failed("save the listen source settings", e)
 
 
 @api_bp.route("/mappings")
@@ -281,10 +291,9 @@ def cache_stats() -> ResponseReturnValue:
     return jsonify(get_cache_stats())
 
 
-def _scrobbler_interval_error(updates: dict[str, str]) -> str | None:
-    """Why the poll intervals, as submitted or saved, are invalid (see ``invalid_scrobbler_interval``)."""
-    current = parse_env_file()
-    fastest, idle = (str(updates.get(key, current.get(key, ""))) for key in ("SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES"))
+def _scrobbler_interval_error(after: dict[str, str]) -> str | None:
+    """Why the poll intervals ``after`` a save are invalid (see ``invalid_scrobbler_interval``)."""
+    fastest, idle = (after.get(key, "") for key in ("SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES"))
     problem = invalid_scrobbler_interval(fastest, idle)
     if problem is None:
         return None
@@ -355,12 +364,7 @@ def settings_get() -> ResponseReturnValue:
                 result[key] = value
         else:
             result[key] = value
-    result["SCROBBLE_SOURCE"] = resolve_source(
-        settings.get("SCROBBLE_SOURCE"),
-        audioscrobbler_user=settings.get("AUDIOSCROBBLER_USER", ""),
-        audioscrobbler_api_key=settings.get("AUDIOSCROBBLER_API_KEY", ""),
-        listenbrainz_user=settings.get("LISTENBRAINZ_USER", ""),
-    )
+    result["SCROBBLE_SOURCE"] = source_from_env(settings)
     return jsonify(result)
 
 
@@ -387,32 +391,23 @@ def settings_update() -> ResponseReturnValue:
             else:
                 updates[key] = str(value) if value is not None else ""
 
-        # A save sends only what changed: the rest of the schedule is what .env holds.
+        # A save sends only what changed: the rest is what .env holds.
         saved = parse_env_file()
-        schedule_error = _schedule_error({key: updates.get(key, saved.get(key, "")) for key in SYNC_SCHEDULE_SETTINGS}, strict_start_time=False)
+        after = {**saved, **updates}
+        schedule_error = _schedule_error({key: after.get(key, "") for key in SYNC_SCHEDULE_SETTINGS}, strict_start_time=False)
         if schedule_error:
             return jsonify({"error": schedule_error}), 400
 
         if {"SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES"} & updates.keys():
-            interval_error = _scrobbler_interval_error(updates)
+            interval_error = _scrobbler_interval_error(after)
             if interval_error:
                 return jsonify({"error": interval_error}), 400
 
         if "SCROBBLE_SOURCE" in updates:
-            source = updates["SCROBBLE_SOURCE"].strip().lower()
-            if source not in SOURCE_NAMES:
-                return jsonify({"error": _("Unknown listen source")}), 400
-            updates["SCROBBLE_SOURCE"] = source
-            env = parse_env_file()
-            previous = resolve_source(
-                env.get("SCROBBLE_SOURCE"),
-                audioscrobbler_user=env.get("AUDIOSCROBBLER_USER", ""),
-                audioscrobbler_api_key=env.get("AUDIOSCROBBLER_API_KEY", ""),
-                listenbrainz_user=env.get("LISTENBRAINZ_USER", ""),
-            )
-            if previous != source:
-                # A session belongs to the server that approved it; a token stays valid for ListenBrainz.
-                updates.update({"AUDIOSCROBBLER_SESSION_KEY": "", "AUDIOSCROBBLER_SESSION_USER": ""})
+            source = source_name(updates["SCROBBLE_SOURCE"])
+            if source is None:
+                return _unknown_source()
+            updates.update(scrobbler_service.source_updates(source, saved))
 
         update_env_file(updates)
 
@@ -499,7 +494,7 @@ def webhook_test() -> ResponseReturnValue:
 
     settings = load_settings()
     if settings is None:
-        return jsonify({"error": _("Settings not configured")}), 400
+        return _settings_missing()
 
     ok = send_webhook(
         url,
@@ -1031,8 +1026,9 @@ _COVER_ART_REDIRECT_SUFFIX = ".archive.org"
 
 
 def _fetch(url: str) -> requests.Response:
-    """GET an image for the proxy, without following redirects."""
-    return ipv4_session().get(url, timeout=15, headers={"User-Agent": user_agent()}, allow_redirects=False)
+    """GET an image for the proxy, without following redirects; IPv4 only when ``FORCE_IPV4`` is on (``source_session``)."""
+    sender = source_session(load_settings() or Settings()) or requests
+    return sender.get(url, timeout=15, headers={"User-Agent": user_agent()}, allow_redirects=False)
 
 
 def _image_response(data: bytes, content_type: str, cache_state: str) -> Response:
@@ -1502,7 +1498,7 @@ def history_vacuum() -> ResponseReturnValue:
 
     settings = load_settings()
     if settings is None:
-        return jsonify({"error": _("Settings not configured")}), 400
+        return _settings_missing()
 
     pruned = {"actions": 0, "syncs": 0}
     if settings.history_retention_days > 0:

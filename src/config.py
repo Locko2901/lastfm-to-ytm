@@ -4,7 +4,7 @@ import json
 import logging
 import os
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 
 from .envfile import comment_only, missing_keys, set_value, split_line, write_env
 from .notify import parse_apprise_urls
-from .sources.names import DEFAULT_SOURCE, LISTENBRAINZ_API_URL, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, listenbrainz_api_url
+from .sources.names import DEFAULT_SOURCE, LISTENBRAINZ_API_URL, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, listenbrainz_api_url, source_name
 
 PROJECT_ROOT = Path(__file__).parent.parent
 
@@ -105,28 +105,39 @@ def _env_text(name: str, default: str) -> str:
     return _strip_inline_comment(_getenv(name)) or default
 
 
-def resolve_source(raw: str | None, *, audioscrobbler_user: str, audioscrobbler_api_key: str, listenbrainz_user: str) -> str:
-    """The listen source to use: ``SCROBBLE_SOURCE`` when it names one, else what the credentials point to.
+# What decides the listen source: the setting, and the credentials when it names none.
+SOURCE_ENV_KEYS = ("SCROBBLE_SOURCE", "AUDIOSCROBBLER_USER", "AUDIOSCROBBLER_API_KEY", "LISTENBRAINZ_USER")
+
+
+def source_from_env(env: Mapping[str, str | None]) -> str:
+    """The listen source a set of ``.env`` values picks: ``SCROBBLE_SOURCE`` when it names one, else what the credentials point to.
 
     Without the setting, an install that has Last.fm credentials and no
     ListenBrainz user keeps reading Last.fm; everything else uses ListenBrainz.
+    ``env`` is a parsed ``.env`` or the values the environment holds.
     """
-    value = (_strip_inline_comment(raw) or "").strip().lower()
-    if value in SOURCE_NAMES:
-        return value
-    if audioscrobbler_user and audioscrobbler_api_key and not listenbrainz_user:
+    named = source_name(env.get("SCROBBLE_SOURCE"))
+    if named:
+        return named
+    if _env_value(env, "AUDIOSCROBBLER_USER") and _env_value(env, "AUDIOSCROBBLER_API_KEY") and not _env_value(env, "LISTENBRAINZ_USER"):
         return SOURCE_LASTFM
     return DEFAULT_SOURCE
 
 
-def missing_source_settings(source: str, *, audioscrobbler_user: str, audioscrobbler_api_key: str, listenbrainz_user: str) -> list[str]:
-    """The settings the source needs that are empty."""
+def missing_source_settings(source: str, env: Mapping[str, str | None]) -> list[str]:
+    """The settings ``source`` needs that ``env`` leaves empty."""
     if source == SOURCE_LISTENBRAINZ:
-        return [] if listenbrainz_user else ["LISTENBRAINZ_USER"]
-    missing = [] if audioscrobbler_user else ["AUDIOSCROBBLER_USER"]
-    if source == SOURCE_LASTFM and not audioscrobbler_api_key:
-        missing.append("AUDIOSCROBBLER_API_KEY")
-    return missing
+        needed = ["LISTENBRAINZ_USER"]
+    elif source == SOURCE_LASTFM:
+        needed = ["AUDIOSCROBBLER_USER", "AUDIOSCROBBLER_API_KEY"]
+    else:
+        needed = ["AUDIOSCROBBLER_USER"]
+    return [key for key in needed if not _env_value(env, key)]
+
+
+def _env_value(env: Mapping[str, str | None], key: str) -> str:
+    """``env[key]`` read like a setting (``_strip_inline_comment``), empty when not set."""
+    return _strip_inline_comment(env.get(key)) or ""
 
 
 DEFAULT_PLAYLIST_NAME = "Recents (auto)"
@@ -519,21 +530,12 @@ class Settings:
         """
         load_dotenv(PROJECT_ROOT / ".env", override=True)
         default = Settings()
-        audioscrobbler_user = _env_text("AUDIOSCROBBLER_USER", default.audioscrobbler_user)
-        audioscrobbler_api_key = _env_text("AUDIOSCROBBLER_API_KEY", default.audioscrobbler_api_key)
-        listenbrainz_user = _env_text("LISTENBRAINZ_USER", default.listenbrainz_user)
-        scrobble_source = resolve_source(
-            os.getenv("SCROBBLE_SOURCE"),
-            audioscrobbler_user=audioscrobbler_user,
-            audioscrobbler_api_key=audioscrobbler_api_key,
-            listenbrainz_user=listenbrainz_user,
+        source_env = {key: _getenv(key) for key in SOURCE_ENV_KEYS}
+        audioscrobbler_user, audioscrobbler_api_key, listenbrainz_user = (
+            _env_value(source_env, key) for key in ("AUDIOSCROBBLER_USER", "AUDIOSCROBBLER_API_KEY", "LISTENBRAINZ_USER")
         )
-        missing = missing_source_settings(
-            scrobble_source,
-            audioscrobbler_user=audioscrobbler_user,
-            audioscrobbler_api_key=audioscrobbler_api_key,
-            listenbrainz_user=listenbrainz_user,
-        )
+        scrobble_source = source_from_env(source_env)
+        missing = missing_source_settings(scrobble_source, source_env)
         if missing:
             raise RuntimeError(f"{' and '.join(missing)} must be set in environment or .env for SCROBBLE_SOURCE={scrobble_source}")
 

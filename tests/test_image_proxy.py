@@ -6,6 +6,8 @@ from types import SimpleNamespace
 
 import pytest
 
+pytestmark = pytest.mark.usefixtures("no_network")
+
 
 class FakeSession:
     def __init__(self, answers):
@@ -25,13 +27,21 @@ class FakeSession:
 
 @pytest.fixture
 def proxy(monkeypatch):
+    """Answers through the IPv4-only session (``FORCE_IPV4``'s default); ``force_ipv4=False`` through the dual stack one."""
+    from src.config import Settings
     from web.routes import api
+    from web.services import http
 
     monkeypatch.setattr(api, "_image_cache", {})
 
-    def serve(answers):
+    def serve(answers, *, force_ipv4=True):
         session = FakeSession(answers)
-        monkeypatch.setattr(api, "ipv4_session", lambda: session)
+        monkeypatch.setattr(api, "load_settings", lambda: Settings(force_ipv4=force_ipv4))
+        if force_ipv4:
+            monkeypatch.setattr(http, "ipv4_session", lambda: session)
+        else:
+            monkeypatch.setattr(http, "ipv4_session", lambda: pytest.fail("the IPv4-only session with FORCE_IPV4 off"))
+            monkeypatch.setattr(api.requests, "get", session.get)
         return session
 
     return serve
@@ -82,3 +92,21 @@ def test_cover_art_archive_redirects_are_followed_to_archive_org_only(client, pr
     assert _get(client, start).get_data() == b"jpg"
     assert [url for url, _ in session.calls] == [start, hop]
     assert _get(client, "https://coverartarchive.org/release/r2/front-250").get_data() == b"moved"
+
+
+@pytest.mark.parametrize("force_ipv4", [True, False])
+def test_the_proxy_follows_force_ipv4(client, proxy, force_ipv4):
+    url = "https://coverartarchive.org/release/abc/front-250"
+    session = proxy({url: (200, {"Content-Type": "image/jpeg"}, b"jpg")}, force_ipv4=force_ipv4)
+    assert _get(client, url).get_data() == b"jpg"
+    assert [call[0] for call in session.calls] == [url]
+
+
+def test_the_proxy_without_settings_follows_the_default(client, proxy, monkeypatch):
+    from web.routes import api
+
+    url = "https://coverartarchive.org/release/abc/front-250"
+    session = proxy({url: (200, {"Content-Type": "image/jpeg"}, b"jpg")})
+    monkeypatch.setattr(api, "load_settings", lambda: None)
+    assert _get(client, url).get_data() == b"jpg"
+    assert len(session.calls) == 1

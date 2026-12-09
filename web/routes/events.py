@@ -2,14 +2,13 @@
 
 from __future__ import annotations
 
-import json
 import logging
 import queue
 import time
 from collections.abc import Iterator
 from typing import Any
 
-from flask import Blueprint, Response, stream_with_context
+from flask import Blueprint
 from flask.typing import ResponseReturnValue
 
 from ..services import events as bus
@@ -18,12 +17,11 @@ from ..services import sync_lock, sync_state
 from ..services.data import load_settings
 from ..services.scheduler import get_scheduler_status
 from ..services.scrobbler import youtube_session_expired
+from ..services.state import KEEPALIVE_SECONDS, PING, sse, sse_response
 
 events_bp = Blueprint("events", __name__, url_prefix="/api/events")
 
 logger = logging.getLogger(__name__)
-
-_KEEPALIVE_SECONDS = 15
 
 
 def _snapshot() -> dict[str, Any]:
@@ -65,33 +63,25 @@ def stream() -> ResponseReturnValue:
     def gen() -> Iterator[str]:
         q = bus.subscribe()
         try:
-            yield f"event: snapshot\ndata: {json.dumps(_snapshot())}\n\n"
+            yield sse(_snapshot(), "snapshot")
 
             last_ping = time.time()
             while True:
                 try:
-                    event = q.get(timeout=_KEEPALIVE_SECONDS)
+                    event = q.get(timeout=KEEPALIVE_SECONDS)
                 except queue.Empty:
                     event = None
 
                 if event is not None:
-                    yield f"data: {json.dumps(event)}\n\n"
+                    yield sse(event)
 
                 now = time.time()
-                if now - last_ping >= _KEEPALIVE_SECONDS:
-                    yield ": ping\n\n"
+                if now - last_ping >= KEEPALIVE_SECONDS:
+                    yield PING
                     last_ping = now
         except GeneratorExit:
             pass
         finally:
             bus.unsubscribe(q)
 
-    return Response(
-        stream_with_context(gen()),
-        mimetype="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",
-            "Connection": "keep-alive",
-        },
-    )
+    return sse_response(gen())
