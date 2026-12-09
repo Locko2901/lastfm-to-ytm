@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 10:35+0100\n"
+"POT-Creation-Date: 2026-12-09 10:40+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -103,15 +103,15 @@ msgstr "Ungültiges Startzeit-Format. Verwende HH:MM."
 msgid "Invalid start time: hour must be 0-23, minute 0-59"
 msgstr "Ungültige Startzeit: Stunde muss 0-23, Minute 0-59 sein"
 
-#: web/routes/api.py:447 web/static/js/modules/settings.js:130
+#: web/routes/api.py:447 web/static/js/modules/settings.js:140
 msgid "Failed to save settings"
 msgstr "Einstellungen konnten nicht gespeichert werden"
 
-#: web/routes/api.py:477 web/static/js/modules/settings.js:321
+#: web/routes/api.py:477 web/static/js/modules/settings.js:331
 msgid "Failed to import settings"
 msgstr "Einstellungen konnten nicht importiert werden"
 
-#: web/routes/api.py:486 web/static/js/modules/settings.js:338
+#: web/routes/api.py:486 web/static/js/modules/settings.js:348
 msgid "Could not download .env.example"
 msgstr ".env.example konnte nicht heruntergeladen werden"
 
@@ -221,7 +221,7 @@ msgstr ""
 "Die Datei konnte nicht gelesen werden: Passwort prüfen und erneut "
 "versuchen"
 
-#: web/routes/api.py:1224 web/static/js/modules/sync.js:105
+#: web/routes/api.py:1224 web/static/js/modules/sync.js:118
 #: web/static/js/modules/teleporter.js:167
 msgid "Preview failed"
 msgstr "Vorschau fehlgeschlagen"
@@ -695,7 +695,7 @@ msgid "No cached playlists."
 msgstr "Keine gecachten Playlists."
 
 #: web/static/js/modules/cacheAdmin.js:276 web/static/js/modules/history.js:882
-#: web/static/js/modules/settings.js:733
+#: web/static/js/modules/settings.js:739
 msgid "tracks"
 msgstr "Tracks"
 
@@ -1213,32 +1213,32 @@ msgstr "Rahmen"
 msgid "Border (light)"
 msgstr "Rahmen (hell)"
 
-#: web/static/js/modules/customTheme.js:254
+#: web/static/js/modules/customTheme.js:258
 msgid "Light theme"
 msgstr "Helles Design"
 
-#: web/static/js/modules/customTheme.js:254
+#: web/static/js/modules/customTheme.js:258
 msgid "Dark theme"
 msgstr "Dunkles Design"
 
-#: web/static/js/modules/customTheme.js:255
+#: web/static/js/modules/customTheme.js:259
 #, python-format
 msgid "Editing: %(parent)s"
 msgstr "Bearbeitet: %(parent)s"
 
-#: web/static/js/modules/customTheme.js:295
+#: web/static/js/modules/customTheme.js:299
 msgid "Custom theme saved"
 msgstr "Eigenes Theme gespeichert"
 
-#: web/static/js/modules/customTheme.js:309
+#: web/static/js/modules/customTheme.js:313
 msgid "Reset to base theme"
 msgstr "Auf Basis-Design zurückgesetzt"
 
-#: web/static/js/modules/customTheme.js:339
+#: web/static/js/modules/customTheme.js:343
 msgid "Theme imported"
 msgstr "Theme importiert"
 
-#: web/static/js/modules/customTheme.js:341
+#: web/static/js/modules/customTheme.js:345
 msgid "Invalid theme file"
 msgstr "Ungültige Theme-Datei"
 
@@ -1304,7 +1304,7 @@ msgstr ""
 "Keine Beinahe-Treffer bei der letzten Synchronisierung: jeder gefundene "
 "Track passte in dein LIMIT."
 
-#: web/static/js/modules/history.js:448 web/static/js/modules/sync.js:324
+#: web/static/js/modules/history.js:448 web/static/js/modules/sync.js:337
 msgid "score"
 msgstr "Score"
 
@@ -1365,7 +1365,7 @@ msgstr "Vacuum abgeschlossen:"
 msgid "rows pruned"
 msgstr "Zeilen entfernt"
 
-#: web/static/js/modules/history.js:872 web/static/js/modules/settings.js:727
+#: web/static/js/modules/history.js:872 web/static/js/modules/settings.js:733
 #: web/templates/partials/_panel_history.html:56
 msgid "Tracks"
 msgstr "Tracks"
@@ -1390,7 +1390,7 @@ msgstr "Lookups"
 msgid "syncs"
 msgstr "Synchronisierungen"
 
-#: web/static/js/modules/history.js:882 web/static/js/modules/settings.js:733
+#: web/static/js/modules/history.js:882 web/static/js/modules/settings.js:739
 msgid "Imported:"
 msgstr "Importiert:"
 
@@ -1595,7 +1595,7 @@ msgid "Override via web dashboard"
 msgstr "Override über Web-Dashboard"
 
 #: web/static/js/modules/modals.js:346 web/static/js/modules/modals.js:473
-#: web/static/js/modules/modals.js:541 web/static/js/modules/setup.js:140
+#: web/static/js/modules/modals.js:541 web/static/js/modules/setup.js:142
 msgid "Saving..."
 msgstr "Speichert..."
 
@@ -1848,7 +1848,7 @@ msgstr "Wartet"
 msgid "Sending"
 msgstr "Wird gesendet"
 
-#: web/static/js/modules/scrobbler.js:44 web/static/js/modules/sync.js:116
+#: web/static/js/modules/scrobbler.js:44 web/static/js/modules/sync.js:129
 #: web/templates/partials/_panel_history.html:86
 #: web/templates/partials/_panel_scrobbler.html:55
 msgid "Failed"
@@ -2417,37 +2417,37 @@ msgstr "Von %(source)s getrennt"
 msgid "Could not disconnect: %(error)s"
 msgstr "Trennen fehlgeschlagen: %(error)s"
 
-#: web/static/js/modules/settings.js:86
+#: web/static/js/modules/settings.js:96
 msgid "Failed to load settings"
 msgstr "Einstellungen konnten nicht geladen werden"
 
-#: web/static/js/modules/settings.js:123
+#: web/static/js/modules/settings.js:133
 msgid "No changes to save"
 msgstr "Keine Änderungen zum Speichern"
 
-#: web/static/js/modules/settings.js:169
+#: web/static/js/modules/settings.js:179
 msgid "Settings saved successfully!"
 msgstr "Einstellungen erfolgreich gespeichert!"
 
-#: web/static/js/modules/settings.js:221
+#: web/static/js/modules/settings.js:231
 msgid "Settings saved. Restart the server to apply changes."
 msgstr ""
 "Einstellungen gespeichert. Server neu starten, um Änderungen zu "
 "übernehmen."
 
-#: web/static/js/modules/settings.js:222
+#: web/static/js/modules/settings.js:232
 msgid "Restart Now"
 msgstr "Jetzt neu starten"
 
-#: web/static/js/modules/settings.js:245
+#: web/static/js/modules/settings.js:255
 msgid "Display settings changed. Reload the page to update."
 msgstr "Anzeigeeinstellungen geändert. Seite neu laden, um zu aktualisieren."
 
-#: web/static/js/modules/settings.js:246
+#: web/static/js/modules/settings.js:256
 msgid "Reload"
 msgstr "Neu laden"
 
-#: web/static/js/modules/settings.js:285
+#: web/static/js/modules/settings.js:295
 #, python-format
 msgid ""
 "Your configuration is missing %(count)s new setting(s) from a recent "
@@ -2456,15 +2456,15 @@ msgstr ""
 "Deiner Konfiguration fehlen %(count)s neue Einstellung(en) aus einem "
 "aktuellen Update."
 
-#: web/static/js/modules/settings.js:286
+#: web/static/js/modules/settings.js:296
 msgid "Import defaults"
 msgstr "Standards importieren"
 
-#: web/static/js/modules/settings.js:295
+#: web/static/js/modules/settings.js:305
 msgid "view on GitHub"
 msgstr "auf GitHub ansehen"
 
-#: web/static/js/modules/settings.js:306
+#: web/static/js/modules/settings.js:316
 msgid ""
 "The .env.example template is missing. Re-download it for your version to "
 "enable default imports."
@@ -2472,37 +2472,37 @@ msgstr ""
 "Die Vorlage .env.example fehlt. Lade sie für deine Version neu herunter, "
 "um Standards importieren zu können."
 
-#: web/static/js/modules/settings.js:307
+#: web/static/js/modules/settings.js:317
 msgid "Download template"
 msgstr "Vorlage herunterladen"
 
-#: web/static/js/modules/settings.js:325
+#: web/static/js/modules/settings.js:335
 #, python-format
 msgid "Imported %(count)s setting(s). Backup saved as %(backup)s."
 msgstr "%(count)s Einstellung(en) importiert. Backup gespeichert als %(backup)s."
 
-#: web/static/js/modules/settings.js:327
+#: web/static/js/modules/settings.js:337
 #, python-format
 msgid "Imported %(count)s setting(s)."
 msgstr "%(count)s Einstellung(en) importiert."
 
-#: web/static/js/modules/settings.js:340
+#: web/static/js/modules/settings.js:350
 msgid "Downloaded the latest .env.example template."
 msgstr "Die neueste Vorlage .env.example heruntergeladen."
 
-#: web/static/js/modules/settings.js:351
+#: web/static/js/modules/settings.js:361
 msgid "Enter a webhook URL first"
 msgstr "Zuerst eine Webhook-URL eingeben"
 
-#: web/static/js/modules/settings.js:354
+#: web/static/js/modules/settings.js:364
 msgid "Test webhook sent successfully!"
 msgstr "Test-Webhook erfolgreich gesendet!"
 
-#: web/static/js/modules/settings.js:354
+#: web/static/js/modules/settings.js:364
 msgid "Webhook test failed"
 msgstr "Webhook-Test fehlgeschlagen"
 
-#: web/static/js/modules/settings.js:380
+#: web/static/js/modules/settings.js:390
 msgid ""
 "The server restarts and this page reloads by itself once it answers "
 "again, usually within seconds."
@@ -2510,7 +2510,7 @@ msgstr ""
 "Der Server startet neu, und diese Seite lädt von selbst neu, sobald er "
 "wieder antwortet, meist nach wenigen Sekunden."
 
-#: web/static/js/modules/settings.js:381
+#: web/static/js/modules/settings.js:391
 msgid ""
 "A sync is running right now. If the server restarts before it ends, the "
 "sync may not finish cleanly."
@@ -2518,7 +2518,7 @@ msgstr ""
 "Gerade läuft eine Synchronisierung. Startet der Server vor ihrem Ende "
 "neu, endet sie womöglich nicht sauber."
 
-#: web/static/js/modules/settings.js:382
+#: web/static/js/modules/settings.js:392
 msgid ""
 "A scrobbler poll is running right now. If the server restarts before it "
 "ends, the poll may not finish cleanly."
@@ -2526,52 +2526,52 @@ msgstr ""
 "Gerade läuft eine Abfrage des Scrobblers. Startet der Server vor ihrem "
 "Ende neu, endet sie womöglich nicht sauber."
 
-#: web/static/js/modules/settings.js:384
+#: web/static/js/modules/settings.js:394
 msgid "Restart the server?"
 msgstr "Server neu starten?"
 
-#: web/static/js/modules/settings.js:386
+#: web/static/js/modules/settings.js:396
 msgid "Restart"
 msgstr "Neu starten"
 
-#: web/static/js/modules/settings.js:393
+#: web/static/js/modules/settings.js:403
 msgid "Restarting..."
 msgstr "Neustart..."
 
-#: web/static/js/modules/settings.js:396
+#: web/static/js/modules/settings.js:406
 msgid "Failed to restart server"
 msgstr "Server-Neustart fehlgeschlagen"
 
-#: web/static/js/modules/settings.js:401
+#: web/static/js/modules/settings.js:411
 msgid "Server restarting..."
 msgstr "Server startet neu..."
 
-#: web/static/js/modules/settings.js:407
+#: web/static/js/modules/settings.js:417
 msgid "Server may have restarted. Please refresh manually."
 msgstr ""
 "Der Server wurde möglicherweise neu gestartet. Bitte manuell "
 "aktualisieren."
 
-#: web/static/js/modules/settings.js:731
+#: web/static/js/modules/settings.js:737
 msgid "unique tracks"
 msgstr "einzigartige Tracks"
 
-#: web/static/js/modules/settings.js:731 web/static/js/modules/sync.js:330
+#: web/static/js/modules/settings.js:737 web/static/js/modules/sync.js:343
 msgid "plays"
 msgstr "Wiedergaben"
 
-#: web/static/js/modules/settings.js:732
+#: web/static/js/modules/settings.js:738
 msgid "Not yet synced: run a sync to build the local history database."
 msgstr ""
 "Noch nicht synchronisiert: starte eine Synchronisierung, um die lokale "
 "Verlaufsdatenbank aufzubauen."
 
-#: web/static/js/modules/settings.js:734
+#: web/static/js/modules/settings.js:740
 #: web/templates/partials/_panel_settings.html:493
 msgid "Clear Local History"
 msgstr "Lokalen Verlauf leeren"
 
-#: web/static/js/modules/settings.js:735
+#: web/static/js/modules/settings.js:741
 msgid ""
 "This permanently deletes all locally stored scrobbles and resets the sync"
 " watermark. The next sync will read your full listening history again. "
@@ -2581,253 +2581,253 @@ msgstr ""
 "Synchronisierungsstand zurück. Die nächste Synchronisierung liest deinen "
 "kompletten Hörverlauf erneut. Fortfahren?"
 
-#: web/static/js/modules/settings.js:738
+#: web/static/js/modules/settings.js:744
 msgid "Local history cleared"
 msgstr "Lokaler Verlauf geleert"
 
-#: web/static/js/modules/settings.js:739
+#: web/static/js/modules/settings.js:745
 msgid "Failed to clear the local history"
 msgstr "Der lokale Verlauf konnte nicht geleert werden"
 
-#: web/static/js/modules/settings.js:773
+#: web/static/js/modules/settings.js:779
 msgid "APScheduler not installed"
 msgstr "APScheduler ist nicht installiert"
 
-#: web/static/js/modules/settings.js:786
+#: web/static/js/modules/settings.js:792
 msgid "Automation Active"
 msgstr "Automatisierung aktiv"
 
-#: web/static/js/modules/settings.js:786
+#: web/static/js/modules/settings.js:792
 msgid "Automation Disabled"
 msgstr "Automatisierung deaktiviert"
 
-#: web/static/js/modules/setup.js:88 web/static/js/modules/setup.js:102
-#: web/static/js/modules/utils.js:895 web/templates/partials/_modals.html:116
+#: web/static/js/modules/setup.js:90 web/static/js/modules/setup.js:104
+#: web/static/js/modules/utils.js:916 web/templates/partials/_modals.html:116
 msgid "Next"
 msgstr "Weiter"
 
-#: web/static/js/modules/setup.js:88
+#: web/static/js/modules/setup.js:90
 msgid "Skip for Now"
 msgstr "Vorerst überspringen"
 
-#: web/static/js/modules/setup.js:94
+#: web/static/js/modules/setup.js:96
 msgid "Reconnect YouTube Music"
 msgstr "YouTube Music neu verbinden"
 
-#: web/static/js/modules/setup.js:94 web/templates/partials/_modals.html:83
+#: web/static/js/modules/setup.js:96 web/templates/partials/_modals.html:83
 #: web/templates/partials/_modals.html:543
 msgid "Connect YouTube Music"
 msgstr "YouTube Music verbinden"
 
-#: web/static/js/modules/setup.js:98
+#: web/static/js/modules/setup.js:100
 msgid "Finish Setup"
 msgstr "Einrichtung abschließen"
 
-#: web/static/js/modules/setup.js:131
+#: web/static/js/modules/setup.js:133
 msgid "Please enter both username and API key"
 msgstr "Bitte sowohl Benutzername als auch API-Schlüssel eingeben"
 
-#: web/static/js/modules/setup.js:131
+#: web/static/js/modules/setup.js:133
 msgid "Please enter your username"
 msgstr "Bitte gib deinen Benutzernamen ein"
 
-#: web/static/js/modules/setup.js:145
+#: web/static/js/modules/setup.js:147
 msgid "Failed to save the listen source"
 msgstr "Die Hörquelle konnte nicht gespeichert werden"
 
-#: web/static/js/modules/setup.js:147
+#: web/static/js/modules/setup.js:149
 msgid "Listen source saved!"
 msgstr "Hörquelle gespeichert!"
 
-#: web/static/js/modules/setup.js:163
+#: web/static/js/modules/setup.js:165
 msgid "Setup complete! You can now run a sync."
 msgstr ""
 "Einrichtung abgeschlossen! Du kannst jetzt eine Synchronisierung "
 "ausführen."
 
-#: web/static/js/modules/setup.js:165
+#: web/static/js/modules/setup.js:167
 msgid "Setup saved. You can authenticate with YouTube Music later in Settings."
 msgstr ""
 "Einrichtung gespeichert. Du kannst dich später in den Einstellungen bei "
 "YouTube Music authentifizieren."
 
-#: web/static/js/modules/setup.js:207
+#: web/static/js/modules/setup.js:209
 msgid "YouTube Music is connected!"
 msgstr "YouTube Music ist verbunden!"
 
-#: web/static/js/modules/setup.js:217
+#: web/static/js/modules/setup.js:219
 msgid "Not connected yet. Click the button below to authenticate."
 msgstr ""
 "Noch nicht verbunden. Klicke auf den Button unten, um dich zu "
 "authentifizieren."
 
-#: web/static/js/modules/setup.js:237
+#: web/static/js/modules/setup.js:239
 msgid "YouTube Music session expired: reconnect."
 msgstr "YouTube-Music-Sitzung abgelaufen: neu verbinden."
 
-#: web/static/js/modules/setup.js:237
+#: web/static/js/modules/setup.js:239
 msgid "YouTube Music authentication is missing."
 msgstr "YouTube-Music-Authentifizierung fehlt."
 
-#: web/static/js/modules/setup.js:249
+#: web/static/js/modules/setup.js:251
 msgid "Set Up Auth"
 msgstr "Authentifizierung einrichten"
 
-#: web/static/js/modules/setup.js:319 web/templates/partials/_modals.html:528
+#: web/static/js/modules/setup.js:321 web/templates/partials/_modals.html:528
 #: web/templates/partials/_panel_custompl.html:107
 msgid "Sync"
 msgstr "Synchronisieren"
 
-#: web/static/js/modules/setup.js:321
+#: web/static/js/modules/setup.js:323
 msgid "Custom playlist"
 msgstr "Benutzerdefinierte Playlist"
 
-#: web/static/js/modules/setup.js:321
+#: web/static/js/modules/setup.js:323
 msgid "Custom playlist sync"
 msgstr "Synchronisierung der benutzerdefinierten Playlist"
 
-#: web/static/js/modules/setup.js:323
+#: web/static/js/modules/setup.js:325
 msgid "failed"
 msgstr "fehlgeschlagen"
 
-#: web/static/js/modules/setup.js:336
+#: web/static/js/modules/setup.js:338
 msgid "Unknown error"
 msgstr "Unbekannter Fehler"
 
-#: web/static/js/modules/setup.js:339
+#: web/static/js/modules/setup.js:341
 msgid "View Details"
 msgstr "Details anzeigen"
 
-#: web/static/js/modules/setup.js:361
+#: web/static/js/modules/setup.js:363
 msgid "Sync Failure Details"
 msgstr "Details zum fehlgeschlagenen Sync"
 
-#: web/static/js/modules/setup.js:364
+#: web/static/js/modules/setup.js:366
 #, python-format
 msgid "Custom Playlist '%(name)s' Failure Details"
 msgstr "Details zur fehlgeschlagenen benutzerdefinierten Playlist „%(name)s“"
 
-#: web/static/js/modules/setup.js:365
+#: web/static/js/modules/setup.js:367
 msgid "Custom Playlist Sync Failure Details"
 msgstr "Details zum fehlgeschlagenen Sync der benutzerdefinierten Playlists"
 
-#: web/static/js/modules/sync.js:49
+#: web/static/js/modules/sync.js:62
 msgid "Previewing sync, no changes will be made..."
 msgstr "Vorschau der Synchronisierung, es werden keine Änderungen vorgenommen..."
 
-#: web/static/js/modules/sync.js:105
+#: web/static/js/modules/sync.js:118
 msgid "Preview ready"
 msgstr "Vorschau bereit"
 
-#: web/static/js/modules/sync.js:107
+#: web/static/js/modules/sync.js:120
 msgid "Sync preview ready"
 msgstr "Synchronisierungsvorschau bereit"
 
-#: web/static/js/modules/sync.js:110
+#: web/static/js/modules/sync.js:123
 msgid "Preview failed. Check output for errors."
 msgstr "Vorschau fehlgeschlagen. Prüfe die Ausgabe auf Fehler."
 
-#: web/static/js/modules/sync.js:116
+#: web/static/js/modules/sync.js:129
 msgid "Completed"
 msgstr "Abgeschlossen"
 
-#: web/static/js/modules/sync.js:118
+#: web/static/js/modules/sync.js:131
 msgid "Sync completed successfully!"
 msgstr "Synchronisierung erfolgreich abgeschlossen!"
 
-#: web/static/js/modules/sync.js:118
+#: web/static/js/modules/sync.js:131
 msgid "Sync failed. Check output for errors."
 msgstr "Synchronisierung fehlgeschlagen. Ausgabe auf Fehler prüfen."
 
-#: web/static/js/modules/sync.js:151
+#: web/static/js/modules/sync.js:164
 msgid "Connection lost"
 msgstr "Verbindung verloren"
 
-#: web/static/js/modules/sync.js:161
+#: web/static/js/modules/sync.js:174
 msgid "Reconnecting..."
 msgstr "Verbindung wird wiederhergestellt..."
 
-#: web/static/js/modules/sync.js:177 web/static/js/modules/sync.js:265
+#: web/static/js/modules/sync.js:190 web/static/js/modules/sync.js:278
 msgid "Previewing..."
 msgstr "Vorschau läuft..."
 
-#: web/static/js/modules/sync.js:177 web/static/js/modules/sync.js:199
-#: web/static/js/modules/sync.js:265
+#: web/static/js/modules/sync.js:190 web/static/js/modules/sync.js:212
+#: web/static/js/modules/sync.js:278
 msgid "Running..."
 msgstr "Läuft..."
 
-#: web/static/js/modules/sync.js:184
+#: web/static/js/modules/sync.js:197
 msgid "Could not reconnect to the sync. Reload the page to see its result."
 msgstr ""
 "Keine Verbindung zur Synchronisierung. Lade die Seite neu, um ihr "
 "Ergebnis zu sehen."
 
-#: web/static/js/modules/sync.js:276
+#: web/static/js/modules/sync.js:289
 msgid "Failed to start sync"
 msgstr "Synchronisierung konnte nicht gestartet werden"
 
-#: web/static/js/modules/sync.js:292
+#: web/static/js/modules/sync.js:305
 msgid "Failed to load sync preview"
 msgstr "Synchronisierungsvorschau konnte nicht geladen werden"
 
-#: web/static/js/modules/sync.js:296 web/static/js/modules/sync.js:432
+#: web/static/js/modules/sync.js:309 web/static/js/modules/sync.js:445
 msgid "No preview data available"
 msgstr "Keine Vorschaudaten vorhanden"
 
-#: web/static/js/modules/sync.js:353
+#: web/static/js/modules/sync.js:366
 #: web/templates/partials/_panel_custompl.html:63
 msgid "None"
 msgstr "Keine"
 
-#: web/static/js/modules/sync.js:377
+#: web/static/js/modules/sync.js:390
 msgid "Would be created"
 msgstr "Würde erstellt"
 
-#: web/static/js/modules/sync.js:386
+#: web/static/js/modules/sync.js:399
 msgid "Added"
 msgstr "Hinzugefügt"
 
-#: web/static/js/modules/sync.js:387
+#: web/static/js/modules/sync.js:400
 msgid "Removed"
 msgstr "Entfernt"
 
-#: web/static/js/modules/sync.js:388
+#: web/static/js/modules/sync.js:401
 msgid "Unchanged"
 msgstr "Unverändert"
 
-#: web/static/js/modules/sync.js:399
+#: web/static/js/modules/sync.js:412
 msgid "Reordered"
 msgstr "Umsortiert"
 
-#: web/static/js/modules/sync.js:405
+#: web/static/js/modules/sync.js:418
 msgid "not found"
 msgstr "nicht gefunden"
 
-#: web/static/js/modules/sync.js:414
+#: web/static/js/modules/sync.js:427
 msgid "Playlist is already up to date, no changes needed."
 msgstr "Die Playlist ist bereits aktuell, keine Änderungen nötig."
 
-#: web/static/js/modules/sync.js:419
+#: web/static/js/modules/sync.js:432
 msgid "Tracks to add"
 msgstr "Hinzuzufügende Tracks"
 
-#: web/static/js/modules/sync.js:420
+#: web/static/js/modules/sync.js:433
 msgid "Tracks to remove"
 msgstr "Zu entfernende Tracks"
 
-#: web/static/js/modules/sync.js:457
+#: web/static/js/modules/sync.js:470
 msgid "Stopped"
 msgstr "Gestoppt"
 
-#: web/static/js/modules/sync.js:460
+#: web/static/js/modules/sync.js:473
 msgid "Sync stopped"
 msgstr "Synchronisierung gestoppt"
 
-#: web/static/js/modules/sync.js:579
+#: web/static/js/modules/sync.js:590
 msgid "Scheduled sync completed! New data available."
 msgstr "Geplante Synchronisierung abgeschlossen! Neue Daten verfügbar."
 
-#: web/static/js/modules/sync.js:580
+#: web/static/js/modules/sync.js:591
 #: web/templates/partials/_modal_cache_admin.html:152
 msgid "Refresh"
 msgstr "Aktualisieren"
@@ -2943,27 +2943,27 @@ msgstr "Bitte eine JSON-Datei auswählen"
 msgid "Invalid JSON file"
 msgstr "Ungültige JSON-Datei"
 
-#: web/static/js/modules/utils.js:871
+#: web/static/js/modules/utils.js:892
 msgid "n/a"
 msgstr "k. A."
 
-#: web/static/js/modules/utils.js:894
+#: web/static/js/modules/utils.js:915
 msgid "Previous"
 msgstr "Zurück"
 
-#: web/static/js/modules/utils.js:900
+#: web/static/js/modules/utils.js:921
 msgid "total"
 msgstr "gesamt"
 
-#: web/templates/base.html:73
+#: web/templates/base.html:77
 msgid "Sync Manager"
 msgstr "Sync-Manager"
 
-#: web/templates/base.html:112
+#: web/templates/base.html:116
 msgid "Hide Now Playing"
 msgstr "„Now Playing“ ausblenden"
 
-#: web/templates/base.html:114
+#: web/templates/base.html:118
 msgid "Re-enable in Settings → Display"
 msgstr "In Einstellungen → Anzeige wieder aktivieren"
 

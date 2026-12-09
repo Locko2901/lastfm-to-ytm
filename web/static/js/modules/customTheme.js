@@ -1,6 +1,6 @@
 import { _, N_ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { jsonBody, showToast } from "./utils.js"
+import { jsonBody, showToast, storageGet } from "./utils.js"
 
 export const CUSTOM_THEME_GROUPS = [
   {
@@ -54,6 +54,9 @@ export const CUSTOM_THEME_GROUPS = [
 const ALL_VARS = CUSTOM_THEME_GROUPS.flatMap(g => g.vars)
 const STYLE_ELEMENT_ID = "custom-theme-style"
 const VALID_PARENTS = ["dark", "light"]
+/** Where the browser keeps the theme picked; base.html's script reads it too, before the page shows (keep them in step). */
+export const THEME_KEY = "ytm-theme"
+export const DEFAULT_THEME = "dark"
 
 function emptyStore() {
   return { enabled: false, parents: { dark: {}, light: {} } }
@@ -89,14 +92,15 @@ function schedulePersist(store) {
   if (_persistTimer) clearTimeout(_persistTimer)
   _persistTimer = setTimeout(() => {
     fetch("/api/theme", jsonBody("POST", store)).catch(() => {
-      /* best-effort; localStorage still holds the value */
+      /* best-effort; the page keeps showing it */
     })
   }, 300)
 }
 
+/** The theme picked (dark or light), as base.html's script reads it. */
 export function getCurrentParent() {
-  const t = localStorage.getItem("ytm-theme")
-  return VALID_PARENTS.includes(t) ? t : "dark"
+  const t = storageGet(THEME_KEY)
+  return VALID_PARENTS.includes(t) ? t : DEFAULT_THEME
 }
 
 function hexToRgbTriplet(hex) {

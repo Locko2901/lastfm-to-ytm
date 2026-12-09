@@ -1,5 +1,13 @@
 import { confirmDialog } from "./confirm.js"
-import { applyCustomTheme, loadCustomTheme, onParentThemeChanged, setCustomEnabled } from "./customTheme.js"
+import {
+  applyCustomTheme,
+  DEFAULT_THEME,
+  getCurrentParent,
+  loadCustomTheme,
+  onParentThemeChanged,
+  setCustomEnabled,
+  THEME_KEY,
+} from "./customTheme.js"
 import { dbDataManager, dbSizeKb } from "./dataImport.js"
 import { historyData, refreshHistoryPanelState } from "./history.js"
 import { _ } from "./i18n.js"
@@ -24,6 +32,8 @@ import {
   sendTestNotification,
   showAutoSyncIndicator,
   showToast,
+  storageGet,
+  storageSet,
   withButtonLoading,
 } from "./utils.js"
 
@@ -69,7 +79,7 @@ export async function loadSettings() {
     showFormSource()
     const themeSelect = document.getElementById("theme-select")
     if (themeSelect) {
-      themeSelect.value = localStorage.getItem("ytm-theme") || "dark"
+      themeSelect.value = getCurrentParent()
     }
 
     refreshHistoryBackfillVisibility()
@@ -425,13 +435,11 @@ function newServerAnswers(oldInstance) {
   )
 }
 
-const THEME_STORAGE_KEY = "ytm-theme"
-const DEFAULT_THEME = "dark"
 const LOCALE_COOKIE = "ytm-locale"
 const DEFAULT_LOCALE = "en"
 
 export function initTheme() {
-  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || DEFAULT_THEME
+  const savedTheme = getCurrentParent()
   applyTheme(savedTheme)
 
   const themeSelect = document.getElementById("theme-select")
@@ -456,7 +464,7 @@ export function initTheme() {
 }
 
 function applyTheme(theme) {
-  if (theme === "dark" || theme === DEFAULT_THEME) {
+  if (theme === DEFAULT_THEME) {
     document.documentElement.removeAttribute("data-theme")
   } else {
     document.documentElement.setAttribute("data-theme", theme)
@@ -464,7 +472,7 @@ function applyTheme(theme) {
 }
 
 function saveTheme(theme) {
-  localStorage.setItem(THEME_STORAGE_KEY, theme)
+  storageSet(THEME_KEY, theme)
 }
 
 function initLocale() {
@@ -536,9 +544,9 @@ function initSettingsNav() {
 const SETTINGS_COLLAPSE_KEY = "ytm-settings-collapsed"
 
 function loadCollapsedSections() {
+  const raw = storageGet(SETTINGS_COLLAPSE_KEY)
+  if (!raw) return new Set()
   try {
-    const raw = localStorage.getItem(SETTINGS_COLLAPSE_KEY)
-    if (!raw) return new Set()
     const parsed = JSON.parse(raw)
     return new Set(Array.isArray(parsed) ? parsed : [])
   } catch (_e) {
@@ -547,9 +555,7 @@ function loadCollapsedSections() {
 }
 
 function saveCollapsedSections(collapsed) {
-  try {
-    localStorage.setItem(SETTINGS_COLLAPSE_KEY, JSON.stringify([...collapsed]))
-  } catch (_e) {}
+  storageSet(SETTINGS_COLLAPSE_KEY, JSON.stringify([...collapsed]))
 }
 
 const CHEVRON_SVG = `<svg class="settings-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`

@@ -14,6 +14,8 @@ import {
   jsonBody,
   removeBanner,
   showToast,
+  storageGet,
+  storageSet,
   withButtonLoading,
 } from "./utils.js"
 
@@ -230,7 +232,7 @@ const AUTH_BANNER_DISMISSED = { missing: "authBannerDismissed", expired: "authEx
 
 export function showAuthRequiredBanner({ expired = false } = {}) {
   const variant = expired ? "expired" : "missing"
-  if (sessionStorage.getItem(AUTH_BANNER_DISMISSED[variant])) return
+  if (storageGet(AUTH_BANNER_DISMISSED[variant], { session: true })) return
   if (document.getElementById("authRequiredBanner")?.dataset.variant === variant) return
   removeBanner("authRequiredBanner")
 
@@ -257,7 +259,7 @@ export function showAuthRequiredBanner({ expired = false } = {}) {
 export function dismissAuthBanner() {
   const banner = removeBanner("authRequiredBanner")
   if (banner) {
-    sessionStorage.setItem(AUTH_BANNER_DISMISSED[banner.dataset.variant || "missing"], "true")
+    storageSet(AUTH_BANNER_DISMISSED[banner.dataset.variant || "missing"], "true", { session: true })
   }
 }
 
@@ -265,7 +267,7 @@ function followAuthStatus(data) {
   if (data?.valid === false && data.expired) {
     showAuthRequiredBanner({ expired: true })
   } else if (data?.valid) {
-    sessionStorage.removeItem(AUTH_BANNER_DISMISSED.expired)
+    storageSet(AUTH_BANNER_DISMISSED.expired, null, { session: true })
     removeBanner("authRequiredBanner")
   }
 }

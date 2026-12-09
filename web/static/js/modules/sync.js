@@ -1,7 +1,19 @@
 import { onEvent, openStream } from "./events.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { fetchJson, fetchOk, insertBanner, jsonBody, pollUntil, refreshPanel, removeBanner, showToast, updateNowPlayingPosition } from "./utils.js"
+import {
+  fetchJson,
+  fetchOk,
+  insertBanner,
+  jsonBody,
+  pollUntil,
+  refreshPanel,
+  removeBanner,
+  showToast,
+  storageGet,
+  storageSet,
+  updateNowPlayingPosition,
+} from "./utils.js"
 
 let syncEventSource = null
 let manualSyncInProgress = false
@@ -17,6 +29,7 @@ let streamErrors = 0
 const REATTACH_TRIES = 5
 const REATTACH_DELAY_MS = 2000
 const MAX_STREAM_ERRORS = 3
+const DRAWER_HEIGHT_KEY = "syncDrawerHeight"
 
 function setReattachButton(visible) {
   const btn = document.getElementById("reattachSyncBtn")
@@ -478,7 +491,7 @@ export function initSyncDrawerResize() {
   const minHeight = 100
   const maxHeight = window.innerHeight * 0.8
 
-  const savedHeight = localStorage.getItem("syncDrawerHeight")
+  const savedHeight = storageGet(DRAWER_HEIGHT_KEY)
   if (savedHeight) {
     output.style.setProperty("--drawer-height", `${savedHeight}px`)
   }
@@ -513,8 +526,7 @@ export function initSyncDrawerResize() {
     document.body.style.cursor = ""
     document.body.style.userSelect = ""
 
-    const currentHeight = output.offsetHeight
-    localStorage.setItem("syncDrawerHeight", currentHeight)
+    storageSet(DRAWER_HEIGHT_KEY, output.offsetHeight)
   })
 
   resizeHandle.addEventListener("touchstart", e => {
@@ -541,8 +553,7 @@ export function initSyncDrawerResize() {
     isResizing = false
     resizeHandle.classList.remove("dragging")
 
-    const currentHeight = output.offsetHeight
-    localStorage.setItem("syncDrawerHeight", currentHeight)
+    storageSet(DRAWER_HEIGHT_KEY, output.offsetHeight)
   })
 }
 

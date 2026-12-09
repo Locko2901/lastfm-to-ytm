@@ -802,6 +802,27 @@ export function jsonRequest(method, url, body, options) {
   return fetchJson(url, jsonBody(method, body), options)
 }
 
+/**
+ * ``key``'s value in the browser's storage (``session``: this tab's only), or null; also where the
+ * browser blocks storage (a private window, cookies off), where reading it throws.
+ */
+export function storageGet(key, { session = false } = {}) {
+  try {
+    return (session ? sessionStorage : localStorage).getItem(key)
+  } catch (_e) {
+    return null
+  }
+}
+
+/** Keep ``value`` under ``key`` (null removes it), as storageGet reads it; where storage is blocked, nothing is kept. */
+export function storageSet(key, value, { session = false } = {}) {
+  try {
+    const store = session ? sessionStorage : localStorage
+    if (value == null) store.removeItem(key)
+    else store.setItem(key, String(value))
+  } catch (_e) {}
+}
+
 /** Wait ``ms`` milliseconds, or less when ``signal`` aborts. */
 function sleep(ms, signal) {
   return new Promise(resolve => {
