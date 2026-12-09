@@ -550,7 +550,7 @@ msgstr ""
 #: web/static/js/modules/playlists.js:28
 #: web/templates/partials/_modals.html:469
 #: web/templates/partials/_modals.html:770
-#: web/templates/partials/_panel_custompl.html:141
+#: web/templates/partials/_panel_custompl.html:142
 msgid "Delete"
 msgstr ""
 
@@ -919,7 +919,7 @@ msgid "No saved formats yet. Use “Restore defaults” to bring back the built-
 msgstr ""
 
 #: web/static/js/modules/customExport.js:477
-#: web/templates/partials/_panel_custompl.html:119
+#: web/templates/partials/_panel_custompl.html:120
 #: web/templates/partials/_panel_overrides.html:44
 msgid "Edit"
 msgstr ""
@@ -994,7 +994,7 @@ msgid "Failed to load tracks"
 msgstr ""
 
 #: web/static/js/modules/customPlaylists.js:466
-#: web/templates/partials/_panel_custompl.html:72
+#: web/templates/partials/_panel_custompl.html:73
 msgid "blacklisted"
 msgstr ""
 
@@ -1149,7 +1149,7 @@ msgid "Danger dim"
 msgstr ""
 
 #: web/static/js/modules/customTheme.js:41
-#: web/templates/macros/_track_actions.html:72
+#: web/templates/macros/_track_actions.html:75
 #: web/templates/partials/_modals.html:359
 #: web/templates/partials/_modals.html:1238
 msgid "Tags"
@@ -1480,8 +1480,8 @@ msgstr ""
 #: web/static/js/modules/modals.js:220 web/static/js/modules/modals.js:371
 #: web/static/js/modules/modals.js:383 web/static/js/modules/modals.js:695
 #: web/static/js/modules/modals.js:809 web/static/js/modules/modals.js:817
-#: web/templates/macros/_track_actions.html:30
-#: web/templates/macros/_track_actions.html:79
+#: web/templates/macros/_track_actions.html:33
+#: web/templates/macros/_track_actions.html:82
 #: web/templates/partials/_custompl_tracks.html:20
 #: web/templates/partials/_modals.html:1266
 #: web/templates/partials/_panel_cache.html:50
@@ -1492,7 +1492,7 @@ msgstr ""
 
 #: web/static/js/modules/modals.js:222 web/static/js/modules/modals.js:256
 #: web/static/js/modules/modals.js:312 web/static/js/modules/modals.js:648
-#: web/templates/macros/_track_actions.html:45
+#: web/templates/macros/_track_actions.html:48
 #: web/templates/partials/_custompl_tracks.html:38
 #: web/templates/partials/_modals.html:149
 #: web/templates/partials/_modals.html:219
@@ -1521,10 +1521,10 @@ msgid "Failed to blacklist"
 msgstr ""
 
 #: web/static/js/modules/modals.js:313
-#: web/templates/macros/_track_actions.html:58
+#: web/templates/macros/_track_actions.html:61
 #: web/templates/partials/_custompl_tracks.html:33
-#: web/templates/partials/_panel_blacklist.html:41
-#: web/templates/partials/_panel_blacklist.html:63
+#: web/templates/partials/_panel_blacklist.html:42
+#: web/templates/partials/_panel_blacklist.html:64
 msgid "Restore"
 msgstr ""
 
@@ -1550,7 +1550,7 @@ msgid "Failed to save override"
 msgstr ""
 
 #: web/static/js/modules/modals.js:398
-#: web/templates/macros/_track_actions.html:39
+#: web/templates/macros/_track_actions.html:42
 #: web/templates/partials/_modals.html:371
 msgid "Remove Override"
 msgstr ""
@@ -1644,7 +1644,7 @@ msgid "Cached:"
 msgstr ""
 
 #: web/static/js/modules/modals.js:830
-#: web/templates/partials/_panel_custompl.html:43
+#: web/templates/partials/_panel_custompl.html:44
 msgid "Open in YouTube Music"
 msgstr ""
 
@@ -2501,7 +2501,7 @@ msgid "Set Up Auth"
 msgstr ""
 
 #: web/static/js/modules/setup.js:317 web/templates/partials/_modals.html:528
-#: web/templates/partials/_panel_custompl.html:107
+#: web/templates/partials/_panel_custompl.html:108
 msgid "Sync"
 msgstr ""
 
@@ -2600,7 +2600,7 @@ msgid "No preview data available"
 msgstr ""
 
 #: web/static/js/modules/sync.js:381
-#: web/templates/partials/_panel_custompl.html:63
+#: web/templates/partials/_panel_custompl.html:64
 msgid "None"
 msgstr ""
 
@@ -2973,37 +2973,37 @@ msgstr ""
 msgid "Clear search"
 msgstr ""
 
-#: web/templates/macros/_track_actions.html:51
+#: web/templates/macros/_track_actions.html:54
 msgid "Exclude all tracks by this artist"
 msgstr ""
 
-#: web/templates/macros/_track_actions.html:52
+#: web/templates/macros/_track_actions.html:55
 #: web/templates/partials/_custompl_tracks.html:49
 #: web/templates/partials/_modals.html:158
 #: web/templates/partials/_modals.html:183
 #: web/templates/partials/_modals.html:228
 #: web/templates/partials/_modals.html:252
-#: web/templates/partials/_panel_blacklist.html:25
+#: web/templates/partials/_panel_blacklist.html:26
 msgid "Blacklist Artist"
 msgstr ""
 
-#: web/templates/macros/_track_actions.html:64
+#: web/templates/macros/_track_actions.html:67
 msgid "Clear from cache & retry on next sync"
 msgstr ""
 
-#: web/templates/macros/_track_actions.html:79
+#: web/templates/macros/_track_actions.html:82
 msgid "Artist tag"
 msgstr ""
 
-#: web/templates/macros/_track_actions.html:79
+#: web/templates/macros/_track_actions.html:82
 msgid "Track tag"
 msgstr ""
 
-#: web/templates/macros/_track_actions.html:91
+#: web/templates/macros/_track_actions.html:94
 msgid "Show all tags"
 msgstr ""
 
-#: web/templates/macros/_track_actions.html:105
+#: web/templates/macros/_track_actions.html:108
 msgid "View details"
 msgstr ""
 
@@ -3195,7 +3195,7 @@ msgid "Why blacklist this artist?"
 msgstr ""
 
 #: web/templates/partials/_modals.html:192
-#: web/templates/partials/_panel_blacklist.html:17
+#: web/templates/partials/_panel_blacklist.html:18
 msgid "Add to Blacklist"
 msgstr ""
 
@@ -3273,12 +3273,12 @@ msgstr ""
 
 #: web/templates/partials/_modals.html:393
 #: web/templates/partials/_modals.html:397
-#: web/templates/partials/_panel_custompl.html:54
+#: web/templates/partials/_panel_custompl.html:55
 msgid "Artists"
 msgstr ""
 
 #: web/templates/partials/_modals.html:393
-#: web/templates/partials/_panel_custompl.html:56
+#: web/templates/partials/_panel_custompl.html:57
 msgid "Discovery"
 msgstr ""
 
@@ -3412,7 +3412,7 @@ msgid ""
 msgstr ""
 
 #: web/templates/partials/_modals.html:414
-#: web/templates/partials/_panel_custompl.html:58
+#: web/templates/partials/_panel_custompl.html:59
 msgid "Template"
 msgstr ""
 
@@ -3873,7 +3873,7 @@ msgid "File extension"
 msgstr ""
 
 #: web/templates/partials/_modals.html:755
-#: web/templates/partials/_panel_custompl.html:137
+#: web/templates/partials/_panel_custompl.html:138
 #: web/templates/partials/_panel_playlist.html:59
 msgid "Custom…"
 msgstr ""
@@ -4200,27 +4200,27 @@ msgid ""
 "them."
 msgstr ""
 
-#: web/templates/partials/_panel_blacklist.html:8
+#: web/templates/partials/_panel_blacklist.html:9
 msgid ""
 "Tracks excluded from every playlist. Blacklisted entries are skipped "
 "during sync even if they appear in your listening history; use it to "
 "filter out tracks you never want resurfaced."
 msgstr ""
 
-#: web/templates/partials/_panel_blacklist.html:32
+#: web/templates/partials/_panel_blacklist.html:33
 msgid "All tracks"
 msgstr ""
 
-#: web/templates/partials/_panel_blacklist.html:34
-#: web/templates/partials/_panel_blacklist.html:55
+#: web/templates/partials/_panel_blacklist.html:35
+#: web/templates/partials/_panel_blacklist.html:56
 msgid "Reason:"
 msgstr ""
 
-#: web/templates/partials/_panel_blacklist.html:77
+#: web/templates/partials/_panel_blacklist.html:78
 msgid "No Blacklisted Tracks"
 msgstr ""
 
-#: web/templates/partials/_panel_blacklist.html:78
+#: web/templates/partials/_panel_blacklist.html:79
 msgid ""
 "Blacklisted tracks will be skipped during sync and won't appear in your "
 "playlist."
@@ -4266,7 +4266,7 @@ msgstr ""
 msgid "Run a sync to populate the search cache with YouTube Music matches."
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:9
+#: web/templates/partials/_panel_custompl.html:10
 msgid ""
 "Auto-generated YouTube Music playlists based on MusicBrainz genre tags. "
 "Define tag rules and the system creates and maintains playlists from your"
@@ -4274,81 +4274,81 @@ msgid ""
 "tab."
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:18
-#: web/templates/partials/_panel_custompl.html:162
+#: web/templates/partials/_panel_custompl.html:19
+#: web/templates/partials/_panel_custompl.html:163
 msgid "Add Playlist"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:22
+#: web/templates/partials/_panel_custompl.html:23
 msgid "Choose which playlists to sync"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:28
+#: web/templates/partials/_panel_custompl.html:29
 msgid "Sync Multiple…"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:60
+#: web/templates/partials/_panel_custompl.html:61
 msgid "Match:"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:63
+#: web/templates/partials/_panel_custompl.html:64
 msgid "Limit:"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:64
+#: web/templates/partials/_panel_custompl.html:65
 msgid "Visibility:"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:66
+#: web/templates/partials/_panel_custompl.html:67
 msgid "No Backfill"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:67
+#: web/templates/partials/_panel_custompl.html:68
 msgid "No Auto-sync"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:69
+#: web/templates/partials/_panel_custompl.html:70
 msgid "Includes heard tracks"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:90
+#: web/templates/partials/_panel_custompl.html:91
 msgid "Manual seeds"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:92
+#: web/templates/partials/_panel_custompl.html:93
 msgid "Seed:"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:93
+#: web/templates/partials/_panel_custompl.html:94
 msgid "top tracks"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:93
+#: web/templates/partials/_panel_custompl.html:94
 msgid "top artists"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:106
+#: web/templates/partials/_panel_custompl.html:107
 msgid "Sync this playlist now"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:110
+#: web/templates/partials/_panel_custompl.html:111
 #: web/templates/partials/_panel_sync.html:15
 msgid "Preview changes (dry run)"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:124
+#: web/templates/partials/_panel_custompl.html:125
 msgid "Export playlist"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:147
+#: web/templates/partials/_panel_custompl.html:148
 msgid "Loading tracks..."
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:160
+#: web/templates/partials/_panel_custompl.html:161
 msgid "No Custom Playlists"
 msgstr ""
 
-#: web/templates/partials/_panel_custompl.html:161
+#: web/templates/partials/_panel_custompl.html:162
 msgid ""
 "Create playlists that auto-populate based on MusicBrainz genre tags from "
 "your listening history."

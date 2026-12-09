@@ -1,4 +1,5 @@
 {# j2lint: disable=S7 #}
+{% from "macros/_track_actions.html" import track_label %}
 <div class="tab-panel" id="panel-custompl">
   <div class="panel-description">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -80,7 +81,7 @@
           {% if pl.discovery_seed_auto is defined and not pl.discovery_seed_auto %}
           {% if pl.discovery_seed == 'tracks' %}
           {% for t in pl.discovery_seed_tracks %}
-          <span class="tag-pill">{{ t.artist }} · {{ t.track }}</span>
+          <span class="tag-pill">{{ track_label(t.artist, t.track) }}</span>
           {% endfor %}
           {% else %}
           {% for a in pl.discovery_seed_artists %}
