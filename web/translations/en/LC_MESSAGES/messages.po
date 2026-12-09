@@ -648,7 +648,7 @@ msgstr ""
 
 #: web/static/js/modules/cacheAdmin.js:164 web/static/js/modules/modals.js:694
 #: web/templates/partials/_custompl_tracks.html:22
-#: web/templates/partials/_panel_playlist.html:98
+#: web/templates/partials/_panel_playlist.html:99
 msgid "Cached"
 msgstr ""
 
@@ -920,7 +920,7 @@ msgstr ""
 
 #: web/static/js/modules/customExport.js:477
 #: web/templates/partials/_panel_custompl.html:119
-#: web/templates/partials/_panel_overrides.html:44
+#: web/templates/partials/_panel_overrides.html:45
 msgid "Edit"
 msgstr ""
 
@@ -1375,9 +1375,9 @@ msgstr ""
 #: web/static/js/modules/modals.js:700 web/static/js/modules/modals.js:819
 #: web/templates/partials/_custompl_tracks.html:21
 #: web/templates/partials/_panel_cache.html:22
-#: web/templates/partials/_panel_cache.html:51
+#: web/templates/partials/_panel_cache.html:53
 #: web/templates/partials/_panel_playlist.html:24
-#: web/templates/partials/_panel_playlist.html:97
+#: web/templates/partials/_panel_playlist.html:98
 #: web/templates/partials/_stats.html:6
 msgid "Blacklisted"
 msgstr ""
@@ -1467,13 +1467,13 @@ msgid "Failed to clear tag cache entry"
 msgstr ""
 
 #: web/static/js/modules/modals.js:208
-#: web/templates/partials/_panel_playlist.html:89
+#: web/templates/partials/_panel_playlist.html:90
 msgid "Will re-search on next sync"
 msgstr ""
 
 #: web/static/js/modules/modals.js:210
 #: web/templates/partials/_panel_playlist.html:26
-#: web/templates/partials/_panel_playlist.html:90
+#: web/templates/partials/_panel_playlist.html:91
 msgid "Pending Retry"
 msgstr ""
 
@@ -1484,8 +1484,8 @@ msgstr ""
 #: web/templates/macros/_track_actions.html:82
 #: web/templates/partials/_custompl_tracks.html:20
 #: web/templates/partials/_modals.html:1266
-#: web/templates/partials/_panel_cache.html:50
-#: web/templates/partials/_panel_playlist.html:95
+#: web/templates/partials/_panel_cache.html:52
+#: web/templates/partials/_panel_playlist.html:96
 #: web/templates/partials/_panel_tags.html:62
 msgid "Override"
 msgstr ""
@@ -1617,7 +1617,7 @@ msgid ""
 msgstr ""
 
 #: web/static/js/modules/modals.js:695
-#: web/templates/partials/_panel_playlist.html:99
+#: web/templates/partials/_panel_playlist.html:100
 msgid "Search"
 msgstr ""
 
@@ -2666,7 +2666,7 @@ msgid "Add"
 msgstr ""
 
 #: web/static/js/modules/tagInput.js:219
-#: web/templates/partials/_panel_overrides.html:51
+#: web/templates/partials/_panel_overrides.html:52
 msgid "Remove"
 msgstr ""
 
@@ -3231,7 +3231,7 @@ msgstr ""
 
 #: web/templates/partials/_modals.html:299
 #: web/templates/partials/_panel_overrides.html:18
-#: web/templates/partials/_panel_overrides.html:66
+#: web/templates/partials/_panel_overrides.html:67
 msgid "Add Override"
 msgstr ""
 
@@ -4259,11 +4259,11 @@ msgstr ""
 msgid "No Tags"
 msgstr ""
 
-#: web/templates/partials/_panel_cache.html:72
+#: web/templates/partials/_panel_cache.html:71
 msgid "No Cached Searches"
 msgstr ""
 
-#: web/templates/partials/_panel_cache.html:73
+#: web/templates/partials/_panel_cache.html:72
 msgid "Run a sync to populate the search cache with YouTube Music matches."
 msgstr ""
 
@@ -4471,16 +4471,16 @@ msgid ""
 " the way to force the right version of a track."
 msgstr ""
 
-#: web/templates/partials/_panel_overrides.html:34
-#: web/templates/partials/_panel_playlist.html:96
+#: web/templates/partials/_panel_overrides.html:35
+#: web/templates/partials/_panel_playlist.html:97
 msgid "Tag Override"
 msgstr ""
 
-#: web/templates/partials/_panel_overrides.html:64
+#: web/templates/partials/_panel_overrides.html:65
 msgid "No Overrides"
 msgstr ""
 
-#: web/templates/partials/_panel_overrides.html:65
+#: web/templates/partials/_panel_overrides.html:66
 msgid ""
 "Overrides let you manually specify which YouTube video should be used for"
 " a track."
@@ -4494,15 +4494,15 @@ msgid ""
 "replace it."
 msgstr ""
 
-#: web/templates/partials/_panel_playlist.html:119
+#: web/templates/partials/_panel_playlist.html:120
 msgid "No Playlist Data"
 msgstr ""
 
-#: web/templates/partials/_panel_playlist.html:120
+#: web/templates/partials/_panel_playlist.html:121
 msgid "Run a sync to generate playlist mappings and see them here."
 msgstr ""
 
-#: web/templates/partials/_panel_playlist.html:121
+#: web/templates/partials/_panel_playlist.html:122
 msgid "Run Sync"
 msgstr ""
 
