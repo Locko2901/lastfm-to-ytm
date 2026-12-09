@@ -556,7 +556,7 @@ function renderTrendCanvas(container, trend) {
   wrapper.appendChild(canvas)
 
   const tooltip = document.createElement("div")
-  tooltip.className = "trend-tooltip"
+  tooltip.className = "tooltip tooltip-chart"
   wrapper.appendChild(tooltip)
 
   const dpr = window.devicePixelRatio || 1

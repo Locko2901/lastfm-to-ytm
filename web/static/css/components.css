@@ -1428,27 +1428,6 @@ body.tips-hidden .panel-description {
   height: 100%;
 }
 
-.trend-tooltip {
-  position: absolute;
-  pointer-events: none;
-  background: var(--bg-card);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm);
-  padding: 0.5rem 0.65rem;
-  font-size: 0.78rem;
-  line-height: 1.5;
-  color: var(--text-primary);
-  opacity: 0;
-  transition: opacity 0.12s ease;
-  z-index: 10;
-  box-shadow: 0 4px 12px var(--shadow);
-  white-space: nowrap;
-}
-
-.trend-tooltip.visible {
-  opacity: 1;
-}
-
 .trend-tip-date {
   font-weight: 600;
   margin-bottom: 0.25rem;
