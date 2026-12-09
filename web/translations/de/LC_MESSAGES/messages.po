@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 10:32+0100\n"
+"POT-Creation-Date: 2026-12-09 10:35+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -103,15 +103,15 @@ msgstr "Ungültiges Startzeit-Format. Verwende HH:MM."
 msgid "Invalid start time: hour must be 0-23, minute 0-59"
 msgstr "Ungültige Startzeit: Stunde muss 0-23, Minute 0-59 sein"
 
-#: web/routes/api.py:447 web/static/js/modules/settings.js:129
+#: web/routes/api.py:447 web/static/js/modules/settings.js:130
 msgid "Failed to save settings"
 msgstr "Einstellungen konnten nicht gespeichert werden"
 
-#: web/routes/api.py:477 web/static/js/modules/settings.js:318
+#: web/routes/api.py:477 web/static/js/modules/settings.js:321
 msgid "Failed to import settings"
 msgstr "Einstellungen konnten nicht importiert werden"
 
-#: web/routes/api.py:486 web/static/js/modules/settings.js:335
+#: web/routes/api.py:486 web/static/js/modules/settings.js:338
 msgid "Could not download .env.example"
 msgstr ".env.example konnte nicht heruntergeladen werden"
 
@@ -695,7 +695,7 @@ msgid "No cached playlists."
 msgstr "Keine gecachten Playlists."
 
 #: web/static/js/modules/cacheAdmin.js:276 web/static/js/modules/history.js:882
-#: web/static/js/modules/settings.js:730
+#: web/static/js/modules/settings.js:733
 msgid "tracks"
 msgstr "Tracks"
 
@@ -1365,7 +1365,7 @@ msgstr "Vacuum abgeschlossen:"
 msgid "rows pruned"
 msgstr "Zeilen entfernt"
 
-#: web/static/js/modules/history.js:872 web/static/js/modules/settings.js:724
+#: web/static/js/modules/history.js:872 web/static/js/modules/settings.js:727
 #: web/templates/partials/_panel_history.html:56
 msgid "Tracks"
 msgstr "Tracks"
@@ -1390,7 +1390,7 @@ msgstr "Lookups"
 msgid "syncs"
 msgstr "Synchronisierungen"
 
-#: web/static/js/modules/history.js:882 web/static/js/modules/settings.js:730
+#: web/static/js/modules/history.js:882 web/static/js/modules/settings.js:733
 msgid "Imported:"
 msgstr "Importiert:"
 
@@ -2417,37 +2417,37 @@ msgstr "Von %(source)s getrennt"
 msgid "Could not disconnect: %(error)s"
 msgstr "Trennen fehlgeschlagen: %(error)s"
 
-#: web/static/js/modules/settings.js:85
+#: web/static/js/modules/settings.js:86
 msgid "Failed to load settings"
 msgstr "Einstellungen konnten nicht geladen werden"
 
-#: web/static/js/modules/settings.js:122
+#: web/static/js/modules/settings.js:123
 msgid "No changes to save"
 msgstr "Keine Änderungen zum Speichern"
 
-#: web/static/js/modules/settings.js:166
+#: web/static/js/modules/settings.js:169
 msgid "Settings saved successfully!"
 msgstr "Einstellungen erfolgreich gespeichert!"
 
-#: web/static/js/modules/settings.js:218
+#: web/static/js/modules/settings.js:221
 msgid "Settings saved. Restart the server to apply changes."
 msgstr ""
 "Einstellungen gespeichert. Server neu starten, um Änderungen zu "
 "übernehmen."
 
-#: web/static/js/modules/settings.js:219
+#: web/static/js/modules/settings.js:222
 msgid "Restart Now"
 msgstr "Jetzt neu starten"
 
-#: web/static/js/modules/settings.js:242
+#: web/static/js/modules/settings.js:245
 msgid "Display settings changed. Reload the page to update."
 msgstr "Anzeigeeinstellungen geändert. Seite neu laden, um zu aktualisieren."
 
-#: web/static/js/modules/settings.js:243
+#: web/static/js/modules/settings.js:246
 msgid "Reload"
 msgstr "Neu laden"
 
-#: web/static/js/modules/settings.js:282
+#: web/static/js/modules/settings.js:285
 #, python-format
 msgid ""
 "Your configuration is missing %(count)s new setting(s) from a recent "
@@ -2456,15 +2456,15 @@ msgstr ""
 "Deiner Konfiguration fehlen %(count)s neue Einstellung(en) aus einem "
 "aktuellen Update."
 
-#: web/static/js/modules/settings.js:283
+#: web/static/js/modules/settings.js:286
 msgid "Import defaults"
 msgstr "Standards importieren"
 
-#: web/static/js/modules/settings.js:292
+#: web/static/js/modules/settings.js:295
 msgid "view on GitHub"
 msgstr "auf GitHub ansehen"
 
-#: web/static/js/modules/settings.js:303
+#: web/static/js/modules/settings.js:306
 msgid ""
 "The .env.example template is missing. Re-download it for your version to "
 "enable default imports."
@@ -2472,37 +2472,37 @@ msgstr ""
 "Die Vorlage .env.example fehlt. Lade sie für deine Version neu herunter, "
 "um Standards importieren zu können."
 
-#: web/static/js/modules/settings.js:304
+#: web/static/js/modules/settings.js:307
 msgid "Download template"
 msgstr "Vorlage herunterladen"
 
-#: web/static/js/modules/settings.js:322
+#: web/static/js/modules/settings.js:325
 #, python-format
 msgid "Imported %(count)s setting(s). Backup saved as %(backup)s."
 msgstr "%(count)s Einstellung(en) importiert. Backup gespeichert als %(backup)s."
 
-#: web/static/js/modules/settings.js:324
+#: web/static/js/modules/settings.js:327
 #, python-format
 msgid "Imported %(count)s setting(s)."
 msgstr "%(count)s Einstellung(en) importiert."
 
-#: web/static/js/modules/settings.js:337
+#: web/static/js/modules/settings.js:340
 msgid "Downloaded the latest .env.example template."
 msgstr "Die neueste Vorlage .env.example heruntergeladen."
 
-#: web/static/js/modules/settings.js:348
+#: web/static/js/modules/settings.js:351
 msgid "Enter a webhook URL first"
 msgstr "Zuerst eine Webhook-URL eingeben"
 
-#: web/static/js/modules/settings.js:351
+#: web/static/js/modules/settings.js:354
 msgid "Test webhook sent successfully!"
 msgstr "Test-Webhook erfolgreich gesendet!"
 
-#: web/static/js/modules/settings.js:351
+#: web/static/js/modules/settings.js:354
 msgid "Webhook test failed"
 msgstr "Webhook-Test fehlgeschlagen"
 
-#: web/static/js/modules/settings.js:377
+#: web/static/js/modules/settings.js:380
 msgid ""
 "The server restarts and this page reloads by itself once it answers "
 "again, usually within seconds."
@@ -2510,7 +2510,7 @@ msgstr ""
 "Der Server startet neu, und diese Seite lädt von selbst neu, sobald er "
 "wieder antwortet, meist nach wenigen Sekunden."
 
-#: web/static/js/modules/settings.js:378
+#: web/static/js/modules/settings.js:381
 msgid ""
 "A sync is running right now. If the server restarts before it ends, the "
 "sync may not finish cleanly."
@@ -2518,7 +2518,7 @@ msgstr ""
 "Gerade läuft eine Synchronisierung. Startet der Server vor ihrem Ende "
 "neu, endet sie womöglich nicht sauber."
 
-#: web/static/js/modules/settings.js:379
+#: web/static/js/modules/settings.js:382
 msgid ""
 "A scrobbler poll is running right now. If the server restarts before it "
 "ends, the poll may not finish cleanly."
@@ -2526,52 +2526,52 @@ msgstr ""
 "Gerade läuft eine Abfrage des Scrobblers. Startet der Server vor ihrem "
 "Ende neu, endet sie womöglich nicht sauber."
 
-#: web/static/js/modules/settings.js:381
+#: web/static/js/modules/settings.js:384
 msgid "Restart the server?"
 msgstr "Server neu starten?"
 
-#: web/static/js/modules/settings.js:383
+#: web/static/js/modules/settings.js:386
 msgid "Restart"
 msgstr "Neu starten"
 
-#: web/static/js/modules/settings.js:390
+#: web/static/js/modules/settings.js:393
 msgid "Restarting..."
 msgstr "Neustart..."
 
-#: web/static/js/modules/settings.js:393
+#: web/static/js/modules/settings.js:396
 msgid "Failed to restart server"
 msgstr "Server-Neustart fehlgeschlagen"
 
-#: web/static/js/modules/settings.js:398
+#: web/static/js/modules/settings.js:401
 msgid "Server restarting..."
 msgstr "Server startet neu..."
 
-#: web/static/js/modules/settings.js:404
+#: web/static/js/modules/settings.js:407
 msgid "Server may have restarted. Please refresh manually."
 msgstr ""
 "Der Server wurde möglicherweise neu gestartet. Bitte manuell "
 "aktualisieren."
 
-#: web/static/js/modules/settings.js:728
+#: web/static/js/modules/settings.js:731
 msgid "unique tracks"
 msgstr "einzigartige Tracks"
 
-#: web/static/js/modules/settings.js:728 web/static/js/modules/sync.js:330
+#: web/static/js/modules/settings.js:731 web/static/js/modules/sync.js:330
 msgid "plays"
 msgstr "Wiedergaben"
 
-#: web/static/js/modules/settings.js:729
+#: web/static/js/modules/settings.js:732
 msgid "Not yet synced: run a sync to build the local history database."
 msgstr ""
 "Noch nicht synchronisiert: starte eine Synchronisierung, um die lokale "
 "Verlaufsdatenbank aufzubauen."
 
-#: web/static/js/modules/settings.js:731
+#: web/static/js/modules/settings.js:734
 #: web/templates/partials/_panel_settings.html:493
 msgid "Clear Local History"
 msgstr "Lokalen Verlauf leeren"
 
-#: web/static/js/modules/settings.js:732
+#: web/static/js/modules/settings.js:735
 msgid ""
 "This permanently deletes all locally stored scrobbles and resets the sync"
 " watermark. The next sync will read your full listening history again. "
@@ -2581,23 +2581,23 @@ msgstr ""
 "Synchronisierungsstand zurück. Die nächste Synchronisierung liest deinen "
 "kompletten Hörverlauf erneut. Fortfahren?"
 
-#: web/static/js/modules/settings.js:735
+#: web/static/js/modules/settings.js:738
 msgid "Local history cleared"
 msgstr "Lokaler Verlauf geleert"
 
-#: web/static/js/modules/settings.js:736
+#: web/static/js/modules/settings.js:739
 msgid "Failed to clear the local history"
 msgstr "Der lokale Verlauf konnte nicht geleert werden"
 
-#: web/static/js/modules/settings.js:771
+#: web/static/js/modules/settings.js:773
 msgid "APScheduler not installed"
 msgstr "APScheduler ist nicht installiert"
 
-#: web/static/js/modules/settings.js:784
+#: web/static/js/modules/settings.js:786
 msgid "Automation Active"
 msgstr "Automatisierung aktiv"
 
-#: web/static/js/modules/settings.js:784
+#: web/static/js/modules/settings.js:786
 msgid "Automation Disabled"
 msgstr "Automatisierung deaktiviert"
 
@@ -2899,11 +2899,11 @@ msgstr "Hilfe zu %(name)s"
 msgid "More in the docs"
 msgstr "Mehr in der Doku"
 
-#: web/static/js/modules/utils.js:88
+#: web/static/js/modules/utils.js:90
 msgid "Auto-sync enabled"
 msgstr "Auto-Sync aktiviert"
 
-#: web/static/js/modules/utils.js:92
+#: web/static/js/modules/utils.js:93
 #, python-format
 msgid " • Next: %(time)s"
 msgstr " • Nächste: %(time)s"

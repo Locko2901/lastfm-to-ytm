@@ -69,35 +69,35 @@ export async function updateSystemClock() {
   }
 }
 
-export async function updateAutoSyncIndicator() {
+/** The scheduler's status (enabled, next run), or null when the server does not give it. */
+export async function fetchSchedulerStatus() {
+  try {
+    return await fetchJson("/api/scheduler/status")
+  } catch (_error) {
+    return null
+  }
+}
+
+/** The header's auto-sync indicator for the scheduler's ``status``: shown with the next run while it is on. */
+export async function showAutoSyncIndicator(status) {
   const indicator = document.getElementById("autoSyncIndicator")
   if (!indicator) return
-
-  try {
-    const response = await fetch("/api/scheduler/status")
-    if (!response.ok) {
-      indicator.classList.add("hidden")
-      return
-    }
-
-    const status = await response.json()
-
-    if (status.enabled) {
-      indicator.classList.remove("hidden")
-
-      let tooltip = _("Auto-sync enabled")
-      if (status.next_run) {
-        const nextRun = new Date(status.next_run)
-        const prefs = await getDateTimePrefs()
-        tooltip += _(" • Next: %(time)s", { time: formatDateTime(nextRun, prefs) })
-      }
-      indicator.setAttribute("data-tooltip", tooltip)
-    } else {
-      indicator.classList.add("hidden")
-    }
-  } catch (_error) {
+  if (!status?.enabled) {
     indicator.classList.add("hidden")
+    return
   }
+  indicator.classList.remove("hidden")
+  let tooltip = _("Auto-sync enabled")
+  if (status.next_run) {
+    const prefs = await getDateTimePrefs()
+    tooltip += _(" • Next: %(time)s", { time: formatDateTime(new Date(status.next_run), prefs) })
+  }
+  indicator.setAttribute("data-tooltip", tooltip)
+}
+
+export async function updateAutoSyncIndicator() {
+  if (!document.getElementById("autoSyncIndicator")) return
+  await showAutoSyncIndicator(await fetchSchedulerStatus())
 }
 
 export function formatDateTime(date, prefsOrUse24Hour = true) {

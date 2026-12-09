@@ -13,6 +13,7 @@ import {
   escapeHtml,
   fetchJson,
   fetchOk,
+  fetchSchedulerStatus,
   formatDateTime,
   getDateTimePrefs,
   insertBanner,
@@ -21,8 +22,8 @@ import {
   pollUntil,
   removeBanner,
   sendTestNotification,
+  showAutoSyncIndicator,
   showToast,
-  updateAutoSyncIndicator,
   withButtonLoading,
 } from "./utils.js"
 
@@ -155,8 +156,10 @@ export async function saveSettings(event) {
     if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
     refreshNotices()
     // A saved schedule applies at once: the header's indicator and the next run follow it.
-    updateAutoSyncIndicator()
-    loadSchedulerStatus()
+    fetchSchedulerStatus().then(status => {
+      showAutoSyncIndicator(status)
+      if (status) showSchedulerStatus(status)
+    })
 
     if (changedSettings.includes("DISPLAY_TIPS")) {
       document.body.classList.toggle("tips-hidden", !settings.DISPLAY_TIPS)
@@ -751,13 +754,12 @@ export const confirmLocalHistoryImportMerge = localHistoryData.importMerge
 export const confirmLocalHistoryImportReplace = localHistoryData.importReplace
 
 export async function loadSchedulerStatus() {
-  try {
-    const status = await fetchJson("/api/scheduler/status")
-    await updateSchedulerUI(status)
-  } catch (_error) {}
+  const status = await fetchSchedulerStatus()
+  if (status) await showSchedulerStatus(status)
 }
 
-async function updateSchedulerUI(status) {
+/** Settings' scheduler status and next run, for the scheduler's ``status``. */
+async function showSchedulerStatus(status) {
   const statusDiv = document.getElementById("schedulerStatus")
   const nextRunInfo = document.getElementById("nextRunInfo")
   const nextRunTime = document.getElementById("nextRunTime")
