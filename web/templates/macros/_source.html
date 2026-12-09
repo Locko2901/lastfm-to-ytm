@@ -1,0 +1,129 @@
+{# j2lint: disable=S7 #}
+{#
+  The listen source form, in the setup wizard and in Settings (General, Credentials and Automation).
+  Each field shows for the sources it serves (data-show-if on the picker, ``select_id``). In Settings
+  (``settings``) a field has its setting's name, explains itself in a tip and hides a saved secret.
+  Import with context: the docs links come from setting_docs.
+#}
+{% from "macros/_form.html" import auth_status, row with context %}
+
+{# A field for ``sources`` (one, or several joined by |). #}
+{% macro source_row(sources, select_id, id, label, control, hint=none, settings=false) %}
+{{ row(id, label, control, hint, setting_docs(id) if settings and hint else none, id if settings else none, select_id ~ '=' ~ sources, stacked=not settings) }}
+{% endmacro %}
+
+{# A saved secret's control in Settings: its value shows as dots. #}
+{% set masked = {'type': 'text', 'placeholder': '••••••••', 'autocomplete': 'off', 'data-secret': 'true'} %}
+
+{# The picker, and a note for the picked source. ``listenbrainz_note`` adds one for ListenBrainz too (the setup wizard's choice). #}
+{% macro source_select(select_id, hint=none, settings=false, listenbrainz_note=false) %}
+{% set sources = [('listenbrainz', 'ListenBrainz'), ('librefm', _('Libre.fm (experimental)')), ('lastfm', _('Last.fm (unsupported)'))] %}
+{% call row(select_id, _('Listen source'), sources, hint, setting_docs(select_id) if settings and hint else none, select_id if settings else none, stacked=not settings) %}
+{% if listenbrainz_note %}
+<span class="form-hint" data-show-if="{{ select_id }}=listenbrainz"
+  data-stays>{{ _('ListenBrainz is free and open. It can import an existing listening history: Connect services in its settings.') }}</span>
+{% endif %}
+<span class="form-hint" data-show-if="{{ select_id }}=librefm"
+  data-stays>{{ _('Experimental: Libre.fm often takes 5 to 30 seconds per request, so syncs are slow. Tags and similar tracks come from ListenBrainz and MusicBrainz.') }}</span>
+<span class="form-hint source-unsupported" data-show-if="{{ select_id }}=lastfm"
+  data-stays>{{ _('Unsupported: reading from Last.fm needs an API key whose owner pays for Last.fm Pro. It stays for those who have one, without fixes or help. ListenBrainz is free.') }}</span>
+{% endcall %}
+{% endmacro %}
+
+{% macro listenbrainz_user_row(select_id, id, hint=none, settings=false) %}
+{{ source_row('listenbrainz', select_id, id, _('ListenBrainz username'), {'type': 'text', 'placeholder': _('Your ListenBrainz username'), 'autocomplete': 'off'}, hint, settings) }}
+{% endmacro %}
+
+{% macro audioscrobbler_user_row(select_id, id, hint=none, settings=false) %}
+{{ source_row('librefm|lastfm', select_id, id, _('Username'), {'type': 'text', 'placeholder': _('Your username'), 'autocomplete': 'off'}, hint, settings) }}
+{% endmacro %}
+
+{% macro lastfm_key_row(select_id, id, settings=false) %}
+{% set hint %}{{ _('Get yours at') }} <a href="https://www.last.fm/api/account/create" target="_blank"
+  rel="noopener noreferrer">last.fm/api</a>{% endset %}
+{% set control = masked if settings else {'type': 'text', 'placeholder': _('Your API key'), 'autocomplete': 'off'} %}
+{{ source_row('lastfm', select_id, id, _('Last.fm API Key'), control, hint, settings) }}
+{% endmacro %}
+
+{# The Last.fm API secret, explained after a ``lead`` that fits where it shows. #}
+{% macro lastfm_secret_hint(lead) %}
+{{ lead }}
+{{ _('Last.fm shows an API account\'s shared secret only when the account is created; without it, create a new API account and use its key and secret together:') }}
+<a href="https://www.last.fm/api/account/create" target="_blank" rel="noopener noreferrer">last.fm/api/account/create</a>
+{% endmacro %}
+
+{% macro lastfm_secret_row(select_id, id, lead, settings=false) %}
+{% set control = masked if settings else {'type': 'text', 'placeholder': _('Shared secret of your API account'), 'autocomplete': 'off'} %}
+{{ source_row('lastfm', select_id, id, _('Last.fm API Secret (optional)'), control, lastfm_secret_hint(lead), settings) }}
+{% endmacro %}
+
+{# Where the ListenBrainz user token comes from, and what it is for. #}
+{% macro token_hint() %}
+{{ _('Paste your ListenBrainz user token, from') }} <a href="https://listenbrainz.org/settings/" target="_blank"
+  rel="noopener noreferrer">listenbrainz.org/settings</a>.
+{{ _('Needed for scrobbling and for the first download of your whole history, and it makes track lookups faster. It is stored in .env and never shown here.') }}
+{% endmacro %}
+
+{% macro token_input(id) %}
+<input type="password" id="{{ id }}" placeholder="{{ _('Paste your user token') }}" autocomplete="off">
+{% endmacro %}
+
+{# Connect with the user token in the field ``token_id``, for the username in ``user_id`` (ListenBrainz). #}
+{% macro token_connect_button(token_id, user_id) %}
+<button type="button" class="btn btn-secondary" data-action="scrobblerConnectToken" data-token-input="{{ token_id }}"
+  data-user-input="{{ user_id }}">{{ _('Connect') }}</button>
+{% endmacro %}
+
+{# Connect on the server's approval page, with the API secret in the field ``secret_id`` (Libre.fm, Last.fm). #}
+{% macro approval_connect_button(secret_id, icon=false) %}
+<button type="button" class="btn btn-secondary" data-action="scrobblerConnect" data-secret-input="{{ secret_id }}">
+  {% if icon %}
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+    <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+  </svg>
+  {% endif %}
+  {{ _('Connect') }} <span data-source-name></span>
+</button>
+{% endmacro %}
+
+{# Shown once connected (scrobbler.js). #}
+{% macro disconnect_button() %}
+<button type="button" class="btn btn-secondary" data-action="scrobblerDisconnect" data-scrobbler-disconnect hidden>{{ _('Disconnect') }}</button>
+{% endmacro %}
+
+{# Settings, Credentials: the user token, with Connect and Disconnect beside it and the connection below. #}
+{% macro token_row(select_id, id, user_input) %}
+{% set control %}
+<div class="auth-row">
+  {{ token_input(id) }}
+  {{ token_connect_button(id, user_input) }}
+  {{ disconnect_button() }}
+</div>
+{{ auth_status({'data-scrobbler-auth-status': ''}) }}
+{% endset %}
+{{ row(id, _('ListenBrainz user token'), control, token_hint(), 'configuration#listenbrainz-token', show_if=select_id ~ '=listenbrainz', classes='scrobbler-auth') }}
+{% endmacro %}
+
+{# Settings, Automation: whether the history scrobbler may send plays to the listen source, with what connects it (the caller's buttons). #}
+{% macro access_row(select_id, sources, hint, steps=false) %}
+{% set control %}
+<div class="auth-row">
+  {{ caller() }}
+  {{ auth_status({'data-scrobbler-auth-status': ''}) }}
+</div>
+{% if steps %}
+<div class="auth-instructions" data-scrobbler-auth-steps hidden></div>
+{% endif %}
+{% endset %}
+{{ row(none, _('Scrobbling access'), control, hint, 'scrobbler#setting-it-up', show_if=select_id ~ '=' ~ sources, classes='scrobbler-auth') }}
+{% endmacro %}
+
+{# Settings, Automation: connecting to Last.fm needs the API secret, which is set under Credentials. #}
+{% macro lastfm_secret_pointer_row(select_id) %}
+{% set control %}
+<button type="button" class="btn btn-secondary" data-action="showSettingsField" data-settings-page="general"
+  data-field="AUDIOSCROBBLER_API_SECRET">{{ _('Set it under General, Credentials') }}</button>
+{% endset %}
+{{ row(none, _('Last.fm API Secret'), control, lastfm_secret_hint(_('Connecting to Last.fm needs the shared secret of your API account.')), 'configuration#audioscrobbler-api-secret', show_if=select_id ~ '=lastfm') }}
+{% endmacro %}

@@ -22,34 +22,22 @@ from web.services.env import (
 )
 
 ROOT = Path(__file__).resolve().parent.parent
-SETTINGS_FORM = ROOT / "web" / "templates" / "partials" / "_panel_settings.html"
-MODALS = ROOT / "web" / "templates" / "partials" / "_modals.html"
 EXPLANATION = re.compile(r'<(?:span|p|div)\b[^>]*\bclass="(?:form-hint|settings-help)\b[^"]*"[^>]*>', re.S)
 
 
-def custom_playlist_dialog() -> str:
-    template = MODALS.read_text(encoding="utf-8")
-    start = template.index('id="customPlaylistModal"')
-    return template[start : template.index('<div class="modal-overlay"', start)]
-
-
-def settings_form() -> str:
-    return SETTINGS_FORM.read_text(encoding="utf-8")
-
-
-@pytest.mark.parametrize(("name", "markup", "at_least"), [("Settings", settings_form, 75), ("the playlist dialog", custom_playlist_dialog, 24)])
-def test_every_explanation_is_a_tip_or_stays_in_sight(name, markup, at_least):
-    tags = EXPLANATION.findall(markup())
+@pytest.mark.parametrize(("name", "element_id", "at_least"), [("Settings", "settingsModal", 75), ("the playlist dialog", "customPlaylistModal", 24)])
+def test_every_explanation_is_a_tip_or_stays_in_sight(rendered, name, element_id, at_least):
+    tags = EXPLANATION.findall(rendered(element_id))
     assert len(tags) >= at_least, name
     unmarked = [tag for tag in tags if "data-docs=" not in tag and "data-stays" not in tag]
     assert unmarked == [], f"{name}: mark each explanation, data-docs for a tip, data-stays for what tells the current state"
 
 
-def test_every_custom_playlist_field_the_dialog_links_has_its_anchor_in_the_docs():
-    fields = re.findall(r"playlist_docs\('([a-z_.]+)'\)", custom_playlist_dialog())
-    assert len(fields) >= 20
+def test_every_custom_playlist_field_the_dialog_links_has_its_anchor_in_the_docs(rendered):
+    anchors = re.findall(r'data-docs="tag-playlists#(playlist-[a-z0-9-]+)"', rendered("customPlaylistModal"))
+    assert len(anchors) >= 20
     docs = (ROOT / "docs" / "tag-playlists.md").read_text(encoding="utf-8")
-    assert [field for field in fields if f'id="{playlist_docs(field).split("#")[1]}"' not in docs] == []
+    assert [anchor for anchor in anchors if f'id="{anchor}"' not in docs] == []
     assert playlist_docs("filters.min_plays") == "tag-playlists#playlist-filters-min-plays"
 
 
@@ -63,10 +51,13 @@ def test_the_settings_tables_are_made_from_the_one_registry():
     assert len(BOOL_SETTINGS) == 17
 
 
-def test_every_setting_has_a_docs_page_and_the_template_names_known_settings():
-    named = re.findall(r"setting_docs\('([A-Z0-9_]+)'\)", SETTINGS_FORM.read_text(encoding="utf-8"))
+def test_every_setting_has_a_docs_page_and_the_form_names_known_settings(rendered):
+    form = rendered("settingsForm")
+    named = re.findall(r'\bname="([A-Z0-9_]+)"', form)
     assert named
     assert [key for key in named if key not in SETTINGS_DOCS] == []
+    linked = set(re.findall(r'data-docs="([a-z-]+#[a-z0-9-]+)"', form))
+    assert {setting_docs(key) for key in ("LIMIT", "RECENCY_PLAY_WEIGHT", "SCROBBLER_POLL_MINUTES")} <= linked
     assert setting_docs("RECENCY_PLAY_WEIGHT") == "configuration#recency-play-weight"
     assert docs_anchor("AUTO_SYNC_CRON") == "auto-sync-cron"
 
