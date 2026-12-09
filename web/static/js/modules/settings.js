@@ -1,6 +1,7 @@
 import { confirmDialog } from "./confirm.js"
 import { applyCustomTheme, loadCustomTheme, onParentThemeChanged, setCustomEnabled } from "./customTheme.js"
-import { refreshHistoryPanelState } from "./history.js"
+import { dbDataManager, dbSizeKb } from "./dataImport.js"
+import { historyData, refreshHistoryPanelState } from "./history.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { refreshNotices } from "./notices.js"
@@ -9,7 +10,6 @@ import { setTabVisibility } from "./tabs.js"
 import { enhanceTips } from "./tips.js"
 import { closeRichTip } from "./tooltips.js"
 import {
-  bindFileDropzone,
   escapeHtml,
   fetchJson,
   fetchOk,
@@ -19,7 +19,6 @@ import {
   invalidateSettingsCache,
   jsonRequest,
   pollUntil,
-  readJsonFile,
   removeBanner,
   sendTestNotification,
   showToast,
@@ -499,7 +498,7 @@ export function initSettings() {
   initSourceSelect()
   initHistoryDbToggle()
   initLocalHistoryToggle()
-  initLocalHistoryImportDropzone()
+  localHistoryData.bindDropzone()
   loadSchedulerStatus()
 
   const importInput = document.getElementById("customThemeImportInput")
@@ -690,7 +689,7 @@ function refreshHistoryBackfillVisibility() {
   backfillSection.style.display = checkbox.checked ? "" : "none"
   const dataMgmtGroup = document.getElementById("historyDataMgmtGroup")
   if (dataMgmtGroup) dataMgmtGroup.style.display = checkbox.checked ? "" : "none"
-  if (checkbox.checked) loadHistoryDbSize()
+  if (checkbox.checked) historyData.loadStatus()
 }
 
 function initHistoryDbToggle() {
@@ -715,130 +714,38 @@ function refreshLocalHistoryVisibility() {
   loadLocalHistoryStatus()
 }
 
-async function loadLocalHistoryStatus() {
-  const el = document.getElementById("localHistoryStatus")
-  if (!el) return
-  const checkbox = document.getElementById("USE_LOCAL_HISTORY_DB")
-  if (checkbox && !checkbox.checked) {
-    el.textContent = ""
-    return
-  }
-  try {
-    const data = await fetchJson("/api/listen-history/status")
-    if (!data.enabled) {
-      el.textContent = _("Not yet synced: run a sync to build the local history database.")
-      return
-    }
-    const kb = data.db_size_bytes != null ? (data.db_size_bytes / 1024).toFixed(1) : "?"
-    const tracks = data.total_tracks ?? 0
-    const plays = data.total_plays ?? 0
-    if (tracks === 0) {
-      el.textContent = _("Not yet synced: run a sync to build the local history database.")
-    } else {
-      el.textContent = `${tracks} ${_("unique tracks")} \u00b7 ${plays} ${_("plays")} \u00b7 ${kb} KB`
-    }
-  } catch (_e) {}
+/** The local history database's data dialog and its status line. */
+const localHistoryData = dbDataManager({
+  ids: { modal: "localHistoryDataModal", clearModal: "clearLocalHistoryModal", status: "localHistoryStatus", import: "local-history-import" },
+  exportUrl: "/api/listen-history/export",
+  importUrl: "/api/listen-history/import",
+  clearUrl: "/api/listen-history/clear",
+  statusUrl: "/api/listen-history/status",
+  counts: data => [[_("Tracks"), Array.isArray(data?.scrobbles) ? data.scrobbles.length : 0]],
+  texts: {
+    status: data =>
+      data.enabled && data.total_tracks
+        ? `${data.total_tracks} ${_("unique tracks")} \u00b7 ${data.total_plays ?? 0} ${_("plays")} \u00b7 ${dbSizeKb(data.db_size_bytes)}`
+        : _("Not yet synced: run a sync to build the local history database."),
+    imported: data => `${_("Imported:")} ${data.imported} ${_("tracks")}`,
+    cleared: _("Local history cleared"),
+    clearFailed: _("Failed to clear the local history"),
+  },
+  after: () => loadLocalHistoryStatus(),
+})
+
+/** The local history's status line, while the setting is on. */
+function loadLocalHistoryStatus() {
+  if (document.getElementById("USE_LOCAL_HISTORY_DB")?.checked === false) localHistoryData.showStatus(null)
+  else return localHistoryData.loadStatus()
 }
 
-export function clearLocalHistory() {
-  showModal("clearLocalHistoryModal")
-}
-
-export async function confirmClearLocalHistory() {
-  closeModal("clearLocalHistoryModal")
-  try {
-    await fetchOk("/api/listen-history/clear", { method: "POST" }, { fallback: _("Failed to clear the local history") })
-    showToast(_("Local history cleared"), "success")
-    loadLocalHistoryStatus()
-  } catch (e) {
-    showToast(e.message, "error")
-  }
-}
-
-export function localHistoryExport() {
-  window.location.href = "/api/listen-history/export"
-}
-
-export function showLocalHistoryDataModal() {
-  pendingLocalHistoryImportFile = null
-  const preview = document.getElementById("local-history-import-preview")
-  if (preview) preview.style.display = "none"
-  const dropzone = document.getElementById("local-history-import-dropzone")
-  if (dropzone) dropzone.classList.remove("dragover")
-  showModal("localHistoryDataModal")
-}
-
-let pendingLocalHistoryImportFile = null
-let _historyDropzoneInited = false
-
-export function initLocalHistoryImportDropzone() {
-  if (_historyDropzoneInited) return
-  const dropzone = document.getElementById("local-history-import-dropzone")
-  const fileInput = document.getElementById("local-history-import-file-input")
-  if (!dropzone || !fileInput) return
-  _historyDropzoneInited = true
-
-  bindFileDropzone(dropzone, fileInput, _previewLocalHistoryImportFile)
-}
-
-function _previewLocalHistoryImportFile(file) {
-  readJsonFile(file, data => {
-    const count = Array.isArray(data?.scrobbles) ? data.scrobbles.length : 0
-    pendingLocalHistoryImportFile = file
-    const statsEl = document.getElementById("local-history-import-stats")
-    if (statsEl) {
-      statsEl.innerHTML = `
-        <p><strong>${escapeHtml(file.name)}</strong></p>
-        <p>${_("Tracks")}: <strong>${count}</strong></p>
-      `
-    }
-    const preview = document.getElementById("local-history-import-preview")
-    if (preview) preview.style.display = ""
-  })
-}
-
-export async function confirmLocalHistoryImportMerge() {
-  await submitLocalHistoryImport("merge")
-}
-
-export async function confirmLocalHistoryImportReplace() {
-  await submitLocalHistoryImport("replace")
-}
-
-async function submitLocalHistoryImport(mode) {
-  const file = pendingLocalHistoryImportFile
-  if (!file) return
-  try {
-    const fd = new FormData()
-    fd.append("file", file)
-    fd.append("mode", mode)
-    const data = await fetchJson("/api/listen-history/import", { method: "POST", body: fd }, { fallback: _("Import failed") })
-    showToast(`${_("Imported:")} ${data.imported} ${_("tracks")}`, "success")
-    pendingLocalHistoryImportFile = null
-    const preview = document.getElementById("local-history-import-preview")
-    if (preview) preview.style.display = "none"
-    closeModal("localHistoryDataModal")
-    loadLocalHistoryStatus()
-  } catch (e) {
-    showToast(e.message, "error")
-  }
-}
-
-async function loadHistoryDbSize() {
-  const el = document.getElementById("historyDbStatus")
-  if (!el) return
-  try {
-    const data = await fetchJson("/api/history/status")
-    if (!data.enabled) {
-      el.textContent = ""
-      return
-    }
-    const kb = data.db_size_bytes != null ? (data.db_size_bytes / 1024).toFixed(1) : "?"
-    const tracks = data.total_tracks ?? 0
-    const syncs = data.total_syncs ?? 0
-    el.textContent = `${tracks} ${_("lookups")} \u00b7 ${syncs} ${_("syncs")} \u00b7 ${kb} KB`
-  } catch (_e) {}
-}
+export const clearLocalHistory = localHistoryData.clear
+export const confirmClearLocalHistory = localHistoryData.confirmClear
+export const localHistoryExport = localHistoryData.exportDump
+export const showLocalHistoryDataModal = localHistoryData.show
+export const confirmLocalHistoryImportMerge = localHistoryData.importMerge
+export const confirmLocalHistoryImportReplace = localHistoryData.importReplace
 
 export async function loadSchedulerStatus() {
   try {

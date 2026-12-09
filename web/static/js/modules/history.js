@@ -1,17 +1,14 @@
+import { dbDataManager, dbSizeKb } from "./dataImport.js"
 import { _ } from "./i18n.js"
-import { closeModal, showModal } from "./modals.js"
 import { switchTab } from "./tabs.js"
 import {
-  bindFileDropzone,
   escapeHtml,
   fetchJson,
-  fetchOk,
   formatDateTime,
   getDateTimePrefs,
   getDateTimePrefsSync,
   NA,
   orNA,
-  readJsonFile,
   refreshPanel,
   setPagination,
   setText,
@@ -41,7 +38,7 @@ export function initHistory() {
     currentSubtab = activeSubtab.dataset.historyTab
   }
 
-  initHistoryImportDropzone()
+  historyData.bindDropzone()
   const activeFilter = document.querySelector("[data-history-filter].active")
   if (activeFilter?.dataset.historyFilter) {
     trackFoundFilter = activeFilter.dataset.historyFilter
@@ -220,13 +217,7 @@ function updateBackfillSection(data) {
   const section = document.getElementById("historyBackfillSection")
   if (section) section.style.display = ""
 
-  const statusEl = document.getElementById("historyDbStatus")
-  if (statusEl) {
-    const kb = data.db_size_bytes != null ? (data.db_size_bytes / 1024).toFixed(1) : "?"
-    const tracks = data.total_tracks ?? 0
-    const syncs = data.total_syncs ?? 0
-    statusEl.textContent = `${tracks} ${_("lookups")} \u00b7 ${syncs} ${_("syncs")} \u00b7 ${kb} KB`
-  }
+  historyData.showStatus(data)
 }
 
 /** The YouTube Music side of a History track row: its link, or "Not found". */
@@ -857,21 +848,6 @@ export async function refreshHistoryPanelState() {
   await loadHistoryData()
 }
 
-export async function clearHistory() {
-  showModal("clearHistoryModal")
-}
-
-export async function confirmClearHistory() {
-  closeModal("clearHistoryModal")
-  try {
-    await fetchOk("/api/history/clear", { method: "POST" }, { fallback: _("Failed to clear history database") })
-    showToast(_("History database cleared"), "success")
-    await refreshHistoryPanelState()
-  } catch (e) {
-    showToast(e.message, "error")
-  }
-}
-
 export async function historyVacuum() {
   try {
     const data = await fetchJson("/api/history/vacuum", { method: "POST" }, { fallback: _("Vacuum failed") })
@@ -883,77 +859,39 @@ export async function historyVacuum() {
   }
 }
 
-export function historyExport() {
-  window.location.href = "/api/history/export"
-}
-
-export function showHistoryDataModal() {
-  pendingHistoryImportFile = null
-  const preview = document.getElementById("history-import-preview")
-  if (preview) preview.style.display = "none"
-  const dropzone = document.getElementById("history-import-dropzone")
-  if (dropzone) dropzone.classList.remove("dragover")
-  showModal("historyDataModal")
-}
-
-let pendingHistoryImportFile = null
-let _historyDropzoneInited = false
-
-export function initHistoryImportDropzone() {
-  if (_historyDropzoneInited) return
-  const dropzone = document.getElementById("history-import-dropzone")
-  const fileInput = document.getElementById("history-import-file-input")
-  if (!dropzone || !fileInput) return
-  _historyDropzoneInited = true
-
-  bindFileDropzone(dropzone, fileInput, _previewHistoryImportFile)
-}
-
-function _previewHistoryImportFile(file) {
-  readJsonFile(file, data => {
+/** The History database's data dialog and its status line in Settings. */
+export const historyData = dbDataManager({
+  ids: { modal: "historyDataModal", clearModal: "clearHistoryModal", status: "historyDbStatus", import: "history-import" },
+  exportUrl: "/api/history/export",
+  importUrl: "/api/history/import",
+  clearUrl: "/api/history/clear",
+  statusUrl: "/api/history/status",
+  counts: data => {
     const tables = data?.tables || {}
-    const tCount = tables.tracks?.length || 0
-    const sCount = tables.syncs?.length || 0
-    const aCount = tables.actions?.length || 0
-    pendingHistoryImportFile = file
-    const statsEl = document.getElementById("history-import-stats")
-    if (statsEl) {
-      statsEl.innerHTML = `
-        <p><strong>${escapeHtml(file.name)}</strong></p>
-        <p>${_("Tracks")}: <strong>${tCount}</strong> &middot; ${_("Syncs")}: <strong>${sCount}</strong> &middot; ${_("Actions")}: <strong>${aCount}</strong></p>
-      `
-    }
-    const preview = document.getElementById("history-import-preview")
-    if (preview) preview.style.display = ""
-  })
-}
+    return [
+      [_("Tracks"), tables.tracks?.length || 0],
+      [_("Syncs"), tables.syncs?.length || 0],
+      [_("Actions"), tables.actions?.length || 0],
+    ]
+  },
+  texts: {
+    status: data =>
+      data.enabled
+        ? `${data.total_tracks ?? 0} ${_("lookups")} \u00b7 ${data.total_syncs ?? 0} ${_("syncs")} \u00b7 ${dbSizeKb(data.db_size_bytes)}`
+        : "",
+    imported: data => `${_("Imported:")} ${data.tracks} ${_("tracks")} + ${data.syncs} ${_("syncs")} + ${data.actions} ${_("actions")}`,
+    cleared: _("History database cleared"),
+    clearFailed: _("Failed to clear history database"),
+  },
+  after: () => refreshHistoryPanelState(),
+})
 
-export async function confirmHistoryImportMerge() {
-  await submitHistoryImport("merge")
-}
-
-export async function confirmHistoryImportReplace() {
-  await submitHistoryImport("replace")
-}
-
-async function submitHistoryImport(mode) {
-  const file = pendingHistoryImportFile
-  if (!file) return
-  try {
-    const fd = new FormData()
-    fd.append("file", file)
-    fd.append("mode", mode)
-    const data = await fetchJson("/api/history/import", { method: "POST", body: fd }, { fallback: _("Import failed") })
-    showToast(`${_("Imported:")} ${data.tracks} ${_("tracks")} + ${data.syncs} ${_("syncs")} + ${data.actions} ${_("actions")}`, "success")
-    pendingHistoryImportFile = null
-    const preview = document.getElementById("history-import-preview")
-    if (preview) preview.style.display = "none"
-    closeModal("historyDataModal")
-    await refreshHistoryPanelState()
-  } catch (e) {
-    showToast(e.message, "error")
-  }
-}
+export const clearHistory = historyData.clear
+export const confirmClearHistory = historyData.confirmClear
+export const historyExport = historyData.exportDump
+export const showHistoryDataModal = historyData.show
+export const confirmHistoryImportMerge = historyData.importMerge
+export const confirmHistoryImportReplace = historyData.importReplace
 
 function sourceBadge(source) {
   const map = { search: "search", cache: "cached", override: "override", cache_backfill: "muted", override_backfill: "muted" }
