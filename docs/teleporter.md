@@ -68,6 +68,6 @@ Binary format (v1):
     4. Re-derive the 256-bit key from password + salt (Argon2id params from header)
     5. Decrypt with AES-256-GCM, verifying the full header as AAD
         - Detects wrong password, tampered ciphertext, or modified KDF params
-    6. Validate and restore each config file atomically (temp file + rename)
+    6. Validate and restore each config file atomically (temp file + rename, in place where Docker mounts it as a single file); `.env` is always rewritten in place and left readable by its owner only
 
 The magic bytes (`TPRT`) identify the file format before any crypto work begins. The full header (magic + KDF params) is authenticated via GCM's AAD mechanism: any modification to the version byte or KDF parameters (e.g. downgrading memory cost) causes decryption to fail. The password is never stored; it exists only in memory during key derivation.

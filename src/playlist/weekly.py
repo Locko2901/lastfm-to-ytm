@@ -157,15 +157,15 @@ def compute_weekly_name(settings: Settings) -> str | None:
     Pure helper (no API calls) used by the dry-run preview to name the weekly
     snapshot the same way ``update_weekly_playlist`` would.
     """
-    if not bool(getattr(settings, "weekly_enabled", True)):
+    if not settings.weekly_enabled:
         return None
 
-    base_prefix = getattr(settings, "weekly_playlist_prefix", None)
+    base_prefix = settings.weekly_playlist_prefix
     if not base_prefix:
         base_prefix = _derive_weekly_prefix(settings.playlist_name)
 
-    tz = _tz_from_name(str(getattr(settings, "weekly_timezone", "UTC")))
-    week_start = _parse_week_start(str(getattr(settings, "weekly_week_start", "MON")))
+    tz = _tz_from_name(settings.weekly_timezone)
+    week_start = _parse_week_start(settings.weekly_week_start)
     sow = _start_of_week(datetime.now(tz), week_start)
     return _weekly_playlist_name(base_prefix, sow.date())
 
@@ -182,18 +182,18 @@ def update_weekly_playlist(
     cache: PlaylistCache | None = None,
 ) -> str | None:
     """Create or update the weekly playlist snapshot."""
-    weekly_enabled = bool(getattr(settings, "weekly_enabled", True))
+    weekly_enabled = settings.weekly_enabled
     if not weekly_enabled:
         log.info("Weekly playlist is disabled")
         return None
 
-    base_prefix = getattr(settings, "weekly_playlist_prefix", None)
+    base_prefix = settings.weekly_playlist_prefix
     if not base_prefix:
         base_prefix = _derive_weekly_prefix(settings.playlist_name)
 
-    tz_name = str(getattr(settings, "weekly_timezone", "UTC"))
+    tz_name = settings.weekly_timezone
     tz = _tz_from_name(tz_name)
-    week_start_label = str(getattr(settings, "weekly_week_start", "MON"))
+    week_start_label = settings.weekly_week_start
     week_start = _parse_week_start(week_start_label)
 
     now = datetime.now(tz)
@@ -201,7 +201,7 @@ def update_weekly_playlist(
     weekly_name = _weekly_playlist_name(base_prefix, sow.date())
     weekly_role = f"weekly:{sow.date().isoformat()}"
 
-    weekly_privacy = getattr(settings, "weekly_privacy_status", None) or settings.privacy_status
+    weekly_privacy = settings.weekly_privacy_status or settings.privacy_status
 
     weekly_desc = _build_weekly_desc(
         base_desc=base_desc,
@@ -247,14 +247,14 @@ def update_weekly_playlist(
                 weekly_desc,
                 weekly_privacy,
                 valid_video_ids,
-                max_retries=int(getattr(settings, "api_max_retries", 3)),
+                max_retries=settings.api_max_retries,
             )
             log.info("Weekly playlist created and populated")
         except Exception as e:
             log.error("Weekly create failed: %s", e)
             weekly_id = None
 
-    keep_weeks = int(getattr(settings, "weekly_keep_weeks", 2))
+    keep_weeks = settings.weekly_keep_weeks
     try:
         to_prune = _prune_old_weeklies(ytm, base_prefix, keep_weeks)
         for title, pid in to_prune:

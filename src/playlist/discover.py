@@ -48,7 +48,7 @@ def classify_playlist(
     """
     title = (title or "").strip()
     desc = description or ""
-    base_prefix = getattr(settings, "weekly_playlist_prefix", None) or _derive_weekly_prefix(settings.playlist_name)
+    base_prefix = settings.weekly_playlist_prefix or _derive_weekly_prefix(settings.playlist_name)
 
     if title == settings.playlist_name:
         return "main", True, 1.0

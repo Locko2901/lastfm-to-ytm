@@ -7,6 +7,8 @@
 
 **CLI**: Copy `.env.example` to `.env` and edit it. The example file has inline comments for every setting.
 
+`.env` is read the way python-dotenv reads it: a `#` with a space before it starts a comment (`LIMIT=100 # max tracks`), a `#` glued to text is part of the value (`ACCENT=#ff0000`), and a value that holds ` #` goes in quotes (`PLAYLIST_NAME="Mix # 1"`). The Settings modal adds the quotes itself when a value needs them.
+
 ---
 
 ## Quick reference: the settings you'll actually touch
@@ -38,7 +40,7 @@ When you update to a newer version, new settings may be added to `.env.example` 
 - Missing keys are inserted in their correct position with the project's optimized defaults.
 - Inline comments are refreshed to match the current template.
 - Any custom keys not in the template are kept at the bottom under a preserved section.
-- A timestamped backup (`runtime/backups/.env.bak-YYYYMMDD-HHMMSS`) of your previous `.env` is always created first.
+- A timestamped backup (`runtime/backups/.env.bak-YYYYMMDD-HHMMSS`, the time in UTC) of your previous `.env` is always created first, readable only by you. Where `runtime/backups/` can't be written, the backup goes next to `.env`.
 
 Imported defaults take effect after the next restart, so a restart banner follows the import.
 
@@ -244,7 +246,6 @@ explicitly only if you need a file in a non-default location.
     | `TAG_CACHE_FILE` | `runtime/.tag_cache.json` | Path to tag cache file |
     | `TAG_CACHE_TTL_DAYS` | `90` | Days before cached tags expire |
     | `TAG_MIN_COUNT` | `10` | Minimum share of the top tag's votes, in percent, for a tag to count (MusicBrainz tags have few votes each, so this is relative). See [where tags come from](tag-playlists.md#where-tags-come-from) |
-    | `TAG_SLEEP_BETWEEN` | `0.25` | No longer used: tag lookups follow ListenBrainz's and MusicBrainz's own rate limits |
     | `TAG_OVERRIDES_FILE` | `config/tag_overrides.json` | Manual tag overrides file |
 
     See [Custom Playlists](tag-playlists.md) for the JSON schema and examples.

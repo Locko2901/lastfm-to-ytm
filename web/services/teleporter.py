@@ -13,7 +13,22 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from src.config import CACHE_DIR, CONFIG_DIR, RUNTIME_DIR
+from src.config import (
+    CACHE_DIR,
+    CONFIG_DIR,
+    CUSTOM_PLAYLISTS_NAME,
+    EXPORT_FORMATS_NAME,
+    HISTORY_DB_NAME,
+    LISTEN_HISTORY_DB_NAME,
+    PLAYLIST_CACHE_NAME,
+    RUNTIME_DIR,
+    SEARCH_CACHE_NAME,
+    SEARCH_OVERRIDES_NAME,
+    TAG_CACHE_NAME,
+    TAG_OVERRIDES_NAME,
+    THEME_OVERRIDES_NAME,
+)
+from src.envfile import write_env
 
 from .data import get_history_db, get_local_scrobble_db, load_settings, reset_history_db, reset_local_scrobble_db
 from .env import BROWSER_JSON_FILE, ENV_FILE
@@ -50,17 +65,17 @@ _NONCE_LEN = 12  # AES-GCM standard nonce
 _CONFIG_FILES: list[tuple[str, Path]] = [
     ("env", ENV_FILE),
     ("browser_json", BROWSER_JSON_FILE),
-    ("search_overrides", CONFIG_DIR / "search_overrides.json"),
-    ("tag_overrides", CONFIG_DIR / "tag_overrides.json"),
-    ("custom_playlists", CONFIG_DIR / "custom_playlists.json"),
-    ("export_formats", CONFIG_DIR / "export_formats.json"),
+    ("search_overrides", CONFIG_DIR / SEARCH_OVERRIDES_NAME),
+    ("tag_overrides", CONFIG_DIR / TAG_OVERRIDES_NAME),
+    ("custom_playlists", CONFIG_DIR / CUSTOM_PLAYLISTS_NAME),
+    ("export_formats", CONFIG_DIR / EXPORT_FORMATS_NAME),
 ]
 
 _CACHE_FILES: dict[str, Path] = {
-    "search_cache": CACHE_DIR / ".search_cache.json",
-    "tag_cache": CACHE_DIR / ".tag_cache.json",
-    "playlist_cache": CACHE_DIR / ".playlist_cache.json",
-    "theme_overrides": CACHE_DIR / ".theme_overrides.json",
+    "search_cache": CACHE_DIR / SEARCH_CACHE_NAME,
+    "tag_cache": CACHE_DIR / TAG_CACHE_NAME,
+    "playlist_cache": CACHE_DIR / PLAYLIST_CACHE_NAME,
+    "theme_overrides": CACHE_DIR / THEME_OVERRIDES_NAME,
 }
 
 
@@ -222,10 +237,10 @@ def export_config(password: str, *, cache_keys: list[str] | None = None) -> byte
 
 
 def _write_restored_file(path: Path, content: str) -> None:
-    """Write ``content`` to ``path``, atomically where the mount allows it.
+    """Write ``content`` to ``path``, atomically where the mount allows it (``.env`` goes through ``write_env`` instead).
 
-    Docker bind-mounts ``.env`` and ``browser.json`` as single files, and a
-    rename onto a mount point fails (EBUSY), so those are rewritten in place.
+    Docker bind-mounts ``browser.json`` as a single file, and a rename onto a
+    mount point fails (EBUSY), so it is rewritten in place.
     So are files in a folder the app may not write: Docker's ``/app``, which
     holds those mounts, belongs to the image's build-time user, not the host
     user the entrypoint switches to.
@@ -294,7 +309,10 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
         path.parent.mkdir(parents=True, exist_ok=True)
 
         try:
-            _write_restored_file(path, content)
+            if key == "env":
+                write_env(path, content)
+            else:
+                _write_restored_file(path, content)
             restored.append(key)
         except OSError:
             logger.error("Teleporter: failed to write %s", path)
@@ -342,16 +360,16 @@ def preview_config(data: bytes, password: str) -> dict[str, Any]:
     file_labels = {
         "env": ".env",
         "browser_json": "browser.json",
-        "search_overrides": "search_overrides.json",
-        "tag_overrides": "tag_overrides.json",
-        "custom_playlists": "custom_playlists.json",
-        "export_formats": "export_formats.json",
-        "search_cache": "search_cache.json",
-        "tag_cache": "tag_cache.json",
-        "playlist_cache": "playlist_cache.json",
-        "theme_overrides": "theme_overrides.json",
-        "history_db": "history.db",
-        "listen_history_db": "listen_history.db",
+        "search_overrides": SEARCH_OVERRIDES_NAME,
+        "tag_overrides": TAG_OVERRIDES_NAME,
+        "custom_playlists": CUSTOM_PLAYLISTS_NAME,
+        "export_formats": EXPORT_FORMATS_NAME,
+        "search_cache": SEARCH_CACHE_NAME.lstrip("."),
+        "tag_cache": TAG_CACHE_NAME.lstrip("."),
+        "playlist_cache": PLAYLIST_CACHE_NAME.lstrip("."),
+        "theme_overrides": THEME_OVERRIDES_NAME.lstrip("."),
+        "history_db": HISTORY_DB_NAME,
+        "listen_history_db": LISTEN_HISTORY_DB_NAME,
     }
 
     included = []
