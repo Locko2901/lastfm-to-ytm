@@ -1,6 +1,6 @@
 /** The dashboard's standing notices (rendered by the server): a dismissal holds for the notice's data-dismiss-days. */
 
-import { storageGet, storageSet } from "./utils.js"
+import { refreshPanel, storageGet, storageSet } from "./utils.js"
 
 const STORAGE_PREFIX = "notice-dismissed:"
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -26,14 +26,6 @@ export function dismissNotice(el) {
 
 /** Render the notices again (after a save), so they follow the saved settings without a reload; a dismissal still holds. */
 export async function refreshNotices() {
-  const container = document.getElementById("standingNotices")
-  if (!container) return
-  try {
-    const response = await fetch("/api/panel/notices")
-    if (!response.ok) return
-    container.innerHTML = await response.text()
-    initNotices()
-  } catch (_error) {
-    // The notices stay as they are until the next load.
-  }
+  // When it fails, the notices stay as they are until the next load.
+  if (await refreshPanel("notices", { into: "standingNotices" })) initNotices()
 }

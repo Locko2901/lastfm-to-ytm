@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 10:40+0100\n"
+"POT-Creation-Date: 2026-12-09 10:44+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -2441,7 +2441,7 @@ msgid "Automation Disabled"
 msgstr ""
 
 #: web/static/js/modules/setup.js:90 web/static/js/modules/setup.js:104
-#: web/static/js/modules/utils.js:916 web/templates/partials/_modals.html:116
+#: web/static/js/modules/utils.js:925 web/templates/partials/_modals.html:116
 msgid "Next"
 msgstr ""
 
@@ -2772,15 +2772,15 @@ msgstr ""
 msgid "Invalid JSON file"
 msgstr ""
 
-#: web/static/js/modules/utils.js:892
+#: web/static/js/modules/utils.js:901
 msgid "n/a"
 msgstr ""
 
-#: web/static/js/modules/utils.js:915
+#: web/static/js/modules/utils.js:924
 msgid "Previous"
 msgstr ""
 
-#: web/static/js/modules/utils.js:921
+#: web/static/js/modules/utils.js:930
 msgid "total"
 msgstr ""
 

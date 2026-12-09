@@ -690,12 +690,21 @@ export function showToast(message, type = "success") {
   }, 4000)
 }
 
-export async function refreshPanel(panelName) {
+/**
+ * Render the panel ``panelName`` again from the server. It replaces the tab panel ``#panel-<name>``,
+ * keeping whether it shows, the search typed and the filter chip picked; with ``into``, it fills the
+ * element with that id instead. Returns whether it did.
+ */
+export async function refreshPanel(panelName, { into } = {}) {
+  const container = into ? document.getElementById(into) : null
+  if (into && !container) return false
   try {
-    const response = await fetch(`/api/panel/${panelName}`)
-    if (!response.ok) return false
-
+    const response = await fetchOk(`/api/panel/${panelName}`)
     const html = await response.text()
+    if (container) {
+      container.innerHTML = html
+      return true
+    }
     const panel = document.getElementById(`panel-${panelName}`)
     if (panel) {
       const searchInput = panel.querySelector('input[type="search"], input[id$="Search"]')
