@@ -593,52 +593,6 @@
   color: var(--text-primary);
 }
 
-.radio-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-}
-
-.radio-label {
-  display: flex;
-  align-items: flex-start;
-  gap: 0.625rem;
-  padding: 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  cursor: pointer;
-  transition:
-    border-color 0.15s,
-    background 0.15s;
-}
-
-.radio-label:hover {
-  border-color: var(--accent);
-  background: var(--bg-hover);
-}
-
-.radio-label input[type="radio"] {
-  margin-top: 0.25rem;
-  accent-color: var(--accent);
-  flex-shrink: 0;
-}
-
-.radio-text {
-  display: flex;
-  flex-direction: column;
-  gap: 0.125rem;
-}
-
-.radio-text strong {
-  font-size: 0.875rem;
-  color: var(--text-primary);
-}
-
-.radio-text small {
-  font-size: 0.75rem;
-  color: var(--text-muted);
-}
-
 .filter-bar {
   display: flex;
   gap: 0.75rem;
@@ -1383,15 +1337,6 @@ body.tips-hidden .panel-description {
   color: var(--text-muted);
   font-size: 0.75rem;
   margin-top: 0.375rem;
-}
-
-.management-info .video-link {
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.management-info .video-link:hover {
-  text-decoration: underline;
 }
 
 /* ── History panel ── */

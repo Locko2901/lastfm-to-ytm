@@ -101,13 +101,6 @@
   color: var(--text-muted);
 }
 
-.clock-label {
-  color: var(--text-muted);
-  font-size: 0.6875rem;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
-}
-
 .auto-sync-indicator {
   display: flex;
   align-items: center;
@@ -314,11 +307,6 @@
 .header-actions .btn.syncing {
   background: var(--accent);
   pointer-events: auto;
-}
-
-.sync-spinner {
-  display: inline-flex;
-  animation: spin 1s linear infinite;
 }
 
 .container {

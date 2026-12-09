@@ -334,11 +334,11 @@
                 <div class="settings-grid">
                   {{ switch_row('AUTO_SYNC_ENABLED', _('Enable automated sync'), _('Automatically run sync at scheduled intervals')) }}
                   {{ switch_row('AUTO_TAG_SYNC_ENABLED', _('Include custom playlists'), _('Also sync custom tag & artist playlists after each scheduled run')) }}
-                  {{ setting_row('AUTO_TAG_SYNC_FREQUENCY', _('Custom sync frequency'), {'type': 'number', 'min': '1', 'max': '100', 'placeholder': '1', 'value': '1'}, _('Run custom playlist sync every N main syncs (1 = every time, 3 = every 3rd sync)'), show_if='AUTO_TAG_SYNC_ENABLED', group_id='tagSyncFrequencyGroup') }}
+                  {{ setting_row('AUTO_TAG_SYNC_FREQUENCY', _('Custom sync frequency'), {'type': 'number', 'min': '1', 'max': '100', 'placeholder': '1', 'value': '1'}, _('Run custom playlist sync every N main syncs (1 = every time, 3 = every 3rd sync)'), show_if='AUTO_TAG_SYNC_ENABLED') }}
                   {{ setting_row('AUTO_SYNC_TYPE', _('Schedule Type'), [('interval', _('Interval (every N hours)')), ('cron', _('Cron Expression'))], show_if='AUTO_SYNC_ENABLED') }}
-                  {{ setting_row('AUTO_SYNC_INTERVAL_HOURS', _('Interval (hours)'), {'type': 'text', 'inputmode': 'decimal', 'placeholder': '6'}, _('How often to sync (e.g., 6 = every 6 hours)'), show_if='AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=interval', group_id='intervalHoursGroup', classes='auto-sync-interval') }}
-                  {{ setting_row('AUTO_SYNC_START_TIME', _('Starting at (optional)'), {'type': 'time', 'placeholder': '00:00'}, _('Anchor time for intervals (e.g., 00:00 → 0, 6, 12, 18h)'), show_if='AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=interval', group_id='startTimeGroup', classes='auto-sync-interval') }}
-                  {{ setting_row('AUTO_SYNC_CRON', _('Cron Expression'), {'type': 'text', 'placeholder': '0 */6 * * *'}, _('Standard cron format: minute hour day month weekday (server time)'), show_if='AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=cron', group_id='cronExpressionGroup', classes='auto-sync-cron') }}
+                  {{ setting_row('AUTO_SYNC_INTERVAL_HOURS', _('Interval (hours)'), {'type': 'text', 'inputmode': 'decimal', 'placeholder': '6'}, _('How often to sync (e.g., 6 = every 6 hours)'), show_if='AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=interval') }}
+                  {{ setting_row('AUTO_SYNC_START_TIME', _('Starting at (optional)'), {'type': 'time', 'placeholder': '00:00'}, _('Anchor time for intervals (e.g., 00:00 → 0, 6, 12, 18h)'), show_if='AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=interval') }}
+                  {{ setting_row('AUTO_SYNC_CRON', _('Cron Expression'), {'type': 'text', 'placeholder': '0 */6 * * *'}, _('Standard cron format: minute hour day month weekday (server time)'), show_if='AUTO_SYNC_ENABLED AUTO_SYNC_TYPE=cron') }}
                 </div>
                 <div id="nextRunInfo" class="scheduler-next-run" style="display: none;">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"

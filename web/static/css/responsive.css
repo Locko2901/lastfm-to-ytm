@@ -240,10 +240,6 @@
     display: none;
   }
 
-  .track-album {
-    display: none;
-  }
-
   .track-info {
     flex-direction: row;
     flex-wrap: wrap;
@@ -504,38 +500,6 @@
   .auth-modal-overlay,
   .setup-modal-overlay {
     padding: 0.5rem;
-  }
-
-  .auth-steps {
-    gap: 0.625rem;
-  }
-
-  .auth-step {
-    gap: 0.625rem;
-  }
-
-  .auth-step-num {
-    width: 22px;
-    height: 22px;
-    font-size: 0.6875rem;
-  }
-
-  .auth-step-title {
-    font-size: 0.8125rem;
-  }
-
-  .auth-step-desc {
-    font-size: 0.75rem;
-  }
-
-  .auth-input-container {
-    flex-direction: column;
-    gap: 0.5rem;
-  }
-
-  .auth-input-container .btn {
-    width: 100%;
-    justify-content: center;
   }
 
   .setup-steps {
