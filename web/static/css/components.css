@@ -20,10 +20,6 @@
   cursor: not-allowed;
 }
 
-.btn[hidden] {
-  display: none;
-}
-
 .btn-primary,
 .btn-success {
   background: var(--accent);
@@ -831,10 +827,6 @@
   pointer-events: none;
 }
 
-.notif-badge.hidden {
-  display: none;
-}
-
 .notif-panel {
   position: absolute;
   top: calc(100% + 0.5rem);
@@ -849,10 +841,6 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
-}
-
-.notif-panel.hidden {
-  display: none;
 }
 
 .notif-header {
@@ -905,10 +893,6 @@
 .notif-clear-btn:hover {
   background: var(--bg-card-hover);
   color: var(--text-secondary);
-}
-
-.notif-clear-btn.hidden {
-  display: none;
 }
 
 .notif-list {
@@ -1006,10 +990,6 @@
   text-align: center;
   color: var(--text-muted);
   font-size: 0.8125rem;
-}
-
-.notif-empty.hidden {
-  display: none;
 }
 
 .empty-state {
@@ -1610,10 +1590,6 @@ body.tips-hidden .panel-description {
   border-left: 1px solid rgba(var(--accent-rgb), 0.35);
   color: var(--accent);
   font-weight: 600;
-}
-
-.version-pill-update[hidden] {
-  display: none;
 }
 
 .version-pill-icon {

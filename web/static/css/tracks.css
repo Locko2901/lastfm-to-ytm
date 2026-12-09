@@ -202,10 +202,6 @@
   margin-bottom: 0.75rem;
 }
 
-.playlist-graph[hidden] {
-  display: none;
-}
-
 .playlist-graph-svg {
   display: block;
   width: 100%;
@@ -272,10 +268,6 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
-}
-
-.export-options[hidden] {
-  display: none;
 }
 
 .export-options a {

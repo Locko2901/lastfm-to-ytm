@@ -72,10 +72,6 @@
   gap: 1rem;
 }
 
-.cache-admin-panel[hidden] {
-  display: none;
-}
-
 .cache-admin-warning {
   display: flex;
   gap: 0.625rem;
