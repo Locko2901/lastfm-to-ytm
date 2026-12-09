@@ -80,5 +80,5 @@ HISTORY_RETENTION_DAYS=0               # Auto-delete syncs & actions older than 
 |----------|---------|-------------|
 | <span id="history-db-enabled"></span>`HISTORY_DB_ENABLED` | `false` | Track all songs, syncs, and actions in a local SQLite DB |
 | `HISTORY_DB_FILE` | `runtime/history.db` | Path to the history database file |
-| <span id="history-max-size-mb"></span>`HISTORY_MAX_SIZE_MB` | `0` | Auto-prune oldest records when the file exceeds this size (`0` = unlimited) |
-| <span id="history-retention-days"></span>`HISTORY_RETENTION_DAYS` | `0` | After each sync, delete `syncs` &amp; `actions` rows older than N days (`0` = keep forever). `tracks` are always retained. |
+| <span id="history-max-size-mb"></span>`HISTORY_MAX_SIZE_MB` | `0` | Auto-prune oldest records when the file exceeds this size (`0` = unlimited). When it prunes, the oldest `syncs`/`actions` rows are deleted, so the History tab loses its earliest data (older trends and past syncs disappear). |
+| <span id="history-retention-days"></span>`HISTORY_RETENTION_DAYS` | `0` | After each sync, delete `syncs` &amp; `actions` rows older than N days (`0` = keep forever). `tracks` are always retained. Lowering it keeps the History tab focused on recent activity but trims long-term trend charts. |

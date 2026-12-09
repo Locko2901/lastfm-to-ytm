@@ -39,7 +39,6 @@ Prefer [uv](https://docs.astral.sh/uv/)? Use `uv pip install -e ".[dev,web]"` (a
 │   └── ytm/            # YouTube Music API wrapper
 ├── web/                # Web dashboard of scrobble-sync
 │   ├── app.py          # Flask web dashboard application
-│   ├── run_log.py      # Run log utilities for saving last run's mappings
 │   ├── i18n/           # Internationalization helpers - Babel extractors and translation utilities
 │   ├── routes/         # Web dashboard route blueprints
 │   ├── services/       # Web dashboard services
@@ -54,7 +53,7 @@ Prefer [uv](https://docs.astral.sh/uv/)? Use `uv pip install -e ".[dev,web]"` (a
 <!-- END STRUCTURE TREE -->
 
 !!! note "This tree is auto-generated"
-    The structure above is produced by [`scripts/gen_structure.py`](https://github.com/Locko2901/scrobble-sync/blob/main/scripts/gen_structure.py) and refreshed automatically by [`./precommit.sh`](https://github.com/Locko2901/scrobble-sync/blob/main/precommit.sh), don't edit it by hand (changes between the `STRUCTURE TREE` markers are overwritten). It walks the repo and pulls each entry's description from the **first line of that module/package docstring**, so the way to update a comment is to edit the docstring. Non-Python directories (e.g. `templates/`, `static/`) get their blurb from a small `DIR_DESCRIPTIONS` map in the script. Run `python scripts/gen_structure.py` to regenerate, or `--check` to fail if it's stale.
+    The structure above is produced by [`scripts/gen_structure.py`](https://github.com/Locko2901/scrobble-sync/blob/main/scripts/gen_structure.py) and refreshed automatically by [`./precommit.sh`](https://github.com/Locko2901/scrobble-sync/blob/main/precommit.sh), don't edit it by hand (changes between the `STRUCTURE TREE` markers are overwritten). It walks the repo and pulls each entry's description from the **first line of that module/package docstring**, so the way to update a comment is to edit the docstring. Non-Python directories (e.g. `templates/`, `static/`) get their blurb from a small `DIR_DESCRIPTIONS` map in the script. Gitignored directories the app creates (`runtime/`) come from a fixed list in the script, so a fresh clone and a used checkout give the same tree. Run `python scripts/gen_structure.py` to regenerate, or `--check` to fail if it's stale.
 
 ---
 

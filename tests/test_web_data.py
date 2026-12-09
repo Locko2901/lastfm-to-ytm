@@ -423,10 +423,10 @@ def test_render_export_custom_default_template():
 def test_render_export_custom_all_placeholders():
     from web.services.export import render_export
 
-    template = "{index}/{count}: {artist} — {title} [{yt_title}] {video_id} {url} @{playlist}"
+    template = "{index}/{count}: {artist} · {title} [{yt_title}] {video_id} {url} @{playlist}"
     body, _mimetype, _ext = render_export("My List", _export_tracks(), "custom", template)
     lines = body.strip().splitlines()
-    assert lines[0] == ("1/2: Boards of Canada — Roygbiv [Roygbiv (Official)] vidROYGBIV01 https://music.youtube.com/watch?v=vidROYGBIV01 @My List")
+    assert lines[0] == ("1/2: Boards of Canada · Roygbiv [Roygbiv (Official)] vidROYGBIV01 https://music.youtube.com/watch?v=vidROYGBIV01 @My List")
     assert "[Xtal]" in lines[1]
 
 

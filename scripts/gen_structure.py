@@ -27,6 +27,10 @@ END = "<!-- END STRUCTURE TREE -->"
 NAME_WIDTH = 24  # column where the "# description" comment starts
 
 EXCLUDE_DIRS = {"build", "site", "dist", "scripts", "tests", "node_modules", "__pycache__"}
+# Gitignored directories in the project root that exist only once the app (or a tool) has run there.
+# The tree takes them from here, never from the disk, so a fresh clone and a used checkout give the
+# same tree: True lists the directory, False leaves it out.
+GITIGNORED_ROOT_DIRS = {"runtime": True, "cache": False, "htmlcov": False}
 
 # Non-Python directories have no docstring to read
 DIR_DESCRIPTIONS = {
@@ -58,6 +62,13 @@ def keep_dir(path: Path) -> bool:
     """Whether a subdirectory should appear in the tree."""
     name = path.name
     return path.is_dir() and name not in EXCLUDE_DIRS and not name.startswith(".") and not name.endswith(".egg-info")
+
+
+def root_dirs() -> list[Path]:
+    """Directories of the project root worth showing, the gitignored ones from ``GITIGNORED_ROOT_DIRS``."""
+    found = [p for p in ROOT.iterdir() if keep_dir(p) and p.name not in GITIGNORED_ROOT_DIRS]
+    listed = [ROOT / name for name, shown in GITIGNORED_ROOT_DIRS.items() if shown]
+    return sorted(found + listed, key=lambda p: (not is_package(p), p.name))
 
 
 def py_modules(path: Path) -> list[Path]:
@@ -93,7 +104,7 @@ def leaf(path: Path) -> Node:
 def build_tree() -> list[Node]:
     """Discover the tree: root modules, then dirs (packages expanded one level)."""
     nodes = [leaf(f) for f in py_modules(ROOT)]
-    for directory in child_dirs(ROOT):
+    for directory in root_dirs():
         children: list[Node] = []
         if is_package(directory):
             children = [leaf(f) for f in py_modules(directory)] + [leaf(sub) for sub in child_dirs(directory)]

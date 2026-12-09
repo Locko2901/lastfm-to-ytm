@@ -14,7 +14,7 @@ This applies equally to Docker (prebuilt and local-build) and standalone CLI ins
 
 | How you start the app | You get **stable** when&hellip; | You get **dev** when&hellip; |
 |---|---|---|
-| Prebuilt Docker (`./run-docker.sh --pull[=TAG]`) | `--pull`, `--pull=latest`, or `--pull=vX.Y.Z` | `--pull=dev` or `--pull=main` |
+| Prebuilt Docker (`./run-docker.sh --pull[=TAG]`) | `--pull`, `--pull=latest`, or `--pull=vX.Y.Z` | `--pull=dev` |
 | Local Docker build (`./run-docker.sh` after `git clone`) | You ran `git checkout vX.Y.Z` (a specific release) | Anything else, including a fresh `git clone` that lands on `main` |
 | Standalone Python (`python run.py`) | You ran `git checkout vX.Y.Z` | Anything else |
 | [Compose template](compose.md) (Portainer / Unraid) | `YTMT_CHANNEL=stable` (the default) | `YTMT_CHANNEL=dev` |

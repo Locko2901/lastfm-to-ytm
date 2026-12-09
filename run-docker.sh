@@ -98,7 +98,7 @@ for arg in "$@"; do
             echo "  --pull, -p       Use the prebuilt image from GHCR instead of building locally"
             echo "                   (--pull=TAG to pin a specific tag, default: latest)"
             echo "  --channel=CH     Force update channel for the version pill (stable|dev)"
-            echo "                   Sticky: only needed once to switch channels"
+            echo "                   for this run only"
             echo "  --help, -h       Show this help message"
             echo
             echo "Environment variables:"

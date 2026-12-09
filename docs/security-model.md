@@ -219,7 +219,7 @@ The only place the app encrypts anything at rest. See
 - **Nonce:** 12 random bytes per export; **salt:** 16 random bytes.
 - **Format:** `TPRT` magic header + version + metadata + ciphertext.
 - **Password policy:** minimum 8 characters, enforced server-side.
-- **Dependencies:** `cryptography>=41`, `argon2-cffi>=23.1`.
+- **Dependencies:** `cryptography` and `argon2-cffi`, at the versions the `web` extra in `pyproject.toml` pins.
 
 A bundle can include `.env`, `browser.json`, all `config/*.json` overrides, and
 (optionally) any chosen cache files. **The bundle contains your listen source

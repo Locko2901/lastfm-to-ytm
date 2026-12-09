@@ -128,7 +128,7 @@ Updated from 2.x? The first start renames the old settings for you; see [Migrati
 | <span id="recency-velocity-weight"></span>`RECENCY_VELOCITY_WEIGHT` | `0.0` | Blend in a *trending* signal based on plays-per-day (how tightly a track's plays cluster in time). `0.0` = off. Raise it to favor tracks you're bingeing right now over ones played the same number of times spread across months. |
 | <span id="recency-session-weighting"></span>`RECENCY_SESSION_WEIGHTING` | `false` | Give extra weight to plays made during your preferred listening hours over background/late-night listens. Only applies when scoring from the fetched window of listens; it's a no-op with `USE_LOCAL_HISTORY_DB` (which keeps no per-listen timestamps). |
 | <span id="recency-session-hours"></span>`RECENCY_SESSION_HOURS` | `9-23` | Preferred listening window as `START-END` in 24-hour local time. Half-open `[start, end)` and may wrap past midnight (e.g. `22-4`). Used only when session weighting is on. |
-| <span id="recency-session-timezone"></span>`RECENCY_SESSION_TIMEZONE` | *(TIMEZONE)* | IANA timezone for the session window (e.g. `America/New_York`). Blank inherits the general `TIMEZONE` (which itself defaults to `UTC`). |
+| <span id="recency-session-timezone"></span>`RECENCY_SESSION_TIMEZONE` | *(WEEKLY_TIMEZONE)* | IANA timezone for the session window (e.g. `America/New_York`). Blank inherits `WEEKLY_TIMEZONE`, and when that is blank too, the general `TIMEZONE` (which itself defaults to `UTC`). |
 
 ### Weekly Playlists
 
@@ -205,9 +205,10 @@ tag, and playlist caches, run logs, and notification queue) lives under
 | `RUNTIME_DIR` | `runtime/` | Directory for all persistent runtime state. Overrides the per-file paths' base directory. |
 | `CACHE_DIR` | *(unset)* | Deprecated alias for `RUNTIME_DIR`. Still honoured for backward compatibility. |
 
-The individual path variables (`HISTORY_DB_FILE`, `CACHE_SEARCH_FILE`, etc.)
-listed in the sections below default to files inside `runtime/`. Set them
-explicitly only if you need a file in a non-default location.
+The individual path variables (`CACHE_SEARCH_FILE`, `HISTORY_DB_FILE` and the
+others, listed below and on the feature pages) default to files inside
+`runtime/`. Set them explicitly only if you need a file in a non-default
+location.
 
 ??? note "Search behavior"
 
@@ -237,41 +238,6 @@ explicitly only if you need a file in a non-default location.
     | <span id="cache-search-ttl-days"></span>`CACHE_SEARCH_TTL_DAYS` | `30` | Days before cached searches expire (`0` = never). On expiry the track is re-searched, so a match can **change** if YTM now has a better upload (or the old video was removed). |
     | <span id="cache-notfound-ttl-days"></span>`CACHE_NOTFOUND_TTL_DAYS` | `7` | Days before "not found" results are retried (`0` = don't cache). After this, previously unmatched tracks get another chance and may **newly appear** in the playlist once they become findable. |
 
-??? note "Custom playlists"
-
-    | Variable | Default | Description |
-    |----------|---------|-------------|
-    | `CUSTOM_PLAYLISTS_FILE` | `config/custom_playlists.json` | Path to custom playlist config |
-    | `CUSTOM_PLAYLISTS_PRIVACY` | *(inherit)* | Default privacy for custom playlists: `PRIVATE`/`UNLISTED`/`PUBLIC` (empty = inherit `PLAYLIST_PRIVACY`). Overridable per playlist via the config's `privacy` field |
-    | `TAG_CACHE_FILE` | `runtime/.tag_cache.json` | Path to tag cache file |
-    | `TAG_CACHE_TTL_DAYS` | `90` | Days before cached tags expire |
-    | `TAG_MIN_COUNT` | `10` | Minimum share of the top tag's votes, in percent, for a tag to count (MusicBrainz tags have few votes each, so this is relative). See [where tags come from](tag-playlists.md#where-tags-come-from) |
-    | `TAG_OVERRIDES_FILE` | `config/tag_overrides.json` | Manual tag overrides file |
-
-    See [Custom Playlists](tag-playlists.md) for the JSON schema and examples.
-
-??? note "History database"
-
-    | Variable | Default | Description |
-    |----------|---------|-------------|
-    | `HISTORY_DB_ENABLED` | `false` | Track all songs, syncs, and actions in a local SQLite DB |
-    | `HISTORY_DB_FILE` | `runtime/history.db` | Path to the history database file |
-    | `HISTORY_MAX_SIZE_MB` | `0` | Auto-prune oldest records when exceeded (`0` = unlimited). When it prunes, the oldest `syncs`/`actions` rows are deleted, so the History tab loses its earliest data (older trends and past syncs disappear). |
-    | `HISTORY_RETENTION_DAYS` | `0` | After each sync, delete `syncs` &amp; `actions` rows older than N days (`0` = keep forever). `tracks` are always retained. Lowering it keeps the History tab focused on recent activity but trims long-term trend charts. |
-
-    See [History Database](history.md) for what's tracked and the dashboard view.
-
-??? note "Local history database"
-
-    | Variable | Default | Description |
-    |----------|---------|-------------|
-    | `USE_LOCAL_HISTORY_DB` | `false` | Build the main playlist from your full local listening history (lifetime plays + recency) instead of recent tracks. **Changes playlist behaviour.** |
-    | `LOCAL_HISTORY_DB_FILE` | `runtime/listen_history.db` | Path to the local history database file |
-    | `LOCAL_HISTORY_DB_MAX_SCROBBLES` | `0` | Safety cap on listens ingested per read (`0` = unlimited). More than a safety valve: a non-zero cap **scopes the playlist to a slice of your history**, e.g. `10000` builds rankings from your 10k most recent lifetime listens, so older favourites never enter the pool. |
-    | `DISCOVERY_REDISCOVER_DAYS` | `0` | Discovery playlists only: when a playlist excludes already-heard tracks, only treat tracks played within the last N days as "already heard" (`0` = exclude your entire history). Lets older favourites resurface. Works with recent listens and `USE_LOCAL_HISTORY_DB`. See [Discovery Playlists](tag-playlists.md#the-rediscover-window). |
-
-    See [Local History](local-history.md) for how the full read and incremental updates work.
-
 ??? note "Reliability & retries"
 
     | Variable | Default | Description |
@@ -287,11 +253,20 @@ explicitly only if you need a file in a non-default location.
     |----------|---------|-------------|
     | <span id="log-level"></span>`LOG_LEVEL` | `INFO` | `CRITICAL`, `ERROR`, `WARNING`, `INFO`, or `DEBUG` |
 
-??? note "Docker-specific (host-side)"
+### On the feature pages
 
-    These are set on the host, not in `.env`:
+These features list their settings on their own page:
 
-    | Variable | Default | Description |
-    |----------|---------|-------------|
-    | `YTMT_PORT` | `2002` | Port to expose the web dashboard |
-    | `YTMT_HEALTH_TIMEOUT` | `30` | Seconds to wait for health check |
+- **Custom playlists and tags**: `CUSTOM_PLAYLISTS_FILE`, `CUSTOM_PLAYLISTS_PRIVACY`, `TAG_CACHE_FILE`,
+  `TAG_CACHE_TTL_DAYS`, `TAG_MIN_COUNT`, `TAG_OVERRIDES_FILE` and `DISCOVERY_REDISCOVER_DAYS` under
+  [Environment Variables](tag-playlists.md#environment-variables) in Custom Playlists, with the JSON
+  schema and examples.
+- **History database**: `HISTORY_DB_ENABLED`, `HISTORY_DB_FILE`, `HISTORY_MAX_SIZE_MB` and
+  `HISTORY_RETENTION_DAYS` under [Configuration](history.md#configuration) in History Database.
+- **Local history database**: `USE_LOCAL_HISTORY_DB`, `LOCAL_HISTORY_DB_FILE` and
+  `LOCAL_HISTORY_DB_MAX_SCROBBLES` under [Settings reference](local-history.md#settings-reference) in
+  Local History.
+- **Docker launcher** (set on the host, not in `.env`): `YTMT_PORT`, `YTMT_HEALTH_TIMEOUT` and
+  `YTMT_IMAGE` under
+  [Environment variables (host-side)](docker-reference.md#environment-variables-host-side) in Docker
+  Reference.
