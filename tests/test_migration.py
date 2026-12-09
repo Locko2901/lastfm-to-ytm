@@ -9,8 +9,8 @@ from pathlib import Path
 
 import pytest
 
-from src.config import ENV_RENAMES, Settings
-from src.migration import HISTORY_DB_NAME, OLD_HISTORY_DB_NAME, migrate_install
+from src.config import ENV_RENAMES, LISTEN_HISTORY_DB_NAME, Settings
+from src.migration import OLD_HISTORY_DB_NAME, migrate_install
 
 FIXTURE_283 = Path(__file__).parent / "fixtures" / "env-2.8.3.env"
 _ALL_SETTING_KEYS = {*ENV_RENAMES, *ENV_RENAMES.values(), "SCROBBLE_SOURCE", "PLAYLIST_NAME", "LISTENBRAINZ_USER"}
@@ -67,7 +67,7 @@ def test_the_migrated_283_env_reads_like_before(install, monkeypatch):
     assert (settings.audioscrobbler_user, settings.audioscrobbler_api_key) == ("demo-listener", "made-up-api-key")
     assert settings.audioscrobbler_session_user == "demo-listener"
     assert settings.use_local_history_db is True
-    assert settings.local_history_db_file.endswith(HISTORY_DB_NAME)
+    assert settings.local_history_db_file.endswith(LISTEN_HISTORY_DB_NAME)
     assert settings.playlist_name == "Last.fm Recents (auto)"
 
 
@@ -159,10 +159,22 @@ def test_the_history_db_file_is_renamed_with_its_side_files(install):
 
     assert report.moved_files
     assert not (runtime / OLD_HISTORY_DB_NAME).exists()
-    assert (runtime / f"{HISTORY_DB_NAME}-wal").exists()
-    conn = sqlite3.connect(runtime / HISTORY_DB_NAME)
+    assert (runtime / f"{LISTEN_HISTORY_DB_NAME}-wal").exists()
+    conn = sqlite3.connect(runtime / LISTEN_HISTORY_DB_NAME)
     assert conn.execute("SELECT COUNT(*) FROM t").fetchone() == (3,)
     conn.close()
+
+
+def test_a_quoted_default_history_db_path_is_renamed_too(install):
+    env, runtime = install
+    env.write_text('LASTFM_USER=bob\nLASTFM_LOCAL_DB_FILE="runtime/lastfm_history.db" # 2.x default\nPLAYLIST_NAME=x\n', encoding="utf-8")
+    _history_db(runtime / OLD_HISTORY_DB_NAME)
+
+    migrate_install(env_file=env, runtime_dir=runtime)
+
+    assert f'LOCAL_HISTORY_DB_FILE="runtime/{LISTEN_HISTORY_DB_NAME}" # 2.x default\n' in env.read_text(encoding="utf-8")
+    assert (runtime / LISTEN_HISTORY_DB_NAME).exists()
+    assert not (runtime / OLD_HISTORY_DB_NAME).exists()
 
 
 def test_the_history_db_is_renamed_without_a_setting(install):
@@ -171,20 +183,20 @@ def test_the_history_db_is_renamed_without_a_setting(install):
 
     migrate_install(env_file=env, runtime_dir=runtime)
 
-    assert (runtime / HISTORY_DB_NAME).exists()
+    assert (runtime / LISTEN_HISTORY_DB_NAME).exists()
     assert not env.exists()
 
 
 def test_an_existing_new_history_db_is_never_overwritten(install):
     env, runtime = install
     _history_db(runtime / OLD_HISTORY_DB_NAME, rows=3)
-    _history_db(runtime / HISTORY_DB_NAME, rows=5)
+    _history_db(runtime / LISTEN_HISTORY_DB_NAME, rows=5)
 
     report = migrate_install(env_file=env, runtime_dir=runtime)
 
     assert not report.moved_files
     assert (runtime / OLD_HISTORY_DB_NAME).exists()
-    conn = sqlite3.connect(runtime / HISTORY_DB_NAME)
+    conn = sqlite3.connect(runtime / LISTEN_HISTORY_DB_NAME)
     assert conn.execute("SELECT COUNT(*) FROM t").fetchone() == (5,)
     conn.close()
 
@@ -201,6 +213,19 @@ def test_a_custom_history_db_path_is_kept(install, tmp_path):
     assert f"LOCAL_HISTORY_DB_FILE={custom}\n" in env.read_text(encoding="utf-8")
     assert not report.moved_files
     assert custom.exists()
+
+
+def test_the_backup_goes_next_to_env_when_runtime_backups_cannot_be_written(install):
+    env, runtime = install
+    env.write_text("LASTFM_USER=bob\n", encoding="utf-8")
+    (runtime / "backups").write_text("not a folder", encoding="utf-8")
+
+    report = migrate_install(env_file=env, runtime_dir=runtime)
+
+    backup = Path(report.backup)
+    assert backup.parent == env.parent
+    assert backup.name.startswith("env-before-v3-")
+    assert backup.read_text(encoding="utf-8") == "LASTFM_USER=bob\n"
 
 
 def test_an_env_that_cannot_be_written_is_reported_not_raised(install, monkeypatch):

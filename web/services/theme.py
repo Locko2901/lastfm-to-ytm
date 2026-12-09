@@ -20,11 +20,11 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from src.config import CACHE_DIR
+from src.config import CACHE_DIR, THEME_OVERRIDES_NAME
 
 logger = logging.getLogger(__name__)
 
-THEME_OVERRIDES_FILE: Path = CACHE_DIR / ".theme_overrides.json"
+THEME_OVERRIDES_FILE: Path = CACHE_DIR / THEME_OVERRIDES_NAME
 
 _VALID_PARENTS = {"dark", "light"}
 # Light validation: hex (#abc / #aabbcc / #aabbccdd) or short rgb()/rgba() forms.

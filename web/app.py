@@ -17,6 +17,7 @@ from flask_babel import Babel, get_translations
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.cache import track_id_key
+from src.envfile import read_env, write_env
 
 from .routes import actions_bp, api_bp, auth_bp, events_bp, notifications_bp, scrobbler_bp, sync_bp
 from .services import (
@@ -35,13 +36,10 @@ def _ensure_secret_key(env_path: Path) -> str:
     if key:
         return key
 
-    if env_path.exists():
-        for line in env_path.read_text().splitlines():
-            if line.startswith("FLASK_SECRET_KEY="):
-                key = line.split("=", 1)[1].strip()
-                if key:
-                    os.environ["FLASK_SECRET_KEY"] = key
-                    return key
+    key = read_env(env_path).get("FLASK_SECRET_KEY", "")
+    if key:
+        os.environ["FLASK_SECRET_KEY"] = key
+        return key
 
     key = _secrets.token_hex(32)
     os.environ["FLASK_SECRET_KEY"] = key
@@ -55,11 +53,11 @@ def _ensure_secret_key(env_path: Path) -> str:
     )
 
     if env_path.exists():
-        content = env_path.read_text()
+        content = env_path.read_text(encoding="utf-8")
         if "# AUTO-GENERATED" in content:
-            env_path.write_text(content.rstrip("\n") + f"\nFLASK_SECRET_KEY={key}\n")
+            write_env(env_path, content.rstrip("\n") + f"\nFLASK_SECRET_KEY={key}\n")
         else:
-            env_path.write_text(content.rstrip("\n") + _auto_section)
+            write_env(env_path, content.rstrip("\n") + _auto_section)
 
     logger.info("Generated and persisted new FLASK_SECRET_KEY to .env")
     return key
@@ -111,8 +109,7 @@ def inject_globals() -> dict[str, Any]:
     js_translations = {}
     if hasattr(catalog, "_catalog"):
         js_translations = {k: v for k, v in catalog._catalog.items() if k and v and isinstance(k, str)}
-    from .services.dashboard import DASHBOARD_SWITCH_DEFAULTS
-    from .services.env import playlist_docs, setting_docs
+    from .services.env import DASHBOARD_SWITCH_DEFAULTS, playlist_docs, setting_docs
     from .services.theme import load_theme_overrides
 
     return {
@@ -170,11 +167,10 @@ def index() -> ResponseReturnValue:
 
 def main() -> None:
     """Run the Flask development server."""
-    from src.config import migrate_env_to_runtime, warn_env_incomplete
-    from src.migration import migrate_install
+    from src.config import warn_env_incomplete
+    from src.migration import prepare_install
 
-    migrate_env_to_runtime()
-    migrate_install()
+    prepare_install()
     warn_env_incomplete()
     logger.info("Starting web dashboard at http://127.0.0.1:2002")
     debug = os.getenv("FLASK_DEBUG", "").strip().lower() in ("1", "true", "yes", "on")
