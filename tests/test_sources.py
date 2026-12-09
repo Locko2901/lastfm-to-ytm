@@ -194,13 +194,20 @@ def test_capped_cuts_the_total_and_reads_no_page_past_it():
     read = []
 
     def pages():
-        for page in ([s("A", "1"), s("A", "2")], [], [s("A", "3"), s("A", "4")], [s("A", "5")]):
+        for page in ([s("A", "1", 1), s("A", "2", 2)], [], [s("A", "3", 3), s("A", "4", 4)], [s("A", "5", 5)]):
             read.append(len(page))
             yield page
 
     assert [[x.track for x in p] for p in capped(pages(), 3)] == [["1", "2"], ["3"]]
     assert read == [2, 0, 2]
     assert [len(p) for p in capped(pages(), 0)] == [2, 2, 1]
+
+
+def test_capped_never_splits_a_second():
+    pages = [[s("A", "1", 1), s("A", "2", 2)], [s("A", "3", 2), s("A", "4", 3)], [s("A", "5", 3)]]
+    assert [[x.track for x in p] for p in capped(iter(pages), 2)] == [["1", "2"], ["3"]]
+    assert [[x.track for x in p] for p in capped(iter(pages), 1)] == [["1"]]
+    assert [[x.track for x in p] for p in capped(iter(pages), 4)] == [["1", "2"], ["3", "4"], ["5"]]
 
 
 def test_between_keeps_both_ends_newest_first():
