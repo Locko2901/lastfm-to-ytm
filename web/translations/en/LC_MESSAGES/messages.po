@@ -4768,7 +4768,8 @@ msgstr ""
 #: web/templates/partials/_panel_settings.html:279
 msgid ""
 "IANA timezone for the session window (e.g. America/New_York). Leave blank"
-" to inherit the general timezone."
+" to use the Weekly Playlists timezone, or the general one when that is "
+"blank too."
 msgstr ""
 
 #: web/templates/partials/_panel_settings.html:290

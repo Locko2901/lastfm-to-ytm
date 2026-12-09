@@ -5122,10 +5122,12 @@ msgstr "Sitzungszeitzone"
 #: web/templates/partials/_panel_settings.html:279
 msgid ""
 "IANA timezone for the session window (e.g. America/New_York). Leave blank"
-" to inherit the general timezone."
+" to use the Weekly Playlists timezone, or the general one when that is "
+"blank too."
 msgstr ""
 "IANA-Zeitzone für das Sitzungsfenster (z. B. America/New_York). Leer "
-"lassen, um die allgemeine Zeitzone zu übernehmen."
+"lassen, um die Zeitzone der wöchentlichen Playlists zu übernehmen, oder "
+"die allgemeine, wenn auch diese leer ist."
 
 #: web/templates/partials/_panel_settings.html:290
 msgid "Search Behavior"
