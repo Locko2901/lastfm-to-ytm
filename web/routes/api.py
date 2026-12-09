@@ -228,6 +228,15 @@ def setup_init() -> ResponseReturnValue:
         return jsonify({"error": _("Failed to create configuration file")}), 500
 
 
+def _unknown_source() -> ResponseReturnValue:
+    return jsonify({"error": _("Unknown listen source")}), 400
+
+
+def _settings_missing() -> ResponseReturnValue:
+    """The answer of a route that needs the settings while they can't be read."""
+    return jsonify({"error": _("Settings not configured")}), 400
+
+
 @api_bp.route("/setup/source", methods=["POST"])
 def setup_source() -> ResponseReturnValue:
     """Save the listen source and its credentials during setup (the route keeps its 2.x name until the rebrand)."""
@@ -240,7 +249,7 @@ def setup_source() -> ResponseReturnValue:
     api_key = str(data.get("api_key") or "").strip()
     api_secret = str(data.get("api_secret") or "").strip()
     if source is None:
-        return jsonify({"error": _("Unknown listen source")}), 400
+        return _unknown_source()
     if not username:
         return jsonify({"error": _("Username is required")}), 400
     if source == SOURCE_LASTFM and not api_key:
@@ -397,7 +406,7 @@ def settings_update() -> ResponseReturnValue:
         if "SCROBBLE_SOURCE" in updates:
             source = source_name(updates["SCROBBLE_SOURCE"])
             if source is None:
-                return jsonify({"error": _("Unknown listen source")}), 400
+                return _unknown_source()
             updates.update(scrobbler_service.source_updates(source, saved))
 
         update_env_file(updates)
@@ -485,7 +494,7 @@ def webhook_test() -> ResponseReturnValue:
 
     settings = load_settings()
     if settings is None:
-        return jsonify({"error": _("Settings not configured")}), 400
+        return _settings_missing()
 
     ok = send_webhook(
         url,
@@ -1489,7 +1498,7 @@ def history_vacuum() -> ResponseReturnValue:
 
     settings = load_settings()
     if settings is None:
-        return jsonify({"error": _("Settings not configured")}), 400
+        return _settings_missing()
 
     pruned = {"actions": 0, "syncs": 0}
     if settings.history_retention_days > 0:
