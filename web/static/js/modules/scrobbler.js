@@ -29,13 +29,14 @@ let authPoll = null
 let sourceStatus = { source: "listenbrainz", connect: "token" }
 let lastAuthStatus = null
 
-// Each listen source's label, as the server names it (base.html renders them from src.sources).
-const SOURCE_LABELS = window.__sourceLabels__ || {}
+// What the page knows of each listen source, from the server (base.html renders it from src.sources): its
+// label, and whether connecting needs the user's own API secret.
+const SOURCES = window.__sources__ || {}
 
 /** A listen source's label (ListenBrainz, Libre.fm, Last.fm); without a name, the saved source's. */
 export function sourceLabel(name) {
   const key = name || sourceStatus.source
-  return SOURCE_LABELS[key] || key
+  return SOURCES[key]?.label || key
 }
 
 /** Write ``name``'s label into each [data-source-name] under ``root``, except the ones inside ``except`` (a selector). */
@@ -424,7 +425,7 @@ function authView(status, source, inForm) {
     return { state: "valid", connected: true, label: _("Connected as %(user)s", { user: conn.user || user }) }
   }
   if (source === "listenbrainz") return { state: "missing", connected: false, label: _("Not connected: paste your user token") }
-  const hasSecret = source !== "lastfm" || (inForm ? Boolean(fieldValue("AUDIOSCROBBLER_API_SECRET")) : status.has_secret)
+  const hasSecret = !SOURCES[source]?.needs_secret || (inForm ? Boolean(fieldValue("AUDIOSCROBBLER_API_SECRET")) : status.has_secret)
   return { state: "missing", connected: false, label: hasSecret ? _("Not connected") : _("Not connected: the API secret is missing") }
 }
 

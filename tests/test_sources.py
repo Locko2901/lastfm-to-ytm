@@ -17,6 +17,7 @@ from src.sources import (
     SOURCES,
     AudioscrobblerClient,
     ListenBrainzClient,
+    asks_for_api_secret,
     build_listenbrainz,
     build_metadata,
     build_source,
@@ -118,6 +119,11 @@ def test_only_lastfm_needs_its_api_secret_before_connecting():
     assert not needs_api_secret(Settings(scrobble_source="lastfm", audioscrobbler_api_secret="SECRET"))
     assert not needs_api_secret(Settings(scrobble_source="librefm"))
     assert not needs_api_secret(Settings(scrobble_source="listenbrainz"))
+
+
+def test_only_a_source_without_a_secret_of_its_own_asks_for_the_users():
+    assert [name for name in SOURCE_NAMES if asks_for_api_secret(name)] == ["lastfm"]
+    assert not asks_for_api_secret("unknown")
 
 
 def test_an_account_is_the_same_whatever_the_case():

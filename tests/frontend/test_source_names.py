@@ -37,3 +37,13 @@ def test_a_label_the_page_does_not_know_shows_the_sources_name(page):
         }"""
     )
     assert result == ["ListenBrainz", "koito"]
+
+
+@pytest.mark.parametrize(("source", "status"), [("librefm", "Not connected"), ("lastfm", "Not connected: the API secret is missing")])
+def test_settings_say_when_the_source_picked_needs_its_api_secret(page, source, status):
+    page.evaluate("window.showSettingsModal()")
+    page.wait_for_function("() => window._originalSettings && document.getElementById('SCROBBLE_SOURCE').value")
+    page.select_option("#SCROBBLE_SOURCE", source)
+    # No secret typed (the field is on another Settings page).
+    page.evaluate("() => { const f = document.getElementById('AUDIOSCROBBLER_API_SECRET'); f.value = ''; f.dispatchEvent(new Event('input')) }")
+    expect(page.locator('#settingsForm .scrobbler-auth[data-show-if="SCROBBLE_SOURCE=librefm|lastfm"] .auth-status-text')).to_have_text(status)

@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from src.cache import track_id_key
 from src.envfile import read_env, write_env
-from src.sources import source_label
+from src.sources import asks_for_api_secret, source_label
 from src.sources.names import SOURCE_NAMES
 from src.ytm import ytm_playlist_url, ytm_watch_url
 
@@ -124,7 +124,7 @@ def inject_globals() -> dict[str, Any]:
         "js_translations": js_translations,
         "initial_theme_overrides": load_theme_overrides(),
         "switch_defaults": DASHBOARD_SWITCH_DEFAULTS,
-        "source_labels": {name: source_label(name) for name in SOURCE_NAMES},
+        "sources": {name: {"label": source_label(name), "needs_secret": asks_for_api_secret(name)} for name in SOURCE_NAMES},
         "setting_docs": setting_docs,
         "playlist_docs": playlist_docs,
         "docs_href": docs_href,
