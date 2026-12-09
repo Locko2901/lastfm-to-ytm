@@ -8,8 +8,10 @@ import logging
 import os
 import struct
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from src.config import (
     CACHE_DIR,
@@ -28,7 +30,13 @@ from src.config import (
 )
 from src.envfile import write_env
 
+from .data import get_history_db, get_local_scrobble_db, load_settings, reset_history_db, reset_local_scrobble_db
 from .env import BROWSER_JSON_FILE, ENV_FILE
+
+if TYPE_CHECKING:
+    from src.config import Settings
+    from src.history import HistoryDB
+    from src.listens import LocalScrobbleDB
 
 logger = logging.getLogger(__name__)
 
@@ -69,6 +77,29 @@ _CACHE_FILES: dict[str, Path] = {
     "playlist_cache": CACHE_DIR / PLAYLIST_CACHE_NAME,
     "theme_overrides": CACHE_DIR / THEME_OVERRIDES_NAME,
 }
+
+
+@dataclass(frozen=True)
+class _HistoryDbFile:
+    """A history database a bundle can carry: its bundle key, the setting that turns it on, its file and the shared instance."""
+
+    key: str
+    label: str
+    enabled: Callable[[Settings], bool]
+    path: Callable[[Settings], str]
+    shared: Callable[[], HistoryDB | LocalScrobbleDB | None]
+
+
+_HISTORY_DBS = (
+    _HistoryDbFile("history_db", "history DB", lambda s: s.history_db_enabled, lambda s: s.history_db_file, get_history_db),
+    _HistoryDbFile(
+        "listen_history_db",
+        "local history DB",
+        lambda s: s.use_local_history_db,
+        lambda s: s.local_history_db_file,
+        get_local_scrobble_db,
+    ),
+)
 
 
 def _derive_key_argon2(password: str, salt: bytes, *, memory_kib: int, iterations: int, parallelism: int) -> bytes:
@@ -164,31 +195,21 @@ def export_config(password: str, *, cache_keys: list[str] | None = None) -> byte
             except OSError:
                 logger.warning("Teleporter: could not read %s", path)
 
-    if cache_keys and "history_db" in cache_keys:
+    for db_file in _HISTORY_DBS:
+        if db_file.key not in (cache_keys or []):
+            continue
         try:
-            from src.config import Settings
-            from src.history.db import HistoryDB
-
-            settings = Settings.from_env()
-            if settings.history_db_enabled and Path(settings.history_db_file).exists():
-                db = HistoryDB(settings.history_db_file)
-                bundle["files"]["history_db"] = json.dumps(db.export_to_dict(), ensure_ascii=False)
-                db.close()
+            settings = load_settings()
+            if settings is None:
+                logger.warning("Teleporter: %s skipped (settings not configured)", db_file.key)
+                continue
+            if not db_file.enabled(settings) or not Path(db_file.path(settings)).exists():
+                continue
+            db = db_file.shared()
+            if db is not None:
+                bundle["files"][db_file.key] = json.dumps(db.export_to_dict(), ensure_ascii=False)
         except Exception as e:
-            logger.warning("Teleporter: history_db export failed: %s", e)
-
-    if cache_keys and "listen_history_db" in cache_keys:
-        try:
-            from src.config import Settings
-            from src.listens import LocalScrobbleDB
-
-            settings = Settings.from_env()
-            if settings.use_local_history_db and Path(settings.local_history_db_file).exists():
-                local_db = LocalScrobbleDB(settings.local_history_db_file)
-                bundle["files"]["listen_history_db"] = json.dumps(local_db.export_to_dict(), ensure_ascii=False)
-                local_db.close()
-        except Exception as e:
-            logger.warning("Teleporter: listen_history_db export failed: %s", e)
+            logger.warning("Teleporter: %s export failed: %s", db_file.key, e)
 
     plaintext = json.dumps(bundle, ensure_ascii=False).encode("utf-8")
 
@@ -269,44 +290,6 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
     restored = []
     skipped = []
 
-    if "history_db" in files:
-        try:
-            from src.config import Settings
-            from src.history.db import HistoryDB
-
-            settings = Settings.from_env()
-            if settings.history_db_enabled:
-                payload = json.loads(files["history_db"])
-                db = HistoryDB(settings.history_db_file)
-                db.import_from_dict(payload, mode="merge")
-                db.close()
-                restored.append("history_db")
-            else:
-                skipped.append("history_db")
-                logger.warning("Teleporter: history_db skipped (history DB not enabled)")
-        except Exception as e:
-            skipped.append("history_db")
-            logger.warning("Teleporter: history_db import failed: %s", e)
-
-    if "listen_history_db" in files:
-        try:
-            from src.config import Settings
-            from src.listens import LocalScrobbleDB
-
-            settings = Settings.from_env()
-            if settings.use_local_history_db:
-                payload = json.loads(files["listen_history_db"])
-                local_db = LocalScrobbleDB(settings.local_history_db_file)
-                local_db.import_from_dict(payload, mode="merge")
-                local_db.close()
-                restored.append("listen_history_db")
-            else:
-                skipped.append("listen_history_db")
-                logger.warning("Teleporter: listen_history_db skipped (local history DB not enabled)")
-        except Exception as e:
-            skipped.append("listen_history_db")
-            logger.warning("Teleporter: listen_history_db import failed: %s", e)
-
     all_known_files = list(_CONFIG_FILES) + list(_CACHE_FILES.items())
     for key, path in all_known_files:
         if key not in files:
@@ -340,6 +323,25 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
         from src.migration import migrate_install
 
         migrate_install(env_file=env_path, runtime_dir=_MIGRATION_RUNTIME_DIR)
+        # As after a settings save: from here on the shared History DBs are the ones the restored .env names.
+        reset_history_db()
+        reset_local_scrobble_db()
+
+    for db_file in _HISTORY_DBS:
+        if db_file.key not in files:
+            continue
+        try:
+            settings = load_settings(fresh=True)
+            db = db_file.shared() if settings is not None and db_file.enabled(settings) else None
+            if db is None:
+                skipped.append(db_file.key)
+                logger.warning("Teleporter: %s skipped (%s not enabled)", db_file.key, db_file.label)
+                continue
+            db.import_from_dict(json.loads(files[db_file.key]), mode="merge")
+            restored.append(db_file.key)
+        except Exception as e:
+            skipped.append(db_file.key)
+            logger.warning("Teleporter: %s import failed: %s", db_file.key, e)
 
     return {
         "restored": restored,

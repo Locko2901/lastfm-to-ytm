@@ -232,7 +232,7 @@ def test_history_status_does_not_clobber_total_tracks(client, monkeypatch, tmp_p
         def get_overview_stats(self):
             return {"total_tracks": 5, "found_tracks": 3, "not_found_tracks": 2, "total_syncs": 1}
 
-        def get_db_size_bytes(self):
+        def db_size_bytes(self):
             return 100
 
         def get_near_miss_count(self):
@@ -263,7 +263,7 @@ def test_history_status_without_local_history(client, monkeypatch):
         def get_overview_stats(self):
             return {"total_tracks": 5, "found_tracks": 3, "not_found_tracks": 2, "total_syncs": 1}
 
-        def get_db_size_bytes(self):
+        def db_size_bytes(self):
             return 100
 
         def get_near_miss_count(self):

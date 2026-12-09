@@ -85,3 +85,25 @@ def test_match_wins_over_a_closer_near_miss():
     result = find_duplicate(KEY, T, 600, candidates, set())
     assert result.duplicate == 1
     assert result.near_miss == 0
+
+
+def _covered_by_now_playing(candidates, used):
+    """Run the poller's ``_exclude_covered`` for one play an earlier poll matched to the now playing track."""
+    from types import SimpleNamespace
+
+    from src.scrobbler.service import Poller
+
+    play = SimpleNamespace(artists=("Queen",), title="Bohemian Rhapsody", duration=355, gap=300, timestamp=T)
+    detail = {"duplicate_of": {"now_playing": True}, "window": 600}
+    poller = Poller.__new__(Poller)
+    poller.store = SimpleNamespace(duplicates_decided_since=lambda _since: [(play, detail)])
+    poller._exclude_covered(candidates, used, T + 1000)
+    return used
+
+
+def test_a_now_playing_match_claims_the_closest_scrobble_and_the_first_on_a_tie():
+    candidates = [scrobble(T, now_playing=True), scrobble(T + 400), scrobble(T + 100), scrobble(T - 100), scrobble(T + 50, track="Other")]
+    assert _covered_by_now_playing(candidates, set()) == {2}
+    assert _covered_by_now_playing(candidates, {2}) == {2, 3}
+    assert _covered_by_now_playing(candidates, {2, 3}) == {1, 2, 3}
+    assert _covered_by_now_playing([scrobble(T, now_playing=True), scrobble(T + 700)], set()) == set()
