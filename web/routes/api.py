@@ -20,13 +20,10 @@ from src.config import (
     SCROBBLER_FASTEST,
     SCROBBLER_POLL_MINUTES_MAX,
     SCROBBLER_POLL_MINUTES_MIN,
-    SOURCE_LASTFM,
-    SOURCE_LISTENBRAINZ,
-    SOURCE_NAMES,
     invalid_scrobbler_interval,
     resolve_source,
 )
-from src.sources import SourceError, build_source, source_label
+from src.sources import SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, SourceError, source_label
 from src.sources.http import user_agent
 
 from ..services import (
@@ -103,6 +100,7 @@ from ..services import (
     track_playlists_in_cache,
     update_env_file,
 )
+from ..services import scrobbler as scrobbler_service
 from ..services.dashboard import DOCS_URL
 from ..services.data import get_scrobble_source, load_settings
 from ..services.env import SYNC_SCHEDULE_SETTINGS, restart_needed
@@ -999,7 +997,7 @@ def now_playing() -> ResponseReturnValue:
         return jsonify({"playing": False, "error": _("The listen source is not configured")})
     label = source_label(settings.scrobble_source)
     try:
-        playing = build_source(settings, ipv4_session()).now_playing()
+        playing = scrobbler_service.build_client(settings).now_playing()
     except SourceError as e:
         logger.warning(f"Failed to fetch now playing: {e}")
         return jsonify({"playing": False, "error": _("Failed to fetch from %(source)s", source=label)})

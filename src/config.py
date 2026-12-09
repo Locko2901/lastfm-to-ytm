@@ -13,6 +13,7 @@ from dotenv import load_dotenv
 
 from .envfile import comment_only, missing_keys, set_value, split_line, write_env
 from .notify import parse_apprise_urls
+from .sources.names import DEFAULT_SOURCE, LISTENBRAINZ_API_URL, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, listenbrainz_api_url
 
 PROJECT_ROOT = Path(__file__).parent.parent
 
@@ -102,14 +103,6 @@ def _runtime_file(env_name: str, default: str) -> str:
 def _env_text(name: str, default: str) -> str:
     """A text setting from the environment (under its 2.x name too), without its inline comment; ``default`` when empty."""
     return _strip_inline_comment(_getenv(name)) or default
-
-
-SOURCE_LISTENBRAINZ = "listenbrainz"
-SOURCE_LIBREFM = "librefm"
-SOURCE_LASTFM = "lastfm"
-SOURCE_NAMES = (SOURCE_LISTENBRAINZ, SOURCE_LIBREFM, SOURCE_LASTFM)
-DEFAULT_SOURCE = SOURCE_LISTENBRAINZ
-LISTENBRAINZ_DEFAULT_API_URL = "https://api.listenbrainz.org"
 
 
 def resolve_source(raw: str | None, *, audioscrobbler_user: str, audioscrobbler_api_key: str, listenbrainz_user: str) -> str:
@@ -502,7 +495,7 @@ class Settings:
     listenbrainz_user: str = ""
     listenbrainz_token: str = field(default="", repr=False)
     listenbrainz_token_user: str = ""
-    listenbrainz_api_url: str = LISTENBRAINZ_DEFAULT_API_URL
+    listenbrainz_api_url: str = LISTENBRAINZ_API_URL
     mbid_cache_file: str = str(RUNTIME_DIR / MBID_CACHE_NAME)
 
     @property
@@ -613,7 +606,6 @@ class Settings:
         scrobbler_db_file = _runtime_file("SCROBBLER_DB_FILE", default.scrobbler_db_file)
         listenbrainz_token = _env_text("LISTENBRAINZ_TOKEN", default.listenbrainz_token)
         listenbrainz_token_user = _env_text("LISTENBRAINZ_TOKEN_USER", default.listenbrainz_token_user)
-        listenbrainz_api_url = (_strip_inline_comment(os.getenv("LISTENBRAINZ_API_URL")) or "").strip().rstrip("/") or LISTENBRAINZ_DEFAULT_API_URL
         mbid_cache_file = _runtime_file("MBID_CACHE_FILE", default.mbid_cache_file)
 
         return Settings(
@@ -653,7 +645,7 @@ class Settings:
             listenbrainz_user=listenbrainz_user,
             listenbrainz_token=listenbrainz_token,
             listenbrainz_token_user=listenbrainz_token_user,
-            listenbrainz_api_url=listenbrainz_api_url,
+            listenbrainz_api_url=listenbrainz_api_url(_strip_inline_comment(os.getenv("LISTENBRAINZ_API_URL"))),
             mbid_cache_file=mbid_cache_file,
         )
 

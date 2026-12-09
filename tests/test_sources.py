@@ -6,8 +6,27 @@ import pytest
 
 from src.config import Settings, missing_source_settings, resolve_source
 from src.listens import Scrobble
-from src.sources import LASTFM, LIBREFM, AudioscrobblerClient, ListenBrainzClient, build_source, recent_with_diversity, source_label
-from src.sources.http import Pacer, header_seconds, user_agent
+from src.sources import (
+    DEFAULT_SOURCE,
+    LASTFM,
+    LIBREFM,
+    LISTENBRAINZ,
+    LISTENBRAINZ_API_URL,
+    SOURCE_LISTENBRAINZ,
+    SOURCE_NAMES,
+    SOURCES,
+    AudioscrobblerClient,
+    ListenBrainzClient,
+    build_listenbrainz,
+    build_metadata,
+    build_source,
+    listenbrainz_api_url,
+    recent_with_diversity,
+    source_label,
+)
+from src.sources.base import SubmitEntry, between, capped, check_batch
+from src.sources.http import Pacer, header_seconds, pacer_for, user_agent
+from src.sources.listenbrainz import LABS_URL
 
 pytestmark = pytest.mark.usefixtures("no_network")
 
@@ -77,6 +96,41 @@ def test_the_factory_builds_the_client_of_the_source():
     assert [source_label(n) for n in ("listenbrainz", "librefm", "lastfm", "x")] == ["ListenBrainz", "Libre.fm", "Last.fm", "x"]
 
 
+def test_the_settings_and_the_clients_share_one_set_of_names():
+    assert tuple(SOURCES) == SOURCE_NAMES == (LISTENBRAINZ.name, LIBREFM.capabilities.name, LASTFM.capabilities.name)
+    assert Settings().scrobble_source == DEFAULT_SOURCE == SOURCE_LISTENBRAINZ
+    assert Settings().listenbrainz_api_url == ListenBrainzClient("me").api_url == LISTENBRAINZ_API_URL
+
+
+def test_the_listenbrainz_address_is_read_one_way():
+    assert listenbrainz_api_url(None) == listenbrainz_api_url("  ") == LISTENBRAINZ_API_URL
+    assert listenbrainz_api_url(" https://koito.example/apis/listenbrainz/ ") == "https://koito.example/apis/listenbrainz"
+
+
+def test_every_listenbrainz_client_is_built_one_way_and_metadata_asks_listenbrainz_itself(monkeypatch, tmp_path):
+    from src import sources
+
+    monkeypatch.setattr(sources, "listenbrainz_transport", lambda session: ("through", session))
+    session = object()
+    settings = Settings(
+        listenbrainz_user="me",
+        listenbrainz_token="TOKEN",
+        listenbrainz_api_url="https://koito.example/apis/listenbrainz",
+        source_max_retries=2,
+        mbid_cache_file=str(tmp_path / "mbid.json"),
+    )
+
+    def shape(client):
+        return client.user, client.token, client.api_url, client.max_retries, client._transport
+
+    koito = "https://koito.example/apis/listenbrainz"
+    assert shape(build_listenbrainz(settings, session)) == ("me", "TOKEN", koito, 2, ("through", session))
+    assert shape(build_listenbrainz(settings, session, token="", api_url=LABS_URL)) == ("me", "", LABS_URL, 2, ("through", session))
+    meta = build_metadata(settings, session)
+    assert shape(meta.lb) == ("me", "TOKEN", LISTENBRAINZ_API_URL, 2, ("through", session))
+    assert shape(meta.labs) == ("me", "", LABS_URL, 2, ("through", session))
+
+
 class Pages:
     def __init__(self, *pages):
         self.pages = pages
@@ -101,6 +155,31 @@ def test_recent_with_diversity_stops_at_enough_tracks_listens_or_repeats():
     assert [x.track for x in recent_with_diversity(repeats, max_consecutive_empty=2)] == ["1", "1", "1"]
 
 
+def test_capped_cuts_the_total_and_reads_no_page_past_it():
+    read = []
+
+    def pages():
+        for page in ([s("A", "1"), s("A", "2")], [], [s("A", "3"), s("A", "4")], [s("A", "5")]):
+            read.append(len(page))
+            yield page
+
+    assert [[x.track for x in p] for p in capped(pages(), 3)] == [["1", "2"], ["3"]]
+    assert read == [2, 0, 2]
+    assert [len(p) for p in capped(pages(), 0)] == [2, 2, 1]
+
+
+def test_between_keeps_both_ends_newest_first():
+    pages = [[s("A", "late", 30), s("A", "end", 20)], [s("A", "start", 10), s("A", "early", 5)]]
+    assert [x.track for x in between(pages, 10, 20)] == ["end", "start"]
+
+
+def test_check_batch_tells_an_empty_submit_and_refuses_too_many():
+    assert check_batch([], 2, "submit") is False
+    assert check_batch([SubmitEntry("A", "T", 1)] * 2, 2, "submit") is True
+    with pytest.raises(ValueError, match=r"track\.scrobble takes at most 2 plays per call"):
+        check_batch([SubmitEntry("A", "T", 1)] * 3, 2, "track.scrobble")
+
+
 def test_the_pacer_spaces_calls_and_holds_them():
     clock = {"t": 0.0}
     sleeps = []
@@ -117,9 +196,41 @@ def test_the_pacer_spaces_calls_and_holds_them():
     assert sleeps == [1.0, 5.0]
 
 
+def test_each_host_has_one_pacer_whether_named_by_host_or_url():
+    from src.sources.metadata import MusicBrainzSearch
+
+    assert pacer_for("https://libre.fm/2.0/", 0.25) is pacer_for("libre.fm", 0.25)
+    assert ListenBrainzClient("me")._pacer is pacer_for("api.listenbrainz.org", 1.0)
+    assert ListenBrainzClient("me", api_url="http://127.0.0.1:9/lb")._pacer is pacer_for("127.0.0.1:9", 1.0)
+    assert MusicBrainzSearch()._pacer is pacer_for("musicbrainz.org", 1.1)
+
+
 def test_headers_and_user_agent():
     assert header_seconds({"X-RateLimit-Reset-In": "7"}, "Retry-After", "X-RateLimit-Reset-In") == 7.0
     assert header_seconds({"Retry-After": "soon"}, "Retry-After") is None
     assert header_seconds(None, "Retry-After") is None
     assert user_agent().startswith("scrobble-sync/")
     assert "( https://github.com/" in user_agent()
+
+
+def test_the_version_is_read_once_none_for_the_web_and_dev_for_the_services(monkeypatch, tmp_path):
+    from src.sources import http
+    from web.services import update_check
+
+    pyproject = tmp_path / "pyproject.toml"
+    monkeypatch.setattr(http, "_PYPROJECT", pyproject)
+    assert (http.read_version(), http.app_version()) == (None, "dev")
+    pyproject.write_text('[project]\nname = "scrobble-sync"\n', encoding="utf-8")
+    assert (http.read_version(), http.app_version()) == (None, "dev")
+    pyproject.write_text('[project]\nversion = "3.1.0"\n', encoding="utf-8")
+    assert (http.read_version(), http.app_version()) == ("3.1.0", "3.1.0")
+    assert http.user_agent() == f"scrobble-sync/3.1.0 ( {http.PROJECT_URL} )"
+    monkeypatch.setattr(update_check, "_fetch_remote_info", lambda _version, _sha: None)
+    monkeypatch.setattr(update_check, "_read_commit_sha", lambda: None)
+    monkeypatch.setattr(update_check, "_read_channel", lambda: "stable")
+    assert update_check.get_update_status()["current_version"] == "3.1.0"
+    from web.services import env
+
+    assert env._resolve_example_ref() == "v3.1.0"
+    pyproject.unlink()
+    assert update_check.get_update_status()["current_version"] is None

@@ -15,6 +15,11 @@ log = logging.getLogger(__name__)
 T = TypeVar("T")
 
 
+def key_of(*parts: str) -> str:
+    """The lowercased ``parts`` joined with "|": how the caches write a key as text (``track_id_key`` for a track)."""
+    return "|".join(part.lower() for part in parts)
+
+
 def track_id(artist: str, title: str) -> tuple[str, str]:
     """The lowercased ``(artist, title)`` pair that stands for a track in sets, maps and caches.
 
@@ -26,7 +31,7 @@ def track_id(artist: str, title: str) -> tuple[str, str]:
 
 def track_id_key(artist: str, title: str) -> str:
     """``track_id`` as the "artist|title" text the caches and config files store as keys (never change it: it is on disk)."""
-    return "|".join(track_id(artist, title))
+    return key_of(artist, title)
 
 
 class CacheMetrics:
