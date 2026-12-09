@@ -294,7 +294,7 @@ export async function runSync(script = "run.py", playlists = null, options = {})
   } catch (error) {
     manualSyncInProgress = false
     previewMode = false
-    setConsoleState("error", `Error: ${error.message}`)
+    setConsoleState("error", _("Error: %(error)s", { error: error.message }))
     showToast(error.message, "error")
   }
 }
@@ -591,7 +591,7 @@ function showDataUpdateBanner() {
       </svg>
       <span>${_("Scheduled sync completed! New data available.")}</span>
       <button class="btn btn-sm btn-primary" data-action="reloadPage">${_("Refresh")}</button>
-      <button class="data-update-close" data-action="dismissDataUpdateBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="data-update-close" data-action="dismissDataUpdateBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )

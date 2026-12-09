@@ -421,7 +421,7 @@ function initOverrideForms() {
     const artist = document.getElementById("add-override-artist").value.trim()
     const title = document.getElementById("add-override-title").value.trim()
     const videoId = document.getElementById("add-override-video-id").value.trim()
-    const reason = document.getElementById("add-override-reason")?.value || "Override via web dashboard"
+    const reason = document.getElementById("add-override-reason")?.value || _("Override via web dashboard")
 
     if (!artist || !title || !videoId) {
       showToast(_("Please fill in all required fields"), "error")
@@ -431,7 +431,7 @@ function initOverrideForms() {
     const submitBtn = this.querySelector('button[type="submit"]')
 
     try {
-      await withButtonLoading(submitBtn, "Saving...", async () => {
+      await withButtonLoading(submitBtn, _("Saving..."), async () => {
         const response = await postFormData("/override", {
           artist,
           title,

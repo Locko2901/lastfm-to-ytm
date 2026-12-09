@@ -19,7 +19,7 @@ function _clearError() {
 function _updateCacheCount() {
   const count = document.querySelectorAll("#teleporter-cache-menu input[type=checkbox]:checked").length
   const el = document.getElementById("teleporter-cache-count")
-  if (el) el.textContent = count > 0 ? `${count} selected` : ""
+  if (el) el.textContent = count > 0 ? _("%(count)s selected", { count }) : ""
 }
 
 export function toggleCacheDropdown() {

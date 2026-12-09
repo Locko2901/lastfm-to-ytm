@@ -5,6 +5,8 @@ from __future__ import annotations
 import dataclasses
 from collections.abc import Iterable
 
+from flask_babel import gettext as _
+
 from src.config import LOG_LEVEL_DEFAULT, PROJECT_ROOT, RUNTIME_DIR, Settings
 from src.envfile import add_line, backup_env, format_value, missing_keys, read_env, set_value, split_line, write_env
 
@@ -355,7 +357,7 @@ def download_example_from_github() -> dict[str, object]:
             continue
         text = resp.text
         if len(text) > 262_144 or "AUDIOSCROBBLER_USER" not in text:
-            last_error = "unexpected content"
+            last_error = _("unexpected content")
             continue
         try:
             ENV_EXAMPLE_FILE.write_text(text, encoding="utf-8")
@@ -363,4 +365,4 @@ def download_example_from_github() -> dict[str, object]:
             return {"ok": False, "error": str(exc), "url": url}
         return {"ok": True, "url": url, "ref": info["ref"]}
 
-    return {"ok": False, "error": last_error or "download failed", "url": info["raw_url"]}
+    return {"ok": False, "error": last_error or _("download failed"), "url": info["raw_url"]}

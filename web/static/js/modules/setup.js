@@ -247,7 +247,7 @@ export function showAuthRequiredBanner({ expired = false } = {}) {
       </svg>
       <span>${message}</span>
       <button class="btn btn-sm btn-primary" data-action="showModal" data-modal="authModal">${_("Set Up Auth")}</button>
-      <button class="auth-banner-close" data-action="dismissAuthBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="auth-banner-close" data-action="dismissAuthBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -337,7 +337,7 @@ export async function showSyncFailureBanner(data) {
         ${hintHtml}
       </div>
       <button class="btn btn-sm btn-secondary" data-action="showFailureLogModal">${_("View Details")}</button>
-      <button class="failure-banner-close" data-action="dismissSyncFailureBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="failure-banner-close" data-action="dismissSyncFailureBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -389,14 +389,14 @@ export async function showFailureLogModal() {
             <div class="failure-error"></div>
             <div class="failure-hint"></div>
             <div class="failure-traceback-section">
-              <h4>Stack Trace</h4>
+              <h4>${_("Stack Trace")}</h4>
               <pre class="failure-traceback"></pre>
             </div>
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" data-action="closeModal" data-modal="failureLogModal">Close</button>
-          <button type="button" class="btn btn-primary" data-action="dismissAndCloseFailureModal">Dismiss & Close</button>
+          <button type="button" class="btn btn-secondary" data-action="closeModal" data-modal="failureLogModal">${_("Close")}</button>
+          <button type="button" class="btn btn-primary" data-action="dismissAndCloseFailureModal">${escapeHtml(_("Dismiss & Close"))}</button>
         </div>
       </div>
     `
@@ -415,13 +415,13 @@ export async function showFailureLogModal() {
   if (lastFailureData.timestamp) {
     const date = new Date(lastFailureData.timestamp)
     const prefs = await getDateTimePrefs()
-    timeEl.innerHTML = `<strong>Time:</strong> ${formatDateTime(date, prefs)}`
+    timeEl.innerHTML = `<strong>${_("Time:")}</strong> ${formatDateTime(date, prefs)}`
   }
 
-  errorEl.innerHTML = `<strong>Error:</strong> ${escapeHtml(lastFailureData.error || "Unknown error")}`
+  errorEl.innerHTML = `<strong>${_("Error:")}</strong> ${escapeHtml(lastFailureData.error || _("Unknown error"))}`
 
   if (lastFailureData.hint) {
-    hintEl.innerHTML = `<strong>Hint:</strong> ${escapeHtml(lastFailureData.hint)}`
+    hintEl.innerHTML = `<strong>${_("Hint:")}</strong> ${escapeHtml(lastFailureData.hint)}`
     hintEl.style.display = ""
   } else {
     hintEl.style.display = "none"

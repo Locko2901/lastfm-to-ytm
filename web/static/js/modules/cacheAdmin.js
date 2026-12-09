@@ -187,7 +187,7 @@ function renderSearchList() {
 function updateSearchSelectionUi() {
   const count = state.search.selected.size
   const lbl = document.getElementById("cacheAdminSearchSelectedCount")
-  if (lbl) lbl.textContent = `${fmtCount(count)} ${_("selected")}`
+  if (lbl) lbl.textContent = _("%(count)s selected", { count: fmtCount(count) })
   const btn = document.getElementById("cacheAdminSearchBulkBtn")
   if (btn) btn.disabled = count === 0
 }
@@ -246,7 +246,7 @@ function renderTagsList() {
 function updateTagsSelectionUi() {
   const count = state.tags.selected.size
   const lbl = document.getElementById("cacheAdminTagsSelectedCount")
-  if (lbl) lbl.textContent = `${fmtCount(count)} ${_("selected")}`
+  if (lbl) lbl.textContent = _("%(count)s selected", { count: fmtCount(count) })
   const btn = document.getElementById("cacheAdminTagsBulkBtn")
   if (btn) btn.disabled = count === 0
 }

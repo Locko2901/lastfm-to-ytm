@@ -1,4 +1,5 @@
 import { onEvent } from "./events.js"
+import { _ } from "./i18n.js"
 import { escapeHtml, fetchJson, formatRelativeTime, jsonBody } from "./utils.js"
 
 const API_BASE = "/api/notifications"
@@ -83,7 +84,7 @@ async function renderList() {
       <span class="notif-icon">${typeIcon(n.type)}</span>
       <span class="notif-message notif-truncated">${escapeHtml(n.message)}</span>
       <span class="notif-time" title="${escapeHtml(n.created_at)}">${escapeHtml(times[i])}</span>
-      <button class="notif-delete-btn" type="button" aria-label="Dismiss">${deleteIcon}</button>
+      <button class="notif-delete-btn" type="button" aria-label="${_("Dismiss")}">${deleteIcon}</button>
     </div>`,
     )
     .join("")

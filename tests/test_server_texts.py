@@ -38,3 +38,21 @@ def test_a_validation_error_is_translated(client, monkeypatch):
     resp = client.post("/api/playlists/track", json={"playlists": "not a list"})
     assert resp.status_code == 400
     assert resp.get_json() == {"error": "[playlists must be a list]"}
+
+
+def test_a_failed_env_example_download_says_why_translated(monkeypatch):
+    from types import SimpleNamespace
+
+    import requests
+
+    from web.services import env
+
+    def unreachable(*_args, **_kwargs):
+        raise requests.RequestException
+
+    monkeypatch.setattr(env, "_", _bracketed)
+    monkeypatch.setattr(env, "ENV_EXAMPLE_FILE", None)  # nothing may be written
+    monkeypatch.setattr(requests, "get", unreachable)
+    assert env.download_example_from_github()["error"] == "[download failed]"
+    monkeypatch.setattr(requests, "get", lambda *_args, **_kwargs: SimpleNamespace(status_code=200, text="not a template"))
+    assert env.download_example_from_github()["error"] == "[unexpected content]"
