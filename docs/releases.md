@@ -57,7 +57,7 @@ GitHub &rarr; **Settings &rarr; Actions &rarr; General &rarr; Workflow permissio
 
 ## Docker images
 
-Tagging a release also fires the `docker-publish` job in [`ci.yml`](https://github.com/Locko2901/scrobble-sync/blob/main/.github/workflows/ci.yml), which pushes a multi-arch image to `ghcr.io/locko2901/scrobble-sync` with `:vX.Y.Z`, `:X.Y`, `:X`, and `:latest` tags, the stable channel. Untagged pushes to `main` publish a separate development channel (`:dev`, `:sha-<short>`) so `:latest` never points at an unreleased commit. The publish step runs after the linters and gates `release-please`, so a failed image build blocks the release tag. See [Docker Internals](docker-internals.md#published-images-ghcr-docker-hub).
+Tagging a release also fires the `docker-publish` job in [`ci.yml`](https://github.com/Locko2901/scrobble-sync/blob/main/.github/workflows/ci.yml), which pushes a multi-arch image to `ghcr.io/locko2901/scrobble-sync` with `:vX.Y.Z`, `:X.Y`, `:X`, and `:latest` tags, the stable channel. Untagged pushes to `main` publish a separate development channel (`:dev`, `:sha-<short>`) so `:latest` never points at an unreleased commit. The publish step runs after the linters and gates `release-please`, so a failed image build blocks the release tag. See [Docker Internals](docker-internals.md#published-images-ghcr).
 
 ## Build identification & the version pill
 

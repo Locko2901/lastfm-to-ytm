@@ -300,10 +300,12 @@ def _resolve_example_ref() -> str:
     Stable channel &rarr; the release tag (``vX.Y.Z``); otherwise the exact
     build commit SHA when known, falling back to the default branch.
     """
+    from src.sources.http import read_version
+
     from . import update_check as uc
 
     if uc._read_channel() == "stable":
-        version = uc._read_local_version()
+        version = read_version()
         if version:
             return "v" + version.strip().lstrip("vV")
     sha = uc._read_commit_sha()

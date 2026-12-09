@@ -6,6 +6,7 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Any
 
 from ..cache import track_id
+from ..sources.base import iter_batches
 from ..sources.metadata import LOOKUP_VERSION, PROVIDER, current_entry
 
 if TYPE_CHECKING:
@@ -89,8 +90,7 @@ def resolve_tags_for_tracks(
 
     fetched = left = 0
     progress = _Progress(len(todo), clock)
-    for start in range(0, len(todo), max(1, batch_size)):
-        batch = todo[start : start + max(1, batch_size)]
+    for batch in iter_batches(todo, batch_size):
         looked_up = 0
 
         def step(base: int = fetched) -> None:

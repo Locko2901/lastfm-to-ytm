@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from src.sources.base import SourceError
-from src.sources.http import Pacer
+from src.sources.http import JsonResponse, Pacer
 from src.sources.metadata import (
     ARTIST,
     LOOKUP_VERSION,
@@ -40,7 +40,7 @@ class MbTransport:
         answer = self.answers.pop(0)
         if isinstance(answer, Exception):
             raise answer
-        return answer
+        return JsonResponse(*answer)
 
 
 def search(*answers, sleeps=None):
@@ -87,6 +87,25 @@ def test_the_search_says_at_info_when_it_waits_for_musicbrainz(caplog):
         assert mb.artist("Name") is None
     waits = [r.getMessage() for r in caplog.records if r.levelname == "INFO"]
     assert waits == ["MusicBrainz is busy (HTTP 503), waiting 5 s", "MusicBrainz did not answer (network error: refused), waiting 10 s"]
+
+
+def test_the_search_waits_five_seconds_times_the_try_and_a_long_retry_after_holds_the_next_search():
+    clock = {"t": 0.0}
+    sleeps, sent_at = [], []
+
+    def sleep(seconds):
+        sleeps.append(seconds)
+        clock["t"] += seconds
+
+    answers = [(503, None, {}), (503, None, {}), (503, None, {"Retry-After": "90"}), (200, {"artists": []}, {})]
+
+    def transport(_url, _params):
+        sent_at.append(clock["t"])
+        return JsonResponse(*answers.pop(0))
+
+    mb = MusicBrainzSearch(transport=transport, pacer=Pacer(0.0, clock=lambda: clock["t"], sleep=sleep), sleep=sleep, max_retries=4)
+    assert mb.artist("Name") is None
+    assert sent_at == [0.0, 5.0, 15.0, 105.0]
 
 
 def test_the_second_search_asks_for_the_cleaned_title_by_the_first_artist():
@@ -203,6 +222,22 @@ def test_misses_and_artists_from_before_the_lookup_version_are_searched_again(tm
     assert cache.lookup("recording", "A", "Old miss") == (True, cache._cache["recording:a|old miss"])
 
 
+def test_mbid_cache_keys_stay_what_is_on_disk(tmp_path):
+    at = datetime.now(UTC).isoformat()
+    on_disk = {
+        "recording:r\u00f6yksopp|\u00e5lesund": {"mbid": "rec1", "artists": [], "at": at, "version": LOOKUP_VERSION},
+        "artist:spaced name": {"mbid": "art1", "artists": [], "at": at, "version": LOOKUP_VERSION},
+        "recording:a|b|c | d": {"mbid": "rec2", "artists": [], "at": at, "version": LOOKUP_VERSION},
+    }
+    (tmp_path / "mbid.json").write_text(json.dumps(on_disk), encoding="utf-8")
+    cache = MbidCache(str(tmp_path / "mbid.json"))
+    assert cache.lookup("recording", " R\u00f6yksopp ", "\u00c5lesund  ")[1]["mbid"] == "rec1"
+    assert cache.lookup("artist", "  Spaced Name ")[1]["mbid"] == "art1"
+    assert cache.lookup("recording", "A|B", "C | D")[1]["mbid"] == "rec2"
+    cache.store("recording", ["  New  ", " Song "], None)
+    assert "recording:new|song" in cache._cache
+
+
 def test_tag_links_go_where_the_cache_knows_the_track_or_its_artist(tmp_path):
     cache = MbidCache(str(tmp_path / "mbid.json"))
     cache.store("recording", ["Known", "Song"], "rec1", ["art1", "art2"])
@@ -284,6 +319,15 @@ def test_recordings_use_the_listenbrainz_mapper_then_the_search_and_cache_both(t
     meta.recordings([("A", "Song"), ("C", "Nothing")])
     assert len(lb.lookups) == 1
     assert mb.calls == [("B", "Wrong"), ("C", "Nothing")]
+
+
+def test_the_mapper_is_asked_in_batches_of_its_lookup_size(tmp_path, monkeypatch):
+    import src.sources.metadata as metadata_module
+
+    monkeypatch.setattr(metadata_module, "LOOKUP_BATCH_SIZE", 2)
+    meta, lb, _ = metadata(tmp_path)
+    meta.recordings([("A", f"Song {i}") for i in range(5)])
+    assert [len(batch) for batch in lb.lookups] == [2, 2, 1]
 
 
 def test_without_a_token_only_the_search_is_used(tmp_path):

@@ -24,7 +24,7 @@ from src.scrobbler.service import (
     oldest_accepted_timestamp,
 )
 from src.scrobbler.store import FAILED, PENDING, SCROBBLED, SENDING, SKIPPED, WOULD_SCROBBLE, ScrobblerStore
-from src.sources.audioscrobbler import LASTFM, AudioscrobblerClient, HttpResponse
+from src.sources.audioscrobbler import LASTFM, AudioscrobblerClient
 from src.sources.base import (
     NowPlaying,
     SourceAuthError,
@@ -33,6 +33,7 @@ from src.sources.base import (
     SubmitOutcome,
     TooManyListens,
 )
+from src.sources.http import JsonResponse, Pacer
 
 pytestmark = pytest.mark.usefixtures("no_network")
 
@@ -630,16 +631,16 @@ def test_real_client_end_to_end_with_a_fake_transport(env):
 
     def transport(http_method, params):
         if params["method"] == "user.getRecentTracks":
-            return HttpResponse(200, {"recenttracks": {"track": [], "@attr": {"totalPages": "0"}}})
+            return JsonResponse(200, {"recenttracks": {"track": [], "@attr": {"totalPages": "0"}}})
         sent.append((http_method, dict(params)))
         item = {
             "artist": {"#text": params["artist[0]"]},
             "track": {"#text": params["track[0]"]},
             "ignoredMessage": {"code": "0", "#text": ""},
         }
-        return HttpResponse(200, {"scrobbles": {"scrobble": item}})
+        return JsonResponse(200, {"scrobbles": {"scrobble": item}})
 
-    real = AudioscrobblerClient(LASTFM, "me", "KEY", "SECRET", "SK", transport=transport, sleep=lambda _s: None)
+    real = AudioscrobblerClient(LASTFM, "me", "KEY", "SECRET", "SK", transport=transport, pacer=Pacer(0.0), sleep=lambda _s: None)
     env.lastfm = real
     outcome = baseline_then(env, "x", scrobbler_dry_run=False)
     assert outcome.scrobbled == 1

@@ -61,7 +61,7 @@ from src.scrobbler.played import (
 from src.scrobbler.realtime import REALTIME_GAP_SECONDS
 from src.scrobbler.service import REASON_DUPLICATE, REASON_REALTIME, REASON_SOURCE_LAG, Poller
 from src.scrobbler.store import PENDING, SKIPPED, WOULD_SCROBBLE, ScrobblerStore
-from src.sources import LASTFM, LISTENBRAINZ, Capabilities, NowPlaying, SubmitEntry, SubmitOutcome
+from src.sources import LASTFM, LISTENBRAINZ, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, Capabilities, NowPlaying, SubmitEntry, SubmitOutcome
 
 DOCS = ROOT / "docs" / "scrobbler.md"
 SECTION = "### Simulation results"
@@ -83,7 +83,7 @@ DUPLICATE = "duplicate"
 SCRATCH_DIR = "/dev/shm" if Path("/dev/shm").is_dir() else None
 WORKERS = os.cpu_count() or 1
 GAP_VARIANTS_MINUTES = (2, 5, 10, 15)
-SOURCES = {"lastfm": LASTFM.capabilities, "listenbrainz": LISTENBRAINZ}
+SOURCES = {SOURCE_LASTFM: LASTFM.capabilities, SOURCE_LISTENBRAINZ: LISTENBRAINZ}
 LISTENBRAINZ_DELAY_SECONDS = 30.0
 PLAYING_NOW_MAX_SECONDS = 600
 IDLE_VARIANTS_MINUTES = (5, 10, 15)
@@ -522,7 +522,7 @@ def session_source(
     listen, so the scrobbler decides as before it could wait for the source.
     """
     capabilities = SOURCES[name] if wait_for_source else dataclasses.replace(SOURCES[name], reports_stored_at=False)
-    if name == "listenbrainz":
+    if name == SOURCE_LISTENBRAINZ:
         late = LISTENBRAINZ_DELAY_SECONDS if delay is None else delay
         return SessionSource(
             plays,
@@ -570,7 +570,7 @@ def track_session(
     realtime_gap: float | None = REALTIME_GAP_SECONDS,
     now_playing_shown: bool = True,
     idle: float = IDLE_INTERVAL_SECONDS,
-    source: str = "listenbrainz",
+    source: str = SOURCE_LISTENBRAINZ,
     delay: float | None = None,
     now_playing_length: bool = True,
     wait_for_source: bool = True,
@@ -898,7 +898,7 @@ def idle_table(variants: dict[int, Score], sessions: int) -> str:
     return "\n".join(lines)
 
 
-def render(sessions: int, source: str = "listenbrainz", delay: float | None = None) -> list[str]:
+def render(sessions: int, source: str = SOURCE_LISTENBRAINZ, delay: float | None = None) -> list[str]:
     """Every table of the docs block, chosen rules first; the scenarios run in parallel processes."""
     run = functools.partial(simulate, sessions=sessions, workers=WORKERS, source=source, delay=delay)
     chosen = run(DEFAULT_RULES)
@@ -941,11 +941,11 @@ def render(sessions: int, source: str = "listenbrainz", delay: float | None = No
         comparison_table("New rows", confirmation, "confirmed by the next poll"),
         comparison_table("Real-time deferral (mixed devices)", deferral, f"gap {REALTIME_GAP_SECONDS // 60:g} min"),
         idle_table(idles, sessions),
-        lag_table(lag_scores(sessions, WORKERS)) if source == "listenbrainz" else "",
+        lag_table(lag_scores(sessions, WORKERS)) if source == SOURCE_LISTENBRAINZ else "",
     ]
 
 
-def docs_block(sessions: int, source: str = "listenbrainz", delay: float | None = None) -> str:
+def docs_block(sessions: int, source: str = SOURCE_LISTENBRAINZ, delay: float | None = None) -> str:
     """The generated block for docs/scrobbler.md."""
     main, polls, tiebreaks, ends, timings, bursts, confirmation, deferral, idles, lag = render(sessions, source, delay)
     weight = FALSE_SCROBBLE_WEIGHT
@@ -1009,7 +1009,7 @@ def main() -> int:
     parser.add_argument("--write", action="store_true", help="update the table in docs/scrobbler.md")
     parser.add_argument("--check", action="store_true", help="fail when docs/scrobbler.md is out of date")
     parser.add_argument("--sessions", type=int, default=SESSIONS_PER_SCENARIO)
-    parser.add_argument("--source", choices=sorted(SOURCES), default="listenbrainz", help="the fake listen source (the docs use listenbrainz)")
+    parser.add_argument("--source", choices=sorted(SOURCES), default=SOURCE_LISTENBRAINZ, help="the fake listen source (the docs use listenbrainz)")
     parser.add_argument("--delay", type=float, default=None, help="seconds the source takes to show a listen (listenbrainz: 30)")
     args = parser.parse_args()
     block = docs_block(args.sessions, args.source, args.delay)

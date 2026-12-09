@@ -11,8 +11,8 @@ import requests
 
 import src.sources.listenbrainz as lb
 from src.sources.base import SourceAuthError, SourceError, SourceUnavailable, SubmitEntry, TooManyListens
-from src.sources.http import Pacer
-from src.sources.listenbrainz import ListenBrainzClient, Response
+from src.sources.http import JsonResponse, Pacer
+from src.sources.listenbrainz import ListenBrainzClient
 
 pytestmark = pytest.mark.usefixtures("no_network")
 
@@ -51,7 +51,7 @@ class FakeTransport:
 
 
 def ok(payload, headers=None):
-    return Response(200, payload, headers or {})
+    return JsonResponse(200, payload, headers or {})
 
 
 def listen(ts, track="T", artist="A", album=""):
@@ -69,7 +69,7 @@ def make(routes, token="TOKEN", clock=None):
     clock = clock or Clock()
     transport = FakeTransport(routes)
     pacer = Pacer(1.0, clock=clock.now, sleep=clock.sleep)
-    client = ListenBrainzClient("me", token, transport=transport, pacer=pacer, sleep=clock.sleep, clock=clock.now, max_retries=3)
+    client = ListenBrainzClient("me", token, transport=transport, pacer=pacer, sleep=clock.sleep, max_retries=3)
     return client, transport, clock
 
 
@@ -152,17 +152,27 @@ def test_submit_sends_the_listens_with_the_token():
     assert transport.calls[1]["body"]["listen_type"] == "single"
 
 
+def test_the_client_sends_its_token_and_leaves_the_user_agent_to_the_transport():
+    client, transport, _ = make({LISTENS: page(listen(1)), "/1/validate-token": ok({"valid": False})})
+    client.listens_between(0, 10)
+    client.validate_token("OTHER")
+    assert [call["headers"] for call in transport.calls] == [{"Authorization": "Token TOKEN"}, {"Authorization": "Token OTHER"}]
+    client.token = ""
+    client.listens_between(0, 10)
+    assert transport.calls[-1]["headers"] == {}
+
+
 def test_submit_needs_the_token_and_reports_a_refused_one():
     client, _, _ = make({}, token="")
     with pytest.raises(SourceAuthError):
         client.submit([SubmitEntry("A", "T", 1)])
-    client, _, _ = make({"/1/submit-listens": Response(401, {"code": 401, "error": "Invalid authorization token."})})
+    client, _, _ = make({"/1/submit-listens": JsonResponse(401, {"code": 401, "error": "Invalid authorization token."})})
     with pytest.raises(SourceAuthError):
         client.submit([SubmitEntry("A", "T", 1)])
 
 
 def test_a_bad_request_is_not_retried():
-    client, transport, _ = make({"/1/submit-listens": [Response(400, {"error": "listened_at too old"})]})
+    client, transport, _ = make({"/1/submit-listens": [JsonResponse(400, {"error": "listened_at too old"})]})
     with pytest.raises(SourceError) as info:
         client.submit([SubmitEntry("A", "T", 1)])
     assert "too old" in str(info.value)
@@ -172,7 +182,7 @@ def test_a_bad_request_is_not_retried():
 
 def test_errors_and_rate_limits_are_retried():
     client, transport, clock = make(
-        {LISTENS: [Response(429, None, {"X-RateLimit-Reset-In": "5"}), requests.ConnectionError("down"), page(listen(1))]}
+        {LISTENS: [JsonResponse(429, None, {"X-RateLimit-Reset-In": "5"}), requests.ConnectionError("down"), page(listen(1))]}
     )
     assert [s.ts for s in client.listens_between(0, 10)] == [1]
     assert len(transport.calls) == 3
@@ -180,7 +190,7 @@ def test_errors_and_rate_limits_are_retried():
 
 
 def test_a_used_up_window_holds_the_next_call_until_it_resets():
-    used_up = Response(200, {"payload": {"listens": [listen(2)]}}, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset-In": "7"})
+    used_up = JsonResponse(200, {"payload": {"listens": [listen(2)]}}, {"X-RateLimit-Remaining": "0", "X-RateLimit-Reset-In": "7"})
     client, _, clock = make({LISTENS: [used_up, page(listen(3))]})
     client.listens_between(0, 10)
     before = clock.t
@@ -189,15 +199,31 @@ def test_a_used_up_window_holds_the_next_call_until_it_resets():
 
 
 def test_a_source_that_stays_down_is_unavailable():
-    client, transport, _ = make({LISTENS: [Response(502, None)] * 3})
+    client, transport, _ = make({LISTENS: [JsonResponse(502, None)] * 3})
     with pytest.raises(SourceUnavailable):
         client.listens_between(0, 1)
     assert len(transport.calls) == 3
 
 
+def test_the_backoff_doubles_from_two_seconds():
+    client, transport, clock = make({LISTENS: [JsonResponse(503, None), requests.ConnectionError("down"), page(listen(1))]})
+    client.listens_between(0, 10)
+    assert len(transport.calls) == 3
+    assert clock.sleeps == [2.0, 4.0]
+
+
+def test_a_long_rate_limit_holds_the_next_call_past_the_capped_sleep():
+    sent_at = []
+    answers = [JsonResponse(429, None, {"X-RateLimit-Reset-In": "90"}), page(listen(1))]
+    client, _, clock = make({LISTENS: lambda _params: (sent_at.append(clock.t), answers.pop(0))[1]})
+    client.listens_between(0, 10)
+    assert clock.sleeps == [60, 30]
+    assert sent_at == [0.0, 90.0]
+
+
 def test_validate_token_returns_the_account_or_none():
     client, transport, _ = make(
-        {"/1/validate-token": [ok({"valid": True, "user_name": "me"}), ok({"valid": False}), Response(400, {"error": "no token"})]}, token=""
+        {"/1/validate-token": [ok({"valid": True, "user_name": "me"}), ok({"valid": False}), JsonResponse(400, {"error": "no token"})]}, token=""
     )
     assert client.validate_token("T1") == "me"
     assert transport.calls[0]["headers"]["Authorization"] == "Token T1"
@@ -226,7 +252,7 @@ def test_the_whole_history_comes_from_a_reused_export_oldest_month_first():
     client, transport, _ = make(
         {
             "/1/export/list": ok([{"export_id": 1, "status": "completed", "start_time": 5, "end_time": 9}, {"export_id": 2, "status": "completed"}]),
-            "/1/export/2/download": Response(200, None, {}, zip_file),
+            "/1/export/2/download": JsonResponse(200, None, {}, zip_file),
         }
     )
     pages = list(client.history(None))
@@ -240,7 +266,7 @@ def test_a_new_export_is_waited_for_then_downloaded():
             "/1/export/list": ok([]),
             "/1/export/": ok({"export_id": 7, "status": "waiting"}),
             "/1/export/7": [ok({"export_id": 7, "status": "in_progress"}), ok({"export_id": 7, "status": "completed"})],
-            "/1/export/7/download": Response(200, None, {}, archive({"listens/2025/1.jsonl": [listen(5)]})),
+            "/1/export/7/download": JsonResponse(200, None, {}, archive({"listens/2025/1.jsonl": [listen(5)]})),
         }
     )
     assert [[s.ts for s in p] for p in client.history(None)] == [[5]]
