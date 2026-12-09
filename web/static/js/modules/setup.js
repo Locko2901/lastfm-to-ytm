@@ -2,7 +2,7 @@ import { checkAuthStatus } from "./auth.js"
 import { onEvent } from "./events.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { refreshScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
+import { fillSourceNames, refreshScrobblerAuthStatus } from "./scrobbler.js"
 import { updateConditional } from "./settings.js"
 import {
   escapeHtml,
@@ -32,9 +32,7 @@ function setupSource() {
 export function refreshSetupSourceFields() {
   const source = setupSource()
   updateConditional(document.getElementById("setupModal"))
-  for (const el of document.querySelectorAll("#setupModal [data-source-name]")) {
-    el.textContent = SOURCE_LABELS[source] || source
-  }
+  fillSourceNames(document.getElementById("setupModal"), source)
 }
 
 function firstSetupInput() {

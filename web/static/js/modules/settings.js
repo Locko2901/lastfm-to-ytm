@@ -13,7 +13,7 @@ import { historyData, refreshHistoryPanelState } from "./history.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { refreshNotices } from "./notices.js"
-import { loadScrobblerData, offerDryRunPlays, refreshScrobblerAuthStatus, rerenderScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
+import { fillSourceNames, loadScrobblerData, offerDryRunPlays, refreshScrobblerAuthStatus, rerenderScrobblerAuthStatus } from "./scrobbler.js"
 import { setTabVisibility } from "./tabs.js"
 import { enhanceTips } from "./tips.js"
 import { closeRichTip } from "./tooltips.js"
@@ -676,9 +676,7 @@ export function watchConditional(root, after) {
 function showFormSource() {
   const select = document.getElementById("SCROBBLE_SOURCE")
   if (!select) return
-  for (const el of document.querySelectorAll("#settingsForm [data-source-name]")) {
-    el.textContent = SOURCE_LABELS[select.value] || select.value
-  }
+  fillSourceNames(document.getElementById("settingsForm"), select.value)
   rerenderScrobblerAuthStatus()
 }
 

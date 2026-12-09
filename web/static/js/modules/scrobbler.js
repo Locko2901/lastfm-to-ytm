@@ -25,13 +25,23 @@ let currentPage = 0
 let dryRun = true
 // The wait for an approval at the source: aborting it stops asking.
 let authPoll = null
-let sourceStatus = { source: "listenbrainz", source_label: "ListenBrainz", connect: "token" }
+let sourceStatus = { source: "listenbrainz", connect: "token" }
 let lastAuthStatus = null
 
-export const SOURCE_LABELS = { listenbrainz: "ListenBrainz", librefm: "Libre.fm", lastfm: "Last.fm" }
+// Each listen source's label, as the server names it (base.html renders them from src.sources).
+const SOURCE_LABELS = window.__sourceLabels__ || {}
 
-function sourceLabel() {
-  return sourceStatus.source_label || SOURCE_LABELS[sourceStatus.source] || ""
+/** A listen source's label (ListenBrainz, Libre.fm, Last.fm); without a name, the saved source's. */
+export function sourceLabel(name) {
+  const key = name || sourceStatus.source
+  return SOURCE_LABELS[key] || key
+}
+
+/** Write ``name``'s label into each [data-source-name] under ``root``, except the ones inside ``except`` (a selector). */
+export function fillSourceNames(root, name, except) {
+  for (const el of root?.querySelectorAll("[data-source-name]") || []) {
+    if (!except || !el.closest(except)) el.textContent = sourceLabel(name)
+  }
 }
 
 function statusLabel(status) {
@@ -420,9 +430,8 @@ function authView(status, source, inForm) {
 function renderAuthStatus(status) {
   if (status.source) sourceStatus = status
   if (status.connections) lastAuthStatus = status
-  for (const el of document.querySelectorAll("[data-source-name]")) {
-    if (!el.closest("#setupModal, #settingsForm")) el.textContent = sourceLabel()
-  }
+  // Setup and Settings name the source picked in their forms.
+  fillSourceNames(document, sourceStatus.source, "#setupModal, #settingsForm")
   if (!lastAuthStatus) return
   for (const el of document.querySelectorAll("[data-scrobbler-auth-status]")) {
     const view = authView(lastAuthStatus, sourceFor(el), Boolean(el.closest("#settingsForm")))
@@ -542,7 +551,7 @@ export async function scrobblerConnectToken(el) {
 
 export async function scrobblerDisconnect(el) {
   const sourceName = sourceFor(el)
-  const source = SOURCE_LABELS[sourceName] || sourceLabel()
+  const source = sourceLabel(sourceName)
   const token = sourceName === "listenbrainz"
   const removed = token
     ? _("The token is removed from .env and live scrobbling stops.")
