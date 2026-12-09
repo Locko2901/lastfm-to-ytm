@@ -39,3 +39,38 @@ def test_the_trend_chart_tooltip_looks_like_the_other_tooltips(page):
     chart_tip = page.locator(".trend-canvas-wrap > div")
     expect(chart_tip).to_contain_class("visible")
     assert chart_tip.evaluate(LOOK) == expected
+
+
+EIGHT_TAGS = ["indie", "dream pop", "shoegaze", "2020s", "ambient", "electronic", "female vocalist", "lo-fi"]
+
+PILL_LOOK = """el => {
+  const s = getComputedStyle(el)
+  return Object.fromEntries(['font-size', 'padding', 'color', 'background-color', 'border', 'border-radius'].map(p => [p, s.getPropertyValue(p)]))
+}"""
+
+
+def _open_cache_dialog_tags(page) -> None:
+    """The cache dialog's Tag Cache list, its first track given eight tags (the dialog reads the Tags tab's rows)."""
+    page.evaluate("tags => { document.querySelector('#tagsTracks .tag-item').dataset.tags = tags.join(',') }", EIGHT_TAGS)
+    page.evaluate("() => { window.showCacheAdminModal() }")
+    page.wait_for_selector("#cacheAdminModal.active")
+    page.locator('[data-cache-tab="tags"]').click()
+
+
+def test_the_cache_dialog_draws_tag_pills_as_the_track_lists_do(page):
+    list_pill = page.locator("#panel-tags .track-tags .tag-pill").first.evaluate(PILL_LOOK)
+    _open_cache_dialog_tags(page)
+    row = page.locator("#cacheAdminTagsList .cache-admin-row").first
+    shown = int(page.evaluate("() => document.body.dataset.pillsShown"))
+    assert shown == 5
+    expect(row.locator(".tag-pill:not(.tag-pill-overflow):visible")).to_have_count(shown)
+    expect(row.locator(".tag-pill-overflow")).to_have_text(f"+{len(EIGHT_TAGS) - shown}")
+    assert row.locator(".tag-pill").first.evaluate(PILL_LOOK) == list_pill
+
+
+def test_the_cache_dialog_shows_all_tags_without_selecting_the_row(page):
+    _open_cache_dialog_tags(page)
+    row = page.locator("#cacheAdminTagsList .cache-admin-row").first
+    row.locator(".tag-pill-overflow").click()
+    expect(row.locator(".tag-pill:not(.tag-pill-overflow):visible")).to_have_count(len(EIGHT_TAGS))
+    expect(row.locator("input[type=checkbox]")).not_to_be_checked()

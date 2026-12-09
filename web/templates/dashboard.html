@@ -4,6 +4,7 @@
 data-needs-auth="{{ 'true' if needs_auth else 'false' }}"
 data-listen-source="{{ notices.source }}"
 data-docs-href="{{ docs_href('{page}#{anchor}') }}"
+{% from "macros/_track_actions.html" import pills_shown %}data-pills-shown="{{ pills_shown }}"
 class="{% if not display_tips %}tips-hidden{% endif %}"
 {% endblock %}
 {% block header_actions %}

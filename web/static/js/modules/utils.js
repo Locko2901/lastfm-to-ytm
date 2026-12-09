@@ -809,6 +809,20 @@ export function trackLabel(artist, title) {
   return `${artist} · ${title}`
 }
 
+/**
+ * Tag pills, as the templates' pills macro draws them: the first ones (the macro's count, which the page
+ * gives as ``data-pills-shown``), the rest hidden behind a "+N" button that shows them (in a ``.track-tags``
+ * box). ``shown`` overrides the count; ``tags.length`` shows them all.
+ */
+export function tagPills(tags, shown = Number(document.body.dataset.pillsShown)) {
+  const pills = tags.map((tag, i) => `<span class="tag-pill${i >= shown ? " tag-pill-hidden" : ""}">${escapeHtml(tag)}</span>`)
+  if (tags.length > shown) {
+    const more = `<button type="button" class="tag-pill tag-pill-overflow" data-action="expandTags" title="${escapeHtml(_("Show all tags"))}">`
+    pills.push(`${more}+${tags.length - shown}</button>`)
+  }
+  return pills.join(" ")
+}
+
 /** The one text for a missing value. */
 export const NA = _("n/a")
 
