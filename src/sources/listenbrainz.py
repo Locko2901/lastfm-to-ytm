@@ -20,9 +20,8 @@ import tempfile
 import time
 import zipfile
 from collections.abc import Callable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
-from typing import IO, Any
-from urllib.parse import quote, urlsplit
+from typing import Any
+from urllib.parse import quote
 
 import requests
 
@@ -38,18 +37,34 @@ from .base import (
     SubmitEntry,
     SubmitOutcome,
     TooManyListens,
+    between,
+    capped,
+    check_batch,
+    iter_batches,
     unique_new,
 )
-from .http import CLIENT_NAME, Pacer, app_version, header_seconds, json_of, pacer_for, send_json, user_agent
+from .http import (
+    CLIENT_NAME,
+    JsonResponse,
+    Pacer,
+    Retry,
+    app_version,
+    doubling,
+    header_seconds,
+    json_of,
+    pacer_for,
+    retry_call,
+    send_json,
+    user_agent,
+)
+from .names import LISTENBRAINZ_API_URL, SOURCE_LISTENBRAINZ
 
 log = logging.getLogger(__name__)
 
-DEFAULT_API_URL = "https://api.listenbrainz.org"
 PAGE_SIZE = 1000
 SUBMIT_BATCH_SIZE = 50
 MAX_RANGE_PAGES = 25
 MIN_CALL_INTERVAL_SECONDS = 1.0
-MAX_BACKOFF_SECONDS = 60
 EXPORT_TIMEOUT_SECONDS = 300
 EXPORT_POLL_FIRST_SECONDS = 30
 EXPORT_POLL_MAX_SECONDS = 120
@@ -61,7 +76,7 @@ MUSIC_SERVICE = "music.youtube.com"
 MEDIA_PLAYER = "YouTube Music"
 
 CAPABILITIES = Capabilities(
-    name="listenbrainz",
+    name=SOURCE_LISTENBRAINZ,
     label="ListenBrainz",
     status=SUPPORTED,
     connect=CONNECT_TOKEN,
@@ -70,41 +85,31 @@ CAPABILITIES = Capabilities(
 )
 
 
-@dataclass(frozen=True, slots=True)
-class Response:
-    """The parts of an HTTP response the client looks at."""
-
-    status: int
-    payload: Any
-    headers: Mapping[str, str] = field(default_factory=dict)
-    file: IO[bytes] | None = None
-
-
-Transport = Callable[[str, str, Mapping[str, str], Any, Mapping[str, str]], Response]
-"""``(method, url, params, json_body, headers) -> Response``."""
+Transport = Callable[[str, str, Mapping[str, str], Any, Mapping[str, str]], JsonResponse]
+"""``(method, url, params, json_body, headers) -> JsonResponse``."""
 
 
 def session_transport(session: requests.Session) -> Transport:
     """A transport that sends through ``session`` (e.g. an IPv4-only one); an export download is spooled to a file."""
 
-    def send(method: str, url: str, params: Mapping[str, str], body: Any, headers: Mapping[str, str]) -> Response:
+    def send(method: str, url: str, params: Mapping[str, str], body: Any, headers: Mapping[str, str]) -> JsonResponse:
         if url.endswith("/download"):
             return _download(session, method, url, params, headers)
-        resp = send_json(session, method, url, params=dict(params) or None, json=body, headers=headers)
-        return Response(resp.status, resp.payload, resp.headers)
+        return send_json(session, method, url, params=dict(params) or None, json=body, headers=headers)
 
     return send
 
 
-def _download(session: requests.Session, method: str, url: str, params: Mapping[str, str], headers: Mapping[str, str]) -> Response:
-    """Stream an export archive into a temporary file (an error answer is read as JSON)."""
-    resp = session.request(method, url, params=dict(params) or None, headers=dict(headers), timeout=EXPORT_TIMEOUT_SECONDS, stream=True)
+def _download(session: requests.Session, method: str, url: str, params: Mapping[str, str], headers: Mapping[str, str]) -> JsonResponse:
+    """Stream an export archive into a temporary file (an error answer is read as JSON); it sends the User-Agent ``send_json`` would."""
+    headers = {"User-Agent": user_agent(), **headers}
+    resp = session.request(method, url, params=dict(params) or None, headers=headers, timeout=EXPORT_TIMEOUT_SECONDS, stream=True)
     if resp.status_code == 200:
         spool = tempfile.TemporaryFile()  # noqa: SIM115 (closed by the caller that reads the archive)
         shutil.copyfileobj(resp.raw, spool)
         spool.seek(0)
-        return Response(resp.status_code, None, dict(resp.headers), spool)
-    return Response(resp.status_code, json_of(resp), dict(resp.headers))
+        return JsonResponse(resp.status_code, None, dict(resp.headers), spool)
+    return JsonResponse(resp.status_code, json_of(resp), dict(resp.headers))
 
 
 def _epoch(value: Any) -> int | None:
@@ -115,21 +120,31 @@ def _epoch(value: Any) -> int | None:
         return None
 
 
+def _names(meta: Mapping[str, Any]) -> tuple[str, str, str]:
+    """The artist, title and album of a listen's ``track_metadata``, trimmed."""
+
+    def text(key: str) -> str:
+        return str(meta.get(key) or "").strip()
+
+    return text("artist_name"), text("track_name"), text("release_name")
+
+
 def listen_from_json(item: Mapping[str, Any]) -> Scrobble | None:
     """A listen of the API or of an export line, or None without artist, title or time; ``inserted_at`` becomes ``stored_at``."""
-    meta = item.get("track_metadata") or {}
-    artist = str(meta.get("artist_name") or "").strip()
-    track = str(meta.get("track_name") or "").strip()
-    album = str(meta.get("release_name") or "").strip()
+    artist, track, album = _names(item.get("track_metadata") or {})
     ts = _epoch(item.get("listened_at") or 0)
     if ts is None or not artist or not track or ts <= 0:
         return None
     return Scrobble(artist=artist, track=track, album=album, ts=ts, stored_at=_epoch(item.get("inserted_at")))
 
 
+def _listen_items(payload: Any) -> list[Any]:
+    """The listens of a listens or playing now answer, as the API sends them."""
+    return ((payload or {}).get("payload") or {}).get("listens") or []
+
+
 def _listens_of(payload: Any) -> list[Scrobble]:
-    items = ((payload or {}).get("payload") or {}).get("listens") or []
-    listens = [listen_from_json(item) for item in items if isinstance(item, dict)]
+    listens = [listen_from_json(item) for item in _listen_items(payload) if isinstance(item, dict)]
     return [s for s in listens if s is not None]
 
 
@@ -141,21 +156,19 @@ class ListenBrainzClient:
         user: str,
         token: str = "",
         *,
-        api_url: str = DEFAULT_API_URL,
+        api_url: str = LISTENBRAINZ_API_URL,
         max_retries: int = 5,
         transport: Transport | None = None,
         pacer: Pacer | None = None,
         sleep: Callable[[float], None] = time.sleep,
-        clock: Callable[[], float] = time.monotonic,
     ):
         self._user = user
         self.token = token
         self.api_url = api_url.rstrip("/")
         self.max_retries = max(1, max_retries)
         self._transport = transport or session_transport(requests.Session())
-        self._pacer = pacer or pacer_for(urlsplit(self.api_url).netloc or self.api_url, MIN_CALL_INTERVAL_SECONDS)
+        self._pacer = pacer or pacer_for(self.api_url, MIN_CALL_INTERVAL_SECONDS)
         self._sleep = sleep
-        self._clock = clock
 
     @property
     def capabilities(self) -> Capabilities:
@@ -168,11 +181,9 @@ class ListenBrainzClient:
         return self._user
 
     def _headers(self, token: str | None = None) -> dict[str, str]:
-        headers = {"User-Agent": user_agent()}
+        """The Authorization header of the client's token (or ``token``); the transport adds the User-Agent."""
         token = self.token if token is None else token
-        if token:
-            headers["Authorization"] = f"Token {token}"
-        return headers
+        return {"Authorization": f"Token {token}"} if token else {}
 
     def _request(
         self,
@@ -183,49 +194,48 @@ class ListenBrainzClient:
         body: Any = None,
         token: str | None = None,
         accept: tuple[int, ...] = (200,),
-    ) -> Response:
+    ) -> JsonResponse:
         """Send one call, waiting for the pacer and retrying 429, 5xx and network errors.
 
         Every call here is safe to repeat: reads, and submits (ListenBrainz keeps
-        one listen per user, time and track, so a resend changes nothing).
+        one listen per user, time and track, so a resend changes nothing). The
+        backoff doubles from 2 s; a 429 waits as long as ListenBrainz asks and
+        holds every call to the host until then.
         """
         url = f"{self.api_url}{path}"
-        delay = 2.0
-        last_problem = ""
-        for attempt in range(1, self.max_retries + 1):
-            self._pacer.wait()
-            try:
-                resp = self._transport(method, url, params or {}, body, self._headers(token))
-            except requests.RequestException as e:
-                last_problem = f"network error: {e}"
-                wait = delay
-            else:
-                remaining = header_seconds(resp.headers, "X-RateLimit-Remaining")
-                reset_in = header_seconds(resp.headers, "X-RateLimit-Reset-In", "Retry-After")
-                if remaining is not None and remaining <= 0 and reset_in is not None:
-                    self._pacer.hold(reset_in)
-                if resp.status in accept:
-                    return resp
-                if resp.status == 401:
-                    raise SourceAuthError(f"ListenBrainz refused the token: {self._message(resp)}", 401)
-                if resp.status == 429:
-                    last_problem = "HTTP 429 (rate limited)"
-                    wait = reset_in if reset_in is not None else delay
-                    self._pacer.hold(wait)
-                elif resp.status >= 500:
-                    last_problem = f"HTTP {resp.status}"
-                    wait = delay
-                else:
-                    raise SourceError(f"ListenBrainz answered HTTP {resp.status}: {self._message(resp)}", resp.status)
-            if attempt < self.max_retries:
-                wait = min(MAX_BACKOFF_SECONDS, max(wait, 1.0))
-                log.warning("ListenBrainz %s %s failed (%s), retrying in %.0fs (%d/%d)", method, path, last_problem, wait, attempt, self.max_retries)
-                self._sleep(wait)
-                delay *= 2
-        raise SourceUnavailable(f"ListenBrainz {method} {path} failed after {self.max_retries} attempts: {last_problem}")
+        headers = self._headers(token)
+
+        def judge(resp: JsonResponse, backoff: float) -> JsonResponse | Retry:
+            remaining = header_seconds(resp.headers, "X-RateLimit-Remaining")
+            reset_in = header_seconds(resp.headers, "X-RateLimit-Reset-In", "Retry-After")
+            if remaining is not None and remaining <= 0 and reset_in is not None:
+                self._pacer.hold(reset_in)
+            if resp.status in accept:
+                return resp
+            if resp.status == 401:
+                raise SourceAuthError(f"ListenBrainz refused the token: {self._message(resp)}", 401)
+            if resp.status == 429:
+                wait = reset_in if reset_in is not None else backoff
+                self._pacer.hold(wait)
+                return Retry("HTTP 429 (rate limited)", max(wait, 1.0))
+            if resp.status >= 500:
+                return Retry(f"HTTP {resp.status}", backoff)
+            raise SourceError(f"ListenBrainz answered HTTP {resp.status}: {self._message(resp)}", resp.status)
+
+        return retry_call(
+            lambda: self._transport(method, url, params or {}, body, headers),
+            judge,
+            network_error=lambda e, backoff: Retry(f"network error: {e}", backoff),
+            backoff=doubling(2.0),
+            pace=self._pacer.wait,
+            sleep=self._sleep,
+            max_retries=self.max_retries,
+            label=f"ListenBrainz {method} {path}",
+            logger=log,
+        )
 
     @staticmethod
-    def _message(resp: Response) -> str:
+    def _message(resp: JsonResponse) -> str:
         if isinstance(resp.payload, dict):
             return str(resp.payload.get("error") or resp.payload.get("message") or "")
         return ""
@@ -261,22 +271,16 @@ class ListenBrainzClient:
                 return
             cursor = min(s.ts for s in page) + 1
 
-    def _forwards(self, since: int, max_listens: int) -> Iterator[list[Scrobble]]:
+    def _forwards(self, since: int) -> Iterator[list[Scrobble]]:
         """Pages of the listens after ``since``, oldest first (``min_ts`` returns the oldest ones after it)."""
         seen: set[tuple[int, str, str]] = set()
         cursor = since
-        yielded = 0
         while True:
             page = self._listens_page(min_ts=cursor)
             fresh = sorted(unique_new(page, seen), key=lambda s: s.ts)
             if not fresh:
                 return
-            if max_listens > 0 and yielded + len(fresh) > max_listens:
-                fresh = fresh[: max_listens - yielded]
-            yielded += len(fresh)
             yield fresh
-            if max_listens > 0 and yielded >= max_listens:
-                return
             if len(page) < PAGE_SIZE:
                 return
             cursor = max(max(s.ts for s in page) - 1, cursor + 1)
@@ -287,10 +291,7 @@ class ListenBrainzClient:
         The export needs the token: ListenBrainz asks clients not to page
         through a whole history with the listens endpoint.
         """
-        if since is not None:
-            yield from self._forwards(since, max_listens)
-            return
-        yield from self._export_history(max_listens)
+        yield from capped(self._export_history() if since is None else self._forwards(since), max_listens)
 
     def recent(self) -> Iterator[list[Scrobble]]:
         """Yield pages of listens from the newest backwards."""
@@ -298,32 +299,25 @@ class ListenBrainzClient:
 
     def listens_between(self, start: int, end: int) -> list[Scrobble]:
         """Every listen from ``start`` to ``end``, newest first; ``TooManyListens`` past 25,000."""
-        found: list[Scrobble] = []
-        for page in self._backwards(start, end, MAX_RANGE_PAGES):
-            found.extend(s for s in page if start <= s.ts <= end)
-        return sorted(found, key=lambda s: -s.ts)
+        return between(self._backwards(start, end, MAX_RANGE_PAGES), start, end)
 
     def now_playing(self) -> NowPlaying | None:
         """The user's playing now listen, if a client reported one."""
         resp = self._request("GET", f"/1/user/{quote(self._user, safe='')}/playing-now")
-        items = ((resp.payload or {}).get("payload") or {}).get("listens") or []
-        for item in items:
+        for item in _listen_items(resp.payload):
             meta = (item or {}).get("track_metadata") or {}
-            artist = str(meta.get("artist_name") or "").strip()
-            track = str(meta.get("track_name") or "").strip()
+            artist, track, album = _names(meta)
             if artist and track:
                 info = meta.get("additional_info") or {}
                 release = str(info.get("release_mbid") or "").strip()
                 image = f"https://coverartarchive.org/release/{release}/front-250" if release else ""
-                return NowPlaying(artist=artist, track=track, album=str(meta.get("release_name") or "").strip(), image=image)
+                return NowPlaying(artist=artist, track=track, album=album, image=image)
         return None
 
     def submit(self, entries: Sequence[SubmitEntry]) -> list[SubmitOutcome]:
         """Send up to 50 plays in one ``submit-listens`` call; every play of an accepted call counts as accepted."""
-        if not entries:
+        if not check_batch(entries, SUBMIT_BATCH_SIZE, "submit"):
             return []
-        if len(entries) > SUBMIT_BATCH_SIZE:
-            raise ValueError(f"submit takes at most {SUBMIT_BATCH_SIZE} plays per call")
         if not self.token:
             raise SourceAuthError("Not connected to ListenBrainz: no token")
         payload = []
@@ -375,8 +369,8 @@ class ListenBrainzClient:
         artists as a list; both come back keyed by MBID.
         """
         found: dict[str, Any] = {}
-        for i in range(0, len(mbids), METADATA_BATCH_SIZE):
-            chunk = [m for m in mbids[i : i + METADATA_BATCH_SIZE] if m]
+        for batch in iter_batches(mbids, METADATA_BATCH_SIZE):
+            chunk = [m for m in batch if m]
             if not chunk:
                 continue
             resp = self._request("GET", f"/1/metadata/{entity}/", params={f"{entity}_mbids": ",".join(chunk), "inc": inc})
@@ -404,7 +398,7 @@ class ListenBrainzClient:
         resp = self._request("GET", "/similar-recordings/json", params={"recording_mbids": recording_mbid, "algorithm": algorithm})
         return [r for r in resp.payload if isinstance(r, dict)] if isinstance(resp.payload, list) else []
 
-    def _export_history(self, max_listens: int) -> Iterator[list[Scrobble]]:
+    def _export_history(self) -> Iterator[list[Scrobble]]:
         """The whole history from a ListenBrainz export, oldest month first.
 
         Reuses a completed or running export, else asks for one; waits for it
@@ -420,7 +414,6 @@ class ListenBrainzClient:
         resp = self._request("GET", f"/1/export/{export_id}/download")
         if resp.file is None:
             raise SourceError(f"The ListenBrainz export {export_id} could not be downloaded")
-        yielded = 0
         with resp.file as tmp, zipfile.ZipFile(tmp) as archive:
             names = sorted(n for n in archive.namelist() if n.startswith("listens/") and n.endswith(".jsonl"))
             for name in names:
@@ -438,13 +431,7 @@ class ListenBrainzClient:
                         if listen is not None:
                             listens.append(listen)
                 listens.sort(key=lambda s: s.ts)
-                if max_listens > 0 and yielded + len(listens) > max_listens:
-                    listens = listens[: max_listens - yielded]
-                if listens:
-                    yielded += len(listens)
-                    yield listens
-                if max_listens > 0 and yielded >= max_listens:
-                    return
+                yield listens
 
     def _find_or_start_export(self) -> dict[str, Any]:
         resp = self._request("GET", "/1/export/list")

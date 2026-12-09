@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 from typing import TYPE_CHECKING, cast
 
+from ..sources.base import iter_batches
 from .retry import retry_with_backoff
 
 if TYPE_CHECKING:
@@ -114,10 +115,9 @@ def get_or_rename_playlist(
 
 def add_items_fallback(ytm: YTMusic, pl_id: str, video_ids: list[str], chunk_size: int = 75) -> None:
     """Add items to playlist in chunks with single-item fallback on error."""
-    for start in range(0, len(video_ids), chunk_size):
-        chunk = video_ids[start : start + chunk_size]
+    for chunk in iter_batches(video_ids, chunk_size):
         try:
-            ytm.add_playlist_items(pl_id, chunk, duplicates=False)
+            ytm.add_playlist_items(pl_id, list(chunk), duplicates=False)
         except Exception as e:
             log.debug("Chunk add failed, trying one-by-one: %s", e)
             for vid in chunk:

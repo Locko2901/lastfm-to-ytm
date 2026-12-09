@@ -5,20 +5,30 @@ from __future__ import annotations
 import logging
 from dataclasses import asdict
 
-import requests
 from flask import Blueprint, jsonify, request
 from flask.typing import ResponseReturnValue
 from flask_babel import gettext as _
 
-from src.config import LISTENBRAINZ_DEFAULT_API_URL, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, Settings
+from src.config import Settings
 from src.scrobbler.store import ALL_STATUSES, FAILED, OPEN_STATUSES, SCROBBLED, SKIPPED, WOULD_SCROBBLE
-from src.sources import SourceError, TokenPending, build_audioscrobbler, build_listenbrainz, source_label
-from src.sources.listenbrainz import ListenBrainzClient, session_transport
+from src.sources import (
+    LISTENBRAINZ,
+    SOURCE_LASTFM,
+    SOURCE_LISTENBRAINZ,
+    SOURCE_NAMES,
+    SourceError,
+    TokenPending,
+    build_audioscrobbler,
+    build_listenbrainz,
+    listenbrainz_api_url,
+    source_label,
+)
+from src.sources.listenbrainz import ListenBrainzClient
 
 from ..services import scrobbler as service
 from ..services.data import load_settings
 from ..services.env import parse_env_file, update_env_file
-from ..services.http import ipv4_session
+from ..services.http import source_session
 from ..services.scheduler import scrobbler_next_poll
 
 scrobbler_bp = Blueprint("scrobbler", __name__, url_prefix="/api/scrobbler")
@@ -120,17 +130,11 @@ def dry_run_plays_choice() -> ResponseReturnValue:
     return jsonify(result)
 
 
-def _http_session(settings: Settings) -> requests.Session | None:
-    """The IPv4-only session when ``FORCE_IPV4`` is on."""
-    return ipv4_session() if settings.force_ipv4 else None
-
-
 def _token_checker(settings: Settings | None) -> ListenBrainzClient:
-    """A ListenBrainz client to check tokens with, also before any username is saved (address from ``.env``)."""
-    if settings is not None:
-        return build_listenbrainz(settings, _http_session(settings), token="")
-    api_url = parse_env_file().get("LISTENBRAINZ_API_URL", "").strip().rstrip("/") or LISTENBRAINZ_DEFAULT_API_URL
-    return ListenBrainzClient("", api_url=api_url, transport=session_transport(requests.Session()))
+    """A ListenBrainz client to check tokens with, also before any username is saved (the defaults and the address in ``.env``)."""
+    if settings is None:
+        return build_listenbrainz(Settings(), token="", api_url=listenbrainz_api_url(parse_env_file().get("LISTENBRAINZ_API_URL")))
+    return build_listenbrainz(settings, source_session(settings), token="")
 
 
 @scrobbler_bp.route("/auth/start", methods=["POST"])
@@ -159,7 +163,7 @@ def auth_start() -> ResponseReturnValue:
     label = source_label(settings.scrobble_source)
     if settings.scrobble_source == SOURCE_LASTFM and not settings.audioscrobbler_api_secret:
         return jsonify({"error": _("Enter the API secret of your Last.fm API account first.")}), 400
-    client = build_audioscrobbler(settings, _http_session(settings))
+    client = build_audioscrobbler(settings, source_session(settings))
     try:
         token = client.get_token()
     except SourceError as e:
@@ -182,7 +186,7 @@ def auth_finish() -> ResponseReturnValue:
     if settings.scrobble_source == SOURCE_LASTFM and not settings.audioscrobbler_api_secret:
         return jsonify({"error": _("Enter the API secret of your Last.fm API account first.")}), 400
     try:
-        session_key, name = build_audioscrobbler(settings, _http_session(settings)).get_session(token)
+        session_key, name = build_audioscrobbler(settings, source_session(settings)).get_session(token)
     except TokenPending:
         return jsonify({"status": "pending"}), 202
     except SourceError as e:
@@ -225,7 +229,7 @@ def auth_token() -> ResponseReturnValue:
         name = _token_checker(settings).validate_token(token)
     except SourceError as e:
         logger.warning("ListenBrainz validate-token failed: %s", e)
-        return jsonify({"error": _("%(source)s refused the request: %(error)s", source="ListenBrainz", error=str(e))}), 502
+        return jsonify({"error": _("%(source)s refused the request: %(error)s", source=LISTENBRAINZ.label, error=str(e))}), 502
     if not name:
         return jsonify({"error": _("ListenBrainz says this token is not valid. Copy it again from listenbrainz.org/settings.")}), 400
     if user and name.casefold() != user.casefold():
@@ -243,7 +247,7 @@ def auth_token() -> ResponseReturnValue:
     except OSError as e:
         logger.error(f"Failed to save the ListenBrainz token: {e}")
         return jsonify({"error": _("Failed to save credentials")}), 500
-    return jsonify({"status": "connected", "user": name, "source_label": "ListenBrainz", "filled_user": not user})
+    return jsonify({"status": "connected", "user": name, "source_label": LISTENBRAINZ.label, "filled_user": not user})
 
 
 @scrobbler_bp.route("/auth/disconnect", methods=["POST"])

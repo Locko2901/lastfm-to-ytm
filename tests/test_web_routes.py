@@ -1101,3 +1101,28 @@ def test_scrobbler_interval_inputs_take_their_limits_from_the_context(client, we
     assert limits == {"SCROBBLER_POLL_MINUTES": ["3", "45", "4"], "SCROBBLER_IDLE_MINUTES": ["3", "45", "12"]}
     assert "while it changes (3-45)" in page
     assert "up to 45)" in page
+
+
+@pytest.mark.parametrize("force_ipv4", [True, False])
+def test_now_playing_follows_force_ipv4(client, monkeypatch, force_ipv4):
+    from src.config import Settings
+    from src.sources import NowPlaying
+    from web.routes import api
+    from web.services import http
+    from web.services import scrobbler as service
+
+    sessions = []
+
+    class Source:
+        def now_playing(self):
+            return NowPlaying("Artist", "Song", "Album")
+
+    def build_source(_settings, session=None):
+        sessions.append(session)
+        return Source()
+
+    monkeypatch.setattr(api, "load_settings", lambda: Settings(listenbrainz_user="me", force_ipv4=force_ipv4))
+    monkeypatch.setattr(service, "build_source", build_source)
+    body = client.get("/api/now-playing").get_json()
+    assert (body["playing"], body["artist"], body["track"]) == (True, "Artist", "Song")
+    assert sessions == [http.ipv4_session() if force_ipv4 else None]

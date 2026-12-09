@@ -6,7 +6,7 @@ import os
 from datetime import date
 from typing import Any
 
-from src.config import SOURCE_LASTFM
+from src.sources import SOURCE_LASTFM
 
 IMAGE = "ghcr.io/locko2901/scrobble-sync"
 LEGACY_IMAGE_NAMES = ("lastfm-to-ytm",)

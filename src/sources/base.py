@@ -9,9 +9,9 @@ tells the callers what differs between them.
 
 from __future__ import annotations
 
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterable, Iterator, Sequence
 from dataclasses import dataclass
-from typing import Any, Protocol
+from typing import Protocol, TypeVar
 
 from ..cache import track_id
 from ..listens.scrobble import Scrobble
@@ -22,6 +22,9 @@ UNSUPPORTED = "unsupported"
 
 CONNECT_TOKEN = "token"
 CONNECT_WEB = "web"
+
+MAX_SCROBBLE_AGE_SECONDS = 14 * 24 * 3600
+"""The oldest play Last.fm takes (14 days): its ``max_age_seconds``, and the scrobbler's default."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -144,8 +147,36 @@ class ListenSource(Protocol):
         """Send up to ``capabilities.batch_size`` plays; one outcome per play, in order."""
 
 
-def iter_batches(items: Sequence[Any], size: int) -> list[Sequence[Any]]:
-    """Split ``items`` into consecutive chunks of at most ``size``."""
+def capped(pages: Iterable[list[Scrobble]], max_listens: int) -> Iterator[list[Scrobble]]:
+    """``pages`` cut to ``max_listens`` listens in all (0: no cap), empty pages left out; no page is read past the cap."""
+    yielded = 0
+    for page in pages:
+        chunk = page[: max_listens - yielded] if max_listens > 0 and yielded + len(page) > max_listens else page
+        if chunk:
+            yielded += len(chunk)
+            yield chunk
+        if max_listens > 0 and yielded >= max_listens:
+            return
+
+
+def between(pages: Iterable[list[Scrobble]], start: int, end: int) -> list[Scrobble]:
+    """The listens of ``pages`` from ``start`` to ``end`` (both included), newest first."""
+    found = [s for page in pages for s in page if start <= s.ts <= end]
+    return sorted(found, key=lambda s: -s.ts)
+
+
+def check_batch(entries: Sequence[SubmitEntry], size: int, call: str) -> bool:
+    """Whether a submit has plays to send; more than ``size`` plays is a ``ValueError`` (``call`` names the API call)."""
+    if len(entries) > size:
+        raise ValueError(f"{call} takes at most {size} plays per call")
+    return bool(entries)
+
+
+Item = TypeVar("Item")
+
+
+def iter_batches(items: Sequence[Item], size: int) -> list[Sequence[Item]]:
+    """Split ``items`` into consecutive chunks of at most ``size`` (at least 1)."""
     size = max(1, size)
     return [items[i : i + size] for i in range(0, len(items), size)]
 
