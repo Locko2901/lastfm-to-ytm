@@ -126,9 +126,10 @@ class ListenSource(Protocol):
     def history(self, since: int | None = None, *, max_listens: int = 0) -> Iterator[list[Scrobble]]:
         """Yield the listens newer than ``since`` (the whole history when None), in pages.
 
-        Pages come oldest first where the source can do that, so a caller that
-        stores a watermark after each page can resume after an interruption.
-        ``max_listens`` caps the total (0: no cap).
+        ``max_listens`` caps the total (0: no cap). With a cap the pages come
+        oldest first, so the cap keeps the oldest listens and a caller that
+        goes on after the newest listen it stored misses none (``capped``).
+        ListenBrainz is oldest first without a cap too.
         """
 
     def recent(self) -> Iterator[list[Scrobble]]:
@@ -148,15 +149,27 @@ class ListenSource(Protocol):
 
 
 def capped(pages: Iterable[list[Scrobble]], max_listens: int) -> Iterator[list[Scrobble]]:
-    """``pages`` cut to ``max_listens`` listens in all (0: no cap), empty pages left out; no page is read past the cap."""
-    yielded = 0
+    """``pages`` (oldest first) cut to ``max_listens`` listens in all (0: no cap), empty pages left out.
+
+    The cut never splits a second: the other listens of the second it ends in
+    come too, so a read that goes on after the newest listen stored misses
+    none. No page is read past the one the cut ends in, unless it ends at that
+    page's last listen (the next page may go on with the same second).
+    """
+    taken = 0
+    last: int | None = None
     for page in pages:
-        chunk = page[: max_listens - yielded] if max_listens > 0 and yielded + len(page) > max_listens else page
+        chunk: list[Scrobble] = []
+        for listen in page:
+            if 0 < max_listens <= taken and listen.ts != last:
+                if chunk:
+                    yield chunk
+                return
+            chunk.append(listen)
+            taken += 1
+            last = listen.ts
         if chunk:
-            yielded += len(chunk)
             yield chunk
-        if max_listens > 0 and yielded >= max_listens:
-            return
 
 
 def between(pages: Iterable[list[Scrobble]], start: int, end: int) -> list[Scrobble]:

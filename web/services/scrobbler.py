@@ -5,16 +5,29 @@ from __future__ import annotations
 import logging
 import threading
 import time
+from collections.abc import Mapping
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from src.config import Settings, resolve_source
+from flask_babel import gettext as _
+
+from src.config import Settings, source_from_env
 from src.observability.webhooks import fire_webhook
 from src.scrobbler import Poller, PollOutcome, ScrobblerStore, history_reader
+from src.scrobbler.errors import POLL_ERRORS
 from src.scrobbler.pacing import next_poll_at, pace, poll_due
-from src.scrobbler.service import ERROR_HISTORY_AUTH, last_error_kind, live_problem, oldest_accepted_timestamp
-from src.sources import SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, SOURCES, ListenSource, build_source, source_label
+from src.scrobbler.service import ERROR_ACCOUNT_MISMATCH, ERROR_HISTORY_AUTH, last_error_kind, live_problem, oldest_accepted_timestamp
+from src.sources import (
+    CONNECT_WEB,
+    SOURCE_LISTENBRAINZ,
+    SOURCE_NAMES,
+    ListenSource,
+    build_source,
+    needs_api_secret,
+    source_capabilities,
+    source_label,
+)
 
 from . import events as bus
 from . import notifications
@@ -59,7 +72,7 @@ def build_client(settings: Settings) -> ListenSource:
 
 def max_age(settings: Settings) -> int | None:
     """The configured source's maximum play age (None: no limit)."""
-    caps = SOURCES.get(settings.scrobble_source)
+    caps = source_capabilities(settings.scrobble_source)
     return caps.max_age_seconds if caps else None
 
 
@@ -84,6 +97,21 @@ def poll_now(settings: Settings | None = None) -> PollOutcome | None:
     publish_session_state(outcome)
     bus.publish("scrobbler_changed", {"status": outcome.status})
     return outcome
+
+
+def poll_error_text(poll: Mapping[str, Any]) -> str:
+    """A poll's error (a stored poll or an outcome) in the dashboard's language; its English text when it names no message.
+
+    Polls stored before the messages were kept name none.
+    """
+    english = str(poll.get("error") or "")
+    template = POLL_ERRORS.get(str(poll.get("error_message") or ""))
+    if template is None:
+        return english
+    try:
+        return str(_(template)) % dict(poll.get("error_values") or {})
+    except (KeyError, TypeError, ValueError):
+        return english
 
 
 def publish_session_state(outcome: PollOutcome) -> None:
@@ -204,12 +232,7 @@ def connections(settings: Settings | None) -> dict[str, dict[str, Any]]:
         session_key, session_user = settings.audioscrobbler_session_key, settings.audioscrobbler_session_user
     else:
         env = parse_env_file()
-        source = resolve_source(
-            env.get("SCROBBLE_SOURCE"),
-            audioscrobbler_user=env.get("AUDIOSCROBBLER_USER", "").strip(),
-            audioscrobbler_api_key=env.get("AUDIOSCROBBLER_API_KEY", "").strip(),
-            listenbrainz_user=env.get("LISTENBRAINZ_USER", "").strip(),
-        )
+        source = source_from_env(env)
         token, token_user = env.get("LISTENBRAINZ_TOKEN", "").strip(), env.get("LISTENBRAINZ_TOKEN_USER", "").strip()
         session_key, session_user = env.get("AUDIOSCROBBLER_SESSION_KEY", "").strip(), env.get("AUDIOSCROBBLER_SESSION_USER", "").strip()
     result: dict[str, dict[str, Any]] = {}
@@ -222,15 +245,33 @@ def connections(settings: Settings | None) -> dict[str, dict[str, Any]]:
     return result
 
 
+def forget_session() -> dict[str, str]:
+    """The ``.env`` updates that forget the Audioscrobbler session."""
+    return {"AUDIOSCROBBLER_SESSION_KEY": "", "AUDIOSCROBBLER_SESSION_USER": ""}
+
+
+def source_updates(source: str, saved: Mapping[str, str]) -> dict[str, str]:
+    """The ``.env`` updates that save ``source`` as the listen source, ``saved`` being the ``.env`` before.
+
+    A session belongs to the server that approved it, so another source
+    forgets it; the ListenBrainz token stays valid whatever the source.
+    """
+    updates = {"SCROBBLE_SOURCE": source}
+    if source != source_from_env(saved):
+        updates.update(forget_session())
+    return updates
+
+
 def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[str, Any]:
     """Everything the dashboard shows about the scrobbler."""
     if settings is None:
         return {"configured": False, "enabled": False, "connections": connections(None)}
-    caps = SOURCES.get(settings.scrobble_source)
-    connect = caps.connect if caps else "web"
+    caps = source_capabilities(settings.scrobble_source)
+    connect = caps.connect if caps else CONNECT_WEB
     label = source_label(settings.scrobble_source)
-    token_flow = connect == "token"
-    connected_as = settings.listenbrainz_token_user if token_flow else settings.audioscrobbler_session_user
+    every = connections(settings)
+    connection = every[settings.scrobble_source]
+    age = max_age(settings)
     problem = live_problem(settings, connect, label)
     status: dict[str, Any] = {
         "configured": True,
@@ -241,13 +282,13 @@ def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[
         "source_label": label,
         "source_status": caps.status if caps else "",
         "connect": connect,
-        "max_age_days": None if caps is None or caps.max_age_seconds is None else round(caps.max_age_seconds / 86400),
-        "has_secret": token_flow or settings.scrobble_source != SOURCE_LASTFM or bool(settings.audioscrobbler_api_secret),
-        "connected": bool(settings.listenbrainz_token if token_flow else settings.audioscrobbler_session_key),
-        "session_user": connected_as,
+        "max_age_days": None if age is None else round(age / 86400),
+        "has_secret": not needs_api_secret(settings),
+        "connected": connection["connected"],
+        "session_user": connection["user"],
         "source_user": settings.source_user,
-        "account_mismatch": bool(problem and problem[0] == "account_mismatch"),
-        "connections": connections(settings),
+        "account_mismatch": problem is not None and problem.kind == ERROR_ACCOUNT_MISMATCH,
+        "connections": every,
         "polling": is_polling(),
         "next_poll": next_poll if settings.scrobbler_enabled else None,
         "idle_minutes": settings.scrobbler_idle_minutes,
@@ -259,7 +300,10 @@ def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[
     if settings.scrobbler_enabled or Path(settings.scrobbler_db_file).exists():
         store = get_store(settings)
         now = time.time()
-        status["last_poll"] = store.last_poll()
+        last = store.last_poll()
+        if last is not None:
+            last["error"] = poll_error_text(last)
+        status["last_poll"] = last
         status["counts"] = store.status_counts(now - STATS_WINDOW_SECONDS)
         status["youtube_session_expired"] = youtube_session_expired(settings)
         if settings.scrobbler_enabled:

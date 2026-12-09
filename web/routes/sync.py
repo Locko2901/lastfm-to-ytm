@@ -12,13 +12,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from flask import Blueprint, Response, jsonify, request, stream_with_context
+from flask import Blueprint, jsonify, request
 from flask.typing import ResponseReturnValue
 from flask_babel import gettext as _
 
 from ..services import sync_lock, sync_state
 from ..services.data import get_history_db
-from ..services.state import stream_state_output
+from ..services.state import sse_response, stream_state_output
 
 if TYPE_CHECKING:
     from src.history import HistoryDB
@@ -245,11 +245,4 @@ def stop_sync() -> ResponseReturnValue:
 @sync_bp.route("/sync_output")
 def sync_output() -> ResponseReturnValue:
     """Stream sync output via Server-Sent Events."""
-    return Response(
-        stream_with_context(stream_state_output(sync_state, sync_lock)),
-        mimetype="text/event-stream",
-        headers={
-            "Cache-Control": "no-cache",
-            "X-Accel-Buffering": "no",
-        },
-    )
+    return sse_response(stream_state_output(sync_state, sync_lock))
