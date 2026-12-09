@@ -14,6 +14,7 @@ from src.observability.http_status import describe_sync_error
 from src.ytm import is_signed_out
 
 from ..services import BROWSER_JSON_FILE
+from .answers import save_failed
 
 auth_bp = Blueprint("auth", __name__, url_prefix="/api/auth")
 
@@ -83,8 +84,7 @@ def submit() -> ResponseReturnValue:
     try:
         setup_browser(filepath=str(BROWSER_JSON_FILE), headers_raw=headers_raw)
     except OSError as e:
-        logger.error(f"Failed to save browser.json: {e}")
-        return jsonify({"success": False, "error": _("Failed to save credentials")}), 500
+        return save_failed("save browser.json", e, success=False)
 
     try:
         from ..services import events as _events

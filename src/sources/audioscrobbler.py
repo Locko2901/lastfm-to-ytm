@@ -397,9 +397,56 @@ class AudioscrobblerClient:
             if start is not None and cursor < start:
                 return
 
+    def _forwards(self, start: int) -> Iterator[list[Scrobble]]:
+        """Pages of the listens from ``start`` (a time) on, oldest first.
+
+        The server pages from the newest listen of a range back. So the first
+        call asks for everything from ``start`` on: less than a page is all
+        there is (the usual read since the last sync, one call). A full page
+        holds the newest listens: what is older than its oldest one is read
+        first, forwards in time windows (``_window_pages``), and then the same
+        question again from there.
+        """
+        while True:
+            listens, items = self._recent_page(start, None)
+            if len(items) < PAGE_SIZE:
+                if listens:
+                    yield sorted(listens, key=lambda s: s.ts)
+                return
+            horizon = min((s.ts for s in listens), default=start)
+            yield from self._window_pages(start, horizon)
+            start = horizon + 1
+
+    def _window_pages(self, start: int, end: int) -> Iterator[list[Scrobble]]:
+        """The listens from ``start`` to ``end`` (both included), oldest first, a time window per call.
+
+        A window that comes back as a full page may hold more: it is asked for
+        again half as long. One that comes back less than half full makes the
+        next window twice as long. A single second with a full page is taken
+        as it comes (no time window can split it).
+        """
+        span = end - start + 1
+        while start <= end:
+            stop = min(end, start + span - 1)
+            listens, items = self._recent_page(start, stop)
+            if len(items) >= PAGE_SIZE and stop > start:
+                span = (stop - start + 1) // 2
+                continue
+            if listens:
+                yield sorted(listens, key=lambda s: s.ts)
+            start = stop + 1
+            if len(items) < PAGE_SIZE // 2:
+                span *= 2
+
     def history(self, since: int | None = None, *, max_listens: int = 0) -> Iterator[list[Scrobble]]:
-        """Yield the listens newer than ``since`` (everything when None), newest first, in pages."""
-        yield from capped(self._windows(None if since is None else since + 1, None), max_listens)
+        """Yield the listens newer than ``since`` (everything when None), in pages.
+
+        With a cap, oldest first (``_forwards``), so the cap keeps the oldest
+        listens and the next read goes on after them. Without one, newest
+        first as the server pages them (``_windows``), a full page per call.
+        """
+        start = 0 if since is None else since + 1
+        yield from capped(self._forwards(start) if max_listens > 0 else self._windows(start, None), max_listens)
 
     def recent(self) -> Iterator[list[Scrobble]]:
         """Yield pages of listens from the newest backwards."""

@@ -10,6 +10,7 @@ import pytest
 import requests
 
 import src.sources.listenbrainz as lb
+from src.listens.scrobble import Scrobble
 from src.sources.base import SourceAuthError, SourceError, SourceUnavailable, SubmitEntry, TooManyListens
 from src.sources.http import JsonResponse, Pacer
 from src.sources.listenbrainz import ListenBrainzClient
@@ -312,3 +313,30 @@ def test_lookups_and_metadata_come_in_batches(monkeypatch):
     assert transport.calls[0]["body"]["recordings"][1] == {"artist_name": "B", "recording_name": "Two"}
     assert sorted(client.metadata("recording", ["a", "b", "c"])) == ["a", "b", "c"]
     assert [c["params"]["recording_mbids"] for c in transport.calls[1:]] == ["a,b", "c"]
+
+
+class ListensServer:
+    """Answers the listens endpoint with ``min_ts`` like ListenBrainz: the oldest ``count`` listens after it, newest first.
+
+    ``listens`` are ``(ts, track)``.
+    """
+
+    def __init__(self, listens):
+        self.listens = list(listens)
+
+    def __call__(self, params):
+        found = sorted((item for item in self.listens if item[0] > int(params["min_ts"])), key=lambda item: item[0])
+        return page(*(listen(ts, track) for ts, track in reversed(found[: int(params["count"])])))
+
+
+def test_a_capped_history_goes_on_after_the_newest_listen_stored_and_never_splits_a_second(monkeypatch):
+    monkeypatch.setattr(lb, "PAGE_SIZE", 3)
+    listens = [(10, "a"), (20, "b"), (30, "c"), (30, "d"), (30, "e"), (40, "f"), (50, "g"), (60, "h")]
+    client, _, _ = make({LISTENS: ListensServer(listens)})
+    stored = [Scrobble("A", "first", "", 5)]
+    for cap, stored_after in ((3, 6), (3, 9)):
+        for p in client.history(max(s.ts for s in stored), max_listens=cap):
+            stored.extend(p)
+        assert len(stored) == stored_after
+    assert [s.ts for s in stored] == sorted(s.ts for s in stored)
+    assert sorted((s.ts, s.track) for s in stored) == [(5, "first"), *sorted(listens)]

@@ -14,6 +14,12 @@ DEFAULT_SOURCE = SOURCE_LISTENBRAINZ
 LISTENBRAINZ_API_URL = "https://api.listenbrainz.org"
 
 
+def source_name(raw: str | None) -> str | None:
+    """The source a value names, whatever its case and surrounding spaces; None when it names none."""
+    name = (raw or "").strip().lower()
+    return name if name in SOURCE_NAMES else None
+
+
 def listenbrainz_api_url(raw: str | None) -> str:
     """The ListenBrainz API address a ``LISTENBRAINZ_API_URL`` value names: without a trailing slash, ListenBrainz's own when empty."""
     return (raw or "").strip().rstrip("/") or LISTENBRAINZ_API_URL

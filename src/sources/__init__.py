@@ -38,7 +38,16 @@ from .base import (
 from .listenbrainz import CAPABILITIES as LISTENBRAINZ
 from .listenbrainz import LABS_URL, ListenBrainzClient
 from .listenbrainz import session_transport as listenbrainz_transport
-from .names import DEFAULT_SOURCE, LISTENBRAINZ_API_URL, SOURCE_LASTFM, SOURCE_LIBREFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, listenbrainz_api_url
+from .names import (
+    DEFAULT_SOURCE,
+    LISTENBRAINZ_API_URL,
+    SOURCE_LASTFM,
+    SOURCE_LIBREFM,
+    SOURCE_LISTENBRAINZ,
+    SOURCE_NAMES,
+    listenbrainz_api_url,
+    source_name,
+)
 
 if TYPE_CHECKING:
     from ..config import Settings
@@ -51,10 +60,25 @@ SOURCES: dict[str, Capabilities] = {
 }
 
 
+def source_capabilities(name: str) -> Capabilities | None:
+    """The capabilities of the source called ``name`` (None when no source has that name)."""
+    return SOURCES.get(name)
+
+
 def source_label(name: str) -> str:
     """The display name of a source (its key when unknown)."""
-    caps = SOURCES.get(name)
+    caps = source_capabilities(name)
     return caps.label if caps else name
+
+
+def needs_api_secret(settings: Settings) -> bool:
+    """Whether the saved source still needs its API secret before it can connect: Last.fm checks signatures, Libre.fm does not."""
+    return settings.scrobble_source == SOURCE_LASTFM and not settings.audioscrobbler_api_secret
+
+
+def same_account(a: str, b: str) -> bool:
+    """Whether two usernames name the same account (the services ignore case)."""
+    return a.casefold() == b.casefold()
 
 
 def build_listenbrainz(
@@ -159,7 +183,11 @@ __all__ = [
     "build_source",
     "iter_batches",
     "listenbrainz_api_url",
+    "needs_api_secret",
     "recent_listens",
     "recent_with_diversity",
+    "same_account",
+    "source_capabilities",
     "source_label",
+    "source_name",
 ]

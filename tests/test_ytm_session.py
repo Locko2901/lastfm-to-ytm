@@ -111,6 +111,14 @@ def test_headers_that_fail_the_live_check_leave_browser_json_and_the_banner(subm
     assert published == []
 
 
+def test_headers_that_cannot_be_saved_answer_so(submit, monkeypatch, tmp_path):
+    from web.routes import auth
+
+    monkeypatch.setattr(auth, "BROWSER_JSON_FILE", tmp_path / "missing" / "browser.json")
+    answer, body, published = submit({"tracks": []})
+    assert (answer, body, published) == (500, {"success": False, "error": "Failed to save credentials"}, [])
+
+
 def test_a_failed_first_connection_creates_no_browser_json(submit):
     answer, body, published = submit(OSError("Name or service not known"))
     assert (answer, body["success"], published) == (502, False, [])

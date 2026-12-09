@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from src.config import Settings, missing_source_settings, resolve_source
+from src.config import Settings, missing_source_settings, source_from_env
 from src.listens import Scrobble
 from src.sources import (
     DEFAULT_SOURCE,
@@ -21,8 +21,12 @@ from src.sources import (
     build_metadata,
     build_source,
     listenbrainz_api_url,
+    needs_api_secret,
     recent_with_diversity,
+    same_account,
+    source_capabilities,
     source_label,
+    source_name,
 )
 from src.sources.base import SubmitEntry, between, capped, check_batch
 from src.sources.http import Pacer, header_seconds, pacer_for, user_agent
@@ -44,15 +48,28 @@ pytestmark = pytest.mark.usefixtures("no_network")
     ],
 )
 def test_the_source_is_the_setting_or_what_the_credentials_point_to(raw, audioscrobbler_user, key, lb_user, expected):
-    assert resolve_source(raw, audioscrobbler_user=audioscrobbler_user, audioscrobbler_api_key=key, listenbrainz_user=lb_user) == expected
+    env = {"SCROBBLE_SOURCE": raw, "AUDIOSCROBBLER_USER": audioscrobbler_user, "AUDIOSCROBBLER_API_KEY": key, "LISTENBRAINZ_USER": lb_user}
+    assert source_from_env(env) == expected
+    assert source_from_env({k: v for k, v in env.items() if v}) == expected
+
+
+def test_credentials_that_are_only_spaces_or_a_comment_point_nowhere():
+    assert source_from_env({"AUDIOSCROBBLER_USER": " ", "AUDIOSCROBBLER_API_KEY": "KEY"}) == "listenbrainz"
+    assert source_from_env({"AUDIOSCROBBLER_USER": "me", "AUDIOSCROBBLER_API_KEY": "KEY", "LISTENBRAINZ_USER": "# none"}) == "lastfm"
+
+
+@pytest.mark.parametrize(
+    ("raw", "expected"),
+    [("listenbrainz", "listenbrainz"), (" LibreFM ", "librefm"), ("LASTFM", "lastfm"), ("", None), (None, None), ("koito", None)],
+)
+def test_a_source_name_ignores_case_and_spaces(raw, expected):
+    assert source_name(raw) == expected
 
 
 def test_each_source_names_what_it_misses():
-    assert missing_source_settings("listenbrainz", audioscrobbler_user="me", audioscrobbler_api_key="KEY", listenbrainz_user="") == [
-        "LISTENBRAINZ_USER"
-    ]
-    assert missing_source_settings("librefm", audioscrobbler_user="me", audioscrobbler_api_key="", listenbrainz_user="") == []
-    assert missing_source_settings("lastfm", audioscrobbler_user="", audioscrobbler_api_key="", listenbrainz_user="x") == [
+    assert missing_source_settings("listenbrainz", {"AUDIOSCROBBLER_USER": "me", "AUDIOSCROBBLER_API_KEY": "KEY"}) == ["LISTENBRAINZ_USER"]
+    assert missing_source_settings("librefm", {"AUDIOSCROBBLER_USER": "me", "AUDIOSCROBBLER_API_KEY": ""}) == []
+    assert missing_source_settings("lastfm", {"LISTENBRAINZ_USER": "x", "AUDIOSCROBBLER_USER": " "}) == [
         "AUDIOSCROBBLER_USER",
         "AUDIOSCROBBLER_API_KEY",
     ]
@@ -94,6 +111,24 @@ def test_the_factory_builds_the_client_of_the_source():
     last = build_source(Settings(audioscrobbler_user="me", audioscrobbler_api_key="KEY", scrobble_source="lastfm"))
     assert last.preset is LASTFM
     assert [source_label(n) for n in ("listenbrainz", "librefm", "lastfm", "x")] == ["ListenBrainz", "Libre.fm", "Last.fm", "x"]
+
+
+def test_only_lastfm_needs_its_api_secret_before_connecting():
+    assert needs_api_secret(Settings(scrobble_source="lastfm"))
+    assert not needs_api_secret(Settings(scrobble_source="lastfm", audioscrobbler_api_secret="SECRET"))
+    assert not needs_api_secret(Settings(scrobble_source="librefm"))
+    assert not needs_api_secret(Settings(scrobble_source="listenbrainz"))
+
+
+def test_an_account_is_the_same_whatever_the_case():
+    assert same_account("Me", "mE")
+    assert not same_account("me", "someone")
+    assert not same_account("me", "")
+
+
+def test_capabilities_by_name():
+    assert source_capabilities("librefm") is LIBREFM.capabilities
+    assert source_capabilities("x") is None
 
 
 def test_the_settings_and_the_clients_share_one_set_of_names():
@@ -159,13 +194,20 @@ def test_capped_cuts_the_total_and_reads_no_page_past_it():
     read = []
 
     def pages():
-        for page in ([s("A", "1"), s("A", "2")], [], [s("A", "3"), s("A", "4")], [s("A", "5")]):
+        for page in ([s("A", "1", 1), s("A", "2", 2)], [], [s("A", "3", 3), s("A", "4", 4)], [s("A", "5", 5)]):
             read.append(len(page))
             yield page
 
     assert [[x.track for x in p] for p in capped(pages(), 3)] == [["1", "2"], ["3"]]
     assert read == [2, 0, 2]
     assert [len(p) for p in capped(pages(), 0)] == [2, 2, 1]
+
+
+def test_capped_never_splits_a_second():
+    pages = [[s("A", "1", 1), s("A", "2", 2)], [s("A", "3", 2), s("A", "4", 3)], [s("A", "5", 3)]]
+    assert [[x.track for x in p] for p in capped(iter(pages), 2)] == [["1", "2"], ["3"]]
+    assert [[x.track for x in p] for p in capped(iter(pages), 1)] == [["1"]]
+    assert [[x.track for x in p] for p in capped(iter(pages), 4)] == [["1", "2"], ["3", "4"], ["5"]]
 
 
 def test_between_keeps_both_ends_newest_first():
