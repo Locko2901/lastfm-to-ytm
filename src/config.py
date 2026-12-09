@@ -1,15 +1,17 @@
 """Settings from environment variables."""
 
-import contextlib
 import json
 import logging
 import os
 import shutil
-from dataclasses import dataclass, field
+from collections.abc import Callable
+from dataclasses import dataclass, field, fields
 from pathlib import Path
+from typing import Any
 
 from dotenv import load_dotenv
 
+from .envfile import comment_only, missing_keys, set_value, split_line, write_env
 from .notify import parse_apprise_urls
 
 PROJECT_ROOT = Path(__file__).parent.parent
@@ -50,6 +52,24 @@ CACHE_DIR = RUNTIME_DIR
 
 CONFIG_DIR = Path(os.getenv("CONFIG_DIR", str(PROJECT_ROOT / "config")))
 
+# The names of the files the app keeps in RUNTIME_DIR and CONFIG_DIR. Where a setting can move a
+# file, its ``Settings`` field holds the path (the name in its folder by default).
+PLAYLIST_CACHE_NAME = ".playlist_cache.json"
+SEARCH_CACHE_NAME = ".search_cache.json"
+TAG_CACHE_NAME = ".tag_cache.json"
+MBID_CACHE_NAME = ".mbid_cache.json"
+HISTORY_DB_NAME = "history.db"
+LISTEN_HISTORY_DB_NAME = "listen_history.db"
+SCROBBLER_DB_NAME = "scrobbler.db"
+RUN_LOG_NAME = ".last_run_log.json"
+FAILURE_LOG_NAME = ".last_failure.json"
+DRY_RUN_PREVIEW_NAME = ".dry_run_preview.json"
+THEME_OVERRIDES_NAME = ".theme_overrides.json"
+SEARCH_OVERRIDES_NAME = "search_overrides.json"
+TAG_OVERRIDES_NAME = "tag_overrides.json"
+CUSTOM_PLAYLISTS_NAME = "custom_playlists.json"
+EXPORT_FORMATS_NAME = "export_formats.json"
+
 
 def _remap_legacy_path(value: str) -> str:
     """Rewrite a path pointing inside the old cache/ directory to RUNTIME_DIR.
@@ -74,9 +94,14 @@ def _remap_legacy_path(value: str) -> str:
     return str(RUNTIME_DIR / rel)
 
 
-def _runtime_file(env_name: str, filename: str) -> str:
+def _runtime_file(env_name: str, default: str) -> str:
     """Resolve a runtime file path from an env var, remapping legacy cache/ paths."""
-    return _remap_legacy_path(_getenv(env_name) or str(RUNTIME_DIR / filename))
+    return _remap_legacy_path(_getenv(env_name) or default)
+
+
+def _env_text(name: str, default: str) -> str:
+    """A text setting from the environment (under its 2.x name too), without its inline comment; ``default`` when empty."""
+    return _strip_inline_comment(_getenv(name)) or default
 
 
 SOURCE_LISTENBRAINZ = "listenbrainz"
@@ -204,49 +229,20 @@ def migrate_env_to_runtime() -> bool:
     changed = False
     out_lines: list[str] = []
     for line in original.splitlines(keepends=True):
-        newline = "\n" if line.endswith("\n") else ""
-        body = line[: len(line) - len(newline)] if newline else line
-        stripped = body.strip()
-        if stripped and not stripped.startswith("#") and "=" in body:
-            key, sep, rest = body.partition("=")
-            if key.strip() in _RUNTIME_PATH_ENV_KEYS:
-                value, comment = rest, ""
-                for marker in (" #", "\t#"):
-                    idx = value.find(marker)
-                    if idx != -1:
-                        value, comment = value[:idx], value[idx:]
-                        break
-                new_value = _legacy_cache_value_to_runtime(value)
-                if new_value is not None and new_value != value.strip():
-                    body = f"{key}{sep}{new_value}{comment}"
-                    changed = True
-        out_lines.append(body + newline)
+        key, value, _ = split_line(line)
+        new_value = _legacy_cache_value_to_runtime(value) if key in _RUNTIME_PATH_ENV_KEYS else None
+        if new_value is not None and new_value != value:
+            out_lines.append(set_value(line, new_value))
+            changed = True
+        else:
+            out_lines.append(line)
 
     if not changed:
         return False
 
-    tmp_file = env_file.with_name(env_file.name + ".tmp")
-    tmp_file.write_text("".join(out_lines), encoding="utf-8")
-    tmp_file.replace(env_file)
-    with contextlib.suppress(OSError):
-        env_file.chmod(0o600)
+    write_env(env_file, "".join(out_lines))
     logging.getLogger(__name__).info("Migrated legacy cache/ paths in .env to runtime/")
     return True
-
-
-def _dotenv_keys(path: Path) -> list[str]:
-    """Return the ordered KEY names defined in an env-style file (best effort)."""
-    keys: list[str] = []
-    try:
-        text = path.read_text(encoding="utf-8")
-    except OSError:
-        return keys
-    for raw in text.splitlines():
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        keys.append(line.partition("=")[0].strip())
-    return keys
 
 
 def warn_env_incomplete() -> None:
@@ -257,12 +253,7 @@ def warn_env_incomplete() -> None:
     to call from any process entry point right after ``migrate_env_to_runtime``.
     No-op when either file is absent (a missing ``.env`` is first-time setup).
     """
-    env_file = PROJECT_ROOT / ".env"
-    example_file = PROJECT_ROOT / ".env.example"
-    if not env_file.exists() or not example_file.exists():
-        return
-    current = set(_dotenv_keys(env_file))
-    missing = [key for key in _dotenv_keys(example_file) if key not in current]
+    missing = missing_keys(PROJECT_ROOT / ".env", PROJECT_ROOT / ".env.example")
     if not missing:
         return
     logging.getLogger(__name__).warning(
@@ -273,15 +264,17 @@ def warn_env_incomplete() -> None:
 
 
 def _strip_inline_comment(val: str | None) -> str | None:
+    """A value from the environment, stripped; None when nothing is left or it is only a comment.
+
+    python-dotenv has already taken quotes and inline comments off the
+    ``.env`` lines it loads, so a ``#`` still in a value belongs to it
+    (``NAME="a # b"`` is ``a # b``). The one comment it hands over as a value
+    is ``KEY=# note``, which the app reads as empty (``src.envfile``).
+    """
     if val is None:
         return None
-    if val.startswith("#"):
-        return None
-    for marker in (" #", "\t#"):
-        idx = val.find(marker)
-        if idx != -1:
-            val = val[:idx]
-    return val.strip() or None
+    val = val.strip()
+    return None if not val or comment_only(val) else val
 
 
 def _str_to_bool(val: str | None, default: bool = False) -> bool:
@@ -310,7 +303,7 @@ def _str_to_int(val: str | None, default: int) -> int:
 _VALID_NORMALIZATIONS = {"linear", "log", "rank"}
 
 
-def _parse_session_hours(val: str | None, default: tuple[int, int] = (9, 23)) -> tuple[int, int]:
+def _parse_session_hours(val: str | None, default: tuple[int, int]) -> tuple[int, int]:
     """Parse a ``"START-END"`` hour window into a ``(start, end)`` pair.
 
     Both bounds must be integers in ``0..23``; otherwise ``default`` is
@@ -432,13 +425,6 @@ def _resolve_privacy_setting(
     return _parse_privacy(legacy_raw, default)
 
 
-def _resolve_main_privacy() -> str:
-    """Resolve the main playlist privacy (PLAYLIST_PRIVACY, legacy MAKE_PUBLIC)."""
-    resolved = _resolve_privacy_setting("PLAYLIST_PRIVACY", "MAKE_PUBLIC", default="PRIVATE")
-    assert resolved is not None  # inherit=False guarantees a concrete value
-    return resolved
-
-
 @dataclass(frozen=True)
 class Settings:
     """Application configuration loaded from environment variables."""
@@ -465,7 +451,7 @@ class Settings:
     recency_session_end: int = 23
     recency_session_timezone: str = "UTC"
     max_raw_scrobbles: int = 2000
-    log_level: str = "INFO"
+    log_level: str = LOG_LEVEL_DEFAULT
     timezone: str = "UTC"
     weekly_enabled: bool = True
     weekly_playlist_prefix: str | None = None
@@ -479,24 +465,23 @@ class Settings:
     source_max_retries: int = 5
     source_max_consecutive_empty: int = 3
     force_ipv4: bool = True
-    cache_playlist_file: str = str(RUNTIME_DIR / ".playlist_cache.json")
-    cache_search_file: str = str(RUNTIME_DIR / ".search_cache.json")
-    cache_overrides_file: str = str(CONFIG_DIR / "search_overrides.json")
+    cache_playlist_file: str = str(RUNTIME_DIR / PLAYLIST_CACHE_NAME)
+    cache_search_file: str = str(RUNTIME_DIR / SEARCH_CACHE_NAME)
+    cache_overrides_file: str = str(CONFIG_DIR / SEARCH_OVERRIDES_NAME)
     cache_search_ttl_days: int = 30
     cache_notfound_ttl_days: int = 7
-    custom_playlists_file: str = str(CONFIG_DIR / "custom_playlists.json")
+    custom_playlists_file: str = str(CONFIG_DIR / CUSTOM_PLAYLISTS_NAME)
     custom_playlists_privacy_status: str | None = None
-    tag_cache_file: str = str(RUNTIME_DIR / ".tag_cache.json")
+    tag_cache_file: str = str(RUNTIME_DIR / TAG_CACHE_NAME)
     tag_cache_ttl_days: int = 90
     tag_min_count: int = 10
-    tag_sleep_between: float = 0.25
-    tag_overrides_file: str = str(CONFIG_DIR / "tag_overrides.json")
+    tag_overrides_file: str = str(CONFIG_DIR / TAG_OVERRIDES_NAME)
     history_db_enabled: bool = False
-    history_db_file: str = str(RUNTIME_DIR / "history.db")
+    history_db_file: str = str(RUNTIME_DIR / HISTORY_DB_NAME)
     history_max_size_mb: float = 0
     history_retention_days: int = 0
     use_local_history_db: bool = False
-    local_history_db_file: str = str(RUNTIME_DIR / "listen_history.db")
+    local_history_db_file: str = str(RUNTIME_DIR / LISTEN_HISTORY_DB_NAME)
     local_history_db_max_scrobbles: int = 0
     discovery_rediscover_days: int = 0
     webhook_url: str = ""  # DEPRECATED: legacy generic webhook, use apprise_urls instead
@@ -512,13 +497,13 @@ class Settings:
     scrobbler_poll_minutes: int = SCROBBLER_POLL_MINUTES_DEFAULT
     scrobbler_idle_minutes: int = SCROBBLER_IDLE_MINUTES_DEFAULT
     scrobbler_defer_to_realtime: bool = True
-    scrobbler_db_file: str = str(RUNTIME_DIR / "scrobbler.db")
+    scrobbler_db_file: str = str(RUNTIME_DIR / SCROBBLER_DB_NAME)
     scrobble_source: str = DEFAULT_SOURCE
     listenbrainz_user: str = ""
     listenbrainz_token: str = field(default="", repr=False)
     listenbrainz_token_user: str = ""
     listenbrainz_api_url: str = LISTENBRAINZ_DEFAULT_API_URL
-    mbid_cache_file: str = str(RUNTIME_DIR / ".mbid_cache.json")
+    mbid_cache_file: str = str(RUNTIME_DIR / MBID_CACHE_NAME)
 
     @property
     def privacy_status(self) -> str:
@@ -536,12 +521,14 @@ class Settings:
 
         Re-reads .env with override=True so edits made via the web UI take
         effect without restarting the server (long-running processes like
-        gunicorn keep os.environ from their initial load otherwise).
+        gunicorn keep os.environ from their initial load otherwise). What is
+        not set, or can't be read, is the field's default.
         """
         load_dotenv(PROJECT_ROOT / ".env", override=True)
-        audioscrobbler_user = (_strip_inline_comment(_getenv("AUDIOSCROBBLER_USER")) or "").strip()
-        audioscrobbler_api_key = (_strip_inline_comment(_getenv("AUDIOSCROBBLER_API_KEY")) or "").strip()
-        listenbrainz_user = (_strip_inline_comment(os.getenv("LISTENBRAINZ_USER")) or "").strip()
+        default = Settings()
+        audioscrobbler_user = _env_text("AUDIOSCROBBLER_USER", default.audioscrobbler_user)
+        audioscrobbler_api_key = _env_text("AUDIOSCROBBLER_API_KEY", default.audioscrobbler_api_key)
+        listenbrainz_user = _env_text("LISTENBRAINZ_USER", default.listenbrainz_user)
         scrobble_source = resolve_source(
             os.getenv("SCROBBLE_SOURCE"),
             audioscrobbler_user=audioscrobbler_user,
@@ -557,179 +544,110 @@ class Settings:
         if missing:
             raise RuntimeError(f"{' and '.join(missing)} must be set in environment or .env for SCROBBLE_SOURCE={scrobble_source}")
 
-        ytm_auth_path = _project_path(os.getenv("YTM_AUTH_PATH", str(PROJECT_ROOT / "browser.json")))
-        playlist_name = os.getenv("PLAYLIST_NAME", DEFAULT_PLAYLIST_NAME)
-        playlist_description = (_strip_inline_comment(os.getenv("PLAYLIST_DESCRIPTION")) or "").strip()
-        privacy = _resolve_main_privacy()
+        # Switches and numbers: the variable is the field's name in capitals.
+        values: dict[str, Any] = {
+            f.name: _SCALAR_PARSERS[f.type](_getenv(f.name.upper()), f.default) for f in fields(Settings) if f.type in _SCALAR_PARSERS
+        }
+        if not 0.0 <= values["recency_play_weight"] <= 1.0:
+            values["recency_play_weight"] = default.recency_play_weight
+        values["recency_min_plays"] = max(values["recency_min_plays"], 1)
+        if not 0.0 <= values["recency_velocity_weight"] <= 1.0:
+            values["recency_velocity_weight"] = default.recency_velocity_weight
+        values["recency_session_start"], values["recency_session_end"] = _parse_session_hours(
+            os.getenv("RECENCY_SESSION_HOURS"), (default.recency_session_start, default.recency_session_end)
+        )
+        if values["max_raw_scrobbles"] == 0:
+            values["max_raw_scrobbles"] = 999999  # Effectively unlimited
+        values["discovery_rediscover_days"] = max(values["discovery_rediscover_days"], 0)
+        values["scrobbler_poll_minutes"] = parse_scrobbler_poll_minutes(os.getenv("SCROBBLER_POLL_MINUTES"))
+        values["scrobbler_idle_minutes"] = parse_scrobbler_idle_minutes(os.getenv("SCROBBLER_IDLE_MINUTES"), values["scrobbler_poll_minutes"])
 
-        limit = _str_to_int(os.getenv("LIMIT"), 100)
-        deduplicate = _str_to_bool(os.getenv("DEDUPLICATE"), True)
-        sleep_between_searches = _str_to_float(os.getenv("SLEEP_BETWEEN_SEARCHES"), 0.25)
-        use_anon_search = _str_to_bool(os.getenv("USE_ANON_SEARCH"), True)
-        early_termination_score = _str_to_float(os.getenv("EARLY_TERMINATION_SCORE"), 0.9)
+        ytm_auth_path = _project_path(os.getenv("YTM_AUTH_PATH", default.ytm_auth_path))
+        playlist_name = os.getenv("PLAYLIST_NAME", default.playlist_name)
+        playlist_description = _env_text("PLAYLIST_DESCRIPTION", default.playlist_description)
+        privacy = _resolve_privacy_setting("PLAYLIST_PRIVACY", "MAKE_PUBLIC", default=default.privacy) or default.privacy
 
-        use_recency_weighting = _str_to_bool(os.getenv("USE_RECENCY_WEIGHTING"), True)
-        recency_half_life_hours = _str_to_float(os.getenv("RECENCY_HALF_LIFE_HOURS"), 48.0)
-        recency_play_weight = _str_to_float(os.getenv("RECENCY_PLAY_WEIGHT"), 0.7)
-        if not 0.0 <= recency_play_weight <= 1.0:
-            recency_play_weight = 0.7
-        recency_min_plays = _str_to_int(os.getenv("RECENCY_MIN_PLAYS"), 1)
-        recency_min_plays = max(recency_min_plays, 1)
-
-        recency_normalization = (_strip_inline_comment(os.getenv("RECENCY_NORMALIZATION")) or "linear").strip().lower()
+        recency_normalization = _env_text("RECENCY_NORMALIZATION", default.recency_normalization).lower()
         if recency_normalization not in _VALID_NORMALIZATIONS:
-            recency_normalization = "linear"
-        recency_velocity_weight = _str_to_float(os.getenv("RECENCY_VELOCITY_WEIGHT"), 0.0)
-        if not 0.0 <= recency_velocity_weight <= 1.0:
-            recency_velocity_weight = 0.0
-        recency_session_weighting = _str_to_bool(os.getenv("RECENCY_SESSION_WEIGHTING"), False)
-        recency_session_start, recency_session_end = _parse_session_hours(os.getenv("RECENCY_SESSION_HOURS"))
-        timezone = (_strip_inline_comment(os.getenv("TIMEZONE")) or "UTC").strip()
+            recency_normalization = default.recency_normalization
+        timezone = _env_text("TIMEZONE", default.timezone)
         recency_session_timezone = (
             _strip_inline_comment(os.getenv("RECENCY_SESSION_TIMEZONE")) or _strip_inline_comment(os.getenv("WEEKLY_TIMEZONE")) or timezone
         ).strip()
 
-        max_raw_scrobbles = _str_to_int(os.getenv("MAX_RAW_SCROBBLES"), 2000)
-        if max_raw_scrobbles == 0:
-            max_raw_scrobbles = 999999  # Effectively unlimited
-
-        log_level = (_strip_inline_comment(os.getenv("LOG_LEVEL")) or LOG_LEVEL_DEFAULT).upper()
+        log_level = _env_text("LOG_LEVEL", default.log_level).upper()
         if log_level not in {"CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"}:
-            log_level = "INFO"
-
-        weekly_enabled = _str_to_bool(os.getenv("WEEKLY_ENABLED"), True)
+            log_level = default.log_level
 
         weekly_playlist_prefix = _strip_inline_comment(os.getenv("WEEKLY_PLAYLIST_PREFIX"))
 
         weekly_privacy_status = _resolve_privacy_setting("WEEKLY_PLAYLIST_PRIVACY", "WEEKLY_MAKE_PUBLIC", default="PRIVATE", inherit=True)
 
-        weekly_week_start = _strip_inline_comment(os.getenv("WEEKLY_WEEK_START")) or "MON"
+        weekly_week_start = _env_text("WEEKLY_WEEK_START", default.weekly_week_start)
         weekly_timezone = _strip_inline_comment(os.getenv("WEEKLY_TIMEZONE")) or timezone
-        weekly_keep_weeks = _str_to_int(os.getenv("WEEKLY_KEEP_WEEKS"), 2)
-        api_max_retries = _str_to_int(os.getenv("API_MAX_RETRIES"), 3)
-        search_max_workers = _str_to_int(os.getenv("SEARCH_MAX_WORKERS"), 2)
-        backfill_passes = _str_to_int(os.getenv("BACKFILL_PASSES"), 3)
-        source_max_retries = _str_to_int(_getenv("SOURCE_MAX_RETRIES"), 5)
-        source_max_consecutive_empty = _str_to_int(_getenv("SOURCE_MAX_CONSECUTIVE_EMPTY"), 3)
-        force_ipv4 = _str_to_bool(_getenv("FORCE_IPV4"), True)
 
-        cache_playlist_file = _runtime_file("CACHE_PLAYLIST_FILE", ".playlist_cache.json")
-        cache_search_file = _runtime_file("CACHE_SEARCH_FILE", ".search_cache.json")
-        cache_overrides_file = os.getenv("CACHE_OVERRIDES_FILE", str(CONFIG_DIR / "search_overrides.json"))
-        cache_search_ttl_days = _str_to_int(os.getenv("CACHE_SEARCH_TTL_DAYS"), 30)
-        cache_notfound_ttl_days = _str_to_int(os.getenv("CACHE_NOTFOUND_TTL_DAYS"), 7)
+        cache_playlist_file = _runtime_file("CACHE_PLAYLIST_FILE", default.cache_playlist_file)
+        cache_search_file = _runtime_file("CACHE_SEARCH_FILE", default.cache_search_file)
+        cache_overrides_file = os.getenv("CACHE_OVERRIDES_FILE", default.cache_overrides_file)
 
-        custom_playlists_file = os.getenv("CUSTOM_PLAYLISTS_FILE", str(CONFIG_DIR / "custom_playlists.json"))
+        custom_playlists_file = os.getenv("CUSTOM_PLAYLISTS_FILE", default.custom_playlists_file)
         custom_playlists_privacy_env = _strip_inline_comment(os.getenv("CUSTOM_PLAYLISTS_PRIVACY"))
         custom_playlists_privacy_status: str | None = None
         if custom_playlists_privacy_env is not None:
             custom_playlists_privacy_status = _parse_privacy(custom_playlists_privacy_env, "PRIVATE")
-        tag_cache_file = _runtime_file("TAG_CACHE_FILE", ".tag_cache.json")
-        tag_cache_ttl_days = _str_to_int(os.getenv("TAG_CACHE_TTL_DAYS"), 90)
-        tag_min_count = _str_to_int(os.getenv("TAG_MIN_COUNT"), 10)
-        tag_sleep_between = _str_to_float(os.getenv("TAG_SLEEP_BETWEEN"), 0.25)
-        tag_overrides_file = os.getenv("TAG_OVERRIDES_FILE", str(CONFIG_DIR / "tag_overrides.json"))
-        history_db_enabled = _str_to_bool(os.getenv("HISTORY_DB_ENABLED"), False)
-        history_db_file = _runtime_file("HISTORY_DB_FILE", "history.db")
-        history_max_size_mb = _str_to_float(os.getenv("HISTORY_MAX_SIZE_MB"), 0)
-        history_retention_days = _str_to_int(os.getenv("HISTORY_RETENTION_DAYS"), 0)
-        use_local_history_db = _str_to_bool(_getenv("USE_LOCAL_HISTORY_DB"), False)
-        local_history_db_file = _runtime_file("LOCAL_HISTORY_DB_FILE", "listen_history.db")
-        local_history_db_max_scrobbles = _str_to_int(_getenv("LOCAL_HISTORY_DB_MAX_SCROBBLES"), 0)
-        discovery_rediscover_days = max(_str_to_int(os.getenv("DISCOVERY_REDISCOVER_DAYS"), 0), 0)
-        webhook_url = (_strip_inline_comment(os.getenv("WEBHOOK_URL")) or "").strip()
-        webhook_events = (_strip_inline_comment(os.getenv("WEBHOOK_EVENTS")) or "error").strip().lower()
+        tag_cache_file = _runtime_file("TAG_CACHE_FILE", default.tag_cache_file)
+        tag_overrides_file = os.getenv("TAG_OVERRIDES_FILE", default.tag_overrides_file)
+        history_db_file = _runtime_file("HISTORY_DB_FILE", default.history_db_file)
+        local_history_db_file = _runtime_file("LOCAL_HISTORY_DB_FILE", default.local_history_db_file)
+        webhook_url = _env_text("WEBHOOK_URL", default.webhook_url)
+        webhook_events = _env_text("WEBHOOK_EVENTS", default.webhook_events).lower()
         if webhook_events not in {"all", "error"}:
-            webhook_events = "error"
-        webhook_allow_private = _str_to_bool(os.getenv("WEBHOOK_ALLOW_PRIVATE"), False)
+            webhook_events = default.webhook_events
         apprise_urls = parse_apprise_urls(_strip_inline_comment(os.getenv("APPRISE_URLS")) or "")
-        apprise_events = (_strip_inline_comment(os.getenv("APPRISE_EVENTS")) or "error").strip().lower()
+        apprise_events = _env_text("APPRISE_EVENTS", default.apprise_events).lower()
         if apprise_events not in {"all", "error"}:
-            apprise_events = "error"
-        audioscrobbler_api_secret = (_strip_inline_comment(_getenv("AUDIOSCROBBLER_API_SECRET")) or "").strip()
-        audioscrobbler_session_key = (_strip_inline_comment(_getenv("AUDIOSCROBBLER_SESSION_KEY")) or "").strip()
-        audioscrobbler_session_user = (_strip_inline_comment(_getenv("AUDIOSCROBBLER_SESSION_USER")) or "").strip()
-        scrobbler_enabled = _str_to_bool(os.getenv("SCROBBLER_ENABLED"), False)
-        scrobbler_dry_run = _str_to_bool(os.getenv("SCROBBLER_DRY_RUN"), True)
-        scrobbler_poll_minutes = parse_scrobbler_poll_minutes(os.getenv("SCROBBLER_POLL_MINUTES"))
-        scrobbler_idle_minutes = parse_scrobbler_idle_minutes(os.getenv("SCROBBLER_IDLE_MINUTES"), scrobbler_poll_minutes)
-        scrobbler_defer_to_realtime = _str_to_bool(os.getenv("SCROBBLER_DEFER_TO_REALTIME"), True)
-        scrobbler_db_file = _runtime_file("SCROBBLER_DB_FILE", "scrobbler.db")
-        listenbrainz_token = (_strip_inline_comment(os.getenv("LISTENBRAINZ_TOKEN")) or "").strip()
-        listenbrainz_token_user = (_strip_inline_comment(os.getenv("LISTENBRAINZ_TOKEN_USER")) or "").strip()
+            apprise_events = default.apprise_events
+        audioscrobbler_api_secret = _env_text("AUDIOSCROBBLER_API_SECRET", default.audioscrobbler_api_secret)
+        audioscrobbler_session_key = _env_text("AUDIOSCROBBLER_SESSION_KEY", default.audioscrobbler_session_key)
+        audioscrobbler_session_user = _env_text("AUDIOSCROBBLER_SESSION_USER", default.audioscrobbler_session_user)
+        scrobbler_db_file = _runtime_file("SCROBBLER_DB_FILE", default.scrobbler_db_file)
+        listenbrainz_token = _env_text("LISTENBRAINZ_TOKEN", default.listenbrainz_token)
+        listenbrainz_token_user = _env_text("LISTENBRAINZ_TOKEN_USER", default.listenbrainz_token_user)
         listenbrainz_api_url = (_strip_inline_comment(os.getenv("LISTENBRAINZ_API_URL")) or "").strip().rstrip("/") or LISTENBRAINZ_DEFAULT_API_URL
-        mbid_cache_file = _runtime_file("MBID_CACHE_FILE", ".mbid_cache.json")
+        mbid_cache_file = _runtime_file("MBID_CACHE_FILE", default.mbid_cache_file)
 
         return Settings(
+            **values,
             audioscrobbler_user=audioscrobbler_user,
             audioscrobbler_api_key=audioscrobbler_api_key,
             ytm_auth_path=ytm_auth_path,
             playlist_name=playlist_name,
             playlist_description=playlist_description,
             privacy=privacy,
-            limit=limit,
-            deduplicate=deduplicate,
-            sleep_between_searches=sleep_between_searches,
-            use_anon_search=use_anon_search,
-            early_termination_score=early_termination_score,
-            use_recency_weighting=use_recency_weighting,
-            recency_half_life_hours=recency_half_life_hours,
-            recency_play_weight=recency_play_weight,
-            recency_min_plays=recency_min_plays,
             recency_normalization=recency_normalization,
-            recency_velocity_weight=recency_velocity_weight,
-            recency_session_weighting=recency_session_weighting,
-            recency_session_start=recency_session_start,
-            recency_session_end=recency_session_end,
             recency_session_timezone=recency_session_timezone,
             timezone=timezone,
-            max_raw_scrobbles=max_raw_scrobbles,
             log_level=log_level,
-            weekly_enabled=weekly_enabled,
             weekly_playlist_prefix=weekly_playlist_prefix,
             weekly_privacy_status=weekly_privacy_status,
             weekly_week_start=weekly_week_start,
             weekly_timezone=weekly_timezone,
-            weekly_keep_weeks=weekly_keep_weeks,
-            api_max_retries=api_max_retries,
-            search_max_workers=search_max_workers,
-            backfill_passes=backfill_passes,
-            source_max_retries=source_max_retries,
-            source_max_consecutive_empty=source_max_consecutive_empty,
-            force_ipv4=force_ipv4,
             cache_playlist_file=cache_playlist_file,
             cache_search_file=cache_search_file,
             cache_overrides_file=cache_overrides_file,
-            cache_search_ttl_days=cache_search_ttl_days,
-            cache_notfound_ttl_days=cache_notfound_ttl_days,
             custom_playlists_file=custom_playlists_file,
             custom_playlists_privacy_status=custom_playlists_privacy_status,
             tag_cache_file=tag_cache_file,
-            tag_cache_ttl_days=tag_cache_ttl_days,
-            tag_min_count=tag_min_count,
-            tag_sleep_between=tag_sleep_between,
             tag_overrides_file=tag_overrides_file,
-            history_db_enabled=history_db_enabled,
             history_db_file=history_db_file,
-            history_max_size_mb=history_max_size_mb,
-            history_retention_days=history_retention_days,
-            use_local_history_db=use_local_history_db,
             local_history_db_file=local_history_db_file,
-            local_history_db_max_scrobbles=local_history_db_max_scrobbles,
-            discovery_rediscover_days=discovery_rediscover_days,
             webhook_url=webhook_url,
             webhook_events=webhook_events,
-            webhook_allow_private=webhook_allow_private,
             apprise_urls=apprise_urls,
             apprise_events=apprise_events,
             audioscrobbler_api_secret=audioscrobbler_api_secret,
             audioscrobbler_session_key=audioscrobbler_session_key,
             audioscrobbler_session_user=audioscrobbler_session_user,
-            scrobbler_enabled=scrobbler_enabled,
-            scrobbler_dry_run=scrobbler_dry_run,
-            scrobbler_poll_minutes=scrobbler_poll_minutes,
-            scrobbler_idle_minutes=scrobbler_idle_minutes,
-            scrobbler_defer_to_realtime=scrobbler_defer_to_realtime,
             scrobbler_db_file=scrobbler_db_file,
             scrobble_source=scrobble_source,
             listenbrainz_user=listenbrainz_user,
@@ -738,6 +656,10 @@ class Settings:
             listenbrainz_api_url=listenbrainz_api_url,
             mbid_cache_file=mbid_cache_file,
         )
+
+
+# How ``Settings.from_env`` reads a switch or a number (the field's type) from its variable.
+_SCALAR_PARSERS: dict[object, Callable[[str | None, Any], Any]] = {bool: _str_to_bool, int: _str_to_int, float: _str_to_float}
 
 
 _VALID_FILTER_SORTS = ("plays", "recent", "stale", "first_seen", "random")

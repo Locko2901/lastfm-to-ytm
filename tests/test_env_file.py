@@ -72,6 +72,29 @@ def test_update_appends_new_key(monkeypatch, tmp_path):
     assert parsed["NEW_KEY"] == "value"
 
 
+def test_update_puts_a_new_key_on_its_own_line_after_a_last_line_without_newline(monkeypatch, tmp_path):
+    env_file = _point_env_file(monkeypatch, tmp_path, "LIMIT=10")
+    update_env_file({"NEW_KEY": "value", "OTHER": "2"})
+    assert env_file.read_text(encoding="utf-8") == "LIMIT=10\nNEW_KEY=value\nOTHER=2\n"
+    assert parse_env_file() == {"LIMIT": "10", "NEW_KEY": "value", "OTHER": "2"}
+
+
+def test_parse_reads_a_quoted_hash_value_whole(monkeypatch, tmp_path):
+    _point_env_file(monkeypatch, tmp_path, "PLAYLIST_NAME=\"Mix # 1\" # mine\nTIMEZONE='Europe/Berlin'\n")
+    assert parse_env_file() == {"PLAYLIST_NAME": "Mix # 1", "TIMEZONE": "Europe/Berlin"}
+
+
+def test_update_quotes_a_value_only_when_it_would_not_read_back_the_same(monkeypatch, tmp_path):
+    from dotenv import dotenv_values
+
+    env_file = _point_env_file(monkeypatch, tmp_path, "PLAYLIST_NAME=Recents (auto) # the main playlist\nLIMIT=10\n")
+    update_env_file({"PLAYLIST_NAME": "Mix # 1", "LIMIT": "20", "PLAYLIST_DESCRIPTION": " padded "})
+    assert env_file.read_text(encoding="utf-8") == 'PLAYLIST_NAME="Mix # 1" # the main playlist\nLIMIT=20\nPLAYLIST_DESCRIPTION=" padded "\n'
+    expected = {"PLAYLIST_NAME": "Mix # 1", "LIMIT": "20", "PLAYLIST_DESCRIPTION": " padded "}
+    assert parse_env_file() == expected
+    assert dotenv_values(env_file) == expected
+
+
 def test_update_creates_file_when_absent(monkeypatch, tmp_path):
     _point_env_file(monkeypatch, tmp_path)
     update_env_file({"LIMIT": "5"})
@@ -82,3 +105,42 @@ def test_update_preserves_comment_lines(monkeypatch, tmp_path):
     env_file = _point_env_file(monkeypatch, tmp_path, "# header comment\nLIMIT=10\n")
     update_env_file({"LIMIT": "20"})
     assert env_file.read_text(encoding="utf-8").splitlines()[0] == "# header comment"
+
+
+def test_parse_reads_export_lines(monkeypatch, tmp_path):
+    _point_env_file(monkeypatch, tmp_path, "export LIMIT=5 # max tracks\nexport WEBHOOK_URL=\n")
+    assert parse_env_file() == {"LIMIT": "5", "WEBHOOK_URL": ""}
+
+
+def test_update_rewrites_an_export_line_in_place(monkeypatch, tmp_path):
+    env_file = _point_env_file(monkeypatch, tmp_path, "export LIMIT=5 # max tracks\nB=1\n")
+    env_file.chmod(0o644)
+    inode = env_file.stat().st_ino
+    update_env_file({"LIMIT": "7"})
+    assert env_file.read_text(encoding="utf-8") == "export LIMIT=7 # max tracks\nB=1\n"
+    assert env_file.stat().st_ino == inode
+    assert env_file.stat().st_mode & 0o777 == 0o600
+
+
+def test_the_generated_secret_key_is_written_in_place_for_its_owner_only(monkeypatch, tmp_path):
+    from web.app import _ensure_secret_key
+
+    monkeypatch.delenv("FLASK_SECRET_KEY", raising=False)
+    env_file = _point_env_file(monkeypatch, tmp_path, "LIMIT=5\n")
+    env_file.chmod(0o644)
+    inode = env_file.stat().st_ino
+
+    key = _ensure_secret_key(env_file)
+
+    assert parse_env_file() == {"LIMIT": "5", "FLASK_SECRET_KEY": key}
+    assert env_file.stat().st_ino == inode
+    assert env_file.stat().st_mode & 0o777 == 0o600
+
+
+def test_an_exported_secret_key_is_read(monkeypatch, tmp_path):
+    from web.app import _ensure_secret_key
+
+    monkeypatch.delenv("FLASK_SECRET_KEY", raising=False)
+    env_file = _point_env_file(monkeypatch, tmp_path, "export FLASK_SECRET_KEY=abc123\n")
+    assert _ensure_secret_key(env_file) == "abc123"
+    assert env_file.read_text(encoding="utf-8") == "export FLASK_SECRET_KEY=abc123\n"

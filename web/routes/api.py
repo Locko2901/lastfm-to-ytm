@@ -108,6 +108,8 @@ from ..services.env import SYNC_SCHEDULE_SETTINGS, restart_needed
 from ..services.http import ipv4_session
 from ..services.notices import dashboard_notices
 from ..services.scheduler import (
+    SCHEDULE_DEFAULTS,
+    TAG_SYNC_FREQUENCY_DEFAULT,
     apply_saved_schedule,
     configure_scrobbler_job,
     get_scheduler_status,
@@ -1125,10 +1127,10 @@ def scheduler_configure() -> ResponseReturnValue:
 
         schedule = {
             "AUTO_SYNC_ENABLED": "true" if data.get("enabled", False) else "false",
-            "AUTO_SYNC_TYPE": data.get("schedule_type", "interval"),
-            "AUTO_SYNC_INTERVAL_HOURS": str(float(data.get("interval_hours", 6))),
-            "AUTO_SYNC_START_TIME": data.get("start_time", ""),
-            "AUTO_SYNC_CRON": data.get("cron_expression", "0 */6 * * *"),
+            "AUTO_SYNC_TYPE": data.get("schedule_type", SCHEDULE_DEFAULTS["schedule_type"]),
+            "AUTO_SYNC_INTERVAL_HOURS": str(float(data.get("interval_hours", SCHEDULE_DEFAULTS["interval_hours"]))),
+            "AUTO_SYNC_START_TIME": data.get("start_time", SCHEDULE_DEFAULTS["start_time"]),
+            "AUTO_SYNC_CRON": data.get("cron_expression", SCHEDULE_DEFAULTS["cron_expression"]),
         }
         schedule_error = _schedule_error(schedule, strict_start_time=True)
         if schedule_error:
@@ -1138,7 +1140,7 @@ def scheduler_configure() -> ResponseReturnValue:
             {
                 **schedule,
                 "AUTO_TAG_SYNC_ENABLED": "true" if data.get("tag_sync_enabled", False) else "false",
-                "AUTO_TAG_SYNC_FREQUENCY": str(max(1, int(data.get("tag_sync_frequency", 1)))),
+                "AUTO_TAG_SYNC_FREQUENCY": str(max(1, int(data.get("tag_sync_frequency", TAG_SYNC_FREQUENCY_DEFAULT)))),
             }
         )
 

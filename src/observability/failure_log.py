@@ -5,7 +5,7 @@ import logging
 from datetime import UTC, datetime
 from typing import Any
 
-from ..config import CACHE_DIR
+from ..config import CACHE_DIR, DRY_RUN_PREVIEW_NAME, FAILURE_LOG_NAME, RUN_LOG_NAME
 from .http_status import extract_http_status
 
 log = logging.getLogger(__name__)
@@ -14,7 +14,7 @@ log = logging.getLogger(__name__)
 def save_run_log(mappings: list[dict[str, Any]]) -> None:
     """Save the run log for the web dashboard."""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    log_file = CACHE_DIR / ".last_run_log.json"
+    log_file = CACHE_DIR / RUN_LOG_NAME
     data = {
         "timestamp": datetime.now(UTC).isoformat(),
         "total": len(mappings),
@@ -28,7 +28,7 @@ def save_run_log(mappings: list[dict[str, Any]]) -> None:
 def save_failure_log(error_message: str, traceback_str: str | None = None, *, sync_type: str = "main") -> None:
     """Save a failure log."""
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    log_file = CACHE_DIR / ".last_failure.json"
+    log_file = CACHE_DIR / FAILURE_LOG_NAME
 
     hint = None
     status = extract_http_status(error_message)
@@ -54,7 +54,7 @@ def save_failure_log(error_message: str, traceback_str: str | None = None, *, sy
 
 def clear_failure_log() -> None:
     """Clear the failure log."""
-    log_file = CACHE_DIR / ".last_failure.json"
+    log_file = CACHE_DIR / FAILURE_LOG_NAME
     if log_file.exists():
         log_file.unlink()
         log.debug("Cleared failure log")
@@ -68,7 +68,7 @@ def save_dry_run_preview(playlists: list[dict[str, Any]], *, kind: str = "main")
         kind: The sync kind that produced the preview (``"main"`` or ``"custom"``).
     """
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    preview_file = CACHE_DIR / ".dry_run_preview.json"
+    preview_file = CACHE_DIR / DRY_RUN_PREVIEW_NAME
     data = {
         "timestamp": datetime.now(UTC).isoformat(),
         "kind": kind,

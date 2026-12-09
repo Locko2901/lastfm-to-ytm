@@ -20,6 +20,7 @@ Prefer [uv](https://docs.astral.sh/uv/)? Use `uv pip install -e ".[dev,web]"` (a
 │   ├── config.py       # Settings from environment variables
 │   ├── context.py      # RuntimeContext (shared dependencies)
 │   ├── db.py           # Shared SQLite plumbing for the project's stores: one connection per thread, WAL, ``Row`` access, commit or rollback per block
+│   ├── envfile.py      # ``.env`` lines: the one reader and writer for every part of the app that opens the file
 │   ├── main.py         # Facade for the workflow entry points
 │   ├── migration.py    # Bring an install from 2.x to v3 on start: the ``.env`` names, the source, the history DB file
 │   ├── notify.py       # Apprise-based sync notifications with multi-target support
