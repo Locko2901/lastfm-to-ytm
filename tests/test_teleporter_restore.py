@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import errno
 import os
+import stat
 from pathlib import Path
 
 import pytest
@@ -84,17 +85,33 @@ def test_restore_rewrites_in_place_when_the_folder_is_not_writable(config_files,
 
 
 def test_restore_skips_file_on_other_write_errors(config_files, monkeypatch):
-    env, _browser = config_files
+    _env, browser = config_files
     blob = teleporter.export_config(_PASSWORD)
-    env.write_text("AUDIOSCROBBLER_USER=changed\n", encoding="utf-8")
-    monkeypatch.setattr(Path, "replace", _fail_rename_onto({env}, errno.EACCES))
+    browser.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(Path, "replace", _fail_rename_onto({browser}, errno.EACCES))
 
     result = teleporter.import_config(blob, _PASSWORD)
 
-    assert "env" in result["skipped"]
-    assert "browser_json" in result["restored"]
-    assert env.read_text(encoding="utf-8") == "AUDIOSCROBBLER_USER=changed\n"
-    assert not env.with_name(".env.tmp").exists()
+    assert "browser_json" in result["skipped"]
+    assert "env" in result["restored"]
+    assert browser.read_text(encoding="utf-8") == "{}"
+    assert not browser.with_name("browser.json.tmp").exists()
+
+
+def test_a_restored_env_is_written_in_place_for_its_owner_only(config_files):
+    """``.env`` goes through ``write_env``: never a temporary file and a rename, and readable by its owner only."""
+    env, _browser = config_files
+    blob = teleporter.export_config(_PASSWORD)
+    env.write_text("AUDIOSCROBBLER_USER=changed\n", encoding="utf-8")
+    env.chmod(0o644)
+    inode = env.stat().st_ino
+
+    result = teleporter.import_config(blob, _PASSWORD)
+
+    assert "env" in result["restored"]
+    assert env.read_text(encoding="utf-8") == "AUDIOSCROBBLER_USER=alice\n"
+    assert env.stat().st_ino == inode
+    assert stat.S_IMODE(env.stat().st_mode) == 0o600
 
 
 def test_a_restored_2x_env_is_migrated(config_files, tmp_path):
