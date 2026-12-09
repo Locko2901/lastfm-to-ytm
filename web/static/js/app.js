@@ -76,6 +76,7 @@ Object.assign(window, {
   loadPlaylistsData,
   loadScrobblerData,
   openSyncDrawer,
+  refreshStats,
   saveCustomPlaylist,
   scrobblerDisconnect,
   scrobblerReset,

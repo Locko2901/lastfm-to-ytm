@@ -31,12 +31,12 @@
   {% if tag_cache_tracks %}
   <div class="track-list" id="tagsTracks">
     {% for t in tag_cache_tracks %}
+    {% set _names = t.tags | map(attribute='name') | list %}
     {% set _sources = t.tags | map(attribute='source') | select('defined') | unique | list %}
     <div class="track-item tag-item{% if t.has_override %} overridden{% endif %}{% if not t.tags %} no-tags{% endif %}"
       data-artist="{{ t.artist|lower }}" data-title="{{ t.title|lower }}" data-original-artist="{{ t.artist }}" data-original-title="{{ t.title }}"
       data-hasoverride="{{ 'yes' if t.has_override else 'no' }}" data-hastags="{{ 'yes' if t.tags else 'no' }}"
-      data-found="{{ 'yes' if t.found else 'no' }}" data-tags="{{ t.tags|map(attribute='name')|join(',')|lower }}"
-      data-tagsource="{{ _sources|join(',') }}">
+      data-found="{{ 'yes' if t.found else 'no' }}" data-tags="{{ _names | join(',') | lower }}" data-tagsource="{{ _sources|join(',') }}">
       <div class="track-info">
         <span class="track-artist">{{ t.artist }}</span>
         <span class="track-title">{{ t.title }}</span>
@@ -66,7 +66,7 @@
 
       <div class="track-actions">
         <button class="btn btn-tags btn-sm" data-action="showTagOverrideModal" data-artist="{{ t.artist }}" data-title="{{ t.title }}" data-tab="tags"
-          data-tags="{{ t.tags | map(attribute='name') | join(', ') }}" data-source-tags="{{ t.source_tags | join(', ') if t.source_tags else '' }}"
+          data-tags="{{ _names | join(', ') }}" data-source-tags="{{ t.source_tags | join(', ') if t.source_tags else '' }}"
           data-has-override="{{ 'yes' if t.has_override else '' }}">
           {{ _('Edit Tags') }}
         </button>

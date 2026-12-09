@@ -407,7 +407,7 @@
       </div>
       {% endset %}
       {% call row('custompl-seed-search', _('Choose seeds'), seed_picker, show_if='custompl-kind=discovery !custompl-discovery-auto', group_id='custompl-discovery-manual-group', stacked=true) %}
-      <span class="form-hint" id="custompl-seed-hint"
+      <span class="form-hint"
         data-docs="tag-playlists#choosing-your-own-seeds">{{ _('Pick one or more seeds from your listening history. Recommendations are built from tracks similar to these.') }}</span>
       {% endcall %}
       {{ playlist_switch('discovery_exclude_scrobbled', 'custompl-discovery-exclude', _('Exclude tracks I have already scrobbled'), _('On (recommended): only recommend songs you have never played. Off: allow songs from your listening history back into the playlist.'), show_if='custompl-kind=discovery', group_id='custompl-discovery-exclude-group', checked=true) }}

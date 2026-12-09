@@ -27,7 +27,7 @@ from .services import (
     ENV_FILE,
     DashboardContext,
 )
-from .services.scheduler import init_scheduler_from_env
+from .services.scheduler import SCHEDULE_DEFAULTS, TAG_SYNC_FREQUENCY_DEFAULT, init_scheduler_from_env
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
@@ -104,6 +104,9 @@ app.jinja_env.globals["use_minified"] = (_dist / "app.min.js").exists() and (_di
 app.jinja_env.globals["track_id_key"] = track_id_key
 app.jinja_env.globals["ytm_watch_url"] = ytm_watch_url
 app.jinja_env.globals["ytm_playlist_url"] = ytm_playlist_url
+# Settings shows the schedule the scheduler falls back to as its fields' placeholders.
+app.jinja_env.globals["schedule_defaults"] = SCHEDULE_DEFAULTS
+app.jinja_env.globals["tag_sync_frequency_default"] = TAG_SYNC_FREQUENCY_DEFAULT
 
 
 @app.context_processor

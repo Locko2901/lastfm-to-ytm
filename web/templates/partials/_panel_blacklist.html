@@ -1,3 +1,4 @@
+{% from "macros/_track_actions.html" import track_label %}
 <div class="tab-panel" id="panel-blacklist">
   <div class="panel-description">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -50,7 +51,7 @@
     {% for b in blacklist %}
     <div class="track-item management-card blacklisted" data-original-artist="{{ b.artist }}" data-original-title="{{ b.title }}">
       <div class="management-info">
-        <h3>{{ b.artist }} · {{ b.title }}</h3>
+        <h3>{{ track_label(b.artist, b.title) }}</h3>
         {% if b.reason %}
         <div class="meta">{{ _('Reason:') }} {{ b.reason }}</div>
         {% endif %}

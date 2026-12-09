@@ -72,10 +72,6 @@
   gap: 1rem;
 }
 
-.cache-admin-panel[hidden] {
-  display: none;
-}
-
 .cache-admin-warning {
   display: flex;
   gap: 0.625rem;
@@ -351,23 +347,4 @@
   gap: 0.25rem;
   justify-content: flex-start;
   max-width: 320px;
-}
-
-.cache-admin-tag-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.125rem 0.45rem;
-  background: rgba(var(--tags-rgb), 0.12);
-  border: 1px solid rgba(var(--tags-rgb), 0.25);
-  border-radius: 999px;
-  color: var(--tags);
-  font-size: 0.6875rem;
-  font-weight: 500;
-  white-space: nowrap;
-}
-
-.cache-admin-tag-pill-more {
-  background: var(--bg-secondary);
-  border-color: var(--border);
-  color: var(--text-muted);
 }

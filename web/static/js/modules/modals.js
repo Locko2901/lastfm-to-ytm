@@ -16,6 +16,7 @@ import {
   refreshPanel,
   refreshStats,
   showToast,
+  tagPills,
   trackLabel,
   withButtonLoading,
   ytmWatchUrl,
@@ -796,7 +797,7 @@ export async function showTrackDetailModal(artist, title, tab) {
 
     const tagsEl = document.getElementById("detail-tags")
     if (d.tags && d.tags.length > 0) {
-      tagsEl.innerHTML = d.tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join(" ")
+      tagsEl.innerHTML = tagPills(d.tags, d.tags.length)
       if (d.has_tag_override) {
         tagsEl.innerHTML += ` <span class="badge badge-tagoverride">${_("Override")}</span>`
       }

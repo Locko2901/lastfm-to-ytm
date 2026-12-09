@@ -562,35 +562,20 @@ export async function refreshStats() {
       }
     }
 
-    const statCards = document.querySelectorAll(".stat-card")
-    for (const card of statCards) {
-      const label = card.querySelector(".stat-label")?.textContent?.toLowerCase()
+    // The header's cards, each named by the stats key it shows (data-stat), in any language.
+    for (const card of document.querySelectorAll(".stat-card[data-stat]")) {
       const valueEl = card.querySelector(".stat-value")
-      if (!label || !valueEl) continue
-
-      if (label.includes("playlist") && !label.includes("custom")) {
-        updateStat(valueEl, stats.resolved)
-      } else if (label.includes("override")) {
-        updateStat(valueEl, stats.overrides)
-      } else if (label.includes("blacklist")) {
-        updateStat(valueEl, stats.blacklist)
-      } else if (label.includes("not found")) {
-        updateStat(valueEl, stats.not_found)
-      } else if (label.includes("cached")) {
-        updateStat(valueEl, stats.cached)
-      } else if (label.includes("tagged")) {
-        updateStat(valueEl, stats.tag_cached)
-      } else if (label.includes("last sync")) {
+      if (card.dataset.stat !== "last_sync") {
+        updateStat(valueEl, stats[card.dataset.stat])
+      } else if (stats.last_sync) {
         const timeSpan = valueEl.querySelector(".last-sync-time")
-        if (stats.last_sync) {
-          valueEl.dataset.timestamp = stats.last_sync
-          // biome-ignore lint/performance/noAwaitInLoops: settings are cached, await is effectively synchronous
-          const relative = await formatRelativeTime(stats.last_sync)
-          if (timeSpan) {
-            timeSpan.textContent = relative
-          } else {
-            valueEl.innerHTML = `<span class="last-sync-time">${relative}</span>`
-          }
+        valueEl.dataset.timestamp = stats.last_sync
+        // biome-ignore lint/performance/noAwaitInLoops: settings are cached, await is effectively synchronous
+        const relative = await formatRelativeTime(stats.last_sync)
+        if (timeSpan) {
+          timeSpan.textContent = relative
+        } else {
+          valueEl.innerHTML = `<span class="last-sync-time">${relative}</span>`
         }
       }
     }
@@ -895,6 +880,20 @@ export function ytmPlaylistUrl(playlistId) {
 /** A track's label: artist and title with the app's one separator, a middle dot (a dash can be part of a title). */
 export function trackLabel(artist, title) {
   return `${artist} · ${title}`
+}
+
+/**
+ * Tag pills, as the templates' pills macro draws them: the first ones (the macro's count, which the page
+ * gives as ``data-pills-shown``), the rest hidden behind a "+N" button that shows them (in a ``.track-tags``
+ * box). ``shown`` overrides the count; ``tags.length`` shows them all.
+ */
+export function tagPills(tags, shown = Number(document.body.dataset.pillsShown)) {
+  const pills = tags.map((tag, i) => `<span class="tag-pill${i >= shown ? " tag-pill-hidden" : ""}">${escapeHtml(tag)}</span>`)
+  if (tags.length > shown) {
+    const more = `<button type="button" class="tag-pill tag-pill-overflow" data-action="expandTags" title="${escapeHtml(_("Show all tags"))}">`
+    pills.push(`${more}+${tags.length - shown}</button>`)
+  }
+  return pills.join(" ")
 }
 
 /** The one text for a missing value. */

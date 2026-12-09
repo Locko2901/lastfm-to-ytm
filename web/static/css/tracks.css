@@ -16,14 +16,11 @@
   transition:
     background var(--transition),
     border-color var(--transition);
+  cursor: pointer;
 }
 
 .track-item:has(.track-index) {
   grid-template-columns: 40px 1fr 1fr auto;
-}
-
-.track-item {
-  cursor: pointer;
 }
 
 .track-item:hover {
@@ -79,12 +76,6 @@
   text-overflow: ellipsis;
 }
 
-.track-album {
-  color: var(--text-muted);
-  font-size: 0.75rem;
-  margin-top: 0.125rem;
-}
-
 .track-ytm {
   display: flex;
   flex-direction: column;
@@ -112,7 +103,7 @@
 .track-ytm-id {
   color: var(--text-muted);
   font-size: 0.75rem;
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -202,10 +193,6 @@
   margin-bottom: 0.75rem;
 }
 
-.playlist-graph[hidden] {
-  display: none;
-}
-
 .playlist-graph-svg {
   display: block;
   width: 100%;
@@ -274,10 +261,6 @@
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
 }
 
-.export-options[hidden] {
-  display: none;
-}
-
 .export-options a {
   padding: 0.4rem 0.6rem;
   border-radius: calc(var(--radius) - 2px);
@@ -307,7 +290,7 @@
 
 .custom-export-template {
   width: 100%;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   resize: vertical;
 }
 
@@ -323,7 +306,7 @@
   border-radius: var(--radius);
   background: var(--bg-secondary);
   color: var(--text-primary);
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   cursor: pointer;
 }
@@ -342,7 +325,7 @@
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   white-space: pre-wrap;
   word-break: break-word;
@@ -350,7 +333,7 @@
 
 .custom-export-ext {
   max-width: 8rem;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
 }
 
 .custom-export-ext-select {
@@ -366,7 +349,7 @@
 
 .custom-export-wrap {
   width: 100%;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   resize: vertical;
   white-space: pre;
 }
@@ -463,7 +446,7 @@
 
 .export-formats-template {
   display: block;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 0.78rem;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -474,7 +457,7 @@
 
 .export-formats-ext {
   margin-left: auto;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--text-muted);
   padding: 0.05rem 0.4rem;
