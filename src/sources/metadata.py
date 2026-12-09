@@ -33,13 +33,13 @@ from urllib.parse import urlencode
 
 import requests
 
-from ..cache import JSONCache, older_than
+from ..cache import JSONCache, key_of, older_than
 from ..scrobbler.matching import MATCH, artist_keys, compare, track_key
 from ..search.normalization import RE_ARTIST_SPLIT, match_key
 from ..search.queries import title_core
-from .base import SourceError
-from .http import Pacer, header_seconds, pacer_for, send_json
-from .listenbrainz import LABS_URL, ListenBrainzClient
+from .base import SourceError, SourceUnavailable, iter_batches
+from .http import JsonResponse, Pacer, Retry, header_seconds, pacer_for, retry_call, send_json
+from .listenbrainz import LOOKUP_BATCH_SIZE, ListenBrainzClient
 
 log = logging.getLogger(__name__)
 
@@ -125,19 +125,26 @@ def same_track(artist: str, title: str, other_artists: Sequence[str], other_titl
     return compare(track_key(artist, title), track_key(list(other_artists), other_title)) == MATCH
 
 
-MbTransport = Callable[[str, Mapping[str, str]], tuple[int, Any, Mapping[str, str]]]
-"""``(url, params) -> (status, payload, headers)``."""
+MbTransport = Callable[[str, Mapping[str, str]], JsonResponse]
+"""``(url, params) -> JsonResponse``."""
 
 
 def requests_mb_transport(session: requests.Session | None = None) -> MbTransport:
     """A MusicBrainz transport through ``session`` (a new one when None)."""
     sender = session or requests.Session()
 
-    def send(url: str, params: Mapping[str, str]) -> tuple[int, Any, Mapping[str, str]]:
-        resp = send_json(sender, "GET", url, params=dict(params), headers={"Accept": "application/json"})
-        return resp.status, resp.payload, resp.headers
+    def send(url: str, params: Mapping[str, str]) -> JsonResponse:
+        return send_json(sender, "GET", url, params=dict(params), headers={"Accept": "application/json"})
 
     return send
+
+
+def _say_waiting(problem: str, wait: float) -> None:
+    """Say why a search waits before its next try, at INFO so a slow lookup doesn't look stuck in the sync console."""
+    if problem.startswith("HTTP"):
+        log.info("MusicBrainz is busy (%s), waiting %s s", problem, f"{wait:g}")
+    else:
+        log.info("MusicBrainz did not answer (%s), waiting %s s", problem, f"{wait:g}")
 
 
 class MusicBrainzSearch:
@@ -152,7 +159,7 @@ class MusicBrainzSearch:
         max_retries: int = 3,
     ):
         self._transport = transport or requests_mb_transport()
-        self._pacer = pacer or pacer_for("musicbrainz.org", MUSICBRAINZ_INTERVAL_SECONDS)
+        self._pacer = pacer or pacer_for(MUSICBRAINZ_URL, MUSICBRAINZ_INTERVAL_SECONDS)
         self._sleep = sleep
         self.max_retries = max(1, max_retries)
         self.stopped = ""
@@ -172,40 +179,48 @@ class MusicBrainzSearch:
         """
         if self.stopped:
             raise SearchesStopped(self.stopped)
+        url = f"{MUSICBRAINZ_URL}/{entity}"
         params = {"query": query, "limit": str(SEARCH_LIMIT), "fmt": "json"}
-        problem, shed = "", False
-        for attempt in range(1, self.max_retries + 1):
-            self._pacer.wait()
-            try:
-                status, payload, headers = self._transport(f"{MUSICBRAINZ_URL}/{entity}", params)
-            except requests.RequestException as e:
-                problem, shed = f"network error: {e}", False
-                wait = 5.0 * attempt
-            else:
-                if status == 200 and isinstance(payload, dict):
-                    self._failed_in_a_row = 0
-                    return payload
-                if status in (429, 503) or status >= 500:
-                    problem = f"HTTP {status}"
-                    shed = bool((headers or {}).get("X-RateLimit-Zone"))
-                    wait = header_seconds(headers, "Retry-After") or 5.0 * attempt
-                    self._pacer.hold(wait)
-                else:
-                    self._failed_in_a_row = 0
-                    raise SourceError(f"MusicBrainz answered HTTP {status}", status)
-            if attempt < self.max_retries:
-                # Said at INFO so a slow lookup doesn't look stuck in the sync console.
-                if problem.startswith("HTTP"):
-                    log.info("MusicBrainz is busy (%s), waiting %s s", problem, f"{wait:g}")
-                else:
-                    log.info("MusicBrainz did not answer (%s), waiting %s s", problem, f"{wait:g}")
-                self._sleep(wait)
-        self._failed_in_a_row += 1
-        if self._failed_in_a_row >= SEARCHES_FAILED_IN_A_ROW:
-            self.stopped = "MusicBrainz is shedding searches" if shed else "MusicBrainz is not answering searches"
-            log.warning("%s (%d in a row failed all %d tries): no more searches this run", self.stopped, self._failed_in_a_row, self.max_retries)
-            raise SearchesStopped(self.stopped)
-        raise SourceError(f"MusicBrainz search failed after {self.max_retries} attempts: {problem}")
+        shed = False
+
+        def judge(resp: JsonResponse, backoff: float) -> dict[str, Any] | Retry:
+            nonlocal shed
+            if resp.status == 200 and isinstance(resp.payload, dict):
+                return resp.payload
+            if resp.status in (429, 503) or resp.status >= 500:
+                shed = bool((resp.headers or {}).get("X-RateLimit-Zone"))
+                wait = header_seconds(resp.headers, "Retry-After") or backoff
+                self._pacer.hold(wait)
+                return Retry(f"HTTP {resp.status}", wait)
+            self._failed_in_a_row = 0
+            raise SourceError(f"MusicBrainz answered HTTP {resp.status}", resp.status)
+
+        def network_error(e: requests.RequestException, backoff: float) -> Retry:
+            nonlocal shed
+            shed = False
+            return Retry(f"network error: {e}", backoff)
+
+        try:
+            payload = retry_call(
+                lambda: self._transport(url, params),
+                judge,
+                network_error=network_error,
+                backoff=lambda attempt: 5.0 * attempt,
+                pace=self._pacer.wait,
+                sleep=self._sleep,
+                max_retries=self.max_retries,
+                label="MusicBrainz search",
+                say=_say_waiting,
+            )
+        except SourceUnavailable:
+            self._failed_in_a_row += 1
+            if self._failed_in_a_row >= SEARCHES_FAILED_IN_A_ROW:
+                self.stopped = "MusicBrainz is shedding searches" if shed else "MusicBrainz is not answering searches"
+                log.warning("%s (%d in a row failed all %d tries): no more searches this run", self.stopped, self._failed_in_a_row, self.max_retries)
+                raise SearchesStopped(self.stopped) from None
+            raise
+        self._failed_in_a_row = 0
+        return payload
 
     def recording(self, artist: str, title: str) -> Recording | None:
         """The best recording of ``title`` by ``artist`` that is the same track, preferring the one on most releases.
@@ -271,7 +286,8 @@ class MbidCache(JSONCache[Any]):
 
     @staticmethod
     def _key(kind: str, *parts: str) -> str:
-        return f"{kind}:" + "|".join(p.strip().lower() for p in parts)
+        # The names are trimmed as well: the keys on disk were written that way.
+        return f"{kind}:" + key_of(*(p.strip() for p in parts))
 
     @staticmethod
     def _fresh(kind: str, entry: Mapping[str, Any]) -> bool:
@@ -369,13 +385,13 @@ class Metadata:
         musicbrainz: MusicBrainzSearch,
         cache: MbidCache,
         *,
-        labs: ListenBrainzClient | None = None,
+        labs: ListenBrainzClient,
         min_share: float = 0.10,
     ):
         self.lb = listenbrainz
         self.mb = musicbrainz
         self.cache = cache
-        self.labs = labs or ListenBrainzClient("", api_url=LABS_URL)
+        self.labs = labs
         self.min_share = min_share
 
     def recordings(self, tracks: Sequence[tuple[str, str]], progress: Callable[[], None] | None = None) -> dict[tuple[str, str], Recording | None]:
@@ -419,8 +435,7 @@ class Metadata:
 
     def _lookup_listenbrainz(self, todo: Sequence[tuple[str, str]]) -> dict[tuple[str, str], Recording]:
         found: dict[tuple[str, str], Recording] = {}
-        for i in range(0, len(todo), 50):
-            chunk = list(todo[i : i + 50])
+        for chunk in iter_batches(todo, LOOKUP_BATCH_SIZE):
             try:
                 results = self.lb.lookup_recordings(chunk)
             except SourceError as e:

@@ -190,4 +190,4 @@ CSS variable overrides edited from **Settings &rarr; Display &rarr; Customize co
 IPv4-only mode uses two separate mechanisms:
 
 - **Sync engine** (`src/sources/http.py`, `enable_ipv4_only()`): monkey-patches `socket.getaddrinfo` globally to force `AF_INET`
-- **Web dashboard** (`web/services/http.py`): `ipv4_session()` returns a shared `requests.Session` with a thread-safe `IPv4Adapter` (custom `HTTPAdapter` subclass) mounted, used by the now-playing and image-proxy endpoints and by the history scrobbler's listen source client
+- **Web dashboard** (`web/services/http.py`): `ipv4_session()` returns a shared `requests.Session` with a thread-safe `IPv4Adapter` (custom `HTTPAdapter` subclass) mounted. `source_session(settings)` is the one place that picks it for the listen source clients (now playing, the history scrobbler, connecting the source) when `FORCE_IPV4` is on; the image proxy always uses it

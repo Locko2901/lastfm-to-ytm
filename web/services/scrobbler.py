@@ -9,18 +9,18 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
-from src.config import SOURCE_LISTENBRAINZ, SOURCE_NAMES, Settings, resolve_source
+from src.config import Settings, resolve_source
 from src.observability.webhooks import fire_webhook
 from src.scrobbler import Poller, PollOutcome, ScrobblerStore, history_reader
 from src.scrobbler.pacing import next_poll_at, pace, poll_due
 from src.scrobbler.service import ERROR_HISTORY_AUTH, last_error_kind, live_problem, oldest_accepted_timestamp
-from src.sources import SOURCES, ListenSource, build_source, source_label
+from src.sources import SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SOURCE_NAMES, SOURCES, ListenSource, build_source, source_label
 
 from . import events as bus
 from . import notifications
 from .data import load_settings
 from .env import parse_env_file
-from .http import ipv4_session
+from .http import source_session
 
 logger = logging.getLogger(__name__)
 
@@ -53,8 +53,8 @@ def reset_store() -> None:
 
 
 def build_client(settings: Settings) -> ListenSource:
-    """The configured listen source, through the IPv4-only session when ``FORCE_IPV4`` is on."""
-    return build_source(settings, ipv4_session() if settings.force_ipv4 else None)
+    """The configured listen source, through the IPv4-only session when ``FORCE_IPV4`` is on (``source_session``)."""
+    return build_source(settings, source_session(settings))
 
 
 def max_age(settings: Settings) -> int | None:
@@ -242,7 +242,7 @@ def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[
         "source_status": caps.status if caps else "",
         "connect": connect,
         "max_age_days": None if caps is None or caps.max_age_seconds is None else round(caps.max_age_seconds / 86400),
-        "has_secret": token_flow or settings.scrobble_source != "lastfm" or bool(settings.audioscrobbler_api_secret),
+        "has_secret": token_flow or settings.scrobble_source != SOURCE_LASTFM or bool(settings.audioscrobbler_api_secret),
         "connected": bool(settings.listenbrainz_token if token_flow else settings.audioscrobbler_session_key),
         "session_user": connected_as,
         "source_user": settings.source_user,
