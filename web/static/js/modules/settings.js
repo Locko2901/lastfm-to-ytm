@@ -24,6 +24,7 @@ import {
   sendTestNotification,
   showToast,
   updateAutoSyncIndicator,
+  withButtonLoading,
 } from "./utils.js"
 
 const UI_RELOAD_SETTINGS = ["USE_24_HOUR_CLOCK", "DATE_FORMAT"]
@@ -360,12 +361,8 @@ async function runningWork() {
   return { sync: Boolean(sync.running), poll: Boolean(scrobbler.polling) }
 }
 
-function setRestarting(btn, on) {
-  if (btn) {
-    if (on) btn.dataset.label = btn.textContent
-    btn.disabled = on
-    btn.textContent = on ? _("Restarting...") : btn.dataset.label || _("Restart Now")
-  }
+/** The page while the server restarts: the note next to the button, and the page dimmed. */
+function showRestarting(btn, on) {
   const state = btn?.closest(".form-group, .auth-banner-content")?.querySelector("[data-restart-state]")
   if (state) state.hidden = !on
   document.body.classList.toggle("server-restarting", on)
@@ -390,22 +387,24 @@ export async function restartServer(el) {
   })
   if (!ok) return
 
-  setRestarting(btn, true)
-  let data
-  try {
-    data = await fetchJson("/api/restart", { method: "POST" }, { fallback: _("Failed to restart server") })
-  } catch (error) {
-    showToast(error.message, "error")
-    setRestarting(btn, false)
-    return
-  }
-  showToast(_("Server restarting..."), "info")
-  if (await newServerAnswers(data.instance)) {
-    window.location.reload()
-    return
-  }
-  setRestarting(btn, false)
-  showToast(_("Server may have restarted. Please refresh manually."), "warning")
+  showRestarting(btn, true)
+  await withButtonLoading(btn, _("Restarting..."), async () => {
+    let data
+    try {
+      data = await fetchJson("/api/restart", { method: "POST" }, { fallback: _("Failed to restart server") })
+    } catch (error) {
+      showToast(error.message, "error")
+      return
+    }
+    showToast(_("Server restarting..."), "info")
+    if (await newServerAnswers(data.instance)) {
+      window.location.reload()
+      // The page goes away: the button stays as it is until then.
+      await new Promise(() => {})
+    }
+    showToast(_("Server may have restarted. Please refresh manually."), "warning")
+  })
+  showRestarting(btn, false)
 }
 
 /** Whether a server process other than ``oldInstance`` answers within the wait (the old one may still finish its requests). */

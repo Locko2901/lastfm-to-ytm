@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 10:12+0100\n"
+"POT-Creation-Date: 2026-12-09 10:16+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -97,15 +97,15 @@ msgstr ""
 msgid "Invalid start time: hour must be 0-23, minute 0-59"
 msgstr ""
 
-#: web/routes/api.py:447 web/static/js/modules/settings.js:129
+#: web/routes/api.py:447 web/static/js/modules/settings.js:130
 msgid "Failed to save settings"
 msgstr ""
 
-#: web/routes/api.py:477 web/static/js/modules/settings.js:318
+#: web/routes/api.py:477 web/static/js/modules/settings.js:319
 msgid "Failed to import settings"
 msgstr ""
 
-#: web/routes/api.py:486 web/static/js/modules/settings.js:335
+#: web/routes/api.py:486 web/static/js/modules/settings.js:336
 msgid "Could not download .env.example"
 msgstr ""
 
@@ -215,7 +215,7 @@ msgid "Preview failed"
 msgstr ""
 
 #: web/routes/api.py:1247 web/static/js/modules/history.js:946
-#: web/static/js/modules/modals.js:659 web/static/js/modules/settings.js:816
+#: web/static/js/modules/modals.js:659 web/static/js/modules/settings.js:815
 #: web/static/js/modules/teleporter.js:193
 msgid "Import failed"
 msgstr ""
@@ -562,49 +562,49 @@ msgstr ""
 msgid "Apprise test failed"
 msgstr ""
 
-#: web/static/js/modules/auth.js:25
+#: web/static/js/modules/auth.js:30
 msgid "Please paste request headers first"
 msgstr ""
 
-#: web/static/js/modules/auth.js:32
+#: web/static/js/modules/auth.js:40
 msgid "Connecting..."
 msgstr ""
 
-#: web/static/js/modules/auth.js:44
+#: web/static/js/modules/auth.js:53
 msgid "YouTube Music connected!"
 msgstr ""
 
-#: web/static/js/modules/auth.js:48 web/static/js/modules/auth.js:49
-#: web/static/js/modules/auth.js:54
+#: web/static/js/modules/auth.js:58 web/static/js/modules/auth.js:59
+#: web/static/js/modules/auth.js:63
 msgid "Connection failed"
 msgstr ""
 
-#: web/static/js/modules/auth.js:53
+#: web/static/js/modules/auth.js:62
 msgid "Network error: check your connection and try again"
 msgstr ""
 
-#: web/static/js/modules/auth.js:61
+#: web/static/js/modules/auth.js:69
 #, python-format
 msgid "Connected! Last liked song: %(song)s"
 msgstr ""
 
-#: web/static/js/modules/auth.js:63
+#: web/static/js/modules/auth.js:71
 msgid "Connected and verified!"
 msgstr ""
 
-#: web/static/js/modules/auth.js:119
+#: web/static/js/modules/auth.js:116
 msgid "Configured"
 msgstr ""
 
-#: web/static/js/modules/auth.js:122
+#: web/static/js/modules/auth.js:119
 msgid "Invalid"
 msgstr ""
 
-#: web/static/js/modules/auth.js:125
+#: web/static/js/modules/auth.js:122
 msgid "Not configured"
 msgstr ""
 
-#: web/static/js/modules/auth.js:129 web/static/js/modules/history.js:501
+#: web/static/js/modules/auth.js:126 web/static/js/modules/history.js:501
 #: web/static/js/modules/history.js:661
 #: web/templates/partials/_modals.html:1337
 msgid "Error"
@@ -660,7 +660,7 @@ msgid "No cached playlists."
 msgstr ""
 
 #: web/static/js/modules/cacheAdmin.js:276 web/static/js/modules/history.js:947
-#: web/static/js/modules/settings.js:817
+#: web/static/js/modules/settings.js:816
 msgid "tracks"
 msgstr ""
 
@@ -1192,12 +1192,12 @@ msgstr ""
 msgid "Invalid theme file"
 msgstr ""
 
-#: web/static/js/modules/history.js:228 web/static/js/modules/settings.js:840
+#: web/static/js/modules/history.js:228 web/static/js/modules/settings.js:839
 msgid "lookups"
 msgstr ""
 
 #: web/static/js/modules/history.js:228 web/static/js/modules/history.js:947
-#: web/static/js/modules/settings.js:840
+#: web/static/js/modules/settings.js:839
 msgid "syncs"
 msgstr ""
 
@@ -1330,7 +1330,7 @@ msgstr ""
 msgid "rows pruned"
 msgstr ""
 
-#: web/static/js/modules/history.js:923 web/static/js/modules/settings.js:793
+#: web/static/js/modules/history.js:923 web/static/js/modules/settings.js:792
 #: web/templates/partials/_panel_history.html:56
 msgid "Tracks"
 msgstr ""
@@ -1347,7 +1347,7 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: web/static/js/modules/history.js:947 web/static/js/modules/settings.js:817
+#: web/static/js/modules/history.js:947 web/static/js/modules/settings.js:816
 msgid "Imported:"
 msgstr ""
 
@@ -1752,465 +1752,465 @@ msgstr ""
 msgid "Pruned %(n)s playlists"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:38 web/static/js/modules/scrobbler.js:251
+#: web/static/js/modules/scrobbler.js:39 web/static/js/modules/scrobbler.js:252
 #: web/templates/partials/_panel_scrobbler.html:52
 msgid "Scrobbled"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:39 web/static/js/modules/scrobbler.js:251
+#: web/static/js/modules/scrobbler.js:40 web/static/js/modules/scrobbler.js:252
 msgid "Would scrobble"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:40
+#: web/static/js/modules/scrobbler.js:41
 #: web/templates/partials/_panel_scrobbler.html:53
 msgid "Skipped"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:41
+#: web/static/js/modules/scrobbler.js:42
 #: web/templates/partials/_panel_scrobbler.html:41
 #: web/templates/partials/_panel_scrobbler.html:54
 msgid "Waiting"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:42
+#: web/static/js/modules/scrobbler.js:43
 msgid "Sending"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:43 web/static/js/modules/sync.js:123
+#: web/static/js/modules/scrobbler.js:44 web/static/js/modules/sync.js:123
 #: web/templates/partials/_panel_history.html:86
 #: web/templates/partials/_panel_scrobbler.html:55
 msgid "Failed"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:50
+#: web/static/js/modules/scrobbler.js:51
 msgid "30 seconds or shorter, which does not count as a scrobble"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:51
+#: web/static/js/modules/scrobbler.js:52
 msgid ""
 "The history gives no track length, so the scrobble threshold cannot be "
 "checked"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:52
+#: web/static/js/modules/scrobbler.js:53
 msgid "Older than the source accepts (14 days)"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:53
+#: web/static/js/modules/scrobbler.js:54
 msgid "Not music (podcast episode)"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:54
+#: web/static/js/modules/scrobbler.js:55
 msgid "No artist or title in the history"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:55
+#: web/static/js/modules/scrobbler.js:56
 msgid ""
 "Not a song with a known artist: a user upload whose title does not name "
 "one"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:56
+#: web/static/js/modules/scrobbler.js:57
 msgid "Found among the listens after a request that got no answer"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:57
+#: web/static/js/modules/scrobbler.js:58
 msgid "Too many scrobbles around its uncertain time to check for duplicates"
-msgstr ""
-
-#: web/static/js/modules/scrobbler.js:63
-#, python-format
-msgid "Already shown as now playing: %(track)s"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:64
 #, python-format
+msgid "Already shown as now playing: %(track)s"
+msgstr ""
+
+#: web/static/js/modules/scrobbler.js:65
+#, python-format
 msgid "Already scrobbled: %(track)s, %(minutes)s min apart"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:67
+#: web/static/js/modules/scrobbler.js:68
 #, python-format
 msgid ""
 "Left to the real-time scrobbler: it was active around this play (%(from)s"
 " to %(to)s)"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:73
+#: web/static/js/modules/scrobbler.js:74
 #, python-format
 msgid "Ignored by the server: %(message)s (code %(code)s)"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:77
+#: web/static/js/modules/scrobbler.js:78
 msgid ""
 "Not counted: the end-unknown model skips plays whose end the history does"
 " not show"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:78
+#: web/static/js/modules/scrobbler.js:79
 msgid "Not counted: the timing model skips plays whose timing is unknown"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:80
+#: web/static/js/modules/scrobbler.js:81
 #, python-format
 msgid "Listened at most %(hi)s, less than the %(needed)s a scrobble needs"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:81
+#: web/static/js/modules/scrobbler.js:82
 #, python-format
 msgid ""
 "The bounds leave it open; the tie-break says it stayed under the "
 "%(needed)s a scrobble needs"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:83
+#: web/static/js/modules/scrobbler.js:84
 #, python-format
 msgid "The source refused it: %(error)s"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:86
+#: web/static/js/modules/scrobbler.js:87
 msgid ""
 "Still the newest play: decided once it has been on top long enough, or "
 "when the next play appears"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:88
+#: web/static/js/modules/scrobbler.js:89
 msgid ""
 "Decided a minute after the next play appeared, so real-time scrobblers "
 "can act first"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:89
+#: web/static/js/modules/scrobbler.js:90
 msgid "Sent, waiting to confirm the source received it"
-msgstr ""
-
-#: web/static/js/modules/scrobbler.js:99
-#, python-format
-msgid "Waiting for %(source)s to catch up"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:100
 #, python-format
+msgid "Waiting for %(source)s to catch up"
+msgstr ""
+
+#: web/static/js/modules/scrobbler.js:101
+#, python-format
 msgid "Waiting for %(source)s to catch up (about %(minutes)s min behind)"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:107
+#: web/static/js/modules/scrobbler.js:108
 #, python-format
 msgid ""
 "Decided after the longest wait (%(minutes)s min), although %(source)s had"
 " not caught up"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:108
+#: web/static/js/modules/scrobbler.js:109
 #, python-format
 msgid "Decided after waiting %(minutes)s min for %(source)s to catch up"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:114
+#: web/static/js/modules/scrobbler.js:115
 #, python-format
 msgid ""
 "Was skipped as too old for the previous source; %(source)s takes plays of"
 " any age, so it waits again like any other play"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:118
+#: web/static/js/modules/scrobbler.js:119
 #, python-format
 msgid ""
 "Was skipped as too old for the previous source, then decided again on "
 "%(date)s because the new source takes plays of any age"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:125
+#: web/static/js/modules/scrobbler.js:126
 msgid ""
 "From the dry run: you chose to send it; the next poll checks it for "
 "duplicates, then sends it"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:127
+#: web/static/js/modules/scrobbler.js:128
 msgid "From the dry run: you chose to send it when the dry run ended"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:128
+#: web/static/js/modules/scrobbler.js:129
 msgid "From the dry run: you chose not to send it when the dry run ended"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:129
+#: web/static/js/modules/scrobbler.js:130
 msgid "From the dry run: too old for the source when the dry run ended, not sent"
-msgstr ""
-
-#: web/static/js/modules/scrobbler.js:137
-#, python-format
-msgid "Near miss, another version: %(track)s"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:138
 #, python-format
+msgid "Near miss, another version: %(track)s"
+msgstr ""
+
+#: web/static/js/modules/scrobbler.js:139
+#, python-format
 msgid "Near miss, other artist: %(track)s"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:148
+#: web/static/js/modules/scrobbler.js:149
 msgid ""
 "End unknown: listening stopped or paused at a time the polls do not show,"
 " so the end-unknown model decided"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:151
+#: web/static/js/modules/scrobbler.js:152
 msgid ""
 "Timing unknown: found in a burst of new plays (offline plays sync late) "
 "or after a long gap between polls, so the timing model decided"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:159
+#: web/static/js/modules/scrobbler.js:160
 #, python-format
 msgid ""
 "Listened between %(lo)s and %(hi)s of %(length)s; a scrobble needs "
 "%(needed)s"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:170
+#: web/static/js/modules/scrobbler.js:171
 #, python-format
 msgid "Tie-break: %(chance)s percent chance it reached the threshold"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:174
+#: web/static/js/modules/scrobbler.js:175
 msgid "certain"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:175
+#: web/static/js/modules/scrobbler.js:176
 msgid "estimated"
-msgstr ""
-
-#: web/static/js/modules/scrobbler.js:181
-#, python-format
-msgid "±%(n)s s"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:182
 #, python-format
-msgid "±%(n)s min"
+msgid "±%(n)s s"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:183
 #, python-format
+msgid "±%(n)s min"
+msgstr ""
+
+#: web/static/js/modules/scrobbler.js:184
+#, python-format
 msgid "±%(n)s h"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:203
+#: web/static/js/modules/scrobbler.js:204
 msgid "The history scrobbler is disabled. Enable it in Settings, Automation."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:208
+#: web/static/js/modules/scrobbler.js:209
 #, python-format
 msgid ""
 "Live mode needs your %(source)s user token: connect it in Settings, "
 "General, Credentials."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:209
+#: web/static/js/modules/scrobbler.js:210
 #, python-format
 msgid ""
 "Live mode needs scrobbling access: connect %(source)s in Settings, "
 "Automation."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:214
+#: web/static/js/modules/scrobbler.js:215
 #, python-format
 msgid ""
 "The %(source)s credentials belong to %(session)s, not %(user)s. Connect "
 "the right account."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:222
+#: web/static/js/modules/scrobbler.js:223
 msgid ""
 "YouTube Music session expired: reconnect it from the banner at the top, "
 "or in Settings, General."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:233
+#: web/static/js/modules/scrobbler.js:234
 #, python-format
 msgid "Every %(minutes)s min while the history changes"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:234
+#: web/static/js/modules/scrobbler.js:235
 #, python-format
 msgid "Every %(minutes)s min, the history is quiet"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:235
+#: web/static/js/modules/scrobbler.js:236
 #, python-format
 msgid "Every %(minutes)s min after failed reads"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:242
+#: web/static/js/modules/scrobbler.js:243
 #: web/templates/partials/_modals.html:521
 #: web/templates/partials/_panel_settings.html:370
 msgid "Dry run"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:242
+#: web/static/js/modules/scrobbler.js:243
 msgid "Live"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:250
+#: web/static/js/modules/scrobbler.js:251
 msgid "Would scrobble (24h)"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:250
+#: web/static/js/modules/scrobbler.js:251
 #: web/templates/partials/_panel_scrobbler.html:33
 msgid "Scrobbled (24h)"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:267
+#: web/static/js/modules/scrobbler.js:268
 msgid "played again"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:270
+#: web/static/js/modules/scrobbler.js:271
 #, python-format
 msgid "The server corrected it to %(track)s"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:298
+#: web/static/js/modules/scrobbler.js:299
 msgid "No play recorded as would scrobble yet."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:298
+#: web/static/js/modules/scrobbler.js:299
 msgid "No play scrobbled yet."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:299
+#: web/static/js/modules/scrobbler.js:300
 msgid "No skipped plays."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:300
+#: web/static/js/modules/scrobbler.js:301
 msgid "No plays waiting for a decision."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:301
+#: web/static/js/modules/scrobbler.js:302
 msgid "No failed plays."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:302
+#: web/static/js/modules/scrobbler.js:303
 msgid ""
 "No plays recorded yet. The first two polls only save a snapshot of the "
 "history; a new play shows up once the next poll confirms it."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:323
+#: web/static/js/modules/scrobbler.js:324
 msgid "Failed to load the scrobbler decisions"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:342
+#: web/static/js/modules/scrobbler.js:343
 #, python-format
 msgid "Poll done: %(count)s new play(s)"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:344
+#: web/static/js/modules/scrobbler.js:345
 msgid "Poll failed"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:358
+#: web/static/js/modules/scrobbler.js:359
 #, python-format
 msgid ""
 "The dry run recorded %(count)s play(s) as would scrobble that the source "
 "still accepts."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:359
+#: web/static/js/modules/scrobbler.js:360
 #, python-format
 msgid "%(count)s older one(s) would be refused and stay unsent."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:360
+#: web/static/js/modules/scrobbler.js:361
 msgid ""
 "Each one is checked against your recent scrobbles again before it is "
 "sent, like any other play."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:362
+#: web/static/js/modules/scrobbler.js:363
 msgid "Also send the plays from the dry run?"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:364
+#: web/static/js/modules/scrobbler.js:365
 msgid "Send them"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:365
+#: web/static/js/modules/scrobbler.js:366
 msgid "Don't send"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:371
+#: web/static/js/modules/scrobbler.js:372
 #, python-format
 msgid ""
 "%(count)s play(s) from the dry run will be checked and sent with the next"
 " poll."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:372
+#: web/static/js/modules/scrobbler.js:373
 msgid "The plays from the dry run stay unsent."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:380
+#: web/static/js/modules/scrobbler.js:381
 msgid ""
 "This forgets the history snapshot and every recorded decision, including "
 "the ledger of plays already scrobbled."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:381
+#: web/static/js/modules/scrobbler.js:382
 msgid ""
 "The next poll takes a new snapshot and detects nothing. Scrobbles already"
 " sent are not touched."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:383
+#: web/static/js/modules/scrobbler.js:384
 msgid "Start over?"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:385
+#: web/static/js/modules/scrobbler.js:386
 #: web/templates/partials/_panel_scrobbler.html:59
 msgid "Start over"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:391
+#: web/static/js/modules/scrobbler.js:392
 #, python-format
 msgid "Could not reset the scrobbler: %(error)s"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:394
+#: web/static/js/modules/scrobbler.js:395
 msgid "Scrobbler reset. The next poll takes a new snapshot."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:415
+#: web/static/js/modules/scrobbler.js:416
 #, python-format
 msgid "Connected as %(user)s, which is not the username in Settings"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:417
+#: web/static/js/modules/scrobbler.js:418
 #, python-format
 msgid "Connected as %(user)s"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:419
+#: web/static/js/modules/scrobbler.js:420
 msgid "Not connected: paste your user token"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:421
+#: web/static/js/modules/scrobbler.js:422
 msgid "Not connected"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:421
+#: web/static/js/modules/scrobbler.js:422
 msgid "Not connected: the API secret is missing"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:478
+#: web/static/js/modules/scrobbler.js:479
 #, python-format
 msgid "Open %(source)s and allow access for this app:"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:478
+#: web/static/js/modules/scrobbler.js:479
 #, python-format
 msgid "Approve on %(source)s"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:479
+#: web/static/js/modules/scrobbler.js:480
 msgid "Come back here: the connection completes by itself once you approved."
 msgstr ""
 
@@ -2228,227 +2228,226 @@ msgstr ""
 msgid "Save the settings to use this listen source and username."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:554
+#: web/static/js/modules/scrobbler.js:553
 msgid "The token is removed from .env and live scrobbling stops."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:555
+#: web/static/js/modules/scrobbler.js:554
 msgid "The session key is removed from .env and live scrobbling stops."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:557
+#: web/static/js/modules/scrobbler.js:556
 msgid ""
 "To revoke it completely, also reset the token on "
 "listenbrainz.org/settings."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:558
+#: web/static/js/modules/scrobbler.js:557
 #, python-format
 msgid ""
 "To revoke the access completely, also remove the app in your account "
 "settings on %(source)s."
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:560
+#: web/static/js/modules/scrobbler.js:559
 #, python-format
 msgid "Disconnect %(source)s?"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:562 web/templates/macros/_source.html:92
+#: web/static/js/modules/scrobbler.js:561 web/templates/macros/_source.html:92
 msgid "Disconnect"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:568
+#: web/static/js/modules/scrobbler.js:567
 #, python-format
 msgid "Could not disconnect: %(error)s"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:572
+#: web/static/js/modules/scrobbler.js:571
 #, python-format
 msgid "Disconnected from %(source)s"
 msgstr ""
 
-#: web/static/js/modules/settings.js:85
+#: web/static/js/modules/settings.js:86
 msgid "Failed to load settings"
 msgstr ""
 
-#: web/static/js/modules/settings.js:122
+#: web/static/js/modules/settings.js:123
 msgid "No changes to save"
 msgstr ""
 
-#: web/static/js/modules/settings.js:166
+#: web/static/js/modules/settings.js:167
 msgid "Settings saved successfully!"
 msgstr ""
 
-#: web/static/js/modules/settings.js:218
+#: web/static/js/modules/settings.js:219
 msgid "Settings saved. Restart the server to apply changes."
 msgstr ""
 
-#: web/static/js/modules/settings.js:219 web/static/js/modules/settings.js:367
+#: web/static/js/modules/settings.js:220
 msgid "Restart Now"
 msgstr ""
 
-#: web/static/js/modules/settings.js:242
+#: web/static/js/modules/settings.js:243
 msgid "Display settings changed. Reload the page to update."
 msgstr ""
 
-#: web/static/js/modules/settings.js:243
+#: web/static/js/modules/settings.js:244
 msgid "Reload"
 msgstr ""
 
-#: web/static/js/modules/settings.js:282
+#: web/static/js/modules/settings.js:283
 #, python-format
 msgid ""
 "Your configuration is missing %(count)s new setting(s) from a recent "
 "update."
 msgstr ""
 
-#: web/static/js/modules/settings.js:283
+#: web/static/js/modules/settings.js:284
 msgid "Import defaults"
 msgstr ""
 
-#: web/static/js/modules/settings.js:292
+#: web/static/js/modules/settings.js:293
 msgid "view on GitHub"
 msgstr ""
 
-#: web/static/js/modules/settings.js:303
+#: web/static/js/modules/settings.js:304
 msgid ""
 "The .env.example template is missing. Re-download it for your version to "
 "enable default imports."
 msgstr ""
 
-#: web/static/js/modules/settings.js:304
+#: web/static/js/modules/settings.js:305
 msgid "Download template"
 msgstr ""
 
-#: web/static/js/modules/settings.js:322
+#: web/static/js/modules/settings.js:323
 #, python-format
 msgid "Imported %(count)s setting(s). Backup saved as %(backup)s."
 msgstr ""
 
-#: web/static/js/modules/settings.js:324
+#: web/static/js/modules/settings.js:325
 #, python-format
 msgid "Imported %(count)s setting(s)."
 msgstr ""
 
-#: web/static/js/modules/settings.js:337
+#: web/static/js/modules/settings.js:338
 msgid "Downloaded the latest .env.example template."
 msgstr ""
 
-#: web/static/js/modules/settings.js:348
+#: web/static/js/modules/settings.js:349
 msgid "Enter a webhook URL first"
 msgstr ""
 
-#: web/static/js/modules/settings.js:351
+#: web/static/js/modules/settings.js:352
 msgid "Test webhook sent successfully!"
 msgstr ""
 
-#: web/static/js/modules/settings.js:351
+#: web/static/js/modules/settings.js:352
 msgid "Webhook test failed"
 msgstr ""
 
-#: web/static/js/modules/settings.js:367
-msgid "Restarting..."
-msgstr ""
-
-#: web/static/js/modules/settings.js:381
+#: web/static/js/modules/settings.js:378
 msgid ""
 "The server restarts and this page reloads by itself once it answers "
 "again, usually within seconds."
 msgstr ""
 
-#: web/static/js/modules/settings.js:382
+#: web/static/js/modules/settings.js:379
 msgid ""
 "A sync is running right now. If the server restarts before it ends, the "
 "sync may not finish cleanly."
 msgstr ""
 
-#: web/static/js/modules/settings.js:383
+#: web/static/js/modules/settings.js:380
 msgid ""
 "A scrobbler poll is running right now. If the server restarts before it "
 "ends, the poll may not finish cleanly."
 msgstr ""
 
-#: web/static/js/modules/settings.js:385
+#: web/static/js/modules/settings.js:382
 msgid "Restart the server?"
 msgstr ""
 
-#: web/static/js/modules/settings.js:387
+#: web/static/js/modules/settings.js:384
 msgid "Restart"
 msgstr ""
 
-#: web/static/js/modules/settings.js:396
+#: web/static/js/modules/settings.js:391
+msgid "Restarting..."
+msgstr ""
+
+#: web/static/js/modules/settings.js:394
 msgid "Failed to restart server"
 msgstr ""
 
-#: web/static/js/modules/settings.js:402
+#: web/static/js/modules/settings.js:399
 msgid "Server restarting..."
 msgstr ""
 
-#: web/static/js/modules/settings.js:408
+#: web/static/js/modules/settings.js:405
 msgid "Server may have restarted. Please refresh manually."
 msgstr ""
 
-#: web/static/js/modules/settings.js:730 web/static/js/modules/settings.js:737
+#: web/static/js/modules/settings.js:729 web/static/js/modules/settings.js:736
 msgid "Not yet synced: run a sync to build the local history database."
 msgstr ""
 
-#: web/static/js/modules/settings.js:739
+#: web/static/js/modules/settings.js:738
 msgid "unique tracks"
 msgstr ""
 
-#: web/static/js/modules/settings.js:739 web/static/js/modules/sync.js:336
+#: web/static/js/modules/settings.js:738 web/static/js/modules/sync.js:336
 msgid "plays"
 msgstr ""
 
-#: web/static/js/modules/settings.js:751
+#: web/static/js/modules/settings.js:750
 msgid "Failed to clear the local history"
 msgstr ""
 
-#: web/static/js/modules/settings.js:752
+#: web/static/js/modules/settings.js:751
 msgid "Local history cleared"
 msgstr ""
 
-#: web/static/js/modules/settings.js:862
+#: web/static/js/modules/settings.js:861
 msgid "APScheduler not installed"
 msgstr ""
 
-#: web/static/js/modules/settings.js:875
+#: web/static/js/modules/settings.js:874
 msgid "Automation Active"
 msgstr ""
 
-#: web/static/js/modules/settings.js:875
+#: web/static/js/modules/settings.js:874
 msgid "Automation Disabled"
 msgstr ""
 
-#: web/static/js/modules/setup.js:87 web/static/js/modules/setup.js:101
-#: web/static/js/modules/setup.js:154 web/static/js/modules/utils.js:895
-#: web/templates/partials/_modals.html:116
+#: web/static/js/modules/setup.js:88 web/static/js/modules/setup.js:102
+#: web/static/js/modules/utils.js:895 web/templates/partials/_modals.html:116
 msgid "Next"
 msgstr ""
 
-#: web/static/js/modules/setup.js:87
+#: web/static/js/modules/setup.js:88
 msgid "Skip for Now"
 msgstr ""
 
-#: web/static/js/modules/setup.js:93
+#: web/static/js/modules/setup.js:94
 msgid "Reconnect YouTube Music"
 msgstr ""
 
-#: web/static/js/modules/setup.js:93 web/templates/partials/_modals.html:83
+#: web/static/js/modules/setup.js:94 web/templates/partials/_modals.html:83
 #: web/templates/partials/_modals.html:543
 msgid "Connect YouTube Music"
 msgstr ""
 
-#: web/static/js/modules/setup.js:97
+#: web/static/js/modules/setup.js:98
 msgid "Finish Setup"
 msgstr ""
 
-#: web/static/js/modules/setup.js:130
+#: web/static/js/modules/setup.js:131
 msgid "Please enter both username and API key"
 msgstr ""
 
-#: web/static/js/modules/setup.js:130
+#: web/static/js/modules/setup.js:131
 msgid "Please enter your username"
 msgstr ""
 
@@ -2460,69 +2459,69 @@ msgstr ""
 msgid "Listen source saved!"
 msgstr ""
 
-#: web/static/js/modules/setup.js:165
+#: web/static/js/modules/setup.js:163
 msgid "Setup complete! You can now run a sync."
 msgstr ""
 
-#: web/static/js/modules/setup.js:167
+#: web/static/js/modules/setup.js:165
 msgid "Setup saved. You can authenticate with YouTube Music later in Settings."
 msgstr ""
 
-#: web/static/js/modules/setup.js:209
+#: web/static/js/modules/setup.js:207
 msgid "YouTube Music is connected!"
 msgstr ""
 
-#: web/static/js/modules/setup.js:219
+#: web/static/js/modules/setup.js:217
 msgid "Not connected yet. Click the button below to authenticate."
 msgstr ""
 
-#: web/static/js/modules/setup.js:239
+#: web/static/js/modules/setup.js:237
 msgid "YouTube Music session expired: reconnect."
 msgstr ""
 
-#: web/static/js/modules/setup.js:239
+#: web/static/js/modules/setup.js:237
 msgid "YouTube Music authentication is missing."
 msgstr ""
 
-#: web/static/js/modules/setup.js:251
+#: web/static/js/modules/setup.js:249
 msgid "Set Up Auth"
 msgstr ""
 
-#: web/static/js/modules/setup.js:321 web/templates/partials/_modals.html:528
+#: web/static/js/modules/setup.js:319 web/templates/partials/_modals.html:528
 #: web/templates/partials/_panel_custompl.html:107
 msgid "Sync"
 msgstr ""
 
-#: web/static/js/modules/setup.js:323
+#: web/static/js/modules/setup.js:321
 msgid "Custom playlist"
 msgstr ""
 
-#: web/static/js/modules/setup.js:323
+#: web/static/js/modules/setup.js:321
 msgid "Custom playlist sync"
 msgstr ""
 
-#: web/static/js/modules/setup.js:325
+#: web/static/js/modules/setup.js:323
 msgid "failed"
 msgstr ""
 
-#: web/static/js/modules/setup.js:338
+#: web/static/js/modules/setup.js:336
 msgid "Unknown error"
 msgstr ""
 
-#: web/static/js/modules/setup.js:341
+#: web/static/js/modules/setup.js:339
 msgid "View Details"
 msgstr ""
 
-#: web/static/js/modules/setup.js:363
+#: web/static/js/modules/setup.js:361
 msgid "Sync Failure Details"
 msgstr ""
 
-#: web/static/js/modules/setup.js:366
+#: web/static/js/modules/setup.js:364
 #, python-format
 msgid "Custom Playlist '%(name)s' Failure Details"
 msgstr ""
 
-#: web/static/js/modules/setup.js:367
+#: web/static/js/modules/setup.js:365
 msgid "Custom Playlist Sync Failure Details"
 msgstr ""
 

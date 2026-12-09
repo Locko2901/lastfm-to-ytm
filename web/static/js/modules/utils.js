@@ -919,15 +919,23 @@ export function escapeHtml(text) {
     .replace(/'/g, "&#39;")
 }
 
-export async function withButtonLoading(btn, loadingText, fn) {
-  const originalText = btn.textContent
-  btn.textContent = loadingText
+/**
+ * Run ``fn`` with ``btn`` busy (disabled, with the class "loading") and saying ``loadingText``, then give
+ * it back its text and enable it. A button with an icon passes the element that holds its text as
+ * ``label``; a null ``loadingText`` keeps the text. Without a button, ``fn`` just runs.
+ */
+export async function withButtonLoading(btn, loadingText, fn, { label = btn } = {}) {
+  if (!btn) return fn()
+  const originalText = label.textContent
+  if (loadingText != null) label.textContent = loadingText
   btn.disabled = true
+  btn.classList.add("loading")
   try {
     return await fn()
   } finally {
-    btn.textContent = originalText
+    label.textContent = originalText
     btn.disabled = false
+    btn.classList.remove("loading")
   }
 }
 

@@ -14,6 +14,7 @@ import {
   jsonBody,
   removeBanner,
   showToast,
+  withButtonLoading,
 } from "./utils.js"
 
 let currentSetupStep = 1
@@ -136,23 +137,20 @@ export async function setupNextStep() {
     userInput.classList.remove("input-error")
     keyInput.classList.remove("input-error")
 
-    nextBtn.disabled = true
-    nextBtn.textContent = _("Saving...")
-    try {
-      await fetch("/api/setup/init", { method: "POST" })
+    await withButtonLoading(nextBtn, _("Saving..."), async () => {
+      try {
+        await fetch("/api/setup/init", { method: "POST" })
 
-      await fetchOk("/api/setup/source", jsonBody("POST", { source, username, api_key: apiKey, api_secret: apiSecret }), {
-        fallback: _("Failed to save the listen source"),
-      })
-      showToast(_("Listen source saved!"), "success")
-      currentSetupStep++
-      updateSetupUI()
-    } catch (error) {
-      showToast(error.message, "error")
-    } finally {
-      nextBtn.disabled = false
-      nextBtn.textContent = _("Next")
-    }
+        await fetchOk("/api/setup/source", jsonBody("POST", { source, username, api_key: apiKey, api_secret: apiSecret }), {
+          fallback: _("Failed to save the listen source"),
+        })
+        showToast(_("Listen source saved!"), "success")
+        currentSetupStep++
+        updateSetupUI()
+      } catch (error) {
+        showToast(error.message, "error")
+      }
+    })
   } else if (currentSetupStep === YTM_AUTH_STEP) {
     stopAuthPolling()
     currentSetupStep++

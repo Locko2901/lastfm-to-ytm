@@ -1,6 +1,11 @@
 import { _ } from "./i18n.js"
 import { closeModal } from "./modals.js"
-import { fetchJson, jsonBody, removeBanner, showToast } from "./utils.js"
+import { fetchJson, jsonBody, removeBanner, showToast, withButtonLoading } from "./utils.js"
+
+// The Connect button's icon while it waits: an arc, which its "loading" class spins.
+const ICON_BUSY = '<circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-dashoffset="12"/>'
+// How long the dialog shows a connection that worked before it closes.
+const CLOSE_AFTER_MS = 1500
 
 function removeAuthBanner() {
   removeBanner("authRequiredBanner")
@@ -27,13 +32,17 @@ export async function connectAuth() {
     return
   }
 
-  connectBtn.disabled = true
-  connectBtn.classList.add("loading")
-  connectBtn.querySelector(".auth-btn-text").textContent = _("Connecting...")
-  connectBtn.querySelector(".auth-btn-icon").innerHTML = '<circle cx="12" cy="12" r="10" stroke-dasharray="32" stroke-dashoffset="12"/>'
-
   resultArea.style.display = "none"
 
+  const icon = connectBtn.querySelector(".auth-btn-icon")
+  const idleIcon = icon.innerHTML
+  icon.innerHTML = ICON_BUSY
+  await withButtonLoading(connectBtn, _("Connecting..."), () => submitHeaders(text), { label: connectBtn.querySelector(".auth-btn-text") })
+  icon.innerHTML = idleIcon
+}
+
+/** Send the pasted headers and show the result; one that worked stays a moment, then the dialog closes. */
+async function submitHeaders(text) {
   try {
     const response = await fetch("/api/auth/submit", jsonBody("POST", { headers_raw: text }))
 
@@ -43,16 +52,15 @@ export async function connectAuth() {
       showResult("success", buildSuccessMessage(data.lastLiked))
       showToast(_("YouTube Music connected!"), "success")
       removeAuthBanner()
-      setTimeout(() => closeAuthModal(), 1500)
+      await new Promise(resolve => setTimeout(resolve, CLOSE_AFTER_MS))
+      closeAuthModal()
     } else {
       showResult("error", data.error || _("Connection failed"))
       showToast(_("Connection failed"), "error")
-      resetConnectButton()
     }
   } catch (_error) {
     showResult("error", _("Network error: check your connection and try again"))
     showToast(_("Connection failed"), "error")
-    resetConnectButton()
   }
 }
 
@@ -82,19 +90,8 @@ function showResult(type, message) {
   text.textContent = message
 }
 
-function resetConnectButton() {
-  const connectBtn = document.getElementById("authConnectBtn")
-  if (connectBtn) {
-    connectBtn.disabled = false
-    connectBtn.classList.remove("loading")
-    connectBtn.querySelector(".auth-btn-text").textContent = "Connect"
-    connectBtn.querySelector(".auth-btn-icon").innerHTML = '<path d="M5 12h14"></path><path d="m12 5 7 7-7 7"></path>'
-  }
-}
-
 export function closeAuthModal() {
   closeModal("authModal")
-  resetConnectButton()
 
   const input = document.getElementById("authInput")
   const resultArea = document.getElementById("authResult")

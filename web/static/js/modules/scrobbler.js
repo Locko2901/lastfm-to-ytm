@@ -12,6 +12,7 @@ import {
   setText,
   showToast,
   trackLabel,
+  withButtonLoading,
   ytmWatchUrl,
 } from "./utils.js"
 
@@ -468,24 +469,23 @@ export async function scrobblerConnect(el) {
   const input = el.dataset.secretInput ? document.getElementById(el.dataset.secretInput) : null
   const secret = input?.value?.trim() || ""
   stopAuthPolling()
-  el.disabled = true
-  try {
-    const data = await jsonRequest("POST", "/api/scrobbler/auth/start", { api_secret: secret, source: sourceFor(el) })
-    refreshScrobblerAuthStatus()
-    showAuthSteps(
-      container,
-      `<ol>
-        <li>${escapeHtml(_("Open %(source)s and allow access for this app:", { source: data.source_label }))} <a href="${escapeHtml(data.auth_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(_("Approve on %(source)s", { source: data.source_label }))}</a></li>
-        <li>${escapeHtml(_("Come back here: the connection completes by itself once you approved."))}</li>
-      </ol>`,
-    )
-    waitForApproval(container, data.token)
-  } catch (e) {
-    showToast(e.message, "error")
-    showAuthSteps(container, "")
-  } finally {
-    el.disabled = false
-  }
+  await withButtonLoading(el, null, async () => {
+    try {
+      const data = await jsonRequest("POST", "/api/scrobbler/auth/start", { api_secret: secret, source: sourceFor(el) })
+      refreshScrobblerAuthStatus()
+      showAuthSteps(
+        container,
+        `<ol>
+          <li>${escapeHtml(_("Open %(source)s and allow access for this app:", { source: data.source_label }))} <a href="${escapeHtml(data.auth_url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(_("Approve on %(source)s", { source: data.source_label }))}</a></li>
+          <li>${escapeHtml(_("Come back here: the connection completes by itself once you approved."))}</li>
+        </ol>`,
+      )
+      waitForApproval(container, data.token)
+    } catch (e) {
+      showToast(e.message, "error")
+      showAuthSteps(container, "")
+    }
+  })
 }
 
 /** Ask the server whether the source approved the app (202: not yet), until it did or the wait ends. */
@@ -524,26 +524,25 @@ export async function scrobblerConnectToken(el) {
     return
   }
   const userInput = el.dataset.userInput ? document.getElementById(el.dataset.userInput) : null
-  el.disabled = true
-  try {
-    const data = await jsonRequest("POST", "/api/scrobbler/auth/token", userInput ? { token, user: userInput.value.trim() } : { token })
-    if (input) input.value = ""
-    // Show the new connection at once; the status from the server below confirms it.
-    if (lastAuthStatus?.connections) lastAuthStatus.connections.listenbrainz = { connected: true, user: data.user }
-    if (userInput && data.filled_user) {
-      userInput.value = data.user
-      userInput.dispatchEvent(new Event("input", { bubbles: true }))
+  await withButtonLoading(el, null, async () => {
+    try {
+      const data = await jsonRequest("POST", "/api/scrobbler/auth/token", userInput ? { token, user: userInput.value.trim() } : { token })
+      if (input) input.value = ""
+      // Show the new connection at once; the status from the server below confirms it.
+      if (lastAuthStatus?.connections) lastAuthStatus.connections.listenbrainz = { connected: true, user: data.user }
+      if (userInput && data.filled_user) {
+        userInput.value = data.user
+        userInput.dispatchEvent(new Event("input", { bubbles: true }))
+      }
+      const inForm = Boolean(el.closest("#settingsForm"))
+      const unsaved = inForm && (data.filled_user || sourceFor(el) !== sourceStatus.source)
+      const connected = _("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user })
+      showToast(unsaved ? `${connected}. ${_("Save the settings to use this listen source and username.")}` : connected, "success")
+      await refreshScrobblerAuthStatus()
+    } catch (e) {
+      showToast(e.message, "error")
     }
-    const inForm = Boolean(el.closest("#settingsForm"))
-    const unsaved = inForm && (data.filled_user || sourceFor(el) !== sourceStatus.source)
-    const connected = _("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user })
-    showToast(unsaved ? `${connected}. ${_("Save the settings to use this listen source and username.")}` : connected, "success")
-    await refreshScrobblerAuthStatus()
-  } catch (e) {
-    showToast(e.message, "error")
-  } finally {
-    el.disabled = false
-  }
+  })
 }
 
 export async function scrobblerDisconnect(el) {
