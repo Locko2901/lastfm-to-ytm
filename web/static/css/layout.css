@@ -51,37 +51,9 @@
   border-right: 1px solid var(--border);
 }
 
-.playlist-link {
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
-  color: var(--text-secondary);
-  font-size: 0.8125rem;
-  font-weight: 500;
-  text-decoration: none;
-  padding: 0.25rem 0.5rem;
-  border-radius: 4px;
-  transition:
-    background-color 0.15s ease,
-    color 0.15s ease;
-}
-
-.playlist-link:hover {
-  background-color: rgba(var(--accent-rgb), 0.2);
-  color: var(--text-primary);
-}
-
+/* The header's playlist links (components.css draws the link): an icon and a word. */
 .playlist-link svg {
   flex-shrink: 0;
-}
-
-.playlist-link-weekly {
-  color: var(--text-secondary);
-}
-
-.playlist-link-weekly:hover {
-  background-color: rgba(var(--accent-rgb), 0.2);
-  color: var(--warning);
 }
 
 .playlist-link-label {
