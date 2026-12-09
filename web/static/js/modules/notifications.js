@@ -1,5 +1,5 @@
 import { onEvent } from "./events.js"
-import { escapeHtml, formatRelativeTime } from "./utils.js"
+import { escapeHtml, fetchJson, formatRelativeTime, jsonBody } from "./utils.js"
 
 const API_BASE = "/api/notifications"
 const RELATIVE_REFRESH_MS = 60000
@@ -148,9 +148,7 @@ function connectStream() {
 
 async function fetchInitial() {
   try {
-    const res = await fetch(API_BASE, { headers: { Accept: "application/json" } })
-    if (!res.ok) return
-    applySnapshot(await res.json())
+    applySnapshot(await fetchJson(API_BASE, { headers: { Accept: "application/json" } }))
   } catch (_e) {}
 }
 
@@ -173,9 +171,7 @@ async function deleteOne(id) {
 
 async function markRead() {
   try {
-    const res = await fetch(`${API_BASE}/read`, { method: "POST" })
-    if (!res.ok) return
-    const data = await res.json()
+    const data = await fetchJson(`${API_BASE}/read`, { method: "POST" })
     if (data?.last_seen_at) {
       lastSeenAt = data.last_seen_at
       updateBadge()
@@ -187,12 +183,7 @@ export function pushNotification(message, type = "success") {
   if (!message) return
   // Fire-and-forget: SSE delivers the event back to all tabs (including this one).
   try {
-    fetch(API_BASE, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ message: String(message), type }),
-      keepalive: true,
-    }).catch(() => {})
+    fetch(API_BASE, { ...jsonBody("POST", { message: String(message), type }), keepalive: true }).catch(() => {})
   } catch (_e) {}
 }
 

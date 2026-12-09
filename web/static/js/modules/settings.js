@@ -12,12 +12,15 @@ import {
   bindFileDropzone,
   escapeHtml,
   fetchJson,
+  fetchOk,
   formatDateTime,
   getDateTimePrefs,
   insertBanner,
   invalidateSettingsCache,
+  jsonRequest,
   readJsonFile,
   removeBanner,
+  sendTestNotification,
   showToast,
   updateAutoSyncIndicator,
 } from "./utils.js"
@@ -40,10 +43,7 @@ function readFormSettings(form) {
 
 export async function loadSettings() {
   try {
-    const response = await fetch("/api/settings")
-    if (!response.ok) throw new Error(_("Failed to load settings"))
-
-    const settings = await response.json()
+    const settings = await fetchJson("/api/settings")
 
     for (const [key, value] of Object.entries(settings)) {
       const input = document.getElementById(key)
@@ -125,14 +125,7 @@ export async function saveSettings(event) {
   }
 
   try {
-    const response = await fetch("/api/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(payload),
-    })
-
-    const saved = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(saved.error || _("Failed to save settings"))
+    const saved = await jsonRequest("POST", "/api/settings", payload, { fallback: _("Failed to save settings") })
 
     invalidateSettingsCache()
     window._originalSettings = { ...settings }
@@ -186,7 +179,7 @@ export async function saveSettings(event) {
       await offerDryRunPlays()
     }
   } catch (error) {
-    showToast(error.message || _("Failed to save settings"), "error")
+    showToast(error.message, "error")
   }
 }
 
@@ -262,9 +255,7 @@ let _envUpdateBannerDismissed = false
 export async function checkEnvCompleteness() {
   if (_envUpdateBannerDismissed) return
   try {
-    const resp = await fetch("/api/settings/completeness")
-    if (!resp.ok) return
-    const info = await resp.json()
+    const info = await fetchJson("/api/settings/completeness")
     if (info.example_present === false && info.env_present) {
       showExampleMissingBanner(info.download || {})
     } else if (info.missing_count > 0) {
@@ -323,9 +314,7 @@ export function dismissEnvUpdateBanner() {
 
 export async function importMissingSettings() {
   try {
-    const resp = await fetch("/api/settings/reconcile", { method: "POST" })
-    const data = await resp.json()
-    if (!resp.ok) throw new Error(data.error || _("Failed to import settings"))
+    const data = await fetchJson("/api/settings/reconcile", { method: "POST" }, { fallback: _("Failed to import settings") })
     removeBanner("envUpdateBanner")
     const count = Array.isArray(data.imported) ? data.imported.length : 0
     if (data.backup) {
@@ -336,20 +325,18 @@ export async function importMissingSettings() {
     await loadSettings()
     showRestartBanner()
   } catch (error) {
-    showToast(error.message || _("Failed to import settings"), "error")
+    showToast(error.message, "error")
   }
 }
 
 export async function downloadEnvExample() {
   try {
-    const resp = await fetch("/api/settings/download-example", { method: "POST" })
-    const data = await resp.json()
-    if (!resp.ok) throw new Error(data.error || _("Could not download .env.example"))
+    await fetchJson("/api/settings/download-example", { method: "POST" }, { fallback: _("Could not download .env.example") })
     removeBanner("envUpdateBanner")
     showToast(_("Downloaded the latest .env.example template."), "success")
     await checkEnvCompleteness()
   } catch (error) {
-    showToast(error.message || _("Could not download .env.example"), "error")
+    showToast(error.message, "error")
   }
 }
 
@@ -360,21 +347,7 @@ export async function testWebhook() {
     showToast(_("Enter a webhook URL first"), "warning")
     return
   }
-  try {
-    const resp = await fetch("/api/webhook/test", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
-    })
-    const data = await resp.json()
-    if (resp.ok) {
-      showToast(_("Test webhook sent successfully!"), "success")
-    } else {
-      showToast(data.error || _("Webhook test failed"), "error")
-    }
-  } catch (_error) {
-    showToast(_("Webhook test failed"), "error")
-  }
+  await sendTestNotification("/api/webhook/test", { url }, { sent: _("Test webhook sent successfully!"), failed: _("Webhook test failed") })
 }
 
 const RESTART_POLL_MS = 1000
@@ -419,11 +392,9 @@ export async function restartServer(el) {
   setRestarting(btn, true)
   let data
   try {
-    const response = await fetch("/api/restart", { method: "POST" })
-    data = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(data.error || _("Failed to restart server"))
+    data = await fetchJson("/api/restart", { method: "POST" }, { fallback: _("Failed to restart server") })
   } catch (error) {
-    showToast(error.message || _("Failed to restart server"), "error")
+    showToast(error.message, "error")
     setRestarting(btn, false)
     return
   }
@@ -756,9 +727,7 @@ async function loadLocalHistoryStatus() {
     return
   }
   try {
-    const r = await fetch("/api/listen-history/status")
-    if (!r.ok) return
-    const data = await r.json()
+    const data = await fetchJson("/api/listen-history/status")
     if (!data.enabled) {
       el.textContent = _("Not yet synced: run a sync to build the local history database.")
       return
@@ -781,15 +750,11 @@ export function clearLocalHistory() {
 export async function confirmClearLocalHistory() {
   closeModal("clearLocalHistoryModal")
   try {
-    const r = await fetch("/api/listen-history/clear", { method: "POST" })
-    if (!r.ok) {
-      const data = await r.json()
-      throw new Error(data.error || _("Failed to clear the local history"))
-    }
+    await fetchOk("/api/listen-history/clear", { method: "POST" }, { fallback: _("Failed to clear the local history") })
     showToast(_("Local history cleared"), "success")
     loadLocalHistoryStatus()
   } catch (e) {
-    showToast(e.message || _("Failed to clear the local history"), "error")
+    showToast(e.message, "error")
   }
 }
 
@@ -850,11 +815,7 @@ async function submitLocalHistoryImport(mode) {
     const fd = new FormData()
     fd.append("file", file)
     fd.append("mode", mode)
-    const r = await fetch("/api/listen-history/import", { method: "POST", body: fd })
-    const data = await r.json()
-    if (!r.ok) {
-      throw new Error(data.error || _("Import failed"))
-    }
+    const data = await fetchJson("/api/listen-history/import", { method: "POST", body: fd }, { fallback: _("Import failed") })
     showToast(`${_("Imported:")} ${data.imported} ${_("tracks")}`, "success")
     pendingLocalHistoryImportFile = null
     const preview = document.getElementById("local-history-import-preview")
@@ -862,7 +823,7 @@ async function submitLocalHistoryImport(mode) {
     closeModal("localHistoryDataModal")
     loadLocalHistoryStatus()
   } catch (e) {
-    showToast(e.message || _("Import failed"), "error")
+    showToast(e.message, "error")
   }
 }
 
@@ -870,9 +831,7 @@ async function loadHistoryDbSize() {
   const el = document.getElementById("historyDbStatus")
   if (!el) return
   try {
-    const r = await fetch("/api/history/status")
-    if (!r.ok) return
-    const data = await r.json()
+    const data = await fetchJson("/api/history/status")
     if (!data.enabled) {
       el.textContent = ""
       return
@@ -886,10 +845,7 @@ async function loadHistoryDbSize() {
 
 export async function loadSchedulerStatus() {
   try {
-    const response = await fetch("/api/scheduler/status")
-    if (!response.ok) return
-
-    const status = await response.json()
+    const status = await fetchJson("/api/scheduler/status")
     await updateSchedulerUI(status)
   } catch (_error) {}
 }

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-08 08:57+0100\n"
+"POT-Creation-Date: 2026-12-09 10:03+0100\n"
 "PO-Revision-Date: 2026-05-13 11:41+0200\n"
 "Last-Translator: scrobble-sync\n"
 "Language: de\n"
@@ -103,18 +103,15 @@ msgstr "Ungültiges Startzeit-Format. Verwende HH:MM."
 msgid "Invalid start time: hour must be 0-23, minute 0-59"
 msgstr "Ungültige Startzeit: Stunde muss 0-23, Minute 0-59 sein"
 
-#: web/routes/api.py:447 web/static/js/modules/settings.js:135
-#: web/static/js/modules/settings.js:189
+#: web/routes/api.py:447 web/static/js/modules/settings.js:128
 msgid "Failed to save settings"
 msgstr "Einstellungen konnten nicht gespeichert werden"
 
-#: web/routes/api.py:477 web/static/js/modules/settings.js:328
-#: web/static/js/modules/settings.js:339
+#: web/routes/api.py:477 web/static/js/modules/settings.js:317
 msgid "Failed to import settings"
 msgstr "Einstellungen konnten nicht importiert werden"
 
-#: web/routes/api.py:486 web/static/js/modules/settings.js:347
-#: web/static/js/modules/settings.js:352
+#: web/routes/api.py:486 web/static/js/modules/settings.js:334
 msgid "Could not download .env.example"
 msgstr ".env.example konnte nicht heruntergeladen werden"
 
@@ -209,9 +206,8 @@ msgstr "Passwort ist erforderlich"
 msgid "Password must be at least %(count)d characters"
 msgstr "Passwort muss mindestens %(count)d Zeichen lang sein"
 
-#: web/routes/api.py:1201 web/static/js/modules/modals.js:613
-#: web/static/js/modules/modals.js:624 web/static/js/modules/teleporter.js:91
-#: web/static/js/modules/teleporter.js:104
+#: web/routes/api.py:1201 web/static/js/modules/modals.js:614
+#: web/static/js/modules/teleporter.js:83
 msgid "Export failed"
 msgstr "Export fehlgeschlagen"
 
@@ -226,17 +222,13 @@ msgstr ""
 "versuchen"
 
 #: web/routes/api.py:1224 web/static/js/modules/sync.js:117
-#: web/static/js/modules/teleporter.js:183
-#: web/static/js/modules/teleporter.js:195
+#: web/static/js/modules/teleporter.js:167
 msgid "Preview failed"
 msgstr "Vorschau fehlgeschlagen"
 
-#: web/routes/api.py:1247 web/static/js/modules/history.js:963
-#: web/static/js/modules/history.js:972 web/static/js/modules/modals.js:665
-#: web/static/js/modules/modals.js:684 web/static/js/modules/settings.js:856
-#: web/static/js/modules/settings.js:865
-#: web/static/js/modules/teleporter.js:216
-#: web/static/js/modules/teleporter.js:225
+#: web/routes/api.py:1247 web/static/js/modules/history.js:946
+#: web/static/js/modules/modals.js:659 web/static/js/modules/settings.js:818
+#: web/static/js/modules/teleporter.js:193
 msgid "Import failed"
 msgstr "Import fehlgeschlagen"
 
@@ -466,7 +458,7 @@ msgstr ""
 "Du hast den Zugriff als %(name)s freigegeben, aber der Benutzername in "
 "den Einstellungen ist %(user)s. Verbinde dich erneut als %(user)s."
 
-#: web/routes/scrobbler.py:224 web/static/js/modules/scrobbler.js:522
+#: web/routes/scrobbler.py:224 web/static/js/modules/scrobbler.js:517
 msgid "Paste your ListenBrainz user token first."
 msgstr "Füge zuerst deinen ListenBrainz-Benutzer-Token ein."
 
@@ -581,8 +573,8 @@ msgid "Send test notification"
 msgstr "Testbenachrichtigung senden"
 
 #: web/static/js/modules/apprise.js:70
-#: web/static/js/modules/customExport.js:431
-#: web/static/js/modules/customExport.js:478
+#: web/static/js/modules/customExport.js:419
+#: web/static/js/modules/customExport.js:466
 #: web/static/js/modules/playlists.js:28
 #: web/templates/partials/_modals.html:469
 #: web/templates/partials/_modals.html:770
@@ -598,122 +590,122 @@ msgstr "Gib zuerst eine Apprise-URL ein"
 msgid "That URL is already in the list"
 msgstr "Diese URL ist bereits in der Liste"
 
-#: web/static/js/modules/apprise.js:187
+#: web/static/js/modules/apprise.js:182
 msgid "Test notification sent successfully!"
 msgstr "Testbenachrichtigung erfolgreich gesendet!"
 
-#: web/static/js/modules/apprise.js:189 web/static/js/modules/apprise.js:192
+#: web/static/js/modules/apprise.js:182
 msgid "Apprise test failed"
 msgstr "Apprise-Test fehlgeschlagen"
 
-#: web/static/js/modules/auth.js:26
+#: web/static/js/modules/auth.js:25
 msgid "Please paste request headers first"
 msgstr "Bitte zuerst die Anfrage-Header einfügen"
 
-#: web/static/js/modules/auth.js:33
+#: web/static/js/modules/auth.js:32
 msgid "Connecting..."
 msgstr "Verbindung wird hergestellt..."
 
-#: web/static/js/modules/auth.js:49
+#: web/static/js/modules/auth.js:44
 msgid "YouTube Music connected!"
 msgstr "YouTube Music verbunden!"
 
-#: web/static/js/modules/auth.js:53 web/static/js/modules/auth.js:54
-#: web/static/js/modules/auth.js:59
+#: web/static/js/modules/auth.js:48 web/static/js/modules/auth.js:49
+#: web/static/js/modules/auth.js:54
 msgid "Connection failed"
 msgstr "Verbindung fehlgeschlagen"
 
-#: web/static/js/modules/auth.js:58
+#: web/static/js/modules/auth.js:53
 msgid "Network error: check your connection and try again"
 msgstr "Netzwerkfehler: überprüfe deine Verbindung und versuche es erneut"
 
-#: web/static/js/modules/auth.js:66
+#: web/static/js/modules/auth.js:61
 #, python-format
 msgid "Connected! Last liked song: %(song)s"
 msgstr "Verbunden! Zuletzt geliebter Song: %(song)s"
 
-#: web/static/js/modules/auth.js:68
+#: web/static/js/modules/auth.js:63
 msgid "Connected and verified!"
 msgstr "Verbunden und verifiziert!"
 
-#: web/static/js/modules/auth.js:124
+#: web/static/js/modules/auth.js:119
 msgid "Configured"
 msgstr "Eingerichtet"
 
-#: web/static/js/modules/auth.js:127
+#: web/static/js/modules/auth.js:122
 msgid "Invalid"
 msgstr "Ungültig"
 
-#: web/static/js/modules/auth.js:130
+#: web/static/js/modules/auth.js:125
 msgid "Not configured"
 msgstr "Nicht eingerichtet"
 
-#: web/static/js/modules/auth.js:134 web/static/js/modules/history.js:501
+#: web/static/js/modules/auth.js:129 web/static/js/modules/history.js:501
 #: web/static/js/modules/history.js:661
 #: web/templates/partials/_modals.html:1337
 msgid "Error"
 msgstr "Fehler"
 
-#: web/static/js/modules/cacheAdmin.js:108
+#: web/static/js/modules/cacheAdmin.js:119
 #, python-format
 msgid "%(total)s entries · %(found)s found · %(nf)s not-found"
 msgstr "%(total)s Einträge · %(found)s gefunden · %(nf)s nicht gefunden"
 
-#: web/static/js/modules/cacheAdmin.js:116
+#: web/static/js/modules/cacheAdmin.js:127
 #, python-format
 msgid "%(total)s entries · %(with)s with tags · %(empty)s empty"
 msgstr "%(total)s Einträge · %(with)s mit Tags · %(empty)s ohne"
 
-#: web/static/js/modules/cacheAdmin.js:125
+#: web/static/js/modules/cacheAdmin.js:136
 #, python-format
 msgid "%(n)s playlists · %(v)s cached video IDs"
 msgstr "%(n)s Playlists · %(v)s gecachte Video-IDs"
 
-#: web/static/js/modules/cacheAdmin.js:142
-#: web/static/js/modules/cacheAdmin.js:196
+#: web/static/js/modules/cacheAdmin.js:153
+#: web/static/js/modules/cacheAdmin.js:207
 msgid "No entries."
 msgstr "Keine Einträge."
 
-#: web/static/js/modules/cacheAdmin.js:152 web/static/js/modules/modals.js:697
-#: web/static/js/modules/modals.js:698
+#: web/static/js/modules/cacheAdmin.js:163 web/static/js/modules/modals.js:691
+#: web/static/js/modules/modals.js:692
 #: web/templates/partials/_panel_notfound.html:32
 #: web/templates/partials/_panel_tags.html:24
 #: web/templates/partials/_stats.html:17 web/templates/partials/_tabs.html:7
 msgid "Not Found"
 msgstr "Nicht gefunden"
 
-#: web/static/js/modules/cacheAdmin.js:153 web/static/js/modules/modals.js:693
+#: web/static/js/modules/cacheAdmin.js:164 web/static/js/modules/modals.js:687
 #: web/templates/partials/_custompl_tracks.html:22
 #: web/templates/partials/_panel_playlist.html:98
 msgid "Cached"
 msgstr "Im Cache"
 
-#: web/static/js/modules/cacheAdmin.js:179
-#: web/static/js/modules/cacheAdmin.js:238
+#: web/static/js/modules/cacheAdmin.js:190
+#: web/static/js/modules/cacheAdmin.js:249
 #: web/templates/partials/_modal_cache_admin.html:62
 #: web/templates/partials/_modal_cache_admin.html:98
 msgid "selected"
 msgstr "ausgewählt"
 
-#: web/static/js/modules/cacheAdmin.js:212 web/static/js/modules/modals.js:812
+#: web/static/js/modules/cacheAdmin.js:223 web/static/js/modules/modals.js:804
 msgid "No tags"
 msgstr "Keine Tags"
 
-#: web/static/js/modules/cacheAdmin.js:250
+#: web/static/js/modules/cacheAdmin.js:261
 msgid "No cached playlists."
 msgstr "Keine gecachten Playlists."
 
-#: web/static/js/modules/cacheAdmin.js:265 web/static/js/modules/history.js:965
-#: web/static/js/modules/settings.js:858
+#: web/static/js/modules/cacheAdmin.js:276 web/static/js/modules/history.js:947
+#: web/static/js/modules/settings.js:819
 msgid "tracks"
 msgstr "Tracks"
 
-#: web/static/js/modules/cacheAdmin.js:269
+#: web/static/js/modules/cacheAdmin.js:280
 msgid "Remove from cache"
 msgstr "Aus dem Cache entfernen"
 
-#: web/static/js/modules/cacheAdmin.js:280
-#: web/static/js/modules/customExport.js:265
+#: web/static/js/modules/cacheAdmin.js:291
+#: web/static/js/modules/customExport.js:261
 #: web/templates/partials/_modal_cache_admin.html:44
 #: web/templates/partials/_modal_cache_admin.html:74
 #: web/templates/partials/_modal_cache_admin.html:83
@@ -732,28 +724,28 @@ msgstr "Aus dem Cache entfernen"
 msgid "Loading..."
 msgstr "Lädt..."
 
-#: web/static/js/modules/cacheAdmin.js:281
+#: web/static/js/modules/cacheAdmin.js:292
 msgid "Failed to load tracks."
 msgstr "Tracks konnten nicht geladen werden."
 
-#: web/static/js/modules/cacheAdmin.js:283
+#: web/static/js/modules/cacheAdmin.js:294
 msgid "No cached tracks."
 msgstr "Keine gecachten Tracks."
 
-#: web/static/js/modules/cacheAdmin.js:293 web/static/js/modules/playlists.js:9
+#: web/static/js/modules/cacheAdmin.js:304 web/static/js/modules/playlists.js:9
 msgid "Unknown"
 msgstr "Unbekannt"
 
-#: web/static/js/modules/cacheAdmin.js:298
+#: web/static/js/modules/cacheAdmin.js:309
 msgid "Remove from cached template"
 msgstr "Aus gecachter Vorlage entfernen"
 
-#: web/static/js/modules/cacheAdmin.js:346
+#: web/static/js/modules/cacheAdmin.js:348
 #, python-format
 msgid "Failed to load cache data: %(msg)s"
 msgstr "Cache-Daten konnten nicht geladen werden: %(msg)s"
 
-#: web/static/js/modules/cacheAdmin.js:351
+#: web/static/js/modules/cacheAdmin.js:353
 msgid ""
 "Delete ALL search cache entries? Tracks will be re-searched on the next "
 "sync."
@@ -761,48 +753,48 @@ msgstr ""
 "ALLE Such-Cache-Einträge löschen? Tracks werden bei der nächsten "
 "Synchronisierung erneut gesucht."
 
-#: web/static/js/modules/cacheAdmin.js:354
+#: web/static/js/modules/cacheAdmin.js:356
 #, python-format
 msgid "Cleared %(n)s search cache entries"
 msgstr "%(n)s Such-Cache-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:362
+#: web/static/js/modules/cacheAdmin.js:364
 msgid "Delete all not-found search cache entries?"
 msgstr "Alle „nicht gefunden“-Such-Cache-Einträge löschen?"
 
-#: web/static/js/modules/cacheAdmin.js:365
+#: web/static/js/modules/cacheAdmin.js:367
 #, python-format
 msgid "Cleared %(n)s not-found entries"
 msgstr "%(n)s „nicht gefunden“-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:375
+#: web/static/js/modules/cacheAdmin.js:377
 #, python-format
 msgid "Delete %(n)s selected search cache entries?"
 msgstr "%(n)s ausgewählte Such-Cache-Einträge löschen?"
 
-#: web/static/js/modules/cacheAdmin.js:378
-#: web/static/js/modules/cacheAdmin.js:402
+#: web/static/js/modules/cacheAdmin.js:380
+#: web/static/js/modules/cacheAdmin.js:404
 #, python-format
 msgid "Deleted %(n)s entries"
 msgstr "%(n)s Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:386
+#: web/static/js/modules/cacheAdmin.js:388
 msgid "Delete ALL tag cache entries? Tags will be re-fetched on the next sync."
 msgstr ""
 "ALLE Tag-Cache-Einträge löschen? Tags werden bei der nächsten "
 "Synchronisierung erneut abgerufen."
 
-#: web/static/js/modules/cacheAdmin.js:389
+#: web/static/js/modules/cacheAdmin.js:391
 #, python-format
 msgid "Cleared %(n)s tag cache entries"
 msgstr "%(n)s Tag-Cache-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:399
+#: web/static/js/modules/cacheAdmin.js:401
 #, python-format
 msgid "Delete %(n)s selected tag cache entries?"
 msgstr "%(n)s ausgewählte Tag-Cache-Einträge löschen?"
 
-#: web/static/js/modules/cacheAdmin.js:412
+#: web/static/js/modules/cacheAdmin.js:414
 msgid ""
 "Clear the ENTIRE playlist cache? Your YouTube Music playlists will NOT be"
 " deleted, but the next sync will need to re-discover their IDs."
@@ -811,12 +803,12 @@ msgstr ""
 "NICHT gelöscht, aber die nächste Synchronisierung muss ihre IDs neu "
 "ermitteln."
 
-#: web/static/js/modules/cacheAdmin.js:418
+#: web/static/js/modules/cacheAdmin.js:420
 #, python-format
 msgid "Cleared %(n)s playlist cache entries"
 msgstr "%(n)s Playlist-Cache-Einträge gelöscht"
 
-#: web/static/js/modules/cacheAdmin.js:427
+#: web/static/js/modules/cacheAdmin.js:429
 #, python-format
 msgid ""
 "Remove playlist '%(n)s' from the cache? The actual YTM playlist is left "
@@ -825,12 +817,12 @@ msgstr ""
 "Playlist „%(n)s“ aus dem Cache entfernen? Die eigentliche YTM-Playlist "
 "bleibt unangetastet."
 
-#: web/static/js/modules/cacheAdmin.js:430
+#: web/static/js/modules/cacheAdmin.js:432
 #, python-format
 msgid "Removed '%(n)s' from playlist cache"
 msgstr "„%(n)s“ aus dem Playlist-Cache entfernt"
 
-#: web/static/js/modules/cacheAdmin.js:442
+#: web/static/js/modules/cacheAdmin.js:444
 msgid "Removed track from cached template"
 msgstr "Track aus gecachter Vorlage entfernt"
 
@@ -883,16 +875,16 @@ msgstr ""
 "Diese Vorlage ergibt keine gültige .%(ext)s-Datei. Wähle eine reine "
 "Textendung wie txt oder nutze den eingebauten %(ext)s-Export."
 
-#: web/static/js/modules/customExport.js:203
+#: web/static/js/modules/customExport.js:201
 msgid "Failed to load placeholders"
 msgstr "Platzhalter konnten nicht geladen werden"
 
-#: web/static/js/modules/customExport.js:210
+#: web/static/js/modules/customExport.js:208
 #: web/templates/partials/_modals.html:701
 msgid "New format…"
 msgstr "Neues Format…"
 
-#: web/static/js/modules/customExport.js:299
+#: web/static/js/modules/customExport.js:293
 msgid ""
 "Create or edit a reusable export format. The preview uses your main "
 "playlist."
@@ -900,102 +892,102 @@ msgstr ""
 "Erstelle oder bearbeite ein wiederverwendbares Exportformat. Die Vorschau"
 " nutzt deine Haupt-Playlist."
 
-#: web/static/js/modules/customExport.js:301
+#: web/static/js/modules/customExport.js:295
 #, python-format
 msgid "Exporting: %(name)s"
 msgstr "Export: %(name)s"
 
-#: web/static/js/modules/customExport.js:301
+#: web/static/js/modules/customExport.js:295
 msgid "Exporting the main playlist"
 msgstr "Export der Haupt-Playlist"
 
-#: web/static/js/modules/customExport.js:368
+#: web/static/js/modules/customExport.js:356
 msgid "Give the format a name first"
 msgstr "Gib dem Format zuerst einen Namen"
 
-#: web/static/js/modules/customExport.js:378
+#: web/static/js/modules/customExport.js:366
 msgid "Overwrite format"
 msgstr "Format überschreiben"
 
-#: web/static/js/modules/customExport.js:379
+#: web/static/js/modules/customExport.js:367
 #, python-format
 msgid "A format named \"%(name)s\" already exists. Overwrite it?"
 msgstr "Ein Format namens „%(name)s“ existiert bereits. Überschreiben?"
 
-#: web/static/js/modules/customExport.js:380
+#: web/static/js/modules/customExport.js:368
 msgid "Overwrite"
 msgstr "Überschreiben"
 
-#: web/static/js/modules/customExport.js:395
+#: web/static/js/modules/customExport.js:383
 msgid "Export format saved"
 msgstr "Exportformat gespeichert"
 
-#: web/static/js/modules/customExport.js:397
+#: web/static/js/modules/customExport.js:385
 msgid "Failed to save export format"
 msgstr "Exportformat konnte nicht gespeichert werden"
 
-#: web/static/js/modules/customExport.js:415
+#: web/static/js/modules/customExport.js:403
 msgid "Template cannot be empty"
 msgstr "Die Vorlage darf nicht leer sein"
 
-#: web/static/js/modules/customExport.js:419
+#: web/static/js/modules/customExport.js:407
 msgid "Fix the file extension first"
 msgstr "Korrigiere zuerst die Dateiendung"
 
-#: web/static/js/modules/customExport.js:429
+#: web/static/js/modules/customExport.js:417
 msgid "Delete format"
 msgstr "Format löschen"
 
-#: web/static/js/modules/customExport.js:430
+#: web/static/js/modules/customExport.js:418
 #, python-format
 msgid "Delete the export format \"%(name)s\"?"
 msgstr "Das Exportformat „%(name)s“ löschen?"
 
-#: web/static/js/modules/customExport.js:440
+#: web/static/js/modules/customExport.js:428
 msgid "Export format deleted"
 msgstr "Exportformat gelöscht"
 
-#: web/static/js/modules/customExport.js:442
+#: web/static/js/modules/customExport.js:430
 msgid "Failed to delete export format"
 msgstr "Exportformat konnte nicht gelöscht werden"
 
-#: web/static/js/modules/customExport.js:451
+#: web/static/js/modules/customExport.js:439
 msgid "This template does not produce a valid file for the chosen extension"
 msgstr "Diese Vorlage erzeugt keine gültige Datei für die gewählte Endung"
 
-#: web/static/js/modules/customExport.js:474
+#: web/static/js/modules/customExport.js:462
 msgid "No saved formats yet. Use “Restore defaults” to bring back the built-ins."
 msgstr ""
 "Noch keine gespeicherten Formate. Mit „Standards wiederherstellen“ kommen"
 " die eingebauten zurück."
 
-#: web/static/js/modules/customExport.js:477
+#: web/static/js/modules/customExport.js:465
 #: web/templates/partials/_panel_custompl.html:119
 #: web/templates/partials/_panel_overrides.html:44
 msgid "Edit"
 msgstr "Bearbeiten"
 
-#: web/static/js/modules/customExport.js:479
+#: web/static/js/modules/customExport.js:467
 msgid "Built-in"
 msgstr "Eingebaut"
 
-#: web/static/js/modules/customExport.js:484
+#: web/static/js/modules/customExport.js:472
 msgid "Ships with the app"
 msgstr "Wird mit der App geliefert"
 
-#: web/static/js/modules/customExport.js:486
+#: web/static/js/modules/customExport.js:474
 msgid "Edit this format"
 msgstr "Dieses Format bearbeiten"
 
-#: web/static/js/modules/customExport.js:520
+#: web/static/js/modules/customExport.js:506
 msgid "Built-in formats restored"
 msgstr "Eingebaute Formate wiederhergestellt"
 
-#: web/static/js/modules/customExport.js:522
+#: web/static/js/modules/customExport.js:508
 msgid "Failed to restore defaults"
 msgstr "Standards konnten nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:115
+#: web/static/js/modules/customPlaylists.js:113
 msgid ""
 "No listening history available yet. Enable the local history database or "
 "run a sync to populate options."
@@ -1003,118 +995,118 @@ msgstr ""
 "Noch kein Hörverlauf verfügbar. Aktiviere die lokale Verlaufsdatenbank "
 "oder starte eine Synchronisierung, um Optionen zu füllen."
 
-#: web/static/js/modules/customPlaylists.js:210
+#: web/static/js/modules/customPlaylists.js:208
 msgid "Edit Custom Playlist"
 msgstr "Benutzerdefinierte Playlist bearbeiten"
 
-#: web/static/js/modules/customPlaylists.js:237
+#: web/static/js/modules/customPlaylists.js:235
 #: web/templates/partials/_modals.html:381
 msgid "Add Custom Playlist"
 msgstr "Benutzerdefinierte Playlist hinzufügen"
 
-#: web/static/js/modules/customPlaylists.js:290
+#: web/static/js/modules/customPlaylists.js:288
 msgid "Please enter a playlist name"
 msgstr "Bitte einen Playlist-Namen eingeben"
 
-#: web/static/js/modules/customPlaylists.js:295
+#: web/static/js/modules/customPlaylists.js:293
 msgid "Please enter at least one artist"
 msgstr "Bitte mindestens einen Künstler eingeben"
 
-#: web/static/js/modules/customPlaylists.js:300
-#: web/static/js/modules/modals.js:504
+#: web/static/js/modules/customPlaylists.js:298
+#: web/static/js/modules/modals.js:506
 msgid "Please enter at least one tag"
 msgstr "Bitte mindestens einen Tag eingeben"
 
-#: web/static/js/modules/customPlaylists.js:369
-msgid "Custom playlist saved!"
-msgstr "Benutzerdefinierte Playlist gespeichert!"
-
-#: web/static/js/modules/customPlaylists.js:373
+#: web/static/js/modules/customPlaylists.js:363
 msgid "Failed to save custom playlist"
 msgstr "Benutzerdefinierte Playlist konnte nicht gespeichert werden"
 
-#: web/static/js/modules/customPlaylists.js:409
-msgid "Custom playlist deleted"
-msgstr "Benutzerdefinierte Playlist gelöscht"
+#: web/static/js/modules/customPlaylists.js:367
+msgid "Custom playlist saved!"
+msgstr "Benutzerdefinierte Playlist gespeichert!"
 
-#: web/static/js/modules/customPlaylists.js:413
+#: web/static/js/modules/customPlaylists.js:395
 msgid "Failed to delete custom playlist"
 msgstr "Benutzerdefinierte Playlist konnte nicht gelöscht werden"
 
-#: web/static/js/modules/customPlaylists.js:454
+#: web/static/js/modules/customPlaylists.js:404
+msgid "Custom playlist deleted"
+msgstr "Benutzerdefinierte Playlist gelöscht"
+
+#: web/static/js/modules/customPlaylists.js:445
 #: web/static/js/modules/history.js:312
 msgid "Failed to load tracks"
 msgstr "Tracks konnten nicht geladen werden"
 
-#: web/static/js/modules/customPlaylists.js:466
+#: web/static/js/modules/customPlaylists.js:457
 #: web/templates/partials/_panel_custompl.html:72
 msgid "blacklisted"
 msgstr "auf Sperrliste"
 
-#: web/static/js/modules/customPlaylists.js:503
+#: web/static/js/modules/customPlaylists.js:494
 msgid "Track already blacklisted"
 msgstr "Track steht bereits auf der Sperrliste"
 
-#: web/static/js/modules/customPlaylists.js:504
+#: web/static/js/modules/customPlaylists.js:495
 #, python-format
 msgid "%(title)s blacklisted from %(playlist)s"
 msgstr "%(title)s in %(playlist)s gesperrt"
 
-#: web/static/js/modules/customPlaylists.js:505
-#: web/static/js/modules/modals.js:479 web/static/js/modules/modals.js:488
+#: web/static/js/modules/customPlaylists.js:496
+#: web/static/js/modules/modals.js:481 web/static/js/modules/modals.js:490
 msgid "Failed to blacklist track"
 msgstr "Track konnte nicht auf die Sperrliste gesetzt werden"
 
-#: web/static/js/modules/customPlaylists.js:511
+#: web/static/js/modules/customPlaylists.js:502
 #, python-format
 msgid "%(title)s restored in %(playlist)s"
 msgstr "%(title)s in %(playlist)s wiederhergestellt"
 
-#: web/static/js/modules/customPlaylists.js:512
+#: web/static/js/modules/customPlaylists.js:503
 msgid "Failed to restore track"
 msgstr "Track konnte nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:518
+#: web/static/js/modules/customPlaylists.js:509
 msgid "Artist already blacklisted"
 msgstr "Künstler ist bereits gesperrt"
 
-#: web/static/js/modules/customPlaylists.js:519
+#: web/static/js/modules/customPlaylists.js:510
 #, python-format
 msgid "%(artist)s blacklisted from %(playlist)s"
 msgstr "%(artist)s in %(playlist)s gesperrt"
 
-#: web/static/js/modules/customPlaylists.js:520
+#: web/static/js/modules/customPlaylists.js:511
 msgid "Failed to blacklist artist"
 msgstr "Künstler konnte nicht gesperrt werden"
 
-#: web/static/js/modules/customPlaylists.js:526
+#: web/static/js/modules/customPlaylists.js:517
 #, python-format
 msgid "%(artist)s restored in %(playlist)s"
 msgstr "%(artist)s in %(playlist)s wiederhergestellt"
 
-#: web/static/js/modules/customPlaylists.js:527
+#: web/static/js/modules/customPlaylists.js:518
 msgid "Failed to restore artist"
 msgstr "Künstler konnte nicht wiederhergestellt werden"
 
-#: web/static/js/modules/customPlaylists.js:589
-#: web/static/js/modules/customPlaylists.js:648
+#: web/static/js/modules/customPlaylists.js:572
+#: web/static/js/modules/customPlaylists.js:631
 msgid "Syncing"
 msgstr "Synchronisiere"
 
-#: web/static/js/modules/customPlaylists.js:596
-#: web/static/js/modules/customPlaylists.js:648
+#: web/static/js/modules/customPlaylists.js:579
+#: web/static/js/modules/customPlaylists.js:631
 msgid "Previewing"
 msgstr "Vorschau läuft"
 
-#: web/static/js/modules/customPlaylists.js:644
+#: web/static/js/modules/customPlaylists.js:627
 msgid "Previewing all custom playlists..."
 msgstr "Vorschau für alle benutzerdefinierten Playlists..."
 
-#: web/static/js/modules/customPlaylists.js:644
+#: web/static/js/modules/customPlaylists.js:627
 msgid "Syncing all custom playlists..."
 msgstr "Synchronisiere alle benutzerdefinierten Playlists..."
 
-#: web/static/js/modules/customPlaylists.js:648
+#: web/static/js/modules/customPlaylists.js:631
 msgid "playlist(s)"
 msgstr "Playlist(s)"
 
@@ -1224,41 +1216,41 @@ msgstr "Rahmen"
 msgid "Border (light)"
 msgstr "Rahmen (hell)"
 
-#: web/static/js/modules/customTheme.js:258
+#: web/static/js/modules/customTheme.js:254
 msgid "Light theme"
 msgstr "Helles Design"
 
-#: web/static/js/modules/customTheme.js:258
+#: web/static/js/modules/customTheme.js:254
 msgid "Dark theme"
 msgstr "Dunkles Design"
 
-#: web/static/js/modules/customTheme.js:259
+#: web/static/js/modules/customTheme.js:255
 #, python-format
 msgid "Editing: %(parent)s"
 msgstr "Bearbeitet: %(parent)s"
 
-#: web/static/js/modules/customTheme.js:299
+#: web/static/js/modules/customTheme.js:295
 msgid "Custom theme saved"
 msgstr "Eigenes Theme gespeichert"
 
-#: web/static/js/modules/customTheme.js:313
+#: web/static/js/modules/customTheme.js:309
 msgid "Reset to base theme"
 msgstr "Auf Basis-Design zurückgesetzt"
 
-#: web/static/js/modules/customTheme.js:343
+#: web/static/js/modules/customTheme.js:339
 msgid "Theme imported"
 msgstr "Theme importiert"
 
-#: web/static/js/modules/customTheme.js:345
+#: web/static/js/modules/customTheme.js:341
 msgid "Invalid theme file"
 msgstr "Ungültige Theme-Datei"
 
-#: web/static/js/modules/history.js:228 web/static/js/modules/settings.js:883
+#: web/static/js/modules/history.js:228 web/static/js/modules/settings.js:842
 msgid "lookups"
 msgstr "Lookups"
 
-#: web/static/js/modules/history.js:228 web/static/js/modules/history.js:965
-#: web/static/js/modules/settings.js:883
+#: web/static/js/modules/history.js:228 web/static/js/modules/history.js:947
+#: web/static/js/modules/settings.js:842
 msgid "syncs"
 msgstr "Synchronisierungen"
 
@@ -1324,7 +1316,7 @@ msgstr ""
 "Keine Beinahe-Treffer bei der letzten Synchronisierung: jeder gefundene "
 "Track passte in dein LIMIT."
 
-#: web/static/js/modules/history.js:457 web/static/js/modules/sync.js:352
+#: web/static/js/modules/history.js:457 web/static/js/modules/sync.js:339
 msgid "score"
 msgstr "Score"
 
@@ -1357,77 +1349,77 @@ msgstr "Ø Aufgelöst"
 msgid "Avg Missed"
 msgstr "Ø Verpasst"
 
-#: web/static/js/modules/history.js:847 web/static/js/modules/history.js:853
+#: web/static/js/modules/history.js:844
 msgid "Backfill failed"
 msgstr "Nachbefüllung fehlgeschlagen"
 
-#: web/static/js/modules/history.js:850
+#: web/static/js/modules/history.js:845
 msgid "Backfill complete:"
 msgstr "Nachbefüllung abgeschlossen:"
 
-#: web/static/js/modules/history.js:850
+#: web/static/js/modules/history.js:845
 msgid "cache"
 msgstr "Cache"
 
-#: web/static/js/modules/history.js:850
+#: web/static/js/modules/history.js:845
 msgid "override entries"
 msgstr "Override-Einträge"
 
-#: web/static/js/modules/history.js:875 web/static/js/modules/history.js:880
+#: web/static/js/modules/history.js:867
 msgid "Failed to clear history database"
 msgstr "Verlaufsdatenbank konnte nicht geleert werden"
 
-#: web/static/js/modules/history.js:877
+#: web/static/js/modules/history.js:868
 msgid "History database cleared"
 msgstr "Verlaufsdatenbank geleert"
 
-#: web/static/js/modules/history.js:889 web/static/js/modules/history.js:896
+#: web/static/js/modules/history.js:877
 msgid "Vacuum failed"
 msgstr "Vacuum fehlgeschlagen"
 
-#: web/static/js/modules/history.js:893
+#: web/static/js/modules/history.js:879
 msgid "Vacuum complete:"
 msgstr "Vacuum abgeschlossen:"
 
-#: web/static/js/modules/history.js:893
+#: web/static/js/modules/history.js:879
 msgid "rows pruned"
 msgstr "Zeilen entfernt"
 
-#: web/static/js/modules/history.js:937 web/static/js/modules/settings.js:830
+#: web/static/js/modules/history.js:923 web/static/js/modules/settings.js:795
 #: web/templates/partials/_panel_history.html:56
 msgid "Tracks"
 msgstr "Tracks"
 
-#: web/static/js/modules/history.js:937
+#: web/static/js/modules/history.js:923
 #: web/templates/partials/_panel_history.html:57
 msgid "Syncs"
 msgstr "Synchronisierungen"
 
-#: web/static/js/modules/history.js:937
+#: web/static/js/modules/history.js:923
 #: web/templates/partials/_modals.html:1258
 #: web/templates/partials/_panel_history.html:46
 #: web/templates/partials/_panel_history.html:58
 msgid "Actions"
 msgstr "Aktionen"
 
-#: web/static/js/modules/history.js:965 web/static/js/modules/settings.js:858
+#: web/static/js/modules/history.js:947 web/static/js/modules/settings.js:819
 msgid "Imported:"
 msgstr "Importiert:"
 
-#: web/static/js/modules/history.js:965
+#: web/static/js/modules/history.js:947
 msgid "actions"
 msgstr "Aktionen"
 
-#: web/static/js/modules/history.js:983
+#: web/static/js/modules/history.js:965
 msgid "Added override"
 msgstr "Override hinzugefügt"
 
-#: web/static/js/modules/history.js:984
+#: web/static/js/modules/history.js:966
 msgid "Removed override"
 msgstr "Override entfernt"
 
-#: web/static/js/modules/history.js:985 web/static/js/modules/modals.js:307
-#: web/static/js/modules/modals.js:699 web/static/js/modules/modals.js:818
+#: web/static/js/modules/history.js:967 web/static/js/modules/modals.js:309
+#: web/static/js/modules/modals.js:693 web/static/js/modules/modals.js:810
 #: web/templates/partials/_custompl_tracks.html:21
 #: web/templates/partials/_panel_cache.html:22
 #: web/templates/partials/_panel_cache.html:51
@@ -1437,106 +1429,106 @@ msgstr "Override entfernt"
 msgid "Blacklisted"
 msgstr "Auf Sperrliste"
 
-#: web/static/js/modules/history.js:986
+#: web/static/js/modules/history.js:968
 msgid "Unblacklisted"
 msgstr "Von Sperrliste entfernt"
 
-#: web/static/js/modules/history.js:987
+#: web/static/js/modules/history.js:969
 msgid "Cleared cache entry"
 msgstr "Cache-Eintrag geleert"
 
-#: web/static/js/modules/history.js:988
+#: web/static/js/modules/history.js:970
 msgid "Added tag override"
 msgstr "Tag-Override hinzugefügt"
 
-#: web/static/js/modules/history.js:989
+#: web/static/js/modules/history.js:971
 msgid "Removed tag override"
 msgstr "Tag-Override entfernt"
 
-#: web/static/js/modules/history.js:990
+#: web/static/js/modules/history.js:972
 msgid "Cleared tag cache"
 msgstr "Tag-Cache geleert"
 
-#: web/static/js/modules/history.js:991
+#: web/static/js/modules/history.js:973
 msgid "Backfill from cache"
 msgstr "Nachbefüllung aus Cache"
 
-#: web/static/js/modules/history.js:992
+#: web/static/js/modules/history.js:974
 msgid "Backfill from overrides"
 msgstr "Nachbefüllung aus Overrides"
 
-#: web/static/js/modules/history.js:993
+#: web/static/js/modules/history.js:975
 msgid "Sync started"
 msgstr "Synchronisierung gestartet"
 
-#: web/static/js/modules/history.js:994
+#: web/static/js/modules/history.js:976
 msgid "Sync completed"
 msgstr "Synchronisierung abgeschlossen"
 
-#: web/static/js/modules/history.js:995
+#: web/static/js/modules/history.js:977
 msgid "Sync failed"
 msgstr "Synchronisierung fehlgeschlagen"
 
-#: web/static/js/modules/history.js:996
+#: web/static/js/modules/history.js:978
 msgid "Custom playlist synced"
 msgstr "Benutzerdefinierte Playlist synchronisiert"
 
-#: web/static/js/modules/history.js:997
+#: web/static/js/modules/history.js:979
 msgid "Custom playlist failed"
 msgstr "Benutzerdefinierte Playlist fehlgeschlagen"
 
-#: web/static/js/modules/history.js:998
+#: web/static/js/modules/history.js:980
 msgid "YouTube substitution"
 msgstr "YouTube-Ersetzung"
 
-#: web/static/js/modules/history.js:999
+#: web/static/js/modules/history.js:981
 msgid "Playlist ID healed"
 msgstr "Playlist-ID repariert"
 
-#: web/static/js/modules/modals.js:37
+#: web/static/js/modules/modals.js:39
 msgid "View on Last.fm"
 msgstr "Auf Last.fm ansehen"
 
-#: web/static/js/modules/modals.js:38
+#: web/static/js/modules/modals.js:40
 msgid "View on Libre.fm"
 msgstr "Auf Libre.fm ansehen"
 
-#: web/static/js/modules/modals.js:40
+#: web/static/js/modules/modals.js:42
 msgid "Find on MusicBrainz"
 msgstr "Auf MusicBrainz suchen"
 
-#: web/static/js/modules/modals.js:137
+#: web/static/js/modules/modals.js:139
 msgid "Tag override removed"
 msgstr "Tag-Override entfernt"
 
-#: web/static/js/modules/modals.js:139
+#: web/static/js/modules/modals.js:141
 msgid "Failed to remove tag override"
 msgstr "Tag-Override konnte nicht entfernt werden"
 
-#: web/static/js/modules/modals.js:164
+#: web/static/js/modules/modals.js:166
 msgid "Tag cache cleared; tags are looked up again on the next sync"
 msgstr ""
 "Tag-Cache geleert; die Tags werden bei der nächsten Synchronisierung neu "
 "nachgeschlagen"
 
-#: web/static/js/modules/modals.js:168
+#: web/static/js/modules/modals.js:170
 msgid "Failed to clear tag cache entry"
 msgstr "Tag-Cache-Eintrag konnte nicht geleert werden"
 
-#: web/static/js/modules/modals.js:207
+#: web/static/js/modules/modals.js:209
 #: web/templates/partials/_panel_playlist.html:89
 msgid "Will re-search on next sync"
 msgstr "Wird bei der nächsten Synchronisierung erneut gesucht"
 
-#: web/static/js/modules/modals.js:209
+#: web/static/js/modules/modals.js:211
 #: web/templates/partials/_panel_playlist.html:26
 #: web/templates/partials/_panel_playlist.html:90
 msgid "Pending Retry"
 msgstr "Erneuter Versuch ausstehend"
 
-#: web/static/js/modules/modals.js:220 web/static/js/modules/modals.js:371
-#: web/static/js/modules/modals.js:383 web/static/js/modules/modals.js:695
-#: web/static/js/modules/modals.js:809 web/static/js/modules/modals.js:817
+#: web/static/js/modules/modals.js:222 web/static/js/modules/modals.js:373
+#: web/static/js/modules/modals.js:385 web/static/js/modules/modals.js:689
+#: web/static/js/modules/modals.js:801 web/static/js/modules/modals.js:809
 #: web/templates/macros/_track_actions.html:30
 #: web/templates/macros/_track_actions.html:79
 #: web/templates/partials/_custompl_tracks.html:20
@@ -1547,8 +1539,8 @@ msgstr "Erneuter Versuch ausstehend"
 msgid "Override"
 msgstr "Override"
 
-#: web/static/js/modules/modals.js:222 web/static/js/modules/modals.js:256
-#: web/static/js/modules/modals.js:312 web/static/js/modules/modals.js:648
+#: web/static/js/modules/modals.js:224 web/static/js/modules/modals.js:258
+#: web/static/js/modules/modals.js:314 web/static/js/modules/modals.js:648
 #: web/templates/macros/_track_actions.html:45
 #: web/templates/partials/_custompl_tracks.html:38
 #: web/templates/partials/_modals.html:149
@@ -1557,27 +1549,27 @@ msgstr "Override"
 msgid "Blacklist"
 msgstr "Sperrliste"
 
-#: web/static/js/modules/modals.js:228
+#: web/static/js/modules/modals.js:230
 msgid "Cache cleared; the next sync tries again"
 msgstr "Cache geleert; die nächste Synchronisierung versucht es erneut"
 
-#: web/static/js/modules/modals.js:232
+#: web/static/js/modules/modals.js:234
 msgid "Failed to clear cache entry"
 msgstr "Cache-Eintrag konnte nicht geleert werden"
 
-#: web/static/js/modules/modals.js:248
+#: web/static/js/modules/modals.js:250
 msgid "Failed to unblacklist"
 msgstr "Entfernen von der Sperrliste fehlgeschlagen"
 
-#: web/static/js/modules/modals.js:281 web/static/js/modules/modals.js:461
+#: web/static/js/modules/modals.js:283 web/static/js/modules/modals.js:463
 msgid "Blacklisted via web dashboard"
 msgstr "Über Web-Dashboard gesperrt"
 
-#: web/static/js/modules/modals.js:294
+#: web/static/js/modules/modals.js:296
 msgid "Failed to blacklist"
 msgstr "Sperren fehlgeschlagen"
 
-#: web/static/js/modules/modals.js:313
+#: web/static/js/modules/modals.js:315
 #: web/templates/macros/_track_actions.html:58
 #: web/templates/partials/_custompl_tracks.html:33
 #: web/templates/partials/_panel_blacklist.html:41
@@ -1585,66 +1577,66 @@ msgstr "Sperren fehlgeschlagen"
 msgid "Restore"
 msgstr "Wiederherstellen"
 
-#: web/static/js/modules/modals.js:326
+#: web/static/js/modules/modals.js:328
 msgid "Failed to blacklist track. Please try again."
 msgstr "Track konnte nicht gesperrt werden. Bitte erneut versuchen."
 
-#: web/static/js/modules/modals.js:338
+#: web/static/js/modules/modals.js:340
 msgid "Override via web dashboard"
 msgstr "Override über Web-Dashboard"
 
-#: web/static/js/modules/modals.js:344 web/static/js/modules/modals.js:471
-#: web/static/js/modules/modals.js:539 web/static/js/modules/setup.js:130
+#: web/static/js/modules/modals.js:346 web/static/js/modules/modals.js:473
+#: web/static/js/modules/modals.js:541 web/static/js/modules/setup.js:140
 msgid "Saving..."
 msgstr "Speichert..."
 
-#: web/static/js/modules/modals.js:355
+#: web/static/js/modules/modals.js:357
 msgid "Invalid input"
 msgstr "Ungültige Eingabe"
 
-#: web/static/js/modules/modals.js:358 web/static/js/modules/modals.js:412
+#: web/static/js/modules/modals.js:360
 msgid "Failed to save override"
 msgstr "Override konnte nicht gespeichert werden"
 
-#: web/static/js/modules/modals.js:398
+#: web/static/js/modules/modals.js:400
 #: web/templates/macros/_track_actions.html:39
 #: web/templates/partials/_modals.html:371
 msgid "Remove Override"
 msgstr "Override entfernen"
 
-#: web/static/js/modules/modals.js:406
+#: web/static/js/modules/modals.js:408
 msgid "Override saved!"
 msgstr "Override gespeichert!"
 
-#: web/static/js/modules/modals.js:425
+#: web/static/js/modules/modals.js:427
 msgid "Please fill in all required fields"
 msgstr "Bitte alle Pflichtfelder ausfüllen"
 
-#: web/static/js/modules/modals.js:441 web/static/js/modules/modals.js:450
+#: web/static/js/modules/modals.js:443 web/static/js/modules/modals.js:452
 msgid "Failed to add override"
 msgstr "Override konnte nicht hinzugefügt werden"
 
-#: web/static/js/modules/modals.js:444
+#: web/static/js/modules/modals.js:446
 msgid "Override added!"
 msgstr "Override hinzugefügt!"
 
-#: web/static/js/modules/modals.js:464
+#: web/static/js/modules/modals.js:466
 msgid "Please fill in artist and title"
 msgstr "Bitte Künstler und Titel ausfüllen"
 
-#: web/static/js/modules/modals.js:482
+#: web/static/js/modules/modals.js:484
 msgid "Track blacklisted!"
 msgstr "Track gesperrt!"
 
-#: web/static/js/modules/modals.js:529
+#: web/static/js/modules/modals.js:531
 msgid "No tag changes detected"
 msgstr "Keine Tag-Änderungen erkannt"
 
-#: web/static/js/modules/modals.js:549 web/static/js/modules/modals.js:561
+#: web/static/js/modules/modals.js:551 web/static/js/modules/modals.js:563
 msgid "Failed to save tag override"
 msgstr "Tag-Override konnte nicht gespeichert werden"
 
-#: web/static/js/modules/modals.js:552
+#: web/static/js/modules/modals.js:554
 msgid "Tag override saved!"
 msgstr "Tag-Override gespeichert!"
 
@@ -1666,7 +1658,7 @@ msgstr "Tag-Overrides"
 msgid "Importing..."
 msgstr "Importiert..."
 
-#: web/static/js/modules/modals.js:670
+#: web/static/js/modules/modals.js:664
 #, python-format
 msgid ""
 "Imported %(overrides)s overrides, %(blacklist)s blacklist, and "
@@ -1675,55 +1667,47 @@ msgstr ""
 "%(overrides)s Overrides, %(blacklist)s Sperrliste und %(tag_overrides)s "
 "Tag-Override-Einträge importiert"
 
-#: web/static/js/modules/modals.js:694
+#: web/static/js/modules/modals.js:688
 #: web/templates/partials/_panel_playlist.html:99
 msgid "Search"
 msgstr "Suche"
 
-#: web/static/js/modules/modals.js:696
+#: web/static/js/modules/modals.js:690
 msgid "Cache Backfill"
 msgstr "Nachbefüllung aus Cache"
 
-#: web/static/js/modules/modals.js:700
+#: web/static/js/modules/modals.js:694
 msgid "Override Backfill"
 msgstr "Nachbefüllung aus Overrides"
 
-#: web/static/js/modules/modals.js:778
-msgid "Failed to load details"
-msgstr "Details konnten nicht geladen werden"
-
-#: web/static/js/modules/modals.js:797
+#: web/static/js/modules/modals.js:789
 #: web/static/js/modules/playlistGraph.js:90
 msgid "Plays"
 msgstr "Wiedergaben"
 
-#: web/static/js/modules/modals.js:819
+#: web/static/js/modules/modals.js:811
 #: web/templates/partials/_panel_notfound.html:33
 msgid "Cached:"
 msgstr "Im Cache:"
 
-#: web/static/js/modules/modals.js:830
+#: web/static/js/modules/modals.js:822
 #: web/templates/partials/_panel_custompl.html:43
 msgid "Open in YouTube Music"
 msgstr "In YouTube Music öffnen"
 
-#: web/static/js/modules/modals.js:841
+#: web/static/js/modules/modals.js:833
 msgid "Error loading details"
 msgstr "Fehler beim Laden der Details"
 
-#: web/static/js/modules/modals.js:900
+#: web/static/js/modules/modals.js:892
 msgid "Loading sync details..."
 msgstr "Sync-Details werden geladen..."
 
-#: web/static/js/modules/modals.js:908
-msgid "Failed to load sync details"
-msgstr "Sync-Details konnten nicht geladen werden"
-
-#: web/static/js/modules/modals.js:938
+#: web/static/js/modules/modals.js:928
 msgid "Sync details"
 msgstr "Sync-Details"
 
-#: web/static/js/modules/modals.js:939
+#: web/static/js/modules/modals.js:929
 msgid "Error loading sync details"
 msgstr "Fehler beim Laden der Sync-Details"
 
@@ -1806,66 +1790,66 @@ msgstr "%(n)s Playlists gefunden"
 msgid "Nothing selected"
 msgstr "Nichts ausgewählt"
 
-#: web/static/js/modules/playlists.js:131
+#: web/static/js/modules/playlists.js:127
 #, python-format
 msgid "Tracked %(n)s playlists"
 msgstr "%(n)s Playlists werden verfolgt"
 
-#: web/static/js/modules/playlists.js:138
+#: web/static/js/modules/playlists.js:134
 #, python-format
 msgid "Delete '%(name)s' from YouTube Music? This cannot be undone."
 msgstr ""
 "„%(name)s“ aus YouTube Music löschen? Das kann nicht rückgängig gemacht "
 "werden."
 
-#: web/static/js/modules/playlists.js:148
+#: web/static/js/modules/playlists.js:140
 msgid "Deleted"
 msgstr "Gelöscht"
 
-#: web/static/js/modules/playlists.js:155
+#: web/static/js/modules/playlists.js:147
 msgid "Delete old weekly playlists from YouTube Music?"
 msgstr "Alte Wochen-Playlists aus YouTube Music löschen?"
 
-#: web/static/js/modules/playlists.js:158
+#: web/static/js/modules/playlists.js:150
 #, python-format
 msgid "Pruned %(n)s playlists"
 msgstr "%(n)s Playlists entfernt"
 
-#: web/static/js/modules/scrobbler.js:25 web/static/js/modules/scrobbler.js:238
+#: web/static/js/modules/scrobbler.js:36 web/static/js/modules/scrobbler.js:249
 #: web/templates/partials/_panel_scrobbler.html:52
 msgid "Scrobbled"
 msgstr "Gescrobbelt"
 
-#: web/static/js/modules/scrobbler.js:26 web/static/js/modules/scrobbler.js:238
+#: web/static/js/modules/scrobbler.js:37 web/static/js/modules/scrobbler.js:249
 msgid "Would scrobble"
 msgstr "Würde scrobbeln"
 
-#: web/static/js/modules/scrobbler.js:27
+#: web/static/js/modules/scrobbler.js:38
 #: web/templates/partials/_panel_scrobbler.html:53
 msgid "Skipped"
 msgstr "Übersprungen"
 
-#: web/static/js/modules/scrobbler.js:28
+#: web/static/js/modules/scrobbler.js:39
 #: web/templates/partials/_panel_scrobbler.html:41
 #: web/templates/partials/_panel_scrobbler.html:54
 msgid "Waiting"
 msgstr "Wartet"
 
-#: web/static/js/modules/scrobbler.js:29
+#: web/static/js/modules/scrobbler.js:40
 msgid "Sending"
 msgstr "Wird gesendet"
 
-#: web/static/js/modules/scrobbler.js:30 web/static/js/modules/sync.js:128
+#: web/static/js/modules/scrobbler.js:41 web/static/js/modules/sync.js:128
 #: web/templates/partials/_panel_history.html:86
 #: web/templates/partials/_panel_scrobbler.html:55
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
-#: web/static/js/modules/scrobbler.js:37
+#: web/static/js/modules/scrobbler.js:48
 msgid "30 seconds or shorter, which does not count as a scrobble"
 msgstr "30 Sekunden oder kürzer, das zählt nicht als Scrobble"
 
-#: web/static/js/modules/scrobbler.js:38
+#: web/static/js/modules/scrobbler.js:49
 msgid ""
 "The history gives no track length, so the scrobble threshold cannot be "
 "checked"
@@ -1873,19 +1857,19 @@ msgstr ""
 "Der Verlauf nennt keine Tracklänge, daher lässt sich die Scrobble-"
 "Schwelle nicht prüfen"
 
-#: web/static/js/modules/scrobbler.js:39
+#: web/static/js/modules/scrobbler.js:50
 msgid "Older than the source accepts (14 days)"
 msgstr "Älter, als die Quelle annimmt (14 Tage)"
 
-#: web/static/js/modules/scrobbler.js:40
+#: web/static/js/modules/scrobbler.js:51
 msgid "Not music (podcast episode)"
 msgstr "Keine Musik (Podcast-Folge)"
 
-#: web/static/js/modules/scrobbler.js:41
+#: web/static/js/modules/scrobbler.js:52
 msgid "No artist or title in the history"
 msgstr "Kein Künstler oder Titel im Verlauf"
 
-#: web/static/js/modules/scrobbler.js:42
+#: web/static/js/modules/scrobbler.js:53
 msgid ""
 "Not a song with a known artist: a user upload whose title does not name "
 "one"
@@ -1893,25 +1877,25 @@ msgstr ""
 "Kein Song mit bekanntem Künstler: ein Nutzer-Upload, dessen Titel keinen "
 "nennt"
 
-#: web/static/js/modules/scrobbler.js:43
+#: web/static/js/modules/scrobbler.js:54
 msgid "Found among the listens after a request that got no answer"
 msgstr "Nach einer unbeantworteten Anfrage unter den Wiedergaben gefunden"
 
-#: web/static/js/modules/scrobbler.js:44
+#: web/static/js/modules/scrobbler.js:55
 msgid "Too many scrobbles around its uncertain time to check for duplicates"
 msgstr "Zu viele Scrobbles um seine ungenaue Zeit, um Duplikate zu prüfen"
 
-#: web/static/js/modules/scrobbler.js:50
+#: web/static/js/modules/scrobbler.js:61
 #, python-format
 msgid "Already shown as now playing: %(track)s"
 msgstr "Wird schon als „läuft gerade“ angezeigt: %(track)s"
 
-#: web/static/js/modules/scrobbler.js:51
+#: web/static/js/modules/scrobbler.js:62
 #, python-format
 msgid "Already scrobbled: %(track)s, %(minutes)s min apart"
 msgstr "Schon gescrobbelt: %(track)s, %(minutes)s Min. auseinander"
 
-#: web/static/js/modules/scrobbler.js:54
+#: web/static/js/modules/scrobbler.js:65
 #, python-format
 msgid ""
 "Left to the real-time scrobbler: it was active around this play (%(from)s"
@@ -1920,12 +1904,12 @@ msgstr ""
 "Dem Echtzeit-Scrobbler überlassen: er war um diese Wiedergabe herum aktiv"
 " (%(from)s bis %(to)s)"
 
-#: web/static/js/modules/scrobbler.js:60
+#: web/static/js/modules/scrobbler.js:71
 #, python-format
 msgid "Ignored by the server: %(message)s (code %(code)s)"
 msgstr "Vom Server ignoriert: %(message)s (Code %(code)s)"
 
-#: web/static/js/modules/scrobbler.js:64
+#: web/static/js/modules/scrobbler.js:75
 msgid ""
 "Not counted: the end-unknown model skips plays whose end the history does"
 " not show"
@@ -1933,20 +1917,20 @@ msgstr ""
 "Nicht gezählt: das Modell für unbekanntes Ende überspringt Wiedergaben, "
 "deren Ende der Verlauf nicht zeigt"
 
-#: web/static/js/modules/scrobbler.js:65
+#: web/static/js/modules/scrobbler.js:76
 msgid "Not counted: the timing model skips plays whose timing is unknown"
 msgstr ""
 "Nicht gezählt: das Zeitmodell überspringt Wiedergaben mit unbekanntem "
 "Zeitpunkt"
 
-#: web/static/js/modules/scrobbler.js:67
+#: web/static/js/modules/scrobbler.js:78
 #, python-format
 msgid "Listened at most %(hi)s, less than the %(needed)s a scrobble needs"
 msgstr ""
 "Höchstens %(hi)s gehört, weniger als die %(needed)s, die ein Scrobble "
 "braucht"
 
-#: web/static/js/modules/scrobbler.js:68
+#: web/static/js/modules/scrobbler.js:79
 #, python-format
 msgid ""
 "The bounds leave it open; the tie-break says it stayed under the "
@@ -1955,12 +1939,12 @@ msgstr ""
 "Die Grenzen lassen es offen; der Tie-Break sagt, es blieb unter den "
 "%(needed)s, die ein Scrobble braucht"
 
-#: web/static/js/modules/scrobbler.js:70
+#: web/static/js/modules/scrobbler.js:81
 #, python-format
 msgid "The source refused it: %(error)s"
 msgstr "Die Quelle hat es abgelehnt: %(error)s"
 
-#: web/static/js/modules/scrobbler.js:73
+#: web/static/js/modules/scrobbler.js:84
 msgid ""
 "Still the newest play: decided once it has been on top long enough, or "
 "when the next play appears"
@@ -1968,7 +1952,7 @@ msgstr ""
 "Noch die neueste Wiedergabe: wird entschieden, sobald sie lange genug "
 "oben stand oder die nächste erscheint"
 
-#: web/static/js/modules/scrobbler.js:75
+#: web/static/js/modules/scrobbler.js:86
 msgid ""
 "Decided a minute after the next play appeared, so real-time scrobblers "
 "can act first"
@@ -1976,21 +1960,21 @@ msgstr ""
 "Eine Minute nach dem Erscheinen der nächsten Wiedergabe entschieden, "
 "damit Echtzeit-Scrobbler zuerst handeln können"
 
-#: web/static/js/modules/scrobbler.js:76
+#: web/static/js/modules/scrobbler.js:87
 msgid "Sent, waiting to confirm the source received it"
 msgstr "Gesendet, warte auf die Bestätigung, dass die Quelle es erhalten hat"
 
-#: web/static/js/modules/scrobbler.js:86
+#: web/static/js/modules/scrobbler.js:97
 #, python-format
 msgid "Waiting for %(source)s to catch up"
 msgstr "Wartet, bis %(source)s aufgeholt hat"
 
-#: web/static/js/modules/scrobbler.js:87
+#: web/static/js/modules/scrobbler.js:98
 #, python-format
 msgid "Waiting for %(source)s to catch up (about %(minutes)s min behind)"
 msgstr "Wartet, bis %(source)s aufgeholt hat (etwa %(minutes)s Min. im Rückstand)"
 
-#: web/static/js/modules/scrobbler.js:94
+#: web/static/js/modules/scrobbler.js:105
 #, python-format
 msgid ""
 "Decided after the longest wait (%(minutes)s min), although %(source)s had"
@@ -1999,14 +1983,14 @@ msgstr ""
 "Nach der längsten Wartezeit (%(minutes)s Min.) entschieden, obwohl "
 "%(source)s noch nicht aufgeholt hatte"
 
-#: web/static/js/modules/scrobbler.js:95
+#: web/static/js/modules/scrobbler.js:106
 #, python-format
 msgid "Decided after waiting %(minutes)s min for %(source)s to catch up"
 msgstr ""
 "Entschieden, nachdem %(minutes)s Min. darauf gewartet wurde, dass "
 "%(source)s aufholt"
 
-#: web/static/js/modules/scrobbler.js:101
+#: web/static/js/modules/scrobbler.js:112
 #, python-format
 msgid ""
 "Was skipped as too old for the previous source; %(source)s takes plays of"
@@ -2015,7 +1999,7 @@ msgstr ""
 "Wurde als zu alt für die vorherige Quelle übersprungen; %(source)s nimmt "
 "Wiedergaben jeden Alters an, daher wartet sie wieder wie jede andere"
 
-#: web/static/js/modules/scrobbler.js:105
+#: web/static/js/modules/scrobbler.js:116
 #, python-format
 msgid ""
 "Was skipped as too old for the previous source, then decided again on "
@@ -2024,7 +2008,7 @@ msgstr ""
 "Wurde als zu alt für die vorherige Quelle übersprungen und am %(date)s "
 "neu entschieden, weil die neue Quelle Wiedergaben jeden Alters annimmt"
 
-#: web/static/js/modules/scrobbler.js:112
+#: web/static/js/modules/scrobbler.js:123
 msgid ""
 "From the dry run: you chose to send it; the next poll checks it for "
 "duplicates, then sends it"
@@ -2032,31 +2016,31 @@ msgstr ""
 "Aus dem Probelauf: du wolltest sie senden; die nächste Abfrage prüft sie "
 "auf Duplikate und sendet sie dann"
 
-#: web/static/js/modules/scrobbler.js:114
+#: web/static/js/modules/scrobbler.js:125
 msgid "From the dry run: you chose to send it when the dry run ended"
 msgstr "Aus dem Probelauf: du wolltest sie beim Ende des Probelaufs senden"
 
-#: web/static/js/modules/scrobbler.js:115
+#: web/static/js/modules/scrobbler.js:126
 msgid "From the dry run: you chose not to send it when the dry run ended"
 msgstr "Aus dem Probelauf: du wolltest sie beim Ende des Probelaufs nicht senden"
 
-#: web/static/js/modules/scrobbler.js:116
+#: web/static/js/modules/scrobbler.js:127
 msgid "From the dry run: too old for the source when the dry run ended, not sent"
 msgstr ""
 "Aus dem Probelauf: beim Ende des Probelaufs zu alt für die Quelle, nicht "
 "gesendet"
 
-#: web/static/js/modules/scrobbler.js:124
+#: web/static/js/modules/scrobbler.js:135
 #, python-format
 msgid "Near miss, another version: %(track)s"
 msgstr "Knapp daneben, andere Version: %(track)s"
 
-#: web/static/js/modules/scrobbler.js:125
+#: web/static/js/modules/scrobbler.js:136
 #, python-format
 msgid "Near miss, other artist: %(track)s"
 msgstr "Knapp daneben, anderer Künstler: %(track)s"
 
-#: web/static/js/modules/scrobbler.js:135
+#: web/static/js/modules/scrobbler.js:146
 msgid ""
 "End unknown: listening stopped or paused at a time the polls do not show,"
 " so the end-unknown model decided"
@@ -2065,7 +2049,7 @@ msgstr ""
 "Abfragen nicht zeigen, daher hat das Modell für unbekanntes Ende "
 "entschieden"
 
-#: web/static/js/modules/scrobbler.js:138
+#: web/static/js/modules/scrobbler.js:149
 msgid ""
 "Timing unknown: found in a burst of new plays (offline plays sync late) "
 "or after a long gap between polls, so the timing model decided"
@@ -2074,7 +2058,7 @@ msgstr ""
 " gehörte Wiedergaben synchronisieren spät) oder nach einer langen Pause "
 "zwischen Abfragen, daher hat das Zeitmodell entschieden"
 
-#: web/static/js/modules/scrobbler.js:146
+#: web/static/js/modules/scrobbler.js:157
 #, python-format
 msgid ""
 "Listened between %(lo)s and %(hi)s of %(length)s; a scrobble needs "
@@ -2083,43 +2067,43 @@ msgstr ""
 "Zwischen %(lo)s und %(hi)s von %(length)s gehört; ein Scrobble braucht "
 "%(needed)s"
 
-#: web/static/js/modules/scrobbler.js:157
+#: web/static/js/modules/scrobbler.js:168
 #, python-format
 msgid "Tie-break: %(chance)s percent chance it reached the threshold"
 msgstr ""
 "Tie-Break: %(chance)s Prozent Wahrscheinlichkeit, dass die Schwelle "
 "erreicht wurde"
 
-#: web/static/js/modules/scrobbler.js:161
+#: web/static/js/modules/scrobbler.js:172
 msgid "certain"
 msgstr "sicher"
 
-#: web/static/js/modules/scrobbler.js:162
+#: web/static/js/modules/scrobbler.js:173
 msgid "estimated"
 msgstr "geschätzt"
 
-#: web/static/js/modules/scrobbler.js:168
+#: web/static/js/modules/scrobbler.js:179
 #, python-format
 msgid "±%(n)s s"
 msgstr "±%(n)s s"
 
-#: web/static/js/modules/scrobbler.js:169
+#: web/static/js/modules/scrobbler.js:180
 #, python-format
 msgid "±%(n)s min"
 msgstr "±%(n)s Min."
 
-#: web/static/js/modules/scrobbler.js:170
+#: web/static/js/modules/scrobbler.js:181
 #, python-format
 msgid "±%(n)s h"
 msgstr "±%(n)s Std."
 
-#: web/static/js/modules/scrobbler.js:190
+#: web/static/js/modules/scrobbler.js:201
 msgid "The history scrobbler is disabled. Enable it in Settings, Automation."
 msgstr ""
 "Der Verlaufs-Scrobbler ist deaktiviert. Aktiviere ihn unter "
 "Einstellungen, Automatisierung."
 
-#: web/static/js/modules/scrobbler.js:195
+#: web/static/js/modules/scrobbler.js:206
 #, python-format
 msgid ""
 "Live mode needs your %(source)s user token: connect it in Settings, "
@@ -2128,7 +2112,7 @@ msgstr ""
 "Der Live-Modus braucht deinen %(source)s-Benutzer-Token: verbinde ihn "
 "unter Einstellungen, Allgemein, Zugangsdaten."
 
-#: web/static/js/modules/scrobbler.js:196
+#: web/static/js/modules/scrobbler.js:207
 #, python-format
 msgid ""
 "Live mode needs scrobbling access: connect %(source)s in Settings, "
@@ -2137,7 +2121,7 @@ msgstr ""
 "Der Live-Modus braucht Scrobble-Zugriff: verbinde %(source)s unter "
 "Einstellungen, Automatisierung."
 
-#: web/static/js/modules/scrobbler.js:201
+#: web/static/js/modules/scrobbler.js:212
 #, python-format
 msgid ""
 "The %(source)s credentials belong to %(session)s, not %(user)s. Connect "
@@ -2146,7 +2130,7 @@ msgstr ""
 "Die %(source)s-Zugangsdaten gehören zu %(session)s, nicht zu %(user)s. "
 "Verbinde das richtige Konto."
 
-#: web/static/js/modules/scrobbler.js:209
+#: web/static/js/modules/scrobbler.js:220
 msgid ""
 "YouTube Music session expired: reconnect it from the banner at the top, "
 "or in Settings, General."
@@ -2154,70 +2138,70 @@ msgstr ""
 "YouTube-Music-Sitzung abgelaufen: verbinde sie über das Banner oben oder "
 "unter Einstellungen, Allgemein neu."
 
-#: web/static/js/modules/scrobbler.js:220
+#: web/static/js/modules/scrobbler.js:231
 #, python-format
 msgid "Every %(minutes)s min while the history changes"
 msgstr "Alle %(minutes)s Min., solange sich der Verlauf ändert"
 
-#: web/static/js/modules/scrobbler.js:221
+#: web/static/js/modules/scrobbler.js:232
 #, python-format
 msgid "Every %(minutes)s min, the history is quiet"
 msgstr "Alle %(minutes)s Min., der Verlauf ist ruhig"
 
-#: web/static/js/modules/scrobbler.js:222
+#: web/static/js/modules/scrobbler.js:233
 #, python-format
 msgid "Every %(minutes)s min after failed reads"
 msgstr "Alle %(minutes)s Min. nach fehlgeschlagenen Lesevorgängen"
 
-#: web/static/js/modules/scrobbler.js:229
+#: web/static/js/modules/scrobbler.js:240
 #: web/templates/partials/_modals.html:521
 #: web/templates/partials/_panel_settings.html:370
 msgid "Dry run"
 msgstr "Probelauf"
 
-#: web/static/js/modules/scrobbler.js:229
+#: web/static/js/modules/scrobbler.js:240
 msgid "Live"
 msgstr "Live"
 
-#: web/static/js/modules/scrobbler.js:237
+#: web/static/js/modules/scrobbler.js:248
 msgid "Would scrobble (24h)"
 msgstr "Würde scrobbeln (24 Std.)"
 
-#: web/static/js/modules/scrobbler.js:237
+#: web/static/js/modules/scrobbler.js:248
 #: web/templates/partials/_panel_scrobbler.html:33
 msgid "Scrobbled (24h)"
 msgstr "Gescrobbelt (24 Std.)"
 
-#: web/static/js/modules/scrobbler.js:254
+#: web/static/js/modules/scrobbler.js:265
 msgid "played again"
 msgstr "erneut gespielt"
 
-#: web/static/js/modules/scrobbler.js:257
+#: web/static/js/modules/scrobbler.js:268
 #, python-format
 msgid "The server corrected it to %(track)s"
 msgstr "Der Server hat es zu %(track)s korrigiert"
 
-#: web/static/js/modules/scrobbler.js:285
+#: web/static/js/modules/scrobbler.js:296
 msgid "No play recorded as would scrobble yet."
 msgstr "Noch keine Wiedergabe als „würde scrobbeln“ erfasst."
 
-#: web/static/js/modules/scrobbler.js:285
+#: web/static/js/modules/scrobbler.js:296
 msgid "No play scrobbled yet."
 msgstr "Noch keine Wiedergabe gescrobbelt."
 
-#: web/static/js/modules/scrobbler.js:286
+#: web/static/js/modules/scrobbler.js:297
 msgid "No skipped plays."
 msgstr "Keine übersprungenen Wiedergaben."
 
-#: web/static/js/modules/scrobbler.js:287
+#: web/static/js/modules/scrobbler.js:298
 msgid "No plays waiting for a decision."
 msgstr "Keine Wiedergaben warten auf eine Entscheidung."
 
-#: web/static/js/modules/scrobbler.js:288
+#: web/static/js/modules/scrobbler.js:299
 msgid "No failed plays."
 msgstr "Keine fehlgeschlagenen Wiedergaben."
 
-#: web/static/js/modules/scrobbler.js:289
+#: web/static/js/modules/scrobbler.js:300
 msgid ""
 "No plays recorded yet. The first two polls only save a snapshot of the "
 "history; a new play shows up once the next poll confirms it."
@@ -2226,20 +2210,20 @@ msgstr ""
 "eine Momentaufnahme des Verlaufs; eine neue Wiedergabe erscheint, sobald "
 "die nächste Abfrage sie bestätigt."
 
-#: web/static/js/modules/scrobbler.js:310
+#: web/static/js/modules/scrobbler.js:321
 msgid "Failed to load the scrobbler decisions"
 msgstr "Die Entscheidungen des Scrobblers konnten nicht geladen werden"
 
-#: web/static/js/modules/scrobbler.js:329
+#: web/static/js/modules/scrobbler.js:340
 #, python-format
 msgid "Poll done: %(count)s new play(s)"
 msgstr "Abfrage fertig: %(count)s neue Wiedergabe(n)"
 
-#: web/static/js/modules/scrobbler.js:331
+#: web/static/js/modules/scrobbler.js:342
 msgid "Poll failed"
 msgstr "Abfrage fehlgeschlagen"
 
-#: web/static/js/modules/scrobbler.js:345
+#: web/static/js/modules/scrobbler.js:356
 #, python-format
 msgid ""
 "The dry run recorded %(count)s play(s) as would scrobble that the source "
@@ -2248,12 +2232,12 @@ msgstr ""
 "Der Probelauf hat %(count)s Wiedergabe(n) als „würde scrobbeln“ erfasst, "
 "die die Quelle noch annimmt."
 
-#: web/static/js/modules/scrobbler.js:346
+#: web/static/js/modules/scrobbler.js:357
 #, python-format
 msgid "%(count)s older one(s) would be refused and stay unsent."
 msgstr "%(count)s ältere würde(n) abgelehnt und bleiben ungesendet."
 
-#: web/static/js/modules/scrobbler.js:347
+#: web/static/js/modules/scrobbler.js:358
 msgid ""
 "Each one is checked against your recent scrobbles again before it is "
 "sent, like any other play."
@@ -2261,19 +2245,19 @@ msgstr ""
 "Jede wird vor dem Senden noch einmal mit deinen letzten Scrobbles "
 "abgeglichen, wie jede andere Wiedergabe."
 
-#: web/static/js/modules/scrobbler.js:349
+#: web/static/js/modules/scrobbler.js:360
 msgid "Also send the plays from the dry run?"
 msgstr "Die Wiedergaben aus dem Probelauf auch senden?"
 
-#: web/static/js/modules/scrobbler.js:351
+#: web/static/js/modules/scrobbler.js:362
 msgid "Send them"
 msgstr "Senden"
 
-#: web/static/js/modules/scrobbler.js:352
+#: web/static/js/modules/scrobbler.js:363
 msgid "Don't send"
 msgstr "Nicht senden"
 
-#: web/static/js/modules/scrobbler.js:362
+#: web/static/js/modules/scrobbler.js:369
 #, python-format
 msgid ""
 "%(count)s play(s) from the dry run will be checked and sent with the next"
@@ -2282,11 +2266,11 @@ msgstr ""
 "%(count)s Wiedergabe(n) aus dem Probelauf werden bei der nächsten Abfrage"
 " geprüft und gesendet."
 
-#: web/static/js/modules/scrobbler.js:363
+#: web/static/js/modules/scrobbler.js:370
 msgid "The plays from the dry run stay unsent."
 msgstr "Die Wiedergaben aus dem Probelauf bleiben ungesendet."
 
-#: web/static/js/modules/scrobbler.js:371
+#: web/static/js/modules/scrobbler.js:378
 msgid ""
 "This forgets the history snapshot and every recorded decision, including "
 "the ledger of plays already scrobbled."
@@ -2294,7 +2278,7 @@ msgstr ""
 "Das verwirft die Momentaufnahme des Verlaufs und jede erfasste "
 "Entscheidung, auch das Verzeichnis bereits gescrobbelter Wiedergaben."
 
-#: web/static/js/modules/scrobbler.js:372
+#: web/static/js/modules/scrobbler.js:379
 msgid ""
 "The next poll takes a new snapshot and detects nothing. Scrobbles already"
 " sent are not touched."
@@ -2302,93 +2286,93 @@ msgstr ""
 "Die nächste Abfrage nimmt eine neue Momentaufnahme und erkennt nichts. "
 "Bereits gesendete Scrobbles bleiben unberührt."
 
-#: web/static/js/modules/scrobbler.js:374
+#: web/static/js/modules/scrobbler.js:381
 msgid "Start over?"
 msgstr "Neu anfangen?"
 
-#: web/static/js/modules/scrobbler.js:376
+#: web/static/js/modules/scrobbler.js:383
 #: web/templates/partials/_panel_scrobbler.html:59
 msgid "Start over"
 msgstr "Neu anfangen"
 
-#: web/static/js/modules/scrobbler.js:382
+#: web/static/js/modules/scrobbler.js:389
 #, python-format
 msgid "Could not reset the scrobbler: %(error)s"
 msgstr "Der Scrobbler konnte nicht zurückgesetzt werden: %(error)s"
 
-#: web/static/js/modules/scrobbler.js:385
+#: web/static/js/modules/scrobbler.js:392
 msgid "Scrobbler reset. The next poll takes a new snapshot."
 msgstr ""
 "Scrobbler zurückgesetzt. Die nächste Abfrage nimmt eine neue "
 "Momentaufnahme."
 
-#: web/static/js/modules/scrobbler.js:406
+#: web/static/js/modules/scrobbler.js:413
 #, python-format
 msgid "Connected as %(user)s, which is not the username in Settings"
 msgstr ""
 "Verbunden als %(user)s, das ist nicht der Benutzername in den "
 "Einstellungen"
 
-#: web/static/js/modules/scrobbler.js:408
+#: web/static/js/modules/scrobbler.js:415
 #, python-format
 msgid "Connected as %(user)s"
 msgstr "Verbunden als %(user)s"
 
-#: web/static/js/modules/scrobbler.js:410
+#: web/static/js/modules/scrobbler.js:417
 msgid "Not connected: paste your user token"
 msgstr "Nicht verbunden: füge deinen Benutzer-Token ein"
 
-#: web/static/js/modules/scrobbler.js:412
+#: web/static/js/modules/scrobbler.js:419
 msgid "Not connected"
 msgstr "Nicht verbunden"
 
-#: web/static/js/modules/scrobbler.js:412
+#: web/static/js/modules/scrobbler.js:419
 msgid "Not connected: the API secret is missing"
 msgstr "Nicht verbunden: das API-Secret fehlt"
 
-#: web/static/js/modules/scrobbler.js:475
+#: web/static/js/modules/scrobbler.js:478
 #, python-format
 msgid "Open %(source)s and allow access for this app:"
 msgstr "Öffne %(source)s und erlaube den Zugriff für diese App:"
 
-#: web/static/js/modules/scrobbler.js:475
+#: web/static/js/modules/scrobbler.js:478
 #, python-format
 msgid "Approve on %(source)s"
 msgstr "Auf %(source)s freigeben"
 
-#: web/static/js/modules/scrobbler.js:476
+#: web/static/js/modules/scrobbler.js:479
 msgid "Come back here: the connection completes by itself once you approved."
 msgstr ""
 "Komm danach hierher zurück: die Verbindung schließt sich von selbst ab, "
 "sobald du freigegeben hast."
 
-#: web/static/js/modules/scrobbler.js:490
+#: web/static/js/modules/scrobbler.js:493
 msgid "No approval received. Click Connect to try again."
 msgstr "Keine Freigabe erhalten. Klicke auf Verbinden, um es erneut zu versuchen."
 
-#: web/static/js/modules/scrobbler.js:509
-#: web/static/js/modules/scrobbler.js:543
+#: web/static/js/modules/scrobbler.js:504
+#: web/static/js/modules/scrobbler.js:534
 #, python-format
 msgid "Connected to %(source)s as %(user)s"
 msgstr "Mit %(source)s verbunden als %(user)s"
 
-#: web/static/js/modules/scrobbler.js:544
+#: web/static/js/modules/scrobbler.js:535
 msgid "Save the settings to use this listen source and username."
 msgstr ""
 "Speichere die Einstellungen, um diese Hörquelle und diesen Benutzernamen "
 "zu verwenden."
 
-#: web/static/js/modules/scrobbler.js:558
+#: web/static/js/modules/scrobbler.js:549
 msgid "The token is removed from .env and live scrobbling stops."
 msgstr "Der Token wird aus der .env entfernt und das Live-Scrobbeln endet."
 
-#: web/static/js/modules/scrobbler.js:559
+#: web/static/js/modules/scrobbler.js:550
 msgid "The session key is removed from .env and live scrobbling stops."
 msgstr ""
 "Der Sitzungsschlüssel wird aus der .env entfernt und das Live-Scrobbeln "
 "endet."
 
-#: web/static/js/modules/scrobbler.js:561
+#: web/static/js/modules/scrobbler.js:552
 msgid ""
 "To revoke it completely, also reset the token on "
 "listenbrainz.org/settings."
@@ -2396,7 +2380,7 @@ msgstr ""
 "Um ihn vollständig zu widerrufen, setze den Token auch auf "
 "listenbrainz.org/settings zurück."
 
-#: web/static/js/modules/scrobbler.js:562
+#: web/static/js/modules/scrobbler.js:553
 #, python-format
 msgid ""
 "To revoke the access completely, also remove the app in your account "
@@ -2405,26 +2389,26 @@ msgstr ""
 "Um den Zugriff vollständig zu widerrufen, entferne die App auch in deinen"
 " Kontoeinstellungen bei %(source)s."
 
-#: web/static/js/modules/scrobbler.js:564
+#: web/static/js/modules/scrobbler.js:555
 #, python-format
 msgid "Disconnect %(source)s?"
 msgstr "%(source)s trennen?"
 
-#: web/static/js/modules/scrobbler.js:566 web/templates/macros/_source.html:92
+#: web/static/js/modules/scrobbler.js:557 web/templates/macros/_source.html:92
 msgid "Disconnect"
 msgstr "Trennen"
 
-#: web/static/js/modules/scrobbler.js:576
+#: web/static/js/modules/scrobbler.js:563
 #, python-format
 msgid "Could not disconnect: %(error)s"
 msgstr "Trennen fehlgeschlagen: %(error)s"
 
-#: web/static/js/modules/scrobbler.js:580
+#: web/static/js/modules/scrobbler.js:567
 #, python-format
 msgid "Disconnected from %(source)s"
 msgstr "Von %(source)s getrennt"
 
-#: web/static/js/modules/settings.js:44 web/static/js/modules/settings.js:84
+#: web/static/js/modules/settings.js:84
 msgid "Failed to load settings"
 msgstr "Einstellungen konnten nicht geladen werden"
 
@@ -2432,29 +2416,29 @@ msgstr "Einstellungen konnten nicht geladen werden"
 msgid "No changes to save"
 msgstr "Keine Änderungen zum Speichern"
 
-#: web/static/js/modules/settings.js:172
+#: web/static/js/modules/settings.js:165
 msgid "Settings saved successfully!"
 msgstr "Einstellungen erfolgreich gespeichert!"
 
-#: web/static/js/modules/settings.js:224
+#: web/static/js/modules/settings.js:217
 msgid "Settings saved. Restart the server to apply changes."
 msgstr ""
 "Einstellungen gespeichert. Server neu starten, um Änderungen zu "
 "übernehmen."
 
-#: web/static/js/modules/settings.js:225 web/static/js/modules/settings.js:393
+#: web/static/js/modules/settings.js:218 web/static/js/modules/settings.js:366
 msgid "Restart Now"
 msgstr "Jetzt neu starten"
 
-#: web/static/js/modules/settings.js:248
+#: web/static/js/modules/settings.js:241
 msgid "Display settings changed. Reload the page to update."
 msgstr "Anzeigeeinstellungen geändert. Seite neu laden, um zu aktualisieren."
 
-#: web/static/js/modules/settings.js:249
+#: web/static/js/modules/settings.js:242
 msgid "Reload"
 msgstr "Neu laden"
 
-#: web/static/js/modules/settings.js:290
+#: web/static/js/modules/settings.js:281
 #, python-format
 msgid ""
 "Your configuration is missing %(count)s new setting(s) from a recent "
@@ -2463,15 +2447,15 @@ msgstr ""
 "Deiner Konfiguration fehlen %(count)s neue Einstellung(en) aus einem "
 "aktuellen Update."
 
-#: web/static/js/modules/settings.js:291
+#: web/static/js/modules/settings.js:282
 msgid "Import defaults"
 msgstr "Standards importieren"
 
-#: web/static/js/modules/settings.js:300
+#: web/static/js/modules/settings.js:291
 msgid "view on GitHub"
 msgstr "auf GitHub ansehen"
 
-#: web/static/js/modules/settings.js:311
+#: web/static/js/modules/settings.js:302
 msgid ""
 "The .env.example template is missing. Re-download it for your version to "
 "enable default imports."
@@ -2479,41 +2463,41 @@ msgstr ""
 "Die Vorlage .env.example fehlt. Lade sie für deine Version neu herunter, "
 "um Standards importieren zu können."
 
-#: web/static/js/modules/settings.js:312
+#: web/static/js/modules/settings.js:303
 msgid "Download template"
 msgstr "Vorlage herunterladen"
 
-#: web/static/js/modules/settings.js:332
+#: web/static/js/modules/settings.js:321
 #, python-format
 msgid "Imported %(count)s setting(s). Backup saved as %(backup)s."
 msgstr "%(count)s Einstellung(en) importiert. Backup gespeichert als %(backup)s."
 
-#: web/static/js/modules/settings.js:334
+#: web/static/js/modules/settings.js:323
 #, python-format
 msgid "Imported %(count)s setting(s)."
 msgstr "%(count)s Einstellung(en) importiert."
 
-#: web/static/js/modules/settings.js:349
+#: web/static/js/modules/settings.js:336
 msgid "Downloaded the latest .env.example template."
 msgstr "Die neueste Vorlage .env.example heruntergeladen."
 
-#: web/static/js/modules/settings.js:360
+#: web/static/js/modules/settings.js:347
 msgid "Enter a webhook URL first"
 msgstr "Zuerst eine Webhook-URL eingeben"
 
-#: web/static/js/modules/settings.js:371
+#: web/static/js/modules/settings.js:350
 msgid "Test webhook sent successfully!"
 msgstr "Test-Webhook erfolgreich gesendet!"
 
-#: web/static/js/modules/settings.js:373 web/static/js/modules/settings.js:376
+#: web/static/js/modules/settings.js:350
 msgid "Webhook test failed"
 msgstr "Webhook-Test fehlgeschlagen"
 
-#: web/static/js/modules/settings.js:393
+#: web/static/js/modules/settings.js:366
 msgid "Restarting..."
 msgstr "Neustart..."
 
-#: web/static/js/modules/settings.js:407
+#: web/static/js/modules/settings.js:380
 msgid ""
 "The server restarts and this page reloads by itself once it answers "
 "again, usually within seconds."
@@ -2521,7 +2505,7 @@ msgstr ""
 "Der Server startet neu, und diese Seite lädt von selbst neu, sobald er "
 "wieder antwortet, meist nach wenigen Sekunden."
 
-#: web/static/js/modules/settings.js:408
+#: web/static/js/modules/settings.js:381
 msgid ""
 "A sync is running right now. If the server restarts before it ends, the "
 "sync may not finish cleanly."
@@ -2529,7 +2513,7 @@ msgstr ""
 "Gerade läuft eine Synchronisierung. Startet der Server vor ihrem Ende "
 "neu, endet sie womöglich nicht sauber."
 
-#: web/static/js/modules/settings.js:409
+#: web/static/js/modules/settings.js:382
 msgid ""
 "A scrobbler poll is running right now. If the server restarts before it "
 "ends, the poll may not finish cleanly."
@@ -2537,166 +2521,170 @@ msgstr ""
 "Gerade läuft eine Abfrage des Scrobblers. Startet der Server vor ihrem "
 "Ende neu, endet sie womöglich nicht sauber."
 
-#: web/static/js/modules/settings.js:411
+#: web/static/js/modules/settings.js:384
 msgid "Restart the server?"
 msgstr "Server neu starten?"
 
-#: web/static/js/modules/settings.js:413
+#: web/static/js/modules/settings.js:386
 msgid "Restart"
 msgstr "Neu starten"
 
-#: web/static/js/modules/settings.js:424 web/static/js/modules/settings.js:426
+#: web/static/js/modules/settings.js:395
 msgid "Failed to restart server"
 msgstr "Server-Neustart fehlgeschlagen"
 
-#: web/static/js/modules/settings.js:430
+#: web/static/js/modules/settings.js:401
 msgid "Server restarting..."
 msgstr "Server startet neu..."
 
-#: web/static/js/modules/settings.js:452
+#: web/static/js/modules/settings.js:423
 msgid "Server may have restarted. Please refresh manually."
 msgstr ""
 "Der Server wurde möglicherweise neu gestartet. Bitte manuell "
 "aktualisieren."
 
-#: web/static/js/modules/settings.js:763 web/static/js/modules/settings.js:770
+#: web/static/js/modules/settings.js:732 web/static/js/modules/settings.js:739
 msgid "Not yet synced: run a sync to build the local history database."
 msgstr ""
 "Noch nicht synchronisiert: starte eine Synchronisierung, um die lokale "
 "Verlaufsdatenbank aufzubauen."
 
-#: web/static/js/modules/settings.js:772
+#: web/static/js/modules/settings.js:741
 msgid "unique tracks"
 msgstr "einzigartige Tracks"
 
-#: web/static/js/modules/settings.js:772 web/static/js/modules/sync.js:358
+#: web/static/js/modules/settings.js:741 web/static/js/modules/sync.js:345
 msgid "plays"
 msgstr "Wiedergaben"
 
-#: web/static/js/modules/settings.js:787 web/static/js/modules/settings.js:792
+#: web/static/js/modules/settings.js:753
 msgid "Failed to clear the local history"
 msgstr "Der lokale Verlauf konnte nicht geleert werden"
 
-#: web/static/js/modules/settings.js:789
+#: web/static/js/modules/settings.js:754
 msgid "Local history cleared"
 msgstr "Lokaler Verlauf geleert"
 
-#: web/static/js/modules/settings.js:908
+#: web/static/js/modules/settings.js:864
 msgid "APScheduler not installed"
 msgstr "APScheduler ist nicht installiert"
 
-#: web/static/js/modules/settings.js:921
+#: web/static/js/modules/settings.js:877
 msgid "Automation Active"
 msgstr "Automatisierung aktiv"
 
-#: web/static/js/modules/settings.js:921
+#: web/static/js/modules/settings.js:877
 msgid "Automation Disabled"
 msgstr "Automatisierung deaktiviert"
 
-#: web/static/js/modules/setup.js:77 web/static/js/modules/setup.js:91
-#: web/static/js/modules/setup.js:150 web/static/js/modules/utils.js:837
+#: web/static/js/modules/setup.js:87 web/static/js/modules/setup.js:101
+#: web/static/js/modules/setup.js:154 web/static/js/modules/utils.js:860
 #: web/templates/partials/_modals.html:116
 msgid "Next"
 msgstr "Weiter"
 
-#: web/static/js/modules/setup.js:77
+#: web/static/js/modules/setup.js:87
 msgid "Skip for Now"
 msgstr "Vorerst überspringen"
 
-#: web/static/js/modules/setup.js:83
+#: web/static/js/modules/setup.js:93
 msgid "Reconnect YouTube Music"
 msgstr "YouTube Music neu verbinden"
 
-#: web/static/js/modules/setup.js:83 web/templates/partials/_modals.html:83
+#: web/static/js/modules/setup.js:93 web/templates/partials/_modals.html:83
 #: web/templates/partials/_modals.html:543
 msgid "Connect YouTube Music"
 msgstr "YouTube Music verbinden"
 
-#: web/static/js/modules/setup.js:87
+#: web/static/js/modules/setup.js:97
 msgid "Finish Setup"
 msgstr "Einrichtung abschließen"
 
-#: web/static/js/modules/setup.js:120
+#: web/static/js/modules/setup.js:130
 msgid "Please enter both username and API key"
 msgstr "Bitte sowohl Benutzername als auch API-Schlüssel eingeben"
 
-#: web/static/js/modules/setup.js:120
+#: web/static/js/modules/setup.js:130
 msgid "Please enter your username"
 msgstr "Bitte gib deinen Benutzernamen ein"
 
-#: web/static/js/modules/setup.js:143
+#: web/static/js/modules/setup.js:145
+msgid "Failed to save the listen source"
+msgstr "Die Hörquelle konnte nicht gespeichert werden"
+
+#: web/static/js/modules/setup.js:147
 msgid "Listen source saved!"
 msgstr "Hörquelle gespeichert!"
 
-#: web/static/js/modules/setup.js:161
+#: web/static/js/modules/setup.js:165
 msgid "Setup complete! You can now run a sync."
 msgstr ""
 "Einrichtung abgeschlossen! Du kannst jetzt eine Synchronisierung "
 "ausführen."
 
-#: web/static/js/modules/setup.js:163
+#: web/static/js/modules/setup.js:167
 msgid "Setup saved. You can authenticate with YouTube Music later in Settings."
 msgstr ""
 "Einrichtung gespeichert. Du kannst dich später in den Einstellungen bei "
 "YouTube Music authentifizieren."
 
-#: web/static/js/modules/setup.js:205
+#: web/static/js/modules/setup.js:209
 msgid "YouTube Music is connected!"
 msgstr "YouTube Music ist verbunden!"
 
-#: web/static/js/modules/setup.js:215
+#: web/static/js/modules/setup.js:219
 msgid "Not connected yet. Click the button below to authenticate."
 msgstr ""
 "Noch nicht verbunden. Klicke auf den Button unten, um dich zu "
 "authentifizieren."
 
-#: web/static/js/modules/setup.js:235
+#: web/static/js/modules/setup.js:239
 msgid "YouTube Music session expired: reconnect."
 msgstr "YouTube-Music-Sitzung abgelaufen: neu verbinden."
 
-#: web/static/js/modules/setup.js:235
+#: web/static/js/modules/setup.js:239
 msgid "YouTube Music authentication is missing."
 msgstr "YouTube-Music-Authentifizierung fehlt."
 
-#: web/static/js/modules/setup.js:247
+#: web/static/js/modules/setup.js:251
 msgid "Set Up Auth"
 msgstr "Authentifizierung einrichten"
 
-#: web/static/js/modules/setup.js:317 web/templates/partials/_modals.html:528
+#: web/static/js/modules/setup.js:321 web/templates/partials/_modals.html:528
 #: web/templates/partials/_panel_custompl.html:107
 msgid "Sync"
 msgstr "Synchronisieren"
 
-#: web/static/js/modules/setup.js:319
+#: web/static/js/modules/setup.js:323
 msgid "Custom playlist"
 msgstr "Benutzerdefinierte Playlist"
 
-#: web/static/js/modules/setup.js:319
+#: web/static/js/modules/setup.js:323
 msgid "Custom playlist sync"
 msgstr "Synchronisierung der benutzerdefinierten Playlist"
 
-#: web/static/js/modules/setup.js:321
+#: web/static/js/modules/setup.js:325
 msgid "failed"
 msgstr "fehlgeschlagen"
 
-#: web/static/js/modules/setup.js:334
+#: web/static/js/modules/setup.js:338
 msgid "Unknown error"
 msgstr "Unbekannter Fehler"
 
-#: web/static/js/modules/setup.js:337
+#: web/static/js/modules/setup.js:341
 msgid "View Details"
 msgstr "Details anzeigen"
 
-#: web/static/js/modules/setup.js:359
+#: web/static/js/modules/setup.js:363
 msgid "Sync Failure Details"
 msgstr "Details zum fehlgeschlagenen Sync"
 
-#: web/static/js/modules/setup.js:362
+#: web/static/js/modules/setup.js:366
 #, python-format
 msgid "Custom Playlist '%(name)s' Failure Details"
 msgstr "Details zur fehlgeschlagenen benutzerdefinierten Playlist „%(name)s“"
 
-#: web/static/js/modules/setup.js:363
+#: web/static/js/modules/setup.js:367
 msgid "Custom Playlist Sync Failure Details"
 msgstr "Details zum fehlgeschlagenen Sync der benutzerdefinierten Playlists"
 
@@ -2736,100 +2724,100 @@ msgstr "Verbindung verloren"
 msgid "Reconnecting..."
 msgstr "Verbindung wird wiederhergestellt..."
 
-#: web/static/js/modules/sync.js:202 web/static/js/modules/sync.js:279
+#: web/static/js/modules/sync.js:201 web/static/js/modules/sync.js:276
 msgid "Previewing..."
 msgstr "Vorschau läuft..."
 
-#: web/static/js/modules/sync.js:202 web/static/js/modules/sync.js:231
-#: web/static/js/modules/sync.js:279
+#: web/static/js/modules/sync.js:201 web/static/js/modules/sync.js:228
+#: web/static/js/modules/sync.js:276
 msgid "Running..."
 msgstr "Läuft..."
 
-#: web/static/js/modules/sync.js:213
+#: web/static/js/modules/sync.js:212
 msgid "Could not reconnect to the sync. Reload the page to see its result."
 msgstr ""
 "Keine Verbindung zur Synchronisierung. Lade die Seite neu, um ihr "
 "Ergebnis zu sehen."
 
-#: web/static/js/modules/sync.js:298
+#: web/static/js/modules/sync.js:288
 msgid "Failed to start sync"
 msgstr "Synchronisierung konnte nicht gestartet werden"
 
-#: web/static/js/modules/sync.js:320
+#: web/static/js/modules/sync.js:307
 msgid "Failed to load sync preview"
 msgstr "Synchronisierungsvorschau konnte nicht geladen werden"
 
-#: web/static/js/modules/sync.js:324 web/static/js/modules/sync.js:460
+#: web/static/js/modules/sync.js:311 web/static/js/modules/sync.js:447
 msgid "No preview data available"
 msgstr "Keine Vorschaudaten vorhanden"
 
-#: web/static/js/modules/sync.js:381
+#: web/static/js/modules/sync.js:368
 #: web/templates/partials/_panel_custompl.html:63
 msgid "None"
 msgstr "Keine"
 
-#: web/static/js/modules/sync.js:405
+#: web/static/js/modules/sync.js:392
 msgid "Would be created"
 msgstr "Würde erstellt"
 
-#: web/static/js/modules/sync.js:414
+#: web/static/js/modules/sync.js:401
 msgid "Added"
 msgstr "Hinzugefügt"
 
-#: web/static/js/modules/sync.js:415
+#: web/static/js/modules/sync.js:402
 msgid "Removed"
 msgstr "Entfernt"
 
-#: web/static/js/modules/sync.js:416
+#: web/static/js/modules/sync.js:403
 msgid "Unchanged"
 msgstr "Unverändert"
 
-#: web/static/js/modules/sync.js:427
+#: web/static/js/modules/sync.js:414
 msgid "Reordered"
 msgstr "Umsortiert"
 
-#: web/static/js/modules/sync.js:433
+#: web/static/js/modules/sync.js:420
 msgid "not found"
 msgstr "nicht gefunden"
 
-#: web/static/js/modules/sync.js:442
+#: web/static/js/modules/sync.js:429
 msgid "Playlist is already up to date, no changes needed."
 msgstr "Die Playlist ist bereits aktuell, keine Änderungen nötig."
 
-#: web/static/js/modules/sync.js:447
+#: web/static/js/modules/sync.js:434
 msgid "Tracks to add"
 msgstr "Hinzuzufügende Tracks"
 
-#: web/static/js/modules/sync.js:448
+#: web/static/js/modules/sync.js:435
 msgid "Tracks to remove"
 msgstr "Zu entfernende Tracks"
 
-#: web/static/js/modules/sync.js:488
+#: web/static/js/modules/sync.js:475
 msgid "Stopped"
 msgstr "Gestoppt"
 
-#: web/static/js/modules/sync.js:493
+#: web/static/js/modules/sync.js:480
 msgid "Sync stopped"
 msgstr "Synchronisierung gestoppt"
 
-#: web/static/js/modules/sync.js:612
+#: web/static/js/modules/sync.js:599
 msgid "Scheduled sync completed! New data available."
 msgstr "Geplante Synchronisierung abgeschlossen! Neue Daten verfügbar."
 
-#: web/static/js/modules/sync.js:613
+#: web/static/js/modules/sync.js:600
 #: web/templates/partials/_modal_cache_admin.html:152
 msgid "Refresh"
 msgstr "Aktualisieren"
 
-#: web/static/js/modules/tagInput.js:62 web/templates/partials/_modals.html:360
+#: web/static/js/modules/tagInput.js:61 web/templates/partials/_modals.html:360
 msgid "Add a tag..."
 msgstr "Tag hinzufügen..."
 
-#: web/static/js/modules/tagInput.js:197
+#: web/static/js/modules/tagInput.js:196
 msgid "Add"
 msgstr "Hinzufügen"
 
-#: web/static/js/modules/tagInput.js:219
+#: web/static/js/modules/tagInput.js:218
 #: web/templates/partials/_panel_overrides.html:51
 msgid "Remove"
 msgstr "Entfernen"
@@ -2842,35 +2830,35 @@ msgstr "Passwort muss mindestens 8 Zeichen lang sein"
 msgid "Encrypting..."
 msgstr "Wird verschlüsselt..."
 
-#: web/static/js/modules/teleporter.js:101
+#: web/static/js/modules/teleporter.js:91
 msgid "Encrypted backup downloaded"
 msgstr "Verschlüsseltes Backup heruntergeladen"
 
-#: web/static/js/modules/teleporter.js:124
+#: web/static/js/modules/teleporter.js:114
 msgid "Please select a .bin backup file"
 msgstr "Bitte eine .bin-Backup-Datei auswählen"
 
-#: web/static/js/modules/teleporter.js:159
+#: web/static/js/modules/teleporter.js:149
 msgid "Enter the decryption password"
 msgstr "Entschlüsselungspasswort eingeben"
 
-#: web/static/js/modules/teleporter.js:176
+#: web/static/js/modules/teleporter.js:166
 msgid "Decrypting..."
 msgstr "Wird entschlüsselt..."
 
-#: web/static/js/modules/teleporter.js:188
+#: web/static/js/modules/teleporter.js:172
 msgid "Files included"
 msgstr "Enthaltene Dateien"
 
-#: web/static/js/modules/teleporter.js:190
+#: web/static/js/modules/teleporter.js:174
 msgid "Exported"
 msgstr "Exportiert"
 
-#: web/static/js/modules/teleporter.js:209
+#: web/static/js/modules/teleporter.js:192
 msgid "Restoring..."
 msgstr "Wird wiederhergestellt..."
 
-#: web/static/js/modules/teleporter.js:222
+#: web/static/js/modules/teleporter.js:199
 #, python-format
 msgid ""
 "Restored %(count)s config files. Restart may be needed for changes to "
@@ -2888,59 +2876,59 @@ msgstr "Hilfe zu %(name)s"
 msgid "More in the docs"
 msgstr "Mehr in der Doku"
 
-#: web/static/js/modules/utils.js:91
+#: web/static/js/modules/utils.js:88
 msgid "Auto-sync enabled"
 msgstr "Auto-Sync aktiviert"
 
-#: web/static/js/modules/utils.js:95
+#: web/static/js/modules/utils.js:92
 #, python-format
 msgid " • Next: %(time)s"
 msgstr " • Nächste: %(time)s"
 
-#: web/static/js/modules/utils.js:521
+#: web/static/js/modules/utils.js:511
 msgid "Now Playing disabled. Re-enable in Settings → Display"
 msgstr "„Now Playing“ deaktiviert. In Einstellungen → Anzeige wieder aktivieren"
 
-#: web/static/js/modules/utils.js:528 web/templates/partials/_stats.html:31
+#: web/static/js/modules/utils.js:516 web/templates/partials/_stats.html:31
 msgid "Never"
 msgstr "Nie"
 
-#: web/static/js/modules/utils.js:538
+#: web/static/js/modules/utils.js:526
 msgid "Just now"
 msgstr "Gerade eben"
 
-#: web/static/js/modules/utils.js:539
+#: web/static/js/modules/utils.js:527
 #, python-format
 msgid "%(count)sm ago"
 msgstr "vor %(count)s Min."
 
-#: web/static/js/modules/utils.js:540
+#: web/static/js/modules/utils.js:528
 #, python-format
 msgid "%(count)sh ago"
 msgstr "vor %(count)s Std."
 
-#: web/static/js/modules/utils.js:541
+#: web/static/js/modules/utils.js:529
 #, python-format
 msgid "%(count)sd ago"
 msgstr "vor %(count)s Tg."
 
-#: web/static/js/modules/utils.js:674
+#: web/static/js/modules/utils.js:659
 msgid "Please select a JSON file"
 msgstr "Bitte eine JSON-Datei auswählen"
 
-#: web/static/js/modules/utils.js:682
+#: web/static/js/modules/utils.js:667
 msgid "Invalid JSON file"
 msgstr "Ungültige JSON-Datei"
 
-#: web/static/js/modules/utils.js:813
+#: web/static/js/modules/utils.js:836
 msgid "n/a"
 msgstr "k. A."
 
-#: web/static/js/modules/utils.js:836
+#: web/static/js/modules/utils.js:859
 msgid "Previous"
 msgstr "Zurück"
 
-#: web/static/js/modules/utils.js:842
+#: web/static/js/modules/utils.js:865
 msgid "total"
 msgstr "gesamt"
 

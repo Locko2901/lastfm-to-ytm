@@ -1,7 +1,7 @@
 import { confirmDialog } from "./confirm.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { escapeHtml, showToast } from "./utils.js"
+import { escapeHtml, fetchJson, jsonRequest, showToast } from "./utils.js"
 
 const PLACEHOLDER_RE = /\{(\w+)\}/g
 const PREVIEW_LINES = 8
@@ -185,9 +185,7 @@ async function loadFields() {
   const chipsEl = document.getElementById("customExportChips")
   if (!chipsEl) return
   try {
-    const resp = await fetch("/api/export/fields")
-    if (!resp.ok) throw new Error()
-    const data = await resp.json()
+    const data = await fetchJson("/api/export/fields")
     chipsEl.innerHTML = (data.fields || [])
       .map(
         f =>
@@ -217,9 +215,7 @@ function renderFormatOptions(selectedName) {
 
 export async function loadExportFormats() {
   try {
-    const resp = await fetch("/api/export-formats")
-    if (!resp.ok) throw new Error()
-    const data = await resp.json()
+    const data = await fetchJson("/api/export-formats")
     _formats = Array.isArray(data.formats) ? data.formats : []
   } catch {
     _formats = []
@@ -265,9 +261,7 @@ async function loadTracks() {
   if (preview) preview.textContent = _("Loading...")
   _tracks = []
   try {
-    const resp = await fetch(`${_target.base}?format=json`)
-    if (!resp.ok) throw new Error()
-    const data = await resp.json()
+    const data = await fetchJson(`${_target.base}?format=json`)
     _tracks = data.tracks || []
     if (data.playlist) _target.name = data.playlist
   } catch {
@@ -351,13 +345,7 @@ function currentDraft() {
 }
 
 async function persistFormats(formats) {
-  const resp = await fetch("/api/export-formats", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ formats }),
-  })
-  if (!resp.ok) throw new Error()
-  const data = await resp.json()
+  const data = await jsonRequest("PUT", "/api/export-formats", { formats })
   _formats = Array.isArray(data.formats) ? data.formats : []
   return _formats
 }
@@ -512,9 +500,7 @@ export function editExportFormat(name) {
 
 export async function restoreDefaultExportFormats() {
   try {
-    const resp = await fetch("/api/export-formats/restore-defaults", { method: "POST" })
-    if (!resp.ok) throw new Error()
-    const data = await resp.json()
+    const data = await fetchJson("/api/export-formats/restore-defaults", { method: "POST" })
     _formats = Array.isArray(data.formats) ? data.formats : []
     await renderExportFormatsSettings()
     showToast(_("Built-in formats restored"), "success")

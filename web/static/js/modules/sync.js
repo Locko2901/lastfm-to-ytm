@@ -1,7 +1,7 @@
 import { onEvent } from "./events.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { insertBanner, refreshPanel, removeBanner, showToast, updateNowPlayingPosition } from "./utils.js"
+import { fetchJson, fetchOk, insertBanner, jsonBody, refreshPanel, removeBanner, showToast, updateNowPlayingPosition } from "./utils.js"
 
 let syncEventSource = null
 let manualSyncInProgress = false
@@ -180,8 +180,7 @@ async function reattachAfterError(tries) {
   if (statusText) statusText.textContent = _("Reconnecting...")
   let status = null
   try {
-    const res = await fetch("/api/status", { cache: "no-store" })
-    if (res.ok) status = await res.json()
+    status = await fetchJson("/api/status", { cache: "no-store" })
   } catch (_e) {}
   if (status?.running || status?.started_at) {
     resumeSyncConsole()
@@ -216,9 +215,7 @@ export async function reattachSync() {
 export async function reattachRunningSync() {
   let status
   try {
-    const res = await fetch("/api/status")
-    if (!res.ok) return
-    status = await res.json()
+    status = await fetchJson("/api/status")
   } catch (_e) {
     return
   }
@@ -288,15 +285,7 @@ export async function runSync(script = "run.py", playlists = null, options = {})
     if (preview) {
       body.dry_run = true
     }
-    const response = await fetch("/run_sync", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    })
-    if (!response.ok) {
-      const data = await response.json()
-      throw new Error(data.error || _("Failed to start sync"))
-    }
+    await fetchOk("/run_sync", jsonBody("POST", body), { fallback: _("Failed to start sync") })
 
     attachSyncStream()
   } catch (error) {
@@ -313,9 +302,7 @@ export async function runSync(script = "run.py", playlists = null, options = {})
 async function loadAndShowPreview() {
   let data
   try {
-    const res = await fetch("/preview_result")
-    if (!res.ok) throw new Error("request failed")
-    data = await res.json()
+    data = await fetchJson("/preview_result")
   } catch (_e) {
     showToast(_("Failed to load sync preview"), "error")
     return

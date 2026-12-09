@@ -1,7 +1,18 @@
 import { confirmDialog } from "./confirm.js"
 import { onEvent } from "./events.js"
 import { _ } from "./i18n.js"
-import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, setPagination, setText, showToast, trackLabel, ytmWatchUrl } from "./utils.js"
+import {
+  escapeHtml,
+  fetchJson,
+  formatDateTime,
+  getDateTimePrefs,
+  jsonRequest,
+  setPagination,
+  setText,
+  showToast,
+  trackLabel,
+  ytmWatchUrl,
+} from "./utils.js"
 
 const PAGE_SIZE = 50
 const AUTH_POLL_MS = 3000
@@ -354,11 +365,7 @@ export async function offerDryRunPlays() {
     focusCancel: true,
   })
   try {
-    const data = await fetchJson("/api/scrobbler/dry-run-plays", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ send }),
-    })
+    const data = await jsonRequest("POST", "/api/scrobbler/dry-run-plays", { send })
     if (send) showToast(_("%(count)s play(s) from the dry run will be checked and sent with the next poll.", { count: data.queued }), "success")
     else showToast(_("The plays from the dry run stay unsent."), "info")
   } catch (e) {
@@ -463,11 +470,7 @@ export async function scrobblerConnect(el) {
   stopAuthPolling()
   el.disabled = true
   try {
-    const data = await fetchJson("/api/scrobbler/auth/start", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ api_secret: secret, source: sourceFor(el) }),
-    })
+    const data = await jsonRequest("POST", "/api/scrobbler/auth/start", { api_secret: secret, source: sourceFor(el) })
     refreshScrobblerAuthStatus()
     showAuthSteps(
       container,
@@ -492,15 +495,7 @@ function waitForApproval(container, token, attempt) {
   }
   authPollTimer = setTimeout(async () => {
     try {
-      const { status, data } = await fetchJson(
-        "/api/scrobbler/auth/finish",
-        {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
-        },
-        { withStatus: true },
-      )
+      const { status, data } = await jsonRequest("POST", "/api/scrobbler/auth/finish", { token }, { withStatus: true })
       if (status === 202) {
         waitForApproval(container, token, attempt + 1)
         return
@@ -526,11 +521,7 @@ export async function scrobblerConnectToken(el) {
   const userInput = el.dataset.userInput ? document.getElementById(el.dataset.userInput) : null
   el.disabled = true
   try {
-    const data = await fetchJson("/api/scrobbler/auth/token", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(userInput ? { token, user: userInput.value.trim() } : { token }),
-    })
+    const data = await jsonRequest("POST", "/api/scrobbler/auth/token", userInput ? { token, user: userInput.value.trim() } : { token })
     if (input) input.value = ""
     // Show the new connection at once; the status from the server below confirms it.
     if (lastAuthStatus?.connections) lastAuthStatus.connections.listenbrainz = { connected: true, user: data.user }
@@ -567,11 +558,7 @@ export async function scrobblerDisconnect(el) {
   })
   if (!ok) return
   try {
-    await fetchJson("/api/scrobbler/auth/disconnect", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ source: sourceName }),
-    })
+    await jsonRequest("POST", "/api/scrobbler/auth/disconnect", { source: sourceName })
   } catch (e) {
     showToast(_("Could not disconnect: %(error)s", { error: e.message }), "error")
     return

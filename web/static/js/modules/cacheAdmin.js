@@ -1,7 +1,18 @@
 import { confirmAction } from "./confirm.js"
 import { _ } from "./i18n.js"
 import { showModal } from "./modals.js"
-import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, getDateTimePrefsSync, NA, refreshPanel, refreshStats, showToast } from "./utils.js"
+import {
+  escapeHtml,
+  fetchJson,
+  formatDateTime,
+  getDateTimePrefs,
+  getDateTimePrefsSync,
+  jsonRequest,
+  NA,
+  refreshPanel,
+  refreshStats,
+  showToast,
+} from "./utils.js"
 
 const state = {
   search: { items: [], selected: new Set(), filter: "" },
@@ -323,15 +334,6 @@ async function loadPlaylistTracks(name) {
   }
 }
 
-async function deleteJson(url, body) {
-  const opts = { method: "DELETE" }
-  if (body !== undefined) {
-    opts.headers = { "Content-Type": "application/json" }
-    opts.body = JSON.stringify(body)
-  }
-  return fetchJson(url, opts)
-}
-
 export async function showCacheAdminModal() {
   showModal("cacheAdminModal")
   setActiveTab("search")
@@ -350,7 +352,7 @@ export async function reloadCacheAdmin() {
 export async function cacheClearSearchAll() {
   if (!(await confirmAction(_("Delete ALL search cache entries? Tracks will be re-searched on the next sync.")))) return
   try {
-    const r = await deleteJson("/api/cache/search/all")
+    const r = await jsonRequest("DELETE", "/api/cache/search/all")
     showToast(_("Cleared %(n)s search cache entries", { n: r.deleted }), "success")
     await afterMutation(["cache", "notfound", "playlist"])
   } catch (e) {
@@ -361,7 +363,7 @@ export async function cacheClearSearchAll() {
 export async function cacheClearSearchNotfound() {
   if (!(await confirmAction(_("Delete all not-found search cache entries?")))) return
   try {
-    const r = await deleteJson("/api/cache/search/notfound")
+    const r = await jsonRequest("DELETE", "/api/cache/search/notfound")
     showToast(_("Cleared %(n)s not-found entries", { n: r.deleted }), "success")
     await afterMutation(["notfound", "cache"])
   } catch (e) {
@@ -374,7 +376,7 @@ export async function cacheBulkDeleteSearch() {
   if (keys.length === 0) return
   if (!(await confirmAction(_("Delete %(n)s selected search cache entries?", { n: keys.length })))) return
   try {
-    const r = await deleteJson("/api/cache/search/bulk", { keys })
+    const r = await jsonRequest("DELETE", "/api/cache/search/bulk", { keys })
     showToast(_("Deleted %(n)s entries", { n: r.deleted }), "success")
     await afterMutation(["cache", "notfound", "playlist"])
   } catch (e) {
@@ -385,7 +387,7 @@ export async function cacheBulkDeleteSearch() {
 export async function cacheClearTagsAll() {
   if (!(await confirmAction(_("Delete ALL tag cache entries? Tags will be re-fetched on the next sync.")))) return
   try {
-    const r = await deleteJson("/api/cache/tags/all")
+    const r = await jsonRequest("DELETE", "/api/cache/tags/all")
     showToast(_("Cleared %(n)s tag cache entries", { n: r.deleted }), "success")
     await afterMutation(["tags"])
   } catch (e) {
@@ -398,7 +400,7 @@ export async function cacheBulkDeleteTags() {
   if (keys.length === 0) return
   if (!(await confirmAction(_("Delete %(n)s selected tag cache entries?", { n: keys.length })))) return
   try {
-    const r = await deleteJson("/api/cache/tags/bulk", { keys })
+    const r = await jsonRequest("DELETE", "/api/cache/tags/bulk", { keys })
     showToast(_("Deleted %(n)s entries", { n: r.deleted }), "success")
     await afterMutation(["tags"])
   } catch (e) {
@@ -414,7 +416,7 @@ export async function cacheClearPlaylistAll() {
   )
     return
   try {
-    const r = await deleteJson("/api/cache/playlist/all")
+    const r = await jsonRequest("DELETE", "/api/cache/playlist/all")
     showToast(_("Cleared %(n)s playlist cache entries", { n: r.deleted }), "success")
     await afterMutation([])
   } catch (e) {
@@ -426,7 +428,7 @@ export async function cacheRemovePlaylistEntry(name) {
   if (!name) return
   if (!(await confirmAction(_("Remove playlist '%(n)s' from the cache? The actual YTM playlist is left intact.", { n: name })))) return
   try {
-    await deleteJson("/api/cache/playlist/entry", { name })
+    await jsonRequest("DELETE", "/api/cache/playlist/entry", { name })
     showToast(_("Removed '%(n)s' from playlist cache", { n: name }), "success")
     state.playlists.expanded.delete(name)
     await afterMutation([])
@@ -438,7 +440,7 @@ export async function cacheRemovePlaylistEntry(name) {
 export async function cacheRemovePlaylistTrack(name, videoId) {
   if (!name || !videoId) return
   try {
-    await deleteJson("/api/cache/playlist/track", { name, video_id: videoId })
+    await jsonRequest("DELETE", "/api/cache/playlist/track", { name, video_id: videoId })
     showToast(_("Removed track from cached template"), "success")
     if (state.playlists.expanded.has(name)) await loadPlaylistTracks(name)
     const pl = state.playlists.items.find(p => p.name === name)

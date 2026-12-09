@@ -13,10 +13,7 @@ export function switchDefault(key) {
 async function getCachedSettings() {
   if (_cachedSettings !== null) return _cachedSettings
   try {
-    const response = await fetch("/api/settings")
-    if (response.ok) {
-      _cachedSettings = await response.json()
-    }
+    _cachedSettings = await fetchJson("/api/settings")
   } catch (_e) {}
   return _cachedSettings
 }
@@ -508,19 +505,10 @@ export async function hideNowPlaying() {
   unregisterPoller("nowPlaying")
 
   try {
-    const response = await fetch("/api/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ NOW_PLAYING_ENABLED: false }),
-    })
-
-    if (response.ok) {
-      invalidateSettingsCache()
-      _nowPlayingSettings = null
-      if (window.showToast) {
-        window.showToast(_("Now Playing disabled. Re-enable in Settings → Display"), "success")
-      }
-    }
+    await fetchOk("/api/settings", jsonBody("POST", { NOW_PLAYING_ENABLED: false }))
+    invalidateSettingsCache()
+    _nowPlayingSettings = null
+    showToast(_("Now Playing disabled. Re-enable in Settings → Display"), "success")
   } catch (_error) {}
 }
 
@@ -563,10 +551,7 @@ export async function updateLastSyncDisplay() {
 
 export async function refreshStats() {
   try {
-    const response = await fetch("/api/stats")
-    if (!response.ok) return
-
-    const stats = await response.json()
+    const stats = await fetchJson("/api/stats")
 
     const updateStat = (valueEl, newValue) => {
       const currentValue = valueEl.textContent.trim()
@@ -782,14 +767,52 @@ export function insertBanner(id, className, innerHTML) {
   return banner
 }
 
-export async function fetchJson(url, opts = {}, { withStatus = false } = {}) {
+/**
+ * Send a request and return its answer when the server says it went well (2xx). Otherwise throw an Error
+ * whose message is the server's ``error``, else ``fallback`` (what failed, in the user's words), else the
+ * HTTP status; the error's ``status`` is the answer's. A request that never reaches the server throws as
+ * fetch does.
+ */
+export async function fetchOk(url, opts = {}, { fallback = "" } = {}) {
   const r = await fetch(url, opts)
   if (!r.ok) {
     const data = await r.json().catch(() => ({}))
-    throw new Error(data.error || `HTTP ${r.status}`)
+    const error = new Error(data.error || fallback || `HTTP ${r.status}`)
+    error.status = r.status
+    throw error
   }
+  return r
+}
+
+/** ``fetchOk`` and the answer's JSON; with ``withStatus``, ``{status, data}``. */
+export async function fetchJson(url, opts = {}, { withStatus = false, fallback = "" } = {}) {
+  const r = await fetchOk(url, opts, { fallback })
   const data = await r.json()
   return withStatus ? { status: r.status, data } : data
+}
+
+/** The fetch options of a request that sends ``body`` as JSON (no body when it is undefined). */
+export function jsonBody(method, body) {
+  if (body === undefined) return { method }
+  return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+}
+
+/** Send ``body`` as JSON with ``method`` and return the JSON answer, as ``fetchJson`` (and its ``options``) does. */
+export function jsonRequest(method, url, body, options) {
+  return fetchJson(url, jsonBody(method, body), options)
+}
+
+/**
+ * Ask the server to send a test notification (``body`` to ``url``) and say how it went: ``sent``, or the
+ * server's error, else ``failed`` (also when the server can't be reached or answers something else).
+ */
+export async function sendTestNotification(url, body, { sent, failed }) {
+  try {
+    await jsonRequest("POST", url, body, { fallback: failed })
+    showToast(sent, "success")
+  } catch (error) {
+    showToast(error.status ? error.message : failed, "error")
+  }
 }
 
 const YTM_URL = "https://music.youtube.com"

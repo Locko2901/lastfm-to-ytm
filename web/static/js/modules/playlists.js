@@ -1,6 +1,6 @@
 import { confirmAction } from "./confirm.js"
 import { _, N_ } from "./i18n.js"
-import { escapeHtml, fetchJson, showToast, ytmPlaylistUrl } from "./utils.js"
+import { escapeHtml, fetchJson, jsonRequest, showToast, ytmPlaylistUrl } from "./utils.js"
 
 const CATEGORY_LABELS = {
   main: N_("Main"),
@@ -118,11 +118,7 @@ export async function trackSelectedPlaylists() {
     return
   }
   try {
-    const data = await fetchJson("/api/playlists/track", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playlists: items }),
-    })
+    const data = await jsonRequest("POST", "/api/playlists/track", { playlists: items })
     for (const p of state.candidates) {
       if (state.selected.has(p.id)) p.tracked = true
     }
@@ -137,11 +133,7 @@ export async function trackSelectedPlaylists() {
 export async function deleteYtmPlaylist(id, name) {
   if (!(await confirmAction(_("Delete '%(name)s' from YouTube Music? This cannot be undone.", { name })))) return
   try {
-    await fetchJson("/api/playlists/delete", {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, name }),
-    })
+    await jsonRequest("DELETE", "/api/playlists/delete", { id, name })
     state.candidates = state.candidates.filter(p => p.id !== id)
     state.selected.delete(id)
     render()

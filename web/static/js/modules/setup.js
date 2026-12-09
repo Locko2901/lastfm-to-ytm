@@ -4,7 +4,17 @@ import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { refreshScrobblerAuthStatus, SOURCE_LABELS } from "./scrobbler.js"
 import { updateConditional } from "./settings.js"
-import { escapeHtml, formatDateTime, formatRelativeTime, getDateTimePrefs, insertBanner, removeBanner, showToast } from "./utils.js"
+import {
+  escapeHtml,
+  fetchOk,
+  formatDateTime,
+  formatRelativeTime,
+  getDateTimePrefs,
+  insertBanner,
+  jsonBody,
+  removeBanner,
+  showToast,
+} from "./utils.js"
 
 let currentSetupStep = 1
 const totalSetupSteps = 3
@@ -131,15 +141,9 @@ export async function setupNextStep() {
     try {
       await fetch("/api/setup/init", { method: "POST" })
 
-      const response = await fetch("/api/setup/source", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source, username, api_key: apiKey, api_secret: apiSecret }),
+      await fetchOk("/api/setup/source", jsonBody("POST", { source, username, api_key: apiKey, api_secret: apiSecret }), {
+        fallback: _("Failed to save the listen source"),
       })
-      if (!response.ok) {
-        const data = await response.json()
-        throw new Error(data.error)
-      }
       showToast(_("Listen source saved!"), "success")
       currentSetupStep++
       updateSetupUI()

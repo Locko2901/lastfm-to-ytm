@@ -1,6 +1,6 @@
 import { _, N_ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { showToast } from "./utils.js"
+import { jsonBody, showToast } from "./utils.js"
 
 export const CUSTOM_THEME_GROUPS = [
   {
@@ -88,11 +88,7 @@ function schedulePersist(store) {
   saveLocal(store)
   if (_persistTimer) clearTimeout(_persistTimer)
   _persistTimer = setTimeout(() => {
-    fetch("/api/theme", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(store),
-    }).catch(() => {
+    fetch("/api/theme", jsonBody("POST", store)).catch(() => {
       /* best-effort; localStorage still holds the value */
     })
   }, 300)

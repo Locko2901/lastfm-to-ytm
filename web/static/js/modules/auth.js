@@ -1,6 +1,6 @@
 import { _ } from "./i18n.js"
 import { closeModal } from "./modals.js"
-import { removeBanner, showToast } from "./utils.js"
+import { fetchJson, jsonBody, removeBanner, showToast } from "./utils.js"
 
 function removeAuthBanner() {
   removeBanner("authRequiredBanner")
@@ -8,8 +8,7 @@ function removeAuthBanner() {
 
 export async function checkAuthStatus() {
   try {
-    const response = await fetch("/api/auth/status")
-    const data = await response.json()
+    const data = await fetchJson("/api/auth/status")
     return data.browser_json_exists && data.valid
   } catch (_e) {
     return false
@@ -36,11 +35,7 @@ export async function connectAuth() {
   resultArea.style.display = "none"
 
   try {
-    const response = await fetch("/api/auth/submit", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ headers_raw: text }),
-    })
+    const response = await fetch("/api/auth/submit", jsonBody("POST", { headers_raw: text }))
 
     const data = await response.json()
 

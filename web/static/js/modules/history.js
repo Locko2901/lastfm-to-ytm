@@ -4,6 +4,8 @@ import { switchTab } from "./tabs.js"
 import {
   bindFileDropzone,
   escapeHtml,
+  fetchJson,
+  fetchOk,
   formatDateTime,
   getDateTimePrefs,
   getDateTimePrefsSync,
@@ -197,9 +199,7 @@ export async function loadHistoryData() {
 
 async function loadHistoryStats() {
   try {
-    const r = await fetch("/api/history/status")
-    if (!r.ok) return
-    const data = await r.json()
+    const data = await fetchJson("/api/history/status")
     if (!data.enabled) return
 
     setText("histStatTracks", data.total_tracks)
@@ -841,16 +841,11 @@ function formatAxisVal(v) {
 
 export async function historyBackfill() {
   try {
-    const r = await fetch("/api/history/backfill", { method: "POST" })
-    if (!r.ok) {
-      const data = await r.json()
-      throw new Error(data.error || _("Backfill failed"))
-    }
-    const data = await r.json()
+    const data = await fetchJson("/api/history/backfill", { method: "POST" }, { fallback: _("Backfill failed") })
     showToast(`${_("Backfill complete:")} ${data.cache_entries} ${_("cache")} + ${data.override_entries} ${_("override entries")}`, "success")
     await refreshHistoryPanelState()
   } catch (e) {
-    showToast(e.message || _("Backfill failed"), "error")
+    showToast(e.message, "error")
   }
 }
 
@@ -869,31 +864,22 @@ export async function clearHistory() {
 export async function confirmClearHistory() {
   closeModal("clearHistoryModal")
   try {
-    const r = await fetch("/api/history/clear", { method: "POST" })
-    if (!r.ok) {
-      const data = await r.json()
-      throw new Error(data.error || _("Failed to clear history database"))
-    }
+    await fetchOk("/api/history/clear", { method: "POST" }, { fallback: _("Failed to clear history database") })
     showToast(_("History database cleared"), "success")
     await refreshHistoryPanelState()
   } catch (e) {
-    showToast(e.message || _("Failed to clear history database"), "error")
+    showToast(e.message, "error")
   }
 }
 
 export async function historyVacuum() {
   try {
-    const r = await fetch("/api/history/vacuum", { method: "POST" })
-    if (!r.ok) {
-      const data = await r.json()
-      throw new Error(data.error || _("Vacuum failed"))
-    }
-    const data = await r.json()
+    const data = await fetchJson("/api/history/vacuum", { method: "POST" }, { fallback: _("Vacuum failed") })
     const total = (data.actions_pruned || 0) + (data.syncs_pruned || 0) + (data.size_pruned_rows || 0)
     showToast(`${_("Vacuum complete:")} ${total} ${_("rows pruned")}`, "success")
     await refreshHistoryPanelState()
   } catch (e) {
-    showToast(e.message || _("Vacuum failed"), "error")
+    showToast(e.message, "error")
   }
 }
 
@@ -957,11 +943,7 @@ async function submitHistoryImport(mode) {
     const fd = new FormData()
     fd.append("file", file)
     fd.append("mode", mode)
-    const r = await fetch("/api/history/import", { method: "POST", body: fd })
-    const data = await r.json()
-    if (!r.ok) {
-      throw new Error(data.error || _("Import failed"))
-    }
+    const data = await fetchJson("/api/history/import", { method: "POST", body: fd }, { fallback: _("Import failed") })
     showToast(`${_("Imported:")} ${data.tracks} ${_("tracks")} + ${data.syncs} ${_("syncs")} + ${data.actions} ${_("actions")}`, "success")
     pendingHistoryImportFile = null
     const preview = document.getElementById("history-import-preview")
@@ -969,7 +951,7 @@ async function submitHistoryImport(mode) {
     closeModal("historyDataModal")
     await refreshHistoryPanelState()
   } catch (e) {
-    showToast(e.message || _("Import failed"), "error")
+    showToast(e.message, "error")
   }
 }
 
