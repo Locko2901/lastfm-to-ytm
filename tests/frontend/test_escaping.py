@@ -104,3 +104,19 @@ def test_an_apprise_url_keeps_its_quotes_in_text_in_its_tooltip_and_in_the_edit_
     assert label.get_attribute("data-tooltip") == url
     label.dblclick()
     assert page.locator(".apprise-edit-input").first.input_value() == url
+
+
+def test_the_teleporter_preview_shows_the_bundles_file_names_and_date_as_text(page):
+    # The bundle is uploaded, so its file names and export date are not ours to trust.
+    preview = {"files": [TRICKY, ".env"], "file_count": 2, "exported_at": TRICKY}
+    page.route("**/api/teleporter/preview", _json(preview))
+    page.evaluate("window.showTeleporterModal()")
+    page.wait_for_selector("#teleporterModal.active")
+    page.locator("#teleporter-file-input").set_input_files({"name": "backup.bin", "mimeType": "application/octet-stream", "buffer": b"BIN"})
+    page.locator("#teleporter-import-password").fill("s3cret-pass")
+    page.evaluate("window.teleporterPreview()")
+    stats = page.locator("#teleporter-preview-stats")
+    expect(stats.locator(".teleporter-file-badge")).to_have_count(2)
+    assert stats.locator(".teleporter-file-badge").first.text_content() == TRICKY
+    assert TRICKY in stats.locator("p.text-muted").text_content()
+    assert stats.locator("b").count() == 0

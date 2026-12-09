@@ -1,6 +1,6 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { bindFileDropzone, showToast, withButtonLoading } from "./utils.js"
+import { bindFileDropzone, escapeHtml, showToast, withButtonLoading } from "./utils.js"
 
 let _pendingFile = null
 
@@ -183,11 +183,11 @@ export async function teleporterPreview() {
       if (!resp.ok) throw new Error(data.error || _("Preview failed"))
 
       const statsEl = document.getElementById("teleporter-preview-stats")
-      const filesHtml = data.files.map(f => `<span class="teleporter-file-badge">${f}</span>`).join(" ")
+      const filesHtml = data.files.map(f => `<span class="teleporter-file-badge">${escapeHtml(f)}</span>`).join(" ")
       statsEl.innerHTML = `
         <p><strong>${_("Files included")}:</strong> ${data.file_count}</p>
         <div class="teleporter-file-list">${filesHtml}</div>
-        ${data.exported_at ? `<p class="text-muted">${_("Exported")}: ${data.exported_at}</p>` : ""}
+        ${data.exported_at ? `<p class="text-muted">${_("Exported")}: ${escapeHtml(data.exported_at)}</p>` : ""}
       `
       document.getElementById("teleporter-preview").style.display = ""
     })
