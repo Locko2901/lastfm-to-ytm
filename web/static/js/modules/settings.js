@@ -63,7 +63,7 @@ export async function loadSettings() {
       typeSelect.value = settings.AUTO_SYNC_TYPE || typeSelect.options[0]?.value || ""
     }
 
-    if (window._updateConditionalSettings) window._updateConditionalSettings()
+    updateConditional(document.getElementById("settingsForm"))
     showFormSource()
     const themeSelect = document.getElementById("theme-select")
     if (themeSelect) {
@@ -527,7 +527,7 @@ export function initSettings(switchTabFn) {
   initSettingsNav()
   initCollapsibleSections()
   enhanceTips(document.getElementById("settingsModal") || undefined)
-  initConditionalSettings()
+  watchConditional(document.getElementById("settingsForm"))
   initSourceSelect()
   initHistoryDbToggle()
   initLocalHistoryToggle()
@@ -659,31 +659,52 @@ function initCollapsibleSections() {
   }
 }
 
+/**
+ * Whether a field's data-show-if holds. Each space separated condition must: "ID" a checked box (or a
+ * control with a value), "ID=a|b" a control whose value is one of those, and "!" before either the
+ * opposite.
+ */
 function evaluateShowIf(spec) {
   return spec
     .trim()
     .split(/\s+/)
     .filter(Boolean)
     .every(cond => {
-      const [id, rawValue] = cond.split("=")
+      const negated = cond.startsWith("!")
+      const [id, rawValue] = (negated ? cond.slice(1) : cond).split("=")
       const ctrl = document.getElementById(id)
       if (!ctrl) return true
-      if (rawValue !== undefined) {
-        const wanted = rawValue.split("|")
-        return wanted.includes(ctrl.value)
-      }
-      if (ctrl.type === "checkbox") return ctrl.checked
-      return Boolean(ctrl.value)
+      let holds = Boolean(ctrl.value)
+      if (rawValue !== undefined) holds = rawValue.split("|").includes(ctrl.value)
+      else if (ctrl.type === "checkbox") holds = ctrl.checked
+      return holds !== negated
     })
 }
 
-function updateConditionalSettings() {
-  const form = document.getElementById("settingsForm")
-  if (!form) return
-  for (const el of form.querySelectorAll("[data-show-if]")) {
-    const spec = el.getAttribute("data-show-if")
-    el.classList.toggle("setting-hidden", !evaluateShowIf(spec))
+/** Shows the fields under ``root`` whose data-show-if holds and hides the others: Settings, the setup wizard, the playlist dialog. */
+export function updateConditional(root) {
+  if (!root) return
+  for (const el of root.querySelectorAll("[data-show-if]")) {
+    el.classList.toggle("setting-hidden", !evaluateShowIf(el.dataset.showIf))
   }
+}
+
+/** Updates ``root``'s fields whenever a control their data-show-if names changes, then calls ``after``; and once now. */
+export function watchConditional(root, after) {
+  if (!root) return
+  const controllerIds = new Set()
+  for (const el of root.querySelectorAll("[data-show-if]")) {
+    for (const cond of el.dataset.showIf.trim().split(/\s+/)) {
+      const id = cond.replace(/^!/, "").split("=")[0]
+      if (id) controllerIds.add(id)
+    }
+  }
+  const update = () => {
+    updateConditional(root)
+    after?.()
+  }
+  for (const id of controllerIds) document.getElementById(id)?.addEventListener("change", update)
+  updateConditional(root)
 }
 
 /** The source names and the connection status in Settings follow the source picked in the form, before any save. */
@@ -703,27 +724,6 @@ function initSourceSelect() {
   for (const id of ["LISTENBRAINZ_USER", "AUDIOSCROBBLER_USER", "AUDIOSCROBBLER_API_SECRET"]) {
     document.getElementById(id)?.addEventListener("input", rerenderScrobblerAuthStatus)
   }
-}
-
-function initConditionalSettings() {
-  const form = document.getElementById("settingsForm")
-  if (!form) return
-
-  const controllerIds = new Set()
-  for (const el of form.querySelectorAll("[data-show-if]")) {
-    for (const cond of el.getAttribute("data-show-if").trim().split(/\s+/)) {
-      const id = cond.split("=")[0]
-      if (id) controllerIds.add(id)
-    }
-  }
-
-  for (const id of controllerIds) {
-    const ctrl = document.getElementById(id)
-    if (ctrl) ctrl.addEventListener("change", updateConditionalSettings)
-  }
-
-  window._updateConditionalSettings = updateConditionalSettings
-  updateConditionalSettings()
 }
 
 function refreshHistoryBackfillVisibility() {
@@ -945,5 +945,5 @@ async function updateSchedulerUI(status) {
     }
   }
 
-  if (window._updateConditionalSettings) window._updateConditionalSettings()
+  updateConditional(document.getElementById("settingsForm"))
 }
