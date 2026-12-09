@@ -56,6 +56,9 @@
   --np-bg-tint: 30, 34, 42;
   --np-eq-color: 255, 255, 255;
 
+  /* Type */
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+
   /* Spacing & sizing */
   --radius: 8px;
   --radius-sm: 6px;

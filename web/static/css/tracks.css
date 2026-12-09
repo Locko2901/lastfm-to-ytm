@@ -103,7 +103,7 @@
 .track-ytm-id {
   color: var(--text-muted);
   font-size: 0.75rem;
-  font-family: ui-monospace, SFMono-Regular, "SF Mono", Menlo, monospace;
+  font-family: var(--font-mono);
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -290,7 +290,7 @@
 
 .custom-export-template {
   width: 100%;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   resize: vertical;
 }
 
@@ -306,7 +306,7 @@
   border-radius: var(--radius);
   background: var(--bg-secondary);
   color: var(--text-primary);
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   cursor: pointer;
 }
@@ -325,7 +325,7 @@
   background: var(--bg-secondary);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 0.8rem;
   white-space: pre-wrap;
   word-break: break-word;
@@ -333,7 +333,7 @@
 
 .custom-export-ext {
   max-width: 8rem;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
 }
 
 .custom-export-ext-select {
@@ -349,7 +349,7 @@
 
 .custom-export-wrap {
   width: 100%;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   resize: vertical;
   white-space: pre;
 }
@@ -446,7 +446,7 @@
 
 .export-formats-template {
   display: block;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 0.78rem;
   color: var(--text-secondary);
   white-space: nowrap;
@@ -457,7 +457,7 @@
 
 .export-formats-ext {
   margin-left: auto;
-  font-family: var(--font-mono, monospace);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
   color: var(--text-muted);
   padding: 0.05rem 0.4rem;
