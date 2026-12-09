@@ -50,7 +50,7 @@ def ipv4_session() -> requests.Session:
 
 
 def source_session(settings: Settings) -> requests.Session | None:
-    """The session the dashboard's listen source clients send through: the IPv4-only one when ``FORCE_IPV4`` is on.
+    """The session the dashboard's listen source clients and its image proxy send through: the IPv4-only one when ``FORCE_IPV4`` is on.
 
     None (a dual stack session of each client's own) when it is off. This is
     the one place the dashboard decides it; the command line jobs force IPv4

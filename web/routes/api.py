@@ -20,6 +20,7 @@ from src.config import (
     SCROBBLER_FASTEST,
     SCROBBLER_POLL_MINUTES_MAX,
     SCROBBLER_POLL_MINUTES_MIN,
+    Settings,
     invalid_scrobbler_interval,
     source_from_env,
 )
@@ -103,7 +104,7 @@ from ..services import (
 from ..services import scrobbler as scrobbler_service
 from ..services.data import get_scrobble_source, load_settings
 from ..services.env import SYNC_SCHEDULE_SETTINGS, restart_needed
-from ..services.http import ipv4_session
+from ..services.http import source_session
 from ..services.notices import dashboard_notices
 from ..services.scheduler import (
     SCHEDULE_DEFAULTS,
@@ -1016,8 +1017,9 @@ _COVER_ART_REDIRECT_SUFFIX = ".archive.org"
 
 
 def _fetch(url: str) -> requests.Response:
-    """GET an image for the proxy, without following redirects."""
-    return ipv4_session().get(url, timeout=15, headers={"User-Agent": user_agent()}, allow_redirects=False)
+    """GET an image for the proxy, without following redirects; IPv4 only when ``FORCE_IPV4`` is on (``source_session``)."""
+    sender = source_session(load_settings() or Settings()) or requests
+    return sender.get(url, timeout=15, headers={"User-Agent": user_agent()}, allow_redirects=False)
 
 
 def _image_response(data: bytes, content_type: str, cache_state: str) -> Response:
