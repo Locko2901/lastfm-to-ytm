@@ -230,6 +230,16 @@ def _tuple_of(raw: str | None, kind: type) -> tuple[Any, ...]:
         return ()
 
 
+def _snapshot_rows(snapshot: Sequence[SnapshotEntry]) -> list[list[str]]:
+    """A snapshot as it is stored: ``[video_id, played]`` pairs."""
+    return [[e.video_id, e.played] for e in snapshot]
+
+
+def _snapshot_entries(rows: Any) -> list[SnapshotEntry]:
+    """Stored ``[video_id, played]`` pairs as snapshot entries (raises TypeError, ValueError or IndexError when they are not pairs)."""
+    return [SnapshotEntry(str(e[0]), str(e[1])) for e in rows]
+
+
 def _column_names(cur: sqlite3.Cursor, table: str) -> set[str]:
     """The names of ``table``'s columns."""
     cur.execute(f"PRAGMA table_info({table})")
@@ -287,35 +297,21 @@ def _play_dict(row: sqlite3.Row) -> dict[str, Any]:
 class ScrobblerStore(SQLiteStore):
     """Thread-safe SQLite store for the history scrobbler."""
 
+    _NAME = "Scrobbler DB"
+
     def __init__(self, db_path: str | Path):
         super().__init__(db_path)
-        self._init_schema()
+        self._init_schema(
+            _SCHEMA_SQL,
+            _SCHEMA_VERSION,
+            {2: self._migrate_v1_to_v2, 3: self._migrate_v2_to_v3, 4: self._migrate_v3_to_v4, 5: self._migrate_v4_to_v5},
+            then="CREATE INDEX IF NOT EXISTS idx_plays_open ON plays(next_window_end)",
+        )
 
     @property
     def path(self) -> Path:
         """Location of the database file."""
         return self._db_path
-
-    def _init_schema(self) -> None:
-        conn = self._get_conn()
-        cur = conn.cursor()
-        cur.executescript(_SCHEMA_SQL)
-        cur.execute("SELECT version FROM schema_version LIMIT 1")
-        row = cur.fetchone()
-        if row is None:
-            cur.execute("INSERT INTO schema_version (version) VALUES (?)", (_SCHEMA_VERSION,))
-        else:
-            if row[0] < 2:
-                self._migrate_v1_to_v2(conn)
-            if row[0] < 3:
-                self._migrate_v2_to_v3(conn)
-            if row[0] < 4:
-                self._migrate_v3_to_v4(conn)
-            if row[0] < 5:
-                self._migrate_v4_to_v5(conn)
-        cur.execute("CREATE INDEX IF NOT EXISTS idx_plays_open ON plays(next_window_end)")
-        conn.commit()
-        log.debug("Scrobbler DB initialized at %s (schema v%d)", self._db_path, _SCHEMA_VERSION)
 
     def _migrate_v1_to_v2(self, conn: sqlite3.Connection) -> None:
         """Migrate schema v1 to v2: the poll evidence, listening bounds, certainty, dry-run choice and basis of each play."""
@@ -331,7 +327,7 @@ class ScrobblerStore(SQLiteStore):
         if raw is None:
             return None, None
         try:
-            entries = [SnapshotEntry(str(e[0]), str(e[1])) for e in _json(raw, None)]
+            entries = _snapshot_entries(_json(raw, None))
         except (TypeError, ValueError, IndexError):
             log.warning("Scrobbler snapshot is unreadable; starting from a new baseline")
             return None, None
@@ -341,10 +337,12 @@ class ScrobblerStore(SQLiteStore):
             taken = None
         return entries, taken
 
-    def _write_snapshot(self, cur: sqlite3.Cursor, snapshot: Sequence[SnapshotEntry], taken_at: float) -> None:
-        payload = json.dumps([[e.video_id, e.played] for e in snapshot])
-        for key, value in ((_META_SNAPSHOT, payload), (_META_LAST_POLL, repr(taken_at))):
-            self._write_meta(cur, key, value)
+    def _write_snapshot(self, cur: sqlite3.Cursor, snapshot: Sequence[SnapshotEntry] | None, taken_at: float | None) -> None:
+        """Write the confirmed snapshot and when it was observed, each when given."""
+        if snapshot is not None:
+            self._write_meta(cur, _META_SNAPSHOT, json.dumps(_snapshot_rows(snapshot)))
+        if taken_at is not None:
+            self._write_meta(cur, _META_LAST_POLL, repr(taken_at))
 
     def _write_pending(self, cur: sqlite3.Cursor, pending: Pending | None) -> None:
         payload = (
@@ -352,7 +350,7 @@ class ScrobblerStore(SQLiteStore):
             if pending is None
             else json.dumps(
                 {
-                    "snapshot": [[e.video_id, e.played] for e in pending.snapshot],
+                    "snapshot": _snapshot_rows(pending.snapshot),
                     "new_ids": list(pending.new_ids),
                     "seen_at": pending.seen_at,
                     "kind": pending.kind,
@@ -369,18 +367,13 @@ class ScrobblerStore(SQLiteStore):
             if not isinstance(data, dict):
                 return None
             return Pending(
-                snapshot=tuple(SnapshotEntry(str(e[0]), str(e[1])) for e in data["snapshot"]),
+                snapshot=tuple(_snapshot_entries(data["snapshot"])),
                 new_ids=tuple(str(v) for v in data["new_ids"]),
                 seen_at=float(data["seen_at"]),
                 kind=str(data.get("kind") or "plays"),
             )
         except (TypeError, ValueError, KeyError, IndexError):
             return None
-
-    def save_pending(self, pending: Pending | None) -> None:
-        """Replace the pending change without touching the confirmed snapshot."""
-        with self._cursor() as cur:
-            self._write_pending(cur, pending)
 
     def save_snapshot(self, snapshot: Sequence[SnapshotEntry], observed_at: float, pending: Pending | None = None) -> None:
         """Replace the confirmed snapshot without recording plays (a confirmed first list)."""
@@ -394,10 +387,7 @@ class ScrobblerStore(SQLiteStore):
         ``snapshot`` is the confirmed snapshot with refreshed shelves, when given.
         """
         with self._cursor() as cur:
-            if snapshot is not None:
-                self._write_meta(cur, _META_SNAPSHOT, json.dumps([[e.video_id, e.played] for e in snapshot]))
-            if observed_at is not None:
-                self._write_meta(cur, _META_LAST_POLL, repr(observed_at))
+            self._write_snapshot(cur, snapshot, observed_at)
             self._write_pending(cur, pending)
 
     def record_detection(
@@ -456,10 +446,7 @@ class ScrobblerStore(SQLiteStore):
                 )
                 ids.append(int(cur.lastrowid or 0))
             for earlier in ids[:-1]:
-                cur.execute(
-                    "UPDATE plays SET next_window_start = ?, next_window_end = ?, next_window_count = ? WHERE id = ?",
-                    (window_start, taken_at, len(plays), earlier),
-                )
+                self._set_next_window(cur, earlier, window_start, taken_at, len(plays))
             self._write_snapshot(cur, snapshot, taken_at if observed_at is None else observed_at)
             self._write_pending(cur, pending)
         return ids
@@ -469,10 +456,15 @@ class ScrobblerStore(SQLiteStore):
         cur.execute("SELECT id FROM plays WHERE next_window_end IS NULL ORDER BY detected_at DESC, position DESC, id DESC LIMIT 1")
         row = cur.fetchone()
         if row is not None:
-            cur.execute(
-                "UPDATE plays SET next_window_start = ?, next_window_end = ?, next_window_count = ? WHERE id = ?",
-                (window_start, window_end, count, row["id"]),
-            )
+            self._set_next_window(cur, row["id"], window_start, window_end, count)
+
+    @staticmethod
+    def _set_next_window(cur: sqlite3.Cursor, play_id: int, start: float, end: float, count: int) -> None:
+        """Record that ``count`` plays started after a play, in ``(start, end]``."""
+        cur.execute(
+            "UPDATE plays SET next_window_start = ?, next_window_end = ?, next_window_count = ? WHERE id = ?",
+            (start, end, count, play_id),
+        )
 
     def save_reset(
         self,

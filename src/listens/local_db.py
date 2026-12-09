@@ -57,19 +57,11 @@ _META_LAST_SYNC = "last_sync_at"
 class LocalScrobbleDB(SQLiteStore):
     """Thread-safe SQLite store of the aggregated listening history."""
 
+    _NAME = "Local history DB"
+
     def __init__(self, db_path: str | Path):
         super().__init__(db_path)
-        self._init_schema()
-
-    def _init_schema(self) -> None:
-        conn = self._get_conn()
-        cur = conn.cursor()
-        cur.executescript(_SCHEMA_SQL)
-        cur.execute("SELECT COUNT(*) FROM schema_version")
-        if cur.fetchone()[0] == 0:
-            cur.execute("INSERT INTO schema_version (version) VALUES (?)", (_SCHEMA_VERSION,))
-        conn.commit()
-        log.debug("Local history DB initialised at %s (schema v%d)", self._db_path, _SCHEMA_VERSION)
+        self._init_schema(_SCHEMA_SQL, _SCHEMA_VERSION)
 
     def get_last_scrobble_uts(self) -> int | None:
         """Return the highest scrobble timestamp ingested so far, or None."""
@@ -112,10 +104,7 @@ class LocalScrobbleDB(SQLiteStore):
             if max_uts > 0:
                 prev = self.get_last_scrobble_uts() or 0
                 if max_uts > prev:
-                    cur.execute(
-                        "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                        (_META_LAST_UTS, str(max_uts)),
-                    )
+                    self._write_meta(cur, _META_LAST_UTS, str(max_uts))
 
         return len(scrobbles)
 
@@ -176,13 +165,6 @@ class LocalScrobbleDB(SQLiteStore):
             cur.execute("SELECT COALESCE(SUM(plays), 0) FROM scrobbles")
             return int(cur.fetchone()[0])
 
-    def get_db_size_bytes(self) -> int:
-        """Return the database file size in bytes."""
-        try:
-            return self._db_path.stat().st_size
-        except OSError:
-            return 0
-
     def get_stats(self) -> dict[str, Any]:
         """Return overview statistics for the local scrobble history."""
         with self._cursor() as cur:
@@ -195,7 +177,7 @@ class LocalScrobbleDB(SQLiteStore):
             "last_played_uts": int(last_uts) if last_uts else None,
             "last_sync_at": self.get_meta(_META_LAST_SYNC),
             "last_full_sync_at": self.get_meta(_META_LAST_FULL_SYNC),
-            "db_size_bytes": self.get_db_size_bytes(),
+            "db_size_bytes": self.db_size_bytes(),
         }
 
     def clear(self) -> None:
@@ -207,12 +189,6 @@ class LocalScrobbleDB(SQLiteStore):
             cur.execute("DELETE FROM scrobbles")
             cur.execute("DELETE FROM meta")
         log.info("Local history DB cleared at %s", self._db_path)
-
-    def vacuum(self) -> None:
-        """Reclaim unused space by running VACUUM."""
-        conn = self._get_conn()
-        conn.execute("VACUUM")
-        conn.commit()
 
     def export_to_dict(self) -> dict[str, Any]:
         """Return a serialisable dump of the entire scrobble history."""
@@ -284,9 +260,6 @@ class LocalScrobbleDB(SQLiteStore):
             cur.execute("SELECT COALESCE(MAX(last_played_uts), 0) FROM scrobbles")
             max_uts = int(cur.fetchone()[0] or 0)
             if max_uts > 0:
-                cur.execute(
-                    "INSERT INTO meta (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                    (_META_LAST_UTS, str(max_uts)),
-                )
+                self._write_meta(cur, _META_LAST_UTS, str(max_uts))
 
         return {"imported": imported, "skipped": skipped}

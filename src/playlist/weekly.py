@@ -5,6 +5,8 @@ from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import TYPE_CHECKING, Any
 
+from .descriptions import WEEKLY_DESC_MARKER
+
 if TYPE_CHECKING:
     from ytmusicapi import YTMusic
 
@@ -146,7 +148,7 @@ def _build_weekly_desc(
     tz_name: str,
     week_start_label: str,
 ) -> str:
-    return f"{base_desc}\nWeekly rolling mirror for {user}. Week of {week_start_dt.date().isoformat()} (start={week_start_label}, tz={tz_name})."
+    return f"{base_desc}\n{WEEKLY_DESC_MARKER} for {user}. Week of {week_start_dt.date().isoformat()} (start={week_start_label}, tz={tz_name})."
 
 
 def compute_weekly_name(settings: Settings) -> str | None:

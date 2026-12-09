@@ -5,8 +5,9 @@ from __future__ import annotations
 import fcntl
 import json
 import logging
-from collections.abc import Iterator
+from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import IO, Any, Generic, TypeVar
 
@@ -32,6 +33,32 @@ def track_id(artist: str, title: str) -> tuple[str, str]:
 def track_id_key(artist: str, title: str) -> str:
     """``track_id`` as the "artist|title" text the caches and config files store as keys (never change it: it is on disk)."""
     return key_of(artist, title)
+
+
+def split_track_id_key(key: str) -> tuple[str, str] | None:
+    """A "artist|title" key split back into ``(artist, title)`` at its first bar, or None when it has none."""
+    artist, bar, title = key.partition("|")
+    return (artist, title) if bar else None
+
+
+def older_than(stamp: object, days: float) -> bool:
+    """Whether the ISO time ``stamp`` is more than ``days`` old: the one TTL rule of the caches.
+
+    A missing or unparseable stamp counts as expired, and a stamp without a
+    time zone is read as UTC. ``days`` of 0 or less sets no age limit (only a
+    missing or unparseable stamp is expired then).
+    """
+    if not isinstance(stamp, str):
+        return True
+    try:
+        at = datetime.fromisoformat(stamp)
+    except ValueError:
+        return True
+    if days <= 0:
+        return False
+    if at.tzinfo is None:
+        at = at.replace(tzinfo=UTC)
+    return at < datetime.now(UTC) - timedelta(days=days)
 
 
 class CacheMetrics:
@@ -177,6 +204,34 @@ class JSONCache(Generic[T]):
         except Exception as e:
             log.error("Unexpected error saving cache to %s: %s", self.cache_file.name, e)
 
+    @staticmethod
+    def _make_key(artist: str, title: str) -> str:
+        """The key of a track's entry: ``track_id_key``."""
+        return track_id_key(artist, title)
+
+    def items(self) -> list[tuple[str, Any]]:
+        """All entries as ``(key, entry)`` pairs."""
+        return list(self._cache.items())
+
+    def delete_keys(self, keys: Iterable[str]) -> int:
+        """Delete entries by their raw key (saving when any went); returns how many went."""
+        deleted = 0
+        for key in keys:
+            if key in self._cache:
+                del self._cache[key]
+                deleted += 1
+        if deleted:
+            self._save()
+        return deleted
+
+    def delete_by_track(self, artist: str, title: str) -> bool:
+        """Delete a track's entry; True when there was one."""
+        return self.delete_keys([self._make_key(artist, title)]) > 0
+
+    def _drop_where(self, pred: Callable[[Any], bool]) -> int:
+        """Delete every entry ``pred`` is true for (saving when any went); returns how many went."""
+        return self.delete_keys([key for key, entry in self._cache.items() if pred(entry)])
+
     def clear(self) -> None:
         """Clear all cache entries."""
         log.info("Clearing cache %s", self.cache_file.name)
@@ -198,3 +253,34 @@ class JSONCache(Generic[T]):
     def log_metrics(self, cache_name: str) -> None:
         """Log cache performance metrics."""
         self._metrics.log_stats(cache_name)
+
+
+class JSONOverrides(JSONCache[Any]):
+    """Base of the manual overrides files: entries in named sections (``_SECTIONS``), each keyed like the caches."""
+
+    _SECTIONS: tuple[str, ...] = ("_overrides",)
+
+    def __init__(self, overrides_file: str):
+        super().__init__(overrides_file)
+        self._load()
+        for name in self._SECTIONS:
+            self._cache.setdefault(name, {})
+
+    def _section(self, name: str) -> dict[str, Any]:
+        """The entries of a section (empty when it is missing)."""
+        entries: dict[str, Any] = self._cache.get(name, {})
+        return entries
+
+    def _put(self, name: str, key: str, entry: dict[str, Any]) -> None:
+        """Add or replace an entry of a section, and save."""
+        self._cache.setdefault(name, {})[key] = entry
+        self._save()
+
+    def _pop(self, name: str, key: str) -> bool:
+        """Remove an entry of a section and save; True when it was there."""
+        entries = self._section(name)
+        if key not in entries:
+            return False
+        del entries[key]
+        self._save()
+        return True

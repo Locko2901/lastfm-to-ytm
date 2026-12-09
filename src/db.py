@@ -2,21 +2,28 @@
 
 from __future__ import annotations
 
+import logging
 import sqlite3
 import threading
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from pathlib import Path
 
+log = logging.getLogger(__name__)
+
 CONNECT_TIMEOUT_SECONDS = 10
+
+Migration = Callable[[sqlite3.Connection], None]
 
 
 class SQLiteStore:
     """A SQLite database file opened once per thread, with ``sqlite3.Row`` rows and WAL journaling.
 
-    Subclasses create their schema. ``get_meta`` and ``set_meta`` need a
-    ``meta (key, value)`` table in it.
+    Subclasses create their schema with ``_init_schema``. ``get_meta`` and
+    ``set_meta`` need a ``meta (key, value)`` table in it.
     """
+
+    _NAME = "SQLite DB"
 
     def __init__(self, db_path: str | Path, *, foreign_keys: bool = False):
         self._db_path = Path(db_path)
@@ -46,6 +53,43 @@ class SQLiteStore:
         except Exception:
             conn.rollback()
             raise
+
+    def _init_schema(self, sql: str, version: int, migrations: Mapping[int, Migration] | None = None, *, then: str = "") -> None:
+        """Create the schema, or bring an older file up to ``version``.
+
+        ``sql`` creates every table with IF NOT EXISTS, ``schema_version``
+        among them; a new file is stamped with ``version``. ``migrations``
+        maps a version to the step that migrates an older file to it (each
+        step sets ``schema_version`` itself). ``then`` is a statement that
+        needs the migrated schema, such as an index on a column a migration
+        adds.
+        """
+        conn = self._get_conn()
+        cur = conn.cursor()
+        cur.executescript(sql)
+        cur.execute("SELECT version FROM schema_version LIMIT 1")
+        row = cur.fetchone()
+        if row is None:
+            cur.execute("INSERT INTO schema_version (version) VALUES (?)", (version,))
+        else:
+            for target, migrate in sorted((migrations or {}).items()):
+                if row[0] < target:
+                    migrate(conn)
+        if then:
+            cur.execute(then)
+        conn.commit()
+        log.debug("%s initialized at %s (schema v%d)", self._NAME, self._db_path, version)
+
+    def db_size_bytes(self) -> int:
+        """The size of the database file in bytes (0 when it can't be read)."""
+        try:
+            return self._db_path.stat().st_size
+        except OSError:
+            return 0
+
+    def vacuum(self) -> None:
+        """Reclaim free space in the database file."""
+        self._get_conn().execute("VACUUM")
 
     def close(self) -> None:
         """Close the thread-local database connection."""

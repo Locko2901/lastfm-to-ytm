@@ -839,15 +839,11 @@ class Poller:
             if not isinstance(matched, dict):
                 continue
             if matched.get("now_playing"):
-                key = track_key(play.artists, play.title)
                 window = int(detail.get("window") or window_seconds(play.duration, play.gap))
-                closest = [
-                    (abs(c.timestamp - play.timestamp), i)
-                    for i, c in enumerate(candidates)
-                    if i not in used and not c.now_playing and abs(c.timestamp - play.timestamp) <= window and compare(key, c.key) == MATCH
-                ]
-                if closest:
-                    used.add(min(closest)[1])
+                skip = used | {i for i, c in enumerate(candidates) if c.now_playing}
+                found = find_duplicate(track_key(play.artists, play.title), play.timestamp, window, candidates, skip).duplicate
+                if found is not None:
+                    used.add(found)
                 continue
             for i, c in enumerate(candidates):
                 if (

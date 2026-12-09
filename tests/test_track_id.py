@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 
-from src.cache import track_id, track_id_key
+from src.cache import split_track_id_key, track_id, track_id_key
 from src.cache.search import SearchCache, SearchOverrides
 from src.cache.tags import TagCache, TagOverrides
 
@@ -69,3 +69,30 @@ def test_files_written_before_still_hit(tmp_path):
         assert search_overrides.get(artist, title) == "vid0000000002"
         assert search_overrides.is_blacklisted(artist, title)
         assert tag_overrides.get(artist, title) is not None
+
+
+def test_a_key_splits_back_at_its_first_bar():
+    assert split_track_id_key("daft punk|one more time") == ("daft punk", "one more time")
+    assert split_track_id_key("a|b|c | d") == ("a", "b|c | d")
+    assert split_track_id_key("|title") == ("", "title")
+    assert split_track_id_key("no bar") is None
+
+
+def test_the_web_reads_a_key_without_a_bar_as_all_artist():
+    from web.services.data import _parse_artist_title_from_key
+
+    assert _parse_artist_title_from_key("a|b|c") == ("a", "b|c")
+    assert _parse_artist_title_from_key("no bar") == ("no bar", "")
+
+
+def test_the_run_log_entry_of_a_track_is_found_by_its_track_id(tmp_path, monkeypatch):
+    from web.routes import api
+    from web.services import data
+
+    entry = {"artist": "R\u00f6yksopp", "title": "\u00c5lesund", "source": "search"}
+    log_file = tmp_path / ".last_run_log.json"
+    log_file.write_text(json.dumps({"mappings": [{"artist": "Other", "title": "Song"}, entry]}))
+    monkeypatch.setattr(data, "RUN_LOG_FILE", log_file)
+
+    assert api._get_run_log_entry("R\u00d6YKSOPP", "\u00e5lesund") == entry
+    assert api._get_run_log_entry("R\u00f6yksopp", "Other") is None

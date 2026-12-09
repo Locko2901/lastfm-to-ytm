@@ -2,11 +2,10 @@ from __future__ import annotations
 
 import logging
 from collections.abc import Callable, Mapping
-from datetime import UTC, datetime, timedelta
-from pathlib import Path
+from datetime import UTC, datetime
 from typing import Any
 
-from . import JSONCache, track_id_key
+from . import JSONCache, JSONOverrides, older_than
 
 log = logging.getLogger(__name__)
 
@@ -37,52 +36,18 @@ class TagCache(JSONCache[Any]):
     """
 
     def __init__(self, cache_file: str, ttl_days: int = 90):
-        cache_path = Path(cache_file)
-        cache_path.parent.mkdir(parents=True, exist_ok=True)
         super().__init__(cache_file)
         self.ttl_days = ttl_days
         self._load()
         self._clean_expired()
 
     def _clean_expired(self) -> None:
-        now = datetime.now(UTC)
-        expired_keys = []
-
-        for key, entry in self._cache.items():
-            timestamp_str = entry.get("timestamp")
-            if not timestamp_str:
-                expired_keys.append(key)
-                continue
-
-            try:
-                timestamp = datetime.fromisoformat(timestamp_str)
-            except Exception:
-                expired_keys.append(key)
-                continue
-
-            if self.ttl_days > 0:
-                cutoff = now - timedelta(days=self.ttl_days)
-                if timestamp < cutoff:
-                    expired_keys.append(key)
-
-        if expired_keys:
-            for key in expired_keys:
-                del self._cache[key]
-            log.info("Cleaned %d expired tag cache entries", len(expired_keys))
-            self._save()
-
-    def _make_key(self, artist: str, title: str) -> str:
-        return track_id_key(artist, title)
+        dropped = self._drop_where(self._expired)
+        if dropped:
+            log.info("Cleaned %d expired tag cache entries", dropped)
 
     def _expired(self, entry: Mapping[str, Any]) -> bool:
-        timestamp_str = entry.get("timestamp")
-        if not timestamp_str or self.ttl_days <= 0:
-            return False
-        try:
-            timestamp = datetime.fromisoformat(timestamp_str)
-            return timestamp < datetime.now(UTC) - timedelta(days=self.ttl_days)
-        except Exception:
-            return True
+        return older_than(entry.get("timestamp"), self.ttl_days)
 
     def get(self, artist: str, title: str, current: Callable[[Mapping[str, Any]], bool] | None = None) -> list[dict[str, Any]] | None:
         """Get tags, or None when missing, expired, or not ``current`` (a check of the whole entry, e.g. its provider)."""
@@ -130,30 +95,6 @@ class TagCache(JSONCache[Any]):
         """Write entries set with ``save=False``."""
         self._save()
 
-    def items(self) -> list[tuple[str, dict[str, Any]]]:
-        """Return all cache entries."""
-        return list(self._cache.items())
-
-    def delete_by_track(self, artist: str, title: str) -> bool:
-        """Delete tag cache entry."""
-        key = self._make_key(artist, title)
-        if key in self._cache:
-            del self._cache[key]
-            self._save()
-            return True
-        return False
-
-    def delete_keys(self, keys: list[str]) -> int:
-        """Delete multiple entries by raw cache key. Returns count deleted."""
-        deleted = 0
-        for key in keys:
-            if key in self._cache:
-                del self._cache[key]
-                deleted += 1
-        if deleted:
-            self._save()
-        return deleted
-
     def stats(self) -> dict[str, int]:
         """Get cache statistics."""
         total = len(self._cache)
@@ -161,27 +102,12 @@ class TagCache(JSONCache[Any]):
         return {"total": total, "with_tags": with_tags, "empty": total - with_tags}
 
 
-class TagOverrides(JSONCache[Any]):
+class TagOverrides(JSONOverrides):
     """Manual tag overrides for tracks whose looked up tags are missing or wrong."""
-
-    def __init__(self, overrides_file: str):
-        cache_path = Path(overrides_file)
-        cache_path.parent.mkdir(parents=True, exist_ok=True)
-        super().__init__(overrides_file)
-        self._load()
-        self._ensure_sections()
-
-    def _ensure_sections(self) -> None:
-        if "_overrides" not in self._cache:
-            self._cache["_overrides"] = {}
-
-    def _make_key(self, artist: str, title: str) -> str:
-        return track_id_key(artist, title)
 
     def get(self, artist: str, title: str) -> tuple[list[dict[str, Any]], str] | None:
         """Get tag override for a track. Returns (tags, mode) or None."""
-        key = self._make_key(artist, title)
-        entry = self._cache.get("_overrides", {}).get(key)
+        entry = self._section("_overrides").get(self._make_key(artist, title))
         if not entry:
             return None
 
@@ -215,35 +141,20 @@ class TagOverrides(JSONCache[Any]):
 
     def set(self, artist: str, title: str, tags: list[str], mode: str = "add", reason: str = "") -> None:
         """Add a tag override."""
-        key = self._make_key(artist, title)
-        overrides = self._cache.setdefault("_overrides", {})
-        overrides[key] = {
-            "artist": artist,
-            "title": title,
-            "tags": tags,
-            "mode": mode,
-            "reason": reason,
-        }
-        self._save()
-        self._metrics.record_write()
+        entry = {"artist": artist, "title": title, "tags": tags, "mode": mode, "reason": reason}
+        self._put("_overrides", self._make_key(artist, title), entry)
 
     def remove(self, artist: str, title: str) -> bool:
         """Remove a tag override. Returns True if removed."""
-        key = self._make_key(artist, title)
-        overrides = self._cache.get("_overrides", {})
-        if key in overrides:
-            del overrides[key]
-            self._save()
-            return True
-        return False
+        return self._pop("_overrides", self._make_key(artist, title))
 
     def items(self) -> list[tuple[str, dict[str, Any]]]:
         """Return all override entries."""
-        return list(self._cache.get("_overrides", {}).items())
+        return list(self._section("_overrides").items())
 
     def stats(self) -> dict[str, int]:
         """Get override statistics."""
-        overrides = self._cache.get("_overrides", {})
+        overrides = self._section("_overrides")
         add_count = sum(1 for e in overrides.values() if e.get("mode", "add") == "add")
         replace_count = sum(1 for e in overrides.values() if e.get("mode", "add") == "replace")
         return {"total": len(overrides), "add": add_count, "replace": replace_count}

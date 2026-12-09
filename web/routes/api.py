@@ -7,14 +7,14 @@ import logging
 import os
 import secrets
 import threading
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import requests
 from flask import Blueprint, Response, jsonify, render_template, request
 from flask.typing import ResponseReturnValue
 from flask_babel import gettext as _
 
-from src.cache import track_id_key
+from src.cache import track_id, track_id_key
 from src.config import (
     CACHE_DIR,
     SCROBBLER_FASTEST,
@@ -113,8 +113,12 @@ from ..services.scheduler import (
     configure_scrobbler_job,
     get_scheduler_status,
 )
-from ..services.teleporter import export_config, import_config, preview_config
+from ..services.teleporter import MIN_PASSWORD_LENGTH, export_config, import_config, preview_config
 from ..services.theme import load_theme_overrides, save_theme_overrides
+
+if TYPE_CHECKING:
+    from src.history import HistoryDB
+    from src.listens import LocalScrobbleDB
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -492,8 +496,11 @@ def webhook_test() -> ResponseReturnValue:
     if not url:
         return jsonify({"error": _("No webhook URL provided")}), 400
 
-    from src.config import Settings
     from src.webhook import send_webhook
+
+    settings = load_settings()
+    if settings is None:
+        return jsonify({"error": _("Settings not configured")}), 400
 
     ok = send_webhook(
         url,
@@ -501,7 +508,7 @@ def webhook_test() -> ResponseReturnValue:
         sync_type="test",
         tracks_resolved=42,
         tracks_missed=3,
-        allow_private=Settings.from_env().webhook_allow_private,
+        allow_private=settings.webhook_allow_private,
     )
     if ok:
         return jsonify({"status": "ok"})
@@ -893,9 +900,9 @@ def _get_run_log_entry(artist: str, title: str) -> dict[str, Any] | None:
             return None
         with RUN_LOG_FILE.open() as f:
             data = json.load(f)
-        a_lower, t_lower = artist.lower(), title.lower()
+        wanted = track_id(artist, title)
         for m in data.get("mappings", []):
-            if m.get("artist", "").lower() == a_lower and m.get("title", "").lower() == t_lower:
+            if track_id(m.get("artist", ""), m.get("title", "")) == wanted:
                 return cast("dict[str, Any]", m)
     except Exception:
         pass
@@ -1018,11 +1025,28 @@ _ALLOWED_IMAGE_DOMAINS = frozenset(
     {
         "lastfm.freetls.fastly.net",
         "lastfm-img2.akamaized.net",
-        "i.scdn.co",
         "coverartarchive.org",
     }
 )
 _COVER_ART_REDIRECT_SUFFIX = ".archive.org"
+
+
+def _fetch(url: str) -> requests.Response:
+    """GET an image for the proxy, without following redirects."""
+    return ipv4_session().get(url, timeout=15, headers={"User-Agent": user_agent()}, allow_redirects=False)
+
+
+def _image_response(data: bytes, content_type: str, cache_state: str) -> Response:
+    """The proxy's answer: the image, cacheable for a day, readable by the page's canvas; ``cache_state`` is HIT or MISS."""
+    return Response(
+        data,
+        content_type=content_type,
+        headers={
+            "Cache-Control": "public, max-age=86400",
+            "Access-Control-Allow-Origin": "*",
+            "X-Cache": cache_state,
+        },
+    )
 
 
 @api_bp.route("/image-proxy")
@@ -1030,8 +1054,6 @@ def image_proxy() -> ResponseReturnValue:
     """Proxy external images to enable CORS for canvas color extraction."""
     import time
     from urllib.parse import urlparse, urlunparse
-
-    from flask import Response
 
     url = request.args.get("url", "")
 
@@ -1055,31 +1077,18 @@ def image_proxy() -> ResponseReturnValue:
         if safe_url in _image_cache:
             cached = _image_cache[safe_url]
             if now - cached["time"] < _IMAGE_CACHE_TTL:
-                return Response(
-                    cached["data"],
-                    content_type=cached["content_type"],
-                    headers={
-                        "Cache-Control": "public, max-age=86400",
-                        "Access-Control-Allow-Origin": "*",
-                        "X-Cache": "HIT",
-                    },
-                )
+                return _image_response(cached["data"], cached["content_type"], "HIT")
             del _image_cache[safe_url]
 
     try:
-        resp = ipv4_session().get(
-            safe_url,
-            timeout=15,
-            headers={"User-Agent": user_agent()},
-            allow_redirects=False,
-        )
+        resp = _fetch(safe_url)
         hops = 0
         while resp.is_redirect and host == "coverartarchive.org" and hops < 3:
             target = urlparse(resp.headers.get("Location", ""))
             if target.scheme != "https" or not (target.hostname or "").endswith(_COVER_ART_REDIRECT_SUFFIX):
                 break
             hops += 1
-            resp = ipv4_session().get(urlunparse(target), timeout=15, headers={"User-Agent": user_agent()}, allow_redirects=False)
+            resp = _fetch(urlunparse(target))
         resp.raise_for_status()
 
         content_type = resp.headers.get("Content-Type", "image/jpeg")
@@ -1096,15 +1105,7 @@ def image_proxy() -> ResponseReturnValue:
                 "time": now,
             }
 
-        return Response(
-            data,
-            content_type=content_type,
-            headers={
-                "Cache-Control": "public, max-age=86400",
-                "Access-Control-Allow-Origin": "*",
-                "X-Cache": "MISS",
-            },
-        )
+        return _image_response(data, content_type, "MISS")
     except requests.exceptions.RequestException as e:
         logger.warning(f"Image proxy failed for {safe_url}: {e}")
         return Response("Failed to fetch image", status=502)
@@ -1182,8 +1183,8 @@ def teleporter_export() -> ResponseReturnValue:
         return jsonify({"error": _("Password is required")}), 400
 
     password = data["password"]
-    if len(password) < 4:
-        return jsonify({"error": _("Password must be at least 4 characters")}), 400
+    if len(password) < MIN_PASSWORD_LENGTH:
+        return jsonify({"error": _("Password must be at least %(count)d characters", count=MIN_PASSWORD_LENGTH)}), 400
 
     cache_keys = data.get("cache_keys") or []
     if not isinstance(cache_keys, list):
@@ -1257,7 +1258,7 @@ def history_status() -> ResponseReturnValue:
         return jsonify({"enabled": False})
     stats = db.get_overview_stats()
     stats["enabled"] = True
-    stats["db_size_bytes"] = db.get_db_size_bytes()
+    stats["db_size_bytes"] = db.db_size_bytes()
     stats["near_misses"] = db.get_near_miss_count()
 
     local_db = get_local_scrobble_db()
@@ -1395,6 +1396,42 @@ def listen_history_db_status() -> ResponseReturnValue:
     return jsonify(stats)
 
 
+def _export_db(db: HistoryDB | LocalScrobbleDB, prefix: str) -> ResponseReturnValue:
+    """A history database's JSON dump as a download named ``<prefix>-<UTC time>.json``."""
+    from datetime import UTC, datetime
+
+    body = json.dumps(db.export_to_dict(), ensure_ascii=False, indent=2)
+    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
+    return Response(
+        body,
+        mimetype="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{prefix}-{stamp}.json"'},
+    )
+
+
+def _import_db(db: HistoryDB | LocalScrobbleDB, log_name: str) -> ResponseReturnValue:
+    """Import the uploaded JSON dump of a history database, merged or replacing what it holds."""
+    file = request.files.get("file")
+    if file is None:
+        return jsonify({"error": _("No file uploaded")}), 400
+    mode = (request.form.get("mode") or "merge").strip().lower()
+    if mode not in {"merge", "replace"}:
+        return jsonify({"error": _("Invalid import mode")}), 400
+
+    try:
+        payload = json.loads(file.read().decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        return jsonify({"error": _("Invalid JSON file: %(err)s", err=str(e))}), 400
+
+    try:
+        counts = db.import_from_dict(payload, mode=mode)
+    except ValueError:
+        logger.warning("%s import failed", log_name, exc_info=True)
+        return jsonify({"error": _("Invalid import file")}), 400
+
+    return jsonify({"status": "ok", "mode": mode, **counts})
+
+
 @api_bp.route("/listen-history/clear", methods=["POST"])
 def listen_history_db_clear() -> ResponseReturnValue:
     """Delete all locally stored listens (resets the sync watermark)."""
@@ -1412,18 +1449,7 @@ def listen_history_db_export() -> ResponseReturnValue:
     db = get_local_scrobble_db()
     if not db:
         return jsonify({"error": _("The local history database is not enabled")}), 400
-
-    from datetime import UTC, datetime
-
-    payload = db.export_to_dict()
-    body = json.dumps(payload, ensure_ascii=False, indent=2)
-    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    filename = f"listen-history-{stamp}.json"
-    return Response(
-        body,
-        mimetype="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return _export_db(db, "listen-history")
 
 
 @api_bp.route("/listen-history/import", methods=["POST"])
@@ -1432,26 +1458,7 @@ def listen_history_db_import() -> ResponseReturnValue:
     db = get_local_scrobble_db()
     if not db:
         return jsonify({"error": _("The local history database is not enabled")}), 400
-
-    file = request.files.get("file")
-    if file is None:
-        return jsonify({"error": _("No file uploaded")}), 400
-    mode = (request.form.get("mode") or "merge").strip().lower()
-    if mode not in {"merge", "replace"}:
-        return jsonify({"error": _("Invalid import mode")}), 400
-
-    try:
-        payload = json.loads(file.read().decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as e:
-        return jsonify({"error": _("Invalid JSON file: %(err)s", err=str(e))}), 400
-
-    try:
-        counts = db.import_from_dict(payload, mode=mode)
-    except ValueError:
-        logger.warning("Local history import failed", exc_info=True)
-        return jsonify({"error": _("Invalid import file")}), 400
-
-    return jsonify({"status": "ok", "mode": mode, **counts})
+    return _import_db(db, "Local history")
 
 
 @api_bp.route("/history/backfill", methods=["POST"])
@@ -1494,9 +1501,10 @@ def history_vacuum() -> ResponseReturnValue:
     if not db:
         return jsonify({"error": _("History database is not enabled")}), 400
 
-    from src.config import Settings
+    settings = load_settings()
+    if settings is None:
+        return jsonify({"error": _("Settings not configured")}), 400
 
-    settings = Settings.from_env()
     pruned = {"actions": 0, "syncs": 0}
     if settings.history_retention_days > 0:
         pruned = db.prune_by_age(settings.history_retention_days)
@@ -1520,18 +1528,7 @@ def history_export() -> ResponseReturnValue:
     db = get_history_db()
     if not db:
         return jsonify({"error": _("History database is not enabled")}), 400
-
-    from datetime import UTC, datetime
-
-    payload = db.export_to_dict()
-    body = json.dumps(payload, ensure_ascii=False, indent=2)
-    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    filename = f"history-{stamp}.json"
-    return Response(
-        body,
-        mimetype="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return _export_db(db, "history")
 
 
 @api_bp.route("/history/import", methods=["POST"])
@@ -1540,26 +1537,7 @@ def history_import() -> ResponseReturnValue:
     db = get_history_db()
     if not db:
         return jsonify({"error": _("History database is not enabled")}), 400
-
-    file = request.files.get("file")
-    if file is None:
-        return jsonify({"error": _("No file uploaded")}), 400
-    mode = (request.form.get("mode") or "merge").strip().lower()
-    if mode not in {"merge", "replace"}:
-        return jsonify({"error": _("Invalid import mode")}), 400
-
-    try:
-        payload = json.loads(file.read().decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as e:
-        return jsonify({"error": _("Invalid JSON file: %(err)s", err=str(e))}), 400
-
-    try:
-        counts = db.import_from_dict(payload, mode=mode)
-    except ValueError:
-        logger.warning("History import failed", exc_info=True)
-        return jsonify({"error": _("Invalid import file")}), 400
-
-    return jsonify({"status": "ok", "mode": mode, **counts})
+    return _import_db(db, "History")
 
 
 @api_bp.route("/history/trend")

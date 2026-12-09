@@ -27,13 +27,13 @@ import re
 import time
 from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlencode
 
 import requests
 
-from ..cache import JSONCache, key_of
+from ..cache import JSONCache, key_of, older_than
 from ..scrobbler.matching import MATCH, artist_keys, compare, track_key
 from ..search.normalization import RE_ARTIST_SPLIT, match_key
 from ..search.queries import title_core
@@ -89,15 +89,6 @@ def _lucene(text: str) -> str:
     return _LUCENE_SPECIAL.sub(r"\\\1", text)
 
 
-def _younger_than(stamp: Any, days: int) -> bool:
-    """Whether the ISO time ``stamp`` is less than ``days`` old (False when it is not a time)."""
-    try:
-        at = datetime.fromisoformat(str(stamp))
-    except ValueError:
-        return False
-    return datetime.now(UTC) - at < timedelta(days=days)
-
-
 def _version(entry: Mapping[str, Any]) -> int:
     """The ``LOOKUP_VERSION`` a cache entry was made with (1 for entries from before versions)."""
     try:
@@ -114,7 +105,7 @@ def current_entry(entry: Mapping[str, Any]) -> bool:
     """
     if entry.get("provider") != PROVIDER or _version(entry) < LOOKUP_VERSION:
         return False
-    return bool(entry.get("found", True)) or _younger_than(entry.get("timestamp"), MISSING_TTL_DAYS)
+    return bool(entry.get("found", True)) or not older_than(entry.get("timestamp"), MISSING_TTL_DAYS)
 
 
 def cleaned_query(artist: str, title: str) -> tuple[str, str] | None:
@@ -303,7 +294,7 @@ class MbidCache(JSONCache[Any]):
         found = bool(entry.get("mbid"))
         if (kind == "artist" or not found) and _version(entry) < LOOKUP_VERSION:
             return False
-        return _younger_than(entry.get("at"), FOUND_TTL_DAYS if found else MISSING_TTL_DAYS)
+        return not older_than(entry.get("at"), FOUND_TTL_DAYS if found else MISSING_TTL_DAYS)
 
     def lookup(self, kind: str, *parts: str) -> tuple[bool, dict[str, Any]]:
         """``(known, entry)``: known is False when the name was never looked up or its entry expired."""

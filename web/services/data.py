@@ -4,12 +4,13 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, TypeVar, cast
 
 from flask import g, has_request_context
 
-from src.cache import track_id, track_id_key
+from src.cache import split_track_id_key, track_id, track_id_key
 from src.cache.playlist import PlaylistCache
 from src.cache.search import SearchCache, SearchOverrides
 from src.cache.tags import TagCache, TagOverrides, usable_tags
@@ -41,6 +42,8 @@ from .env import BROWSER_JSON_FILE, ENV_FILE
 
 logger = logging.getLogger(__name__)
 
+_T = TypeVar("_T")
+
 RUN_LOG_FILE = CACHE_DIR / RUN_LOG_NAME
 OVERRIDES_FILE = CONFIG_DIR / SEARCH_OVERRIDES_NAME
 SEARCH_CACHE_FILE = CACHE_DIR / SEARCH_CACHE_NAME
@@ -54,9 +57,8 @@ DRY_RUN_PREVIEW_FILE = CACHE_DIR / DRY_RUN_PREVIEW_NAME
 
 
 def _parse_artist_title_from_key(key: str) -> tuple[str, str]:
-    """Extract artist/title from key."""
-    parts = key.split("|", 1)
-    return parts[0], parts[1] if len(parts) > 1 else ""
+    """Extract artist/title from key (a key without a bar is all artist)."""
+    return split_track_id_key(key) or (key, "")
 
 
 def load_settings(*, fresh: bool = False) -> Settings | None:
@@ -64,14 +66,17 @@ def load_settings(*, fresh: bool = False) -> Settings | None:
 
     Inside a request they are read once and cached on Flask ``g``; outside one
     (the scheduler), or with ``fresh`` right after ``.env`` changed, they are
-    read again.
+    read again, and a fresh read replaces the request's cached ones.
     """
     if has_request_context() and not fresh:
         return _get_settings()
     try:
-        return Settings.from_env()
+        settings = Settings.from_env()
     except Exception:
-        return None
+        settings = None
+    if has_request_context():
+        g._settings = settings
+    return settings
 
 
 def _get_settings() -> Settings | None:
@@ -85,6 +90,12 @@ def _get_settings() -> Settings | None:
         except Exception:
             g._settings = None
     return cast("Settings | None", g._settings)
+
+
+def _from_settings(read: Callable[[Settings], _T], default: _T) -> _T:
+    """``read`` of the request's settings, or ``default`` when there are none."""
+    settings = _get_settings()
+    return read(settings) if settings else default
 
 
 def load_run_log() -> dict[str, Any]:
@@ -733,8 +744,7 @@ def load_tag_overrides() -> TagOverrides:
 
 def _legacy_min_count() -> int:
     """2.x's tag rule for cache entries 2.x left behind (Last.fm weights, 0 to 100)."""
-    settings = _get_settings()
-    return settings.tag_min_count if settings else 10
+    return _from_settings(lambda s: s.tag_min_count, 10)
 
 
 def get_tag_stats() -> dict[str, Any]:
@@ -746,8 +756,7 @@ def get_tag_cache_tracks() -> list[dict[str, Any]]:
     """Get tag cache tracks with override annotations, and where to tag the ones without tags on MusicBrainz."""
     cache = load_tag_cache()
     overrides = load_tag_overrides()
-    settings = _get_settings()
-    mbids = MbidCache(settings.mbid_cache_file if settings else str(MBID_CACHE_FILE))
+    mbids = MbidCache(_from_settings(lambda s: s.mbid_cache_file, str(MBID_CACHE_FILE)))
     tracks = []
     seen_keys: set[str] = set()
 
@@ -1145,12 +1154,10 @@ def get_custom_playlist_tracks(index: int) -> list[dict[str, Any]]:
         final_tags = tag_overrides.apply(artist, title, usable_tags(entry, legacy_min_count) if entry else [])
         display_tags = [t["name"] for t in final_tags if isinstance(t, dict)]
 
-        override_key = track_id_key(artist, title)
-        is_overridden = override_key in override_keys
-        is_blacklisted = override_key in blacklist_keys
-
-        bl_key = track_id_key(artist, title)
-        is_pl_blacklisted = bl_key in blacklist_set
+        key = track_id_key(artist, title)
+        is_overridden = key in override_keys
+        is_blacklisted = key in blacklist_keys
+        is_pl_blacklisted = key in blacklist_set
         is_pl_artist_blacklisted = artist.lower() in blacklist_artists_set
 
         results.append(
@@ -1205,20 +1212,17 @@ def reset_history_db() -> None:
 
 def is_history_enabled() -> bool:
     """Check if history DB is enabled in settings."""
-    settings = _get_settings()
-    return bool(settings and settings.history_db_enabled)
+    return _from_settings(lambda s: s.history_db_enabled, False)
 
 
 def get_scrobble_source() -> str | None:
     """The configured listen source (``SCROBBLE_SOURCE``, resolved), or None without settings."""
-    settings = _get_settings()
-    return settings.scrobble_source if settings else None
+    return _from_settings(lambda s: s.scrobble_source, None)
 
 
 def is_scrobbler_enabled() -> bool:
     """Check if the history scrobbler is enabled in settings."""
-    settings = _get_settings()
-    return bool(settings and settings.scrobbler_enabled)
+    return _from_settings(lambda s: s.scrobbler_enabled, False)
 
 
 def get_local_scrobble_db() -> LocalScrobbleDB | None:
@@ -1249,8 +1253,7 @@ def reset_local_scrobble_db() -> None:
 
 def is_local_history_enabled() -> bool:
     """Check if the local history DB is enabled in settings."""
-    settings = _get_settings()
-    return bool(settings and settings.use_local_history_db)
+    return _from_settings(lambda s: s.use_local_history_db, False)
 
 
 def get_discovery_seed_options(limit: int = 300) -> dict[str, Any]:
