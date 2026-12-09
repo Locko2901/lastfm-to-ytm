@@ -1,4 +1,4 @@
-import { confirmDialog } from "./confirm.js"
+import { confirmAndRun, confirmDialog } from "./confirm.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { escapeHtml, fetchJson, jsonRequest, showToast } from "./utils.js"
@@ -411,24 +411,14 @@ function draftReady(draft) {
 }
 
 /** Ask, then delete the export format ``name`` and run ``after``, which shows the change. */
-async function deleteFormat(name, after) {
-  if (
-    !(await confirmDialog({
-      title: _("Delete format"),
-      message: _('Delete the export format "%(name)s"?', { name }),
-      confirmLabel: _("Delete"),
-    }))
-  ) {
-    return
-  }
-  const next = _formats.filter(f => f.name !== name)
-  try {
-    await persistFormats(next)
-    await after()
-    showToast(_("Export format deleted"), "success")
-  } catch {
-    showToast(_("Failed to delete export format"), "error")
-  }
+function deleteFormat(name, after) {
+  return confirmAndRun({
+    confirm: { title: _("Delete format"), message: _('Delete the export format "%(name)s"?', { name }), confirmLabel: _("Delete") },
+    run: () => persistFormats(_formats.filter(f => f.name !== name)),
+    done: _("Export format deleted"),
+    after,
+    failed: () => _("Failed to delete export format"),
+  })
 }
 
 export function downloadCustomExport() {

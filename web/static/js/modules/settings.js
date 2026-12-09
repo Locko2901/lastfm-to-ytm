@@ -716,7 +716,7 @@ function refreshLocalHistoryVisibility() {
 
 /** The local history database's data dialog and its status line. */
 const localHistoryData = dbDataManager({
-  ids: { modal: "localHistoryDataModal", clearModal: "clearLocalHistoryModal", status: "localHistoryStatus", import: "local-history-import" },
+  ids: { modal: "localHistoryDataModal", status: "localHistoryStatus", import: "local-history-import" },
   exportUrl: "/api/listen-history/export",
   importUrl: "/api/listen-history/import",
   clearUrl: "/api/listen-history/clear",
@@ -728,6 +728,10 @@ const localHistoryData = dbDataManager({
         ? `${data.total_tracks} ${_("unique tracks")} \u00b7 ${data.total_plays ?? 0} ${_("plays")} \u00b7 ${dbSizeKb(data.db_size_bytes)}`
         : _("Not yet synced: run a sync to build the local history database."),
     imported: data => `${_("Imported:")} ${data.imported} ${_("tracks")}`,
+    clear: _("Clear Local History"),
+    clearQuestion: _(
+      "This permanently deletes all locally stored scrobbles and resets the sync watermark. The next sync will read your full listening history again. Continue?",
+    ),
     cleared: _("Local history cleared"),
     clearFailed: _("Failed to clear the local history"),
   },
@@ -741,7 +745,6 @@ function loadLocalHistoryStatus() {
 }
 
 export const clearLocalHistory = localHistoryData.clear
-export const confirmClearLocalHistory = localHistoryData.confirmClear
 export const localHistoryExport = localHistoryData.exportDump
 export const showLocalHistoryDataModal = localHistoryData.show
 export const confirmLocalHistoryImportMerge = localHistoryData.importMerge

@@ -63,7 +63,6 @@ import { toggleCustomPlaylistExport, togglePlaylistExport } from "./modules/expo
 import { filterCache, filterNotFound, filterTags, filterTracks, goToFilter, initFilters } from "./modules/filters.js"
 import {
   clearHistory,
-  confirmClearHistory,
   confirmHistoryImportMerge,
   confirmHistoryImportReplace,
   historyBackfill,
@@ -114,7 +113,6 @@ import {
 import {
   clearLocalHistory,
   closeSettingsModal,
-  confirmClearLocalHistory,
   confirmLocalHistoryImportMerge,
   confirmLocalHistoryImportReplace,
   dismissEnvUpdateBanner,
@@ -324,14 +322,12 @@ window.historyVacuum = historyVacuum
 window.historyExport = historyExport
 window.showHistoryDataModal = showHistoryDataModal
 window.clearHistory = clearHistory
-window.confirmClearHistory = confirmClearHistory
 window.confirmHistoryImportMerge = confirmHistoryImportMerge
 window.confirmHistoryImportReplace = confirmHistoryImportReplace
 window.loadHistoryData = loadHistoryData
 window.switchHistoryView = switchHistoryView
 
 window.clearLocalHistory = clearLocalHistory
-window.confirmClearLocalHistory = confirmClearLocalHistory
 window.localHistoryExport = localHistoryExport
 window.showLocalHistoryDataModal = showLocalHistoryDataModal
 window.confirmLocalHistoryImportMerge = confirmLocalHistoryImportMerge

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import pytest
 
@@ -65,14 +66,31 @@ def test_an_empty_local_history_says_it_is_not_synced_yet(page):
     expect(page.locator("#localHistoryStatus")).to_have_text("Not yet synced: run a sync to build the local history database.")
 
 
-@pytest.mark.parametrize(
-    ("switch", "action", "endpoint", "status_endpoint", "toast"),
-    [
-        ("HISTORY_DB_ENABLED", "clearHistory", "**/api/history/clear", "**/api/history/status", "History database cleared"),
-        ("USE_LOCAL_HISTORY_DB", "clearLocalHistory", "**/api/listen-history/clear", "**/api/listen-history/status", "Local history cleared"),
-    ],
-)
-def test_clearing_a_database_asks_first_then_clears_it(page, switch, action, endpoint, status_endpoint, toast):
+CLEAR_CASES = [
+    (
+        "HISTORY_DB_ENABLED",
+        "clearHistory",
+        "**/api/history/clear",
+        "**/api/history/status",
+        "Clear History Database",
+        "This will permanently delete all history data (tracks, syncs, actions). Continue?",
+        "History database cleared",
+    ),
+    (
+        "USE_LOCAL_HISTORY_DB",
+        "clearLocalHistory",
+        "**/api/listen-history/clear",
+        "**/api/listen-history/status",
+        "Clear Local History",
+        "This permanently deletes all locally stored scrobbles and resets the sync watermark. The next sync will read your full listening "
+        "history again. Continue?",
+        "Local history cleared",
+    ),
+]
+
+
+def _ask_to_clear(page, switch, action, endpoint, status_endpoint):
+    """Open Settings on the database's switch and click its clear button; returns the requests sent and the question."""
     cleared = []
 
     def clear(route, request):
@@ -86,9 +104,65 @@ def test_clearing_a_database_asks_first_then_clears_it(page, switch, action, end
     settings_page = button.evaluate("el => el.closest('.settings-page').dataset.settingsPage")
     page.locator(f'.settings-nav-item[data-settings-nav="{settings_page}"]').click()
     button.click()
-    dialog = page.locator(".modal-overlay.active .modal-footer .btn-danger").last
-    expect(dialog).to_be_visible()
+    asking = page.locator(".modal-overlay.active").last
+    expect(asking.locator("h2")).not_to_have_text("Settings")
+    return cleared, page.locator(f"#{asking.get_attribute('id')}")
+
+
+@pytest.mark.parametrize(("switch", "action", "endpoint", "status_endpoint", "title", "question", "toast"), CLEAR_CASES)
+def test_clearing_a_database_asks_first_then_clears_it(page, switch, action, endpoint, status_endpoint, title, question, toast):
+    cleared, asking = _ask_to_clear(page, switch, action, endpoint, status_endpoint)
+    # The question as it always read: its title, its text, Cancel and the clear button.
+    expect(asking.locator("h2")).to_have_text(title)
+    expect(asking.locator(".modal-body")).to_have_text(question)
+    expect(asking.locator(".modal-footer .btn")).to_have_text(["Cancel", title])
     assert cleared == []
-    dialog.click()
+    asking.locator(".modal-footer .btn-danger").click()
     page.wait_for_selector(f"#toastContainer .toast.success:has-text({json.dumps(toast)})")
     assert cleared == ["POST"]
+    expect(asking).to_be_hidden()
+
+
+@pytest.mark.parametrize("case", CLEAR_CASES, ids=["history", "local-history"])
+def test_escape_takes_back_only_the_question_and_settings_stay_open(page, case):
+    # Before, the question was a dialog of its own and Escape closed it and Settings with it.
+    cleared, asking = _ask_to_clear(page, *case[:4])
+    page.keyboard.press("Escape")
+    expect(asking).to_be_hidden()
+    expect(page.locator("#settingsModal")).to_have_class(re.compile(r"\bactive\b"))
+    assert cleared == []
+
+
+CONFIRM_AND_RUN = """async ({ accept, fail, ask }) => {
+  const { confirmAndRun } = await import('/static/js/modules/confirm.js')
+  const seen = []
+  const done = confirmAndRun({
+    confirm: ask ? { title: 'Wipe?', message: 'Really?', confirmLabel: 'Wipe' } : undefined,
+    run: async () => { seen.push('run'); if (fail) throw new Error('Disk full'); return { n: 3 } },
+    done: r => `Wiped ${r.n}`,
+    after: r => { seen.push(`after ${r.n}`) },
+    failed: e => `Could not wipe: ${e.message}`,
+  })
+  if (ask) {
+    await new Promise(r => setTimeout(r, 50))
+    seen.push(document.getElementById('appConfirmTitle').textContent)
+    document.getElementById(accept ? 'appConfirmAcceptBtn' : 'appConfirmCancelBtn').click()
+  }
+  await done
+  return { seen, toasts: [...document.querySelectorAll('#toastContainer .toast')].map(t => [t.className, t.textContent.trim()]) }
+}"""
+
+
+@pytest.mark.parametrize(
+    ("accept", "fail", "ask", "seen", "toasts"),
+    [
+        (False, False, True, ["Wipe?"], []),
+        (True, False, True, ["Wipe?", "run", "after 3"], [["toast success", "Wiped 3"]]),
+        (True, True, True, ["Wipe?", "run"], [["toast error", "Could not wipe: Disk full"]]),
+        (False, False, False, ["run", "after 3"], [["toast success", "Wiped 3"]]),
+    ],
+)
+def test_confirm_and_run_asks_sends_and_says_how_it_went(page, accept, fail, ask, seen, toasts):
+    page.evaluate("document.getElementById('toastContainer').innerHTML = ''")
+    result = page.evaluate(CONFIRM_AND_RUN, {"accept": accept, "fail": fail, "ask": ask})
+    assert result == {"seen": seen, "toasts": toasts}

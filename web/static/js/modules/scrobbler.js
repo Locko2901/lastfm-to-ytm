@@ -1,4 +1,4 @@
-import { confirmDialog } from "./confirm.js"
+import { confirmAndRun, confirmDialog } from "./confirm.js"
 import { onEvent } from "./events.js"
 import { _ } from "./i18n.js"
 import {
@@ -377,24 +377,19 @@ export async function offerDryRunPlays() {
   if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
 }
 
-export async function scrobblerReset() {
+export function scrobblerReset() {
   const forget = _("This forgets the history snapshot and every recorded decision, including the ledger of plays already scrobbled.")
-  const after = _("The next poll takes a new snapshot and detects nothing. Scrobbles already sent are not touched.")
-  const ok = await confirmDialog({
-    title: _("Start over?"),
-    message: `${forget} ${after}`,
-    confirmLabel: _("Start over"),
+  const next = _("The next poll takes a new snapshot and detects nothing. Scrobbles already sent are not touched.")
+  return confirmAndRun({
+    confirm: { title: _("Start over?"), message: `${forget} ${next}`, confirmLabel: _("Start over") },
+    run: () => fetchJson("/api/scrobbler/reset", { method: "POST" }),
+    done: _("Scrobbler reset. The next poll takes a new snapshot."),
+    after: () => {
+      currentPage = 0
+      return loadScrobblerData()
+    },
+    failed: e => _("Could not reset the scrobbler: %(error)s", { error: e.message }),
   })
-  if (!ok) return
-  try {
-    await fetchJson("/api/scrobbler/reset", { method: "POST" })
-  } catch (e) {
-    showToast(_("Could not reset the scrobbler: %(error)s", { error: e.message }), "error")
-    return
-  }
-  showToast(_("Scrobbler reset. The next poll takes a new snapshot."), "success")
-  currentPage = 0
-  await loadScrobblerData()
 }
 
 function fieldValue(id) {
@@ -555,21 +550,16 @@ export async function scrobblerDisconnect(el) {
   const revoke = token
     ? _("To revoke it completely, also reset the token on listenbrainz.org/settings.")
     : _("To revoke the access completely, also remove the app in your account settings on %(source)s.", { source })
-  const ok = await confirmDialog({
-    title: _("Disconnect %(source)s?", { source }),
-    message: `${removed} ${revoke}`,
-    confirmLabel: _("Disconnect"),
+  await confirmAndRun({
+    confirm: { title: _("Disconnect %(source)s?", { source }), message: `${removed} ${revoke}`, confirmLabel: _("Disconnect") },
+    run: () => jsonRequest("POST", "/api/scrobbler/auth/disconnect", { source: sourceName }),
+    done: _("Disconnected from %(source)s", { source }),
+    after: () => {
+      stopAuthPolling()
+      return refreshScrobblerAuthStatus()
+    },
+    failed: e => _("Could not disconnect: %(error)s", { error: e.message }),
   })
-  if (!ok) return
-  try {
-    await jsonRequest("POST", "/api/scrobbler/auth/disconnect", { source: sourceName })
-  } catch (e) {
-    showToast(_("Could not disconnect: %(error)s", { error: e.message }), "error")
-    return
-  }
-  stopAuthPolling()
-  showToast(_("Disconnected from %(source)s", { source }), "success")
-  await refreshScrobblerAuthStatus()
 }
 
 export function initScrobbler() {

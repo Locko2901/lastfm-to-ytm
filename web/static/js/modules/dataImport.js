@@ -1,5 +1,6 @@
 /** A local database's data dialog: its status line, export, JSON import (merge or replace) and clearing. */
 
+import { confirmAndRun } from "./confirm.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { bindFileDropzone, escapeHtml, fetchJson, fetchOk, NA, readJsonFile, showToast } from "./utils.js"
@@ -10,12 +11,12 @@ export function dbSizeKb(bytes) {
 }
 
 /**
- * The data dialog of one database. ``ids``: ``modal`` (the dialog), ``clearModal`` (the one that asks
- * before clearing), ``status`` (the status line) and ``import`` (the start of the import elements' ids:
- * ``<import>-dropzone``, ``-file-input``, ``-preview``, ``-stats``). ``counts(data)`` lists what a picked
- * dump holds as [label, number] pairs. ``texts``: ``status(data)`` (the status line from the status
- * answer), ``imported(data)`` (from the import answer), ``cleared`` and ``clearFailed``. ``after`` shows
- * the change once an import or a clear went through.
+ * The data dialog of one database. ``ids``: ``modal`` (the dialog), ``status`` (the status line) and
+ * ``import`` (the start of the import elements' ids: ``<import>-dropzone``, ``-file-input``, ``-preview``,
+ * ``-stats``). ``counts(data)`` lists what a picked dump holds as [label, number] pairs. ``texts``:
+ * ``status(data)`` (the status line from the status answer), ``imported(data)`` (from the import answer),
+ * ``clear`` (the clear button's label, also the title of the question before it), ``clearQuestion``,
+ * ``cleared`` and ``clearFailed``. ``after`` shows the change once an import or a clear went through.
  */
 export function dbDataManager({ ids, exportUrl, importUrl, clearUrl, statusUrl, counts, texts, after }) {
   const byId = suffix => document.getElementById(`${ids.import}-${suffix}`)
@@ -100,19 +101,12 @@ export function dbDataManager({ ids, exportUrl, importUrl, clearUrl, statusUrl, 
     importMerge: () => submitImport("merge"),
     importReplace: () => submitImport("replace"),
 
-    clear() {
-      showModal(ids.clearModal)
-    },
-
-    async confirmClear() {
-      closeModal(ids.clearModal)
-      try {
-        await fetchOk(clearUrl, { method: "POST" }, { fallback: texts.clearFailed })
-        showToast(texts.cleared, "success")
-        await after()
-      } catch (e) {
-        showToast(e.message, "error")
-      }
-    },
+    clear: () =>
+      confirmAndRun({
+        confirm: { title: texts.clear, message: texts.clearQuestion, confirmLabel: texts.clear },
+        run: () => fetchOk(clearUrl, { method: "POST" }, { fallback: texts.clearFailed }),
+        done: texts.cleared,
+        after,
+      }),
   }
 }

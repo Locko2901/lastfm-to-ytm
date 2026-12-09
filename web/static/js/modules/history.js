@@ -861,7 +861,7 @@ export async function historyVacuum() {
 
 /** The History database's data dialog and its status line in Settings. */
 export const historyData = dbDataManager({
-  ids: { modal: "historyDataModal", clearModal: "clearHistoryModal", status: "historyDbStatus", import: "history-import" },
+  ids: { modal: "historyDataModal", status: "historyDbStatus", import: "history-import" },
   exportUrl: "/api/history/export",
   importUrl: "/api/history/import",
   clearUrl: "/api/history/clear",
@@ -880,6 +880,8 @@ export const historyData = dbDataManager({
         ? `${data.total_tracks ?? 0} ${_("lookups")} \u00b7 ${data.total_syncs ?? 0} ${_("syncs")} \u00b7 ${dbSizeKb(data.db_size_bytes)}`
         : "",
     imported: data => `${_("Imported:")} ${data.tracks} ${_("tracks")} + ${data.syncs} ${_("syncs")} + ${data.actions} ${_("actions")}`,
+    clear: _("Clear History Database"),
+    clearQuestion: _("This will permanently delete all history data (tracks, syncs, actions). Continue?"),
     cleared: _("History database cleared"),
     clearFailed: _("Failed to clear history database"),
   },
@@ -887,7 +889,6 @@ export const historyData = dbDataManager({
 })
 
 export const clearHistory = historyData.clear
-export const confirmClearHistory = historyData.confirmClear
 export const historyExport = historyData.exportDump
 export const showHistoryDataModal = historyData.show
 export const confirmHistoryImportMerge = historyData.importMerge
