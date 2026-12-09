@@ -1,7 +1,7 @@
-import { onEvent } from "./events.js"
+import { onEvent, openStream } from "./events.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { fetchJson, fetchOk, insertBanner, jsonBody, refreshPanel, removeBanner, showToast, updateNowPlayingPosition } from "./utils.js"
+import { fetchJson, fetchOk, insertBanner, jsonBody, pollUntil, refreshPanel, removeBanner, showToast, updateNowPlayingPosition } from "./utils.js"
 
 let syncEventSource = null
 let manualSyncInProgress = false
@@ -87,16 +87,11 @@ function attachSyncStream() {
   const runBtn = document.getElementById("runSyncBtn")
   const stopBtn = document.getElementById("stopSyncBtn")
 
-  if (syncEventSource) {
-    syncEventSource.close()
-    syncEventSource = null
-  }
+  syncEventSource?.close()
+  syncEventSource = openStream("/sync_output", { message: onSyncMessage, error: onSyncStreamError })
 
-  syncEventSource = new EventSource("/sync_output")
-
-  syncEventSource.onmessage = event => {
+  function onSyncMessage(data) {
     streamErrors = 0
-    const data = JSON.parse(event.data)
 
     if (data.line !== undefined) {
       appendSyncLine(data.line)
@@ -147,8 +142,7 @@ function attachSyncStream() {
     }
   }
 
-  syncEventSource.onerror = () => {
-    syncEventSource.close()
+  function onSyncStreamError() {
     syncEventSource = null
     streamErrors += 1
     if (streamErrors > MAX_STREAM_ERRORS) {
@@ -178,17 +172,14 @@ function showConnectionLost() {
 async function reattachAfterError(tries) {
   const statusText = document.getElementById("syncStatusText")
   if (statusText) statusText.textContent = _("Reconnecting...")
-  let status = null
-  try {
-    status = await fetchJson("/api/status", { cache: "no-store" })
-  } catch (_e) {}
+  // Asked again only while the server can't be reached.
+  const status = await pollUntil(() => fetchJson("/api/status", { cache: "no-store" }).catch(() => null), {
+    intervalMs: REATTACH_DELAY_MS,
+    tries,
+  })
   if (status?.running || status?.started_at) {
     resumeSyncConsole()
     return true
-  }
-  if (!status && tries > 1) {
-    await new Promise(resolve => setTimeout(resolve, REATTACH_DELAY_MS))
-    return reattachAfterError(tries - 1)
   }
   showConnectionLost()
   return false

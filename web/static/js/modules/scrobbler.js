@@ -7,6 +7,7 @@ import {
   formatDateTime,
   getDateTimePrefs,
   jsonRequest,
+  pollUntil,
   setPagination,
   setText,
   showToast,
@@ -21,7 +22,8 @@ const AUTH_POLL_MAX = 100
 let currentFilter = ""
 let currentPage = 0
 let dryRun = true
-let authPollTimer = null
+// The wait for an approval at the source: aborting it stops asking.
+let authPoll = null
 let sourceStatus = { source: "listenbrainz", source_label: "ListenBrainz", connect: "token" }
 let lastAuthStatus = null
 
@@ -450,10 +452,8 @@ export async function refreshScrobblerAuthStatus() {
 }
 
 function stopAuthPolling() {
-  if (authPollTimer) {
-    clearTimeout(authPollTimer)
-    authPollTimer = null
-  }
+  authPoll?.abort()
+  authPoll = null
 }
 
 function showAuthSteps(container, html) {
@@ -479,7 +479,7 @@ export async function scrobblerConnect(el) {
         <li>${escapeHtml(_("Come back here: the connection completes by itself once you approved."))}</li>
       </ol>`,
     )
-    waitForApproval(container, data.token, 0)
+    waitForApproval(container, data.token)
   } catch (e) {
     showToast(e.message, "error")
     showAuthSteps(container, "")
@@ -488,26 +488,31 @@ export async function scrobblerConnect(el) {
   }
 }
 
-function waitForApproval(container, token, attempt) {
-  if (attempt >= AUTH_POLL_MAX) {
-    showAuthSteps(container, `<p class="text-muted">${escapeHtml(_("No approval received. Click Connect to try again."))}</p>`)
-    return
-  }
-  authPollTimer = setTimeout(async () => {
-    try {
-      const { status, data } = await jsonRequest("POST", "/api/scrobbler/auth/finish", { token }, { withStatus: true })
-      if (status === 202) {
-        waitForApproval(container, token, attempt + 1)
-        return
+/** Ask the server whether the source approved the app (202: not yet), until it did or the wait ends. */
+async function waitForApproval(container, token) {
+  const poll = new AbortController()
+  authPoll = poll
+  try {
+    const data = await pollUntil(
+      async () => {
+        const { status, data } = await jsonRequest("POST", "/api/scrobbler/auth/finish", { token }, { withStatus: true })
+        return status === 202 ? null : data
+      },
+      { intervalMs: AUTH_POLL_MS, tries: AUTH_POLL_MAX, delayFirst: true, signal: poll.signal },
+    )
+    if (!data) {
+      if (!poll.signal.aborted) {
+        showAuthSteps(container, `<p class="text-muted">${escapeHtml(_("No approval received. Click Connect to try again."))}</p>`)
       }
-      showAuthSteps(container, "")
-      showToast(_("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user }), "success")
-      await refreshScrobblerAuthStatus()
-    } catch (e) {
-      showAuthSteps(container, "")
-      showToast(e.message, "error")
+      return
     }
-  }, AUTH_POLL_MS)
+    showAuthSteps(container, "")
+    showToast(_("Connected to %(source)s as %(user)s", { source: data.source_label, user: data.user }), "success")
+    await refreshScrobblerAuthStatus()
+  } catch (e) {
+    showAuthSteps(container, "")
+    showToast(e.message, "error")
+  }
 }
 
 export async function scrobblerConnectToken(el) {

@@ -18,6 +18,7 @@ import {
   insertBanner,
   invalidateSettingsCache,
   jsonRequest,
+  pollUntil,
   readJsonFile,
   removeBanner,
   sendTestNotification,
@@ -399,31 +400,28 @@ export async function restartServer(el) {
     return
   }
   showToast(_("Server restarting..."), "info")
-  waitForRestart(data.instance, btn)
+  if (await newServerAnswers(data.instance)) {
+    window.location.reload()
+    return
+  }
+  setRestarting(btn, false)
+  showToast(_("Server may have restarted. Please refresh manually."), "warning")
 }
 
-/** Reload once a server process other than ``oldInstance`` answers (the old one may still finish its requests). */
-function waitForRestart(oldInstance, btn) {
-  const deadline = Date.now() + RESTART_WAIT_MS
-  const poll = async () => {
-    try {
-      const response = await fetch("/api/healthz", { cache: "no-store" })
-      if (response.ok) {
+/** Whether a server process other than ``oldInstance`` answers within the wait (the old one may still finish its requests). */
+function newServerAnswers(oldInstance) {
+  return pollUntil(
+    async () => {
+      try {
+        const response = await fetchOk("/api/healthz", { cache: "no-store" })
         const data = await response.json().catch(() => ({}))
-        if (!oldInstance || (data.instance && data.instance !== oldInstance)) {
-          window.location.reload()
-          return
-        }
+        return !oldInstance || (data.instance && data.instance !== oldInstance)
+      } catch (_e) {
+        return false
       }
-    } catch (_e) {}
-    if (Date.now() < deadline) {
-      setTimeout(poll, RESTART_POLL_MS)
-    } else {
-      setRestarting(btn, false)
-      showToast(_("Server may have restarted. Please refresh manually."), "warning")
-    }
-  }
-  setTimeout(poll, RESTART_POLL_MS)
+    },
+    { intervalMs: RESTART_POLL_MS, deadlineMs: RESTART_WAIT_MS, delayFirst: true },
+  )
 }
 
 const THEME_STORAGE_KEY = "ytm-theme"

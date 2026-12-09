@@ -802,6 +802,41 @@ export function jsonRequest(method, url, body, options) {
   return fetchJson(url, jsonBody(method, body), options)
 }
 
+/** Wait ``ms`` milliseconds, or less when ``signal`` aborts. */
+function sleep(ms, signal) {
+  return new Promise(resolve => {
+    const timer = setTimeout(resolve, ms)
+    signal?.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer)
+        resolve()
+      },
+      { once: true },
+    )
+  })
+}
+
+/**
+ * Call ``check`` until it returns something (not null, undefined or false), and return that: ``tries``
+ * times at most, ``intervalMs`` apart, or until ``deadlineMs`` have passed. ``delayFirst`` waits before
+ * the first call too. Returns null when it gives up, or when ``signal`` aborts; an error ``check`` throws
+ * ends the wait.
+ */
+export async function pollUntil(check, { intervalMs, tries = Number.POSITIVE_INFINITY, deadlineMs, delayFirst = false, signal } = {}) {
+  // performance.now(): the time that passed, whatever the clock says.
+  const deadline = deadlineMs == null ? Number.POSITIVE_INFINITY : performance.now() + deadlineMs
+  for (let attempt = 0; attempt < tries; attempt++) {
+    // biome-ignore lint/performance/noAwaitInLoops: each try waits for the one before it on purpose
+    if (attempt > 0 || delayFirst) await sleep(intervalMs, signal)
+    if (signal?.aborted) return null
+    const result = await check()
+    if (result) return result
+    if (performance.now() >= deadline) return null
+  }
+  return null
+}
+
 /**
  * Ask the server to send a test notification (``body`` to ``url``) and say how it went: ``sent``, or the
  * server's error, else ``failed`` (also when the server can't be reached or answers something else).
