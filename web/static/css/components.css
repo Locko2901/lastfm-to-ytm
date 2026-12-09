@@ -428,7 +428,8 @@
   margin-top: 0.25rem;
 }
 
-.form-hint.source-unsupported {
+/* Words that warn: the unsupported source's note, a deprecated or playlist-changing setting. */
+:is(.form-hint, .settings-help).hint-warning {
   color: var(--warning);
 }
 

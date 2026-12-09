@@ -50,7 +50,7 @@ def test_every_explanation_is_a_tip_and_only_the_state_stays_in_sight(page):
     assert buttons.count() >= 75
     assert page.locator("#settingsModal .tip .tip-more").count() == buttons.count()
     # The source picker's notes and the warnings stay; "Configured" and the token's status too.
-    assert page.locator('[data-show-if="SCROBBLE_SOURCE=lastfm"].source-unsupported').count() == 1
+    assert page.locator('[data-show-if="SCROBBLE_SOURCE=lastfm"].hint-warning').count() == 1
     assert page.locator("#settingsModal [data-scrobbler-auth-status] .tip").count() == 0
 
 

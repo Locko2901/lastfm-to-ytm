@@ -432,7 +432,7 @@
                   </svg>
                   {{ _('Webhook (Legacy)') }}
                 </h3>
-                <p class="settings-help" style="color: var(--warning, #b58900);" data-stays>
+                <p class="settings-help hint-warning" data-stays>
                   {{ _('Deprecated: the generic webhook is superseded by Apprise above. It still works for existing setups but will be removed in a future release. Leave the URL blank to disable it.') }}
                 </p>
                 <div class="settings-grid">
@@ -479,7 +479,7 @@
                   <div class="settings-grid">
                     {{ switch_row('USE_LOCAL_HISTORY_DB', _('Use local history database'), _('Read your full listening history into a local database and rank playlists by lifetime plays + recency. The first sync downloads your entire history (may take a while); later syncs only fetch new scrobbles.')) }}
                   </div>
-                  <p class="settings-help" style="color: var(--warning, #b58900);" data-stays>
+                  <p class="settings-help hint-warning" data-stays>
                     {{ _('Heads up: enabling this changes how the main playlist is built (lifetime plays instead of recent tracks), so the resulting playlist may look noticeably different.') }}
                   </p>
                   <div id="localHistoryStatus" class="form-hint" style="margin-top: 0.5rem;" data-stays></div>
