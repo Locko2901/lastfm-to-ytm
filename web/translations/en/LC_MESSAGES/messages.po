@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 10:30+0100\n"
+"POT-Creation-Date: 2026-12-09 10:32+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -209,7 +209,7 @@ msgstr ""
 msgid "Could not read the file: check your password and try again"
 msgstr ""
 
-#: web/routes/api.py:1224 web/static/js/modules/sync.js:112
+#: web/routes/api.py:1224 web/static/js/modules/sync.js:105
 #: web/static/js/modules/teleporter.js:167
 msgid "Preview failed"
 msgstr ""
@@ -1249,7 +1249,7 @@ msgid ""
 "LIMIT."
 msgstr ""
 
-#: web/static/js/modules/history.js:448 web/static/js/modules/sync.js:330
+#: web/static/js/modules/history.js:448 web/static/js/modules/sync.js:324
 msgid "score"
 msgstr ""
 
@@ -1783,7 +1783,7 @@ msgstr ""
 msgid "Sending"
 msgstr ""
 
-#: web/static/js/modules/scrobbler.js:44 web/static/js/modules/sync.js:123
+#: web/static/js/modules/scrobbler.js:44 web/static/js/modules/sync.js:116
 #: web/templates/partials/_panel_history.html:86
 #: web/templates/partials/_panel_scrobbler.html:55
 msgid "Failed"
@@ -2400,7 +2400,7 @@ msgstr ""
 msgid "unique tracks"
 msgstr ""
 
-#: web/static/js/modules/settings.js:728 web/static/js/modules/sync.js:336
+#: web/static/js/modules/settings.js:728 web/static/js/modules/sync.js:330
 msgid "plays"
 msgstr ""
 
@@ -2548,117 +2548,117 @@ msgstr ""
 msgid "Previewing sync, no changes will be made..."
 msgstr ""
 
-#: web/static/js/modules/sync.js:112
+#: web/static/js/modules/sync.js:105
 msgid "Preview ready"
 msgstr ""
 
-#: web/static/js/modules/sync.js:114
+#: web/static/js/modules/sync.js:107
 msgid "Sync preview ready"
 msgstr ""
 
-#: web/static/js/modules/sync.js:117
+#: web/static/js/modules/sync.js:110
 msgid "Preview failed. Check output for errors."
 msgstr ""
 
-#: web/static/js/modules/sync.js:123
+#: web/static/js/modules/sync.js:116
 msgid "Completed"
 msgstr ""
 
-#: web/static/js/modules/sync.js:125
+#: web/static/js/modules/sync.js:118
 msgid "Sync completed successfully!"
 msgstr ""
 
-#: web/static/js/modules/sync.js:125
+#: web/static/js/modules/sync.js:118
 msgid "Sync failed. Check output for errors."
 msgstr ""
 
-#: web/static/js/modules/sync.js:161
+#: web/static/js/modules/sync.js:151
 msgid "Connection lost"
 msgstr ""
 
-#: web/static/js/modules/sync.js:174
+#: web/static/js/modules/sync.js:161
 msgid "Reconnecting..."
 msgstr ""
 
-#: web/static/js/modules/sync.js:192 web/static/js/modules/sync.js:267
+#: web/static/js/modules/sync.js:177 web/static/js/modules/sync.js:265
 msgid "Previewing..."
 msgstr ""
 
-#: web/static/js/modules/sync.js:192 web/static/js/modules/sync.js:219
-#: web/static/js/modules/sync.js:267
+#: web/static/js/modules/sync.js:177 web/static/js/modules/sync.js:199
+#: web/static/js/modules/sync.js:265
 msgid "Running..."
 msgstr ""
 
-#: web/static/js/modules/sync.js:203
+#: web/static/js/modules/sync.js:184
 msgid "Could not reconnect to the sync. Reload the page to see its result."
 msgstr ""
 
-#: web/static/js/modules/sync.js:279
+#: web/static/js/modules/sync.js:276
 msgid "Failed to start sync"
 msgstr ""
 
-#: web/static/js/modules/sync.js:298
+#: web/static/js/modules/sync.js:292
 msgid "Failed to load sync preview"
 msgstr ""
 
-#: web/static/js/modules/sync.js:302 web/static/js/modules/sync.js:438
+#: web/static/js/modules/sync.js:296 web/static/js/modules/sync.js:432
 msgid "No preview data available"
 msgstr ""
 
-#: web/static/js/modules/sync.js:359
+#: web/static/js/modules/sync.js:353
 #: web/templates/partials/_panel_custompl.html:63
 msgid "None"
 msgstr ""
 
-#: web/static/js/modules/sync.js:383
+#: web/static/js/modules/sync.js:377
 msgid "Would be created"
 msgstr ""
 
-#: web/static/js/modules/sync.js:392
+#: web/static/js/modules/sync.js:386
 msgid "Added"
 msgstr ""
 
-#: web/static/js/modules/sync.js:393
+#: web/static/js/modules/sync.js:387
 msgid "Removed"
 msgstr ""
 
-#: web/static/js/modules/sync.js:394
+#: web/static/js/modules/sync.js:388
 msgid "Unchanged"
 msgstr ""
 
-#: web/static/js/modules/sync.js:405
+#: web/static/js/modules/sync.js:399
 msgid "Reordered"
 msgstr ""
 
-#: web/static/js/modules/sync.js:411
+#: web/static/js/modules/sync.js:405
 msgid "not found"
 msgstr ""
 
-#: web/static/js/modules/sync.js:420
+#: web/static/js/modules/sync.js:414
 msgid "Playlist is already up to date, no changes needed."
 msgstr ""
 
-#: web/static/js/modules/sync.js:425
+#: web/static/js/modules/sync.js:419
 msgid "Tracks to add"
 msgstr ""
 
-#: web/static/js/modules/sync.js:426
+#: web/static/js/modules/sync.js:420
 msgid "Tracks to remove"
 msgstr ""
 
-#: web/static/js/modules/sync.js:466
+#: web/static/js/modules/sync.js:457
 msgid "Stopped"
 msgstr ""
 
-#: web/static/js/modules/sync.js:471
+#: web/static/js/modules/sync.js:460
 msgid "Sync stopped"
 msgstr ""
 
-#: web/static/js/modules/sync.js:590
+#: web/static/js/modules/sync.js:579
 msgid "Scheduled sync completed! New data available."
 msgstr ""
 
-#: web/static/js/modules/sync.js:591
+#: web/static/js/modules/sync.js:580
 #: web/templates/partials/_modal_cache_admin.html:152
 msgid "Refresh"
 msgstr ""

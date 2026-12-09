@@ -82,11 +82,6 @@ function appendSyncLine(text) {
 }
 
 function attachSyncStream() {
-  const indicator = document.getElementById("syncIndicator")
-  const statusText = document.getElementById("syncStatusText")
-  const runBtn = document.getElementById("runSyncBtn")
-  const stopBtn = document.getElementById("stopSyncBtn")
-
   syncEventSource?.close()
   syncEventSource = openStream("/sync_output", { message: onSyncMessage, error: onSyncStreamError })
 
@@ -102,14 +97,12 @@ function attachSyncStream() {
       syncEventSource = null
 
       const success = data.exit_code === 0
-      indicator.className = `sync-indicator ${success ? "success" : "error"}`
-      runBtn.style.display = ""
-      stopBtn.style.display = "none"
+      const kind = success ? "success" : "error"
       manualSyncInProgress = false
 
       if (previewMode) {
         previewMode = false
-        statusText.textContent = success ? _("Preview ready") : _("Preview failed")
+        setConsoleState(kind, success ? _("Preview ready") : _("Preview failed"))
         if (success) {
           showToast(_("Sync preview ready"), "success")
           loadAndShowPreview()
@@ -120,7 +113,7 @@ function attachSyncStream() {
         return
       }
 
-      statusText.textContent = success ? _("Completed") : _("Failed")
+      setConsoleState(kind, success ? _("Completed") : _("Failed"))
 
       showToast(success ? _("Sync completed successfully!") : _("Sync failed. Check output for errors."), success ? "success" : "error")
 
@@ -155,12 +148,7 @@ function attachSyncStream() {
 
 function showConnectionLost() {
   manualSyncInProgress = false
-  const indicator = document.getElementById("syncIndicator")
-  const statusText = document.getElementById("syncStatusText")
-  if (indicator) indicator.className = "sync-indicator error"
-  if (statusText) statusText.textContent = _("Connection lost")
-  document.getElementById("runSyncBtn").style.display = ""
-  document.getElementById("stopSyncBtn").style.display = "none"
+  setConsoleState("error", _("Connection lost"))
   setReattachButton(true)
 }
 
@@ -170,8 +158,7 @@ function showConnectionLost() {
  * can't be reached, or knows no run any more, the console says the connection is lost.
  */
 async function reattachAfterError(tries) {
-  const statusText = document.getElementById("syncStatusText")
-  if (statusText) statusText.textContent = _("Reconnecting...")
+  setConsoleLabel(_("Reconnecting..."))
   // Asked again only while the server can't be reached.
   const status = await pollUntil(() => fetchJson("/api/status", { cache: "no-store" }).catch(() => null), {
     intervalMs: REATTACH_DELAY_MS,
@@ -185,15 +172,9 @@ async function reattachAfterError(tries) {
   return false
 }
 
+/** Follow the run again after the stream broke: the console as a new run starts it, in the drawer as it is. */
 function resumeSyncConsole() {
-  const output = document.getElementById("syncOutput")
-  if (output) output.innerHTML = ""
-  document.getElementById("syncIndicator").className = "sync-indicator running"
-  document.getElementById("syncStatusText").textContent = previewMode ? _("Previewing...") : _("Running...")
-  document.getElementById("runSyncBtn").style.display = "none"
-  document.getElementById("stopSyncBtn").style.display = ""
-  setReattachButton(false)
-  manualSyncInProgress = true
+  startConsole(previewMode ? _("Previewing...") : _("Running..."), { openDrawer: false })
   attachSyncStream()
 }
 
@@ -213,10 +194,9 @@ export async function reattachRunningSync() {
 
   if (!status.running) return
 
-  const els = consoleElements()
-  if (Object.values(els).some(el => !el)) return
+  if (Object.values(consoleElements()).some(el => !el)) return
 
-  startConsole(els, _("Running..."))
+  startConsole(_("Running..."))
   attachSyncStream()
 }
 
@@ -231,9 +211,32 @@ function consoleElements() {
   }
 }
 
-/** Open the drawer on an empty console that keeps to its newest line, with ``label`` as the running state. */
-function startConsole({ output, indicator, statusText, runBtn, stopBtn }, label) {
-  openSyncDrawer()
+/**
+ * The console's state: ``kind`` "running" (its Stop button shows) or, once the run ended, "success",
+ * "error" or "" (its Run button shows); and ``label``, what the state says.
+ */
+function setConsoleState(kind, label) {
+  const { indicator, runBtn, stopBtn } = consoleElements()
+  if (indicator) indicator.className = kind ? `sync-indicator ${kind}` : "sync-indicator"
+  setConsoleLabel(label)
+  const running = kind === "running"
+  if (runBtn) runBtn.style.display = running ? "none" : ""
+  if (stopBtn) stopBtn.style.display = running ? "" : "none"
+}
+
+/** What the console's state says, the state left as it is. */
+function setConsoleLabel(label) {
+  const { statusText } = consoleElements()
+  if (statusText) statusText.textContent = label
+}
+
+/**
+ * An empty console that keeps to its newest line, running with ``label``; ``openDrawer`` false leaves
+ * the drawer as it is (a reattach after the stream broke).
+ */
+function startConsole(label, { openDrawer = true } = {}) {
+  const { output } = consoleElements()
+  if (openDrawer) openSyncDrawer()
   manualSyncInProgress = true
   userScrolledAway = false
 
@@ -248,10 +251,8 @@ function startConsole({ output, indicator, statusText, runBtn, stopBtn }, label)
   output.addEventListener("scroll", scrollHandler)
 
   output.innerHTML = ""
-  indicator.className = "sync-indicator running"
-  statusText.textContent = label
-  runBtn.style.display = "none"
-  stopBtn.style.display = ""
+  setConsoleState("running", label)
+  setReattachButton(false)
 }
 
 export async function runSync(script = "run.py", playlists = null, options = {}) {
@@ -261,11 +262,7 @@ export async function runSync(script = "run.py", playlists = null, options = {})
     lastPreviewScript = script
     lastPreviewPlaylists = playlists
   }
-  const els = consoleElements()
-  const { indicator, statusText, runBtn, stopBtn } = els
-
-  startConsole(els, preview ? _("Previewing...") : _("Running..."))
-  setReattachButton(false)
+  startConsole(preview ? _("Previewing...") : _("Running..."))
   streamErrors = 0
 
   try {
@@ -282,10 +279,7 @@ export async function runSync(script = "run.py", playlists = null, options = {})
   } catch (error) {
     manualSyncInProgress = false
     previewMode = false
-    indicator.className = "sync-indicator error"
-    statusText.textContent = `Error: ${error.message}`
-    runBtn.style.display = ""
-    stopBtn.style.display = "none"
+    setConsoleState("error", `Error: ${error.message}`)
     showToast(error.message, "error")
   }
 }
@@ -460,12 +454,7 @@ export async function stopSync() {
     await fetch("/stop_sync", { method: "POST" })
   } catch (_e) {}
 
-  const indicator = document.getElementById("syncIndicator")
-  const statusText = document.getElementById("syncStatusText")
-  indicator.className = "sync-indicator"
-  statusText.textContent = _("Stopped")
-  document.getElementById("runSyncBtn").style.display = ""
-  document.getElementById("stopSyncBtn").style.display = "none"
+  setConsoleState("", _("Stopped"))
   setReattachButton(false)
 
   showToast(_("Sync stopped"), "error")
