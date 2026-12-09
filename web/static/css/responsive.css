@@ -510,29 +510,21 @@
     display: none;
   }
 
-  .auth-required-banner,
-  .sync-failure-banner,
-  .data-update-banner {
+  :is(.auth-required-banner, .sync-failure-banner, .data-update-banner) {
     padding: 0.625rem 0.75rem;
     margin-bottom: 0.75rem;
   }
 
-  .auth-banner-content,
-  .failure-banner-content,
-  .data-update-content {
+  :is(.auth-banner-content, .data-update-content, .failure-banner-content) {
     gap: 0.5rem;
   }
 
-  .auth-banner-content > span,
-  .failure-banner-content > span,
-  .data-update-content > span {
+  :is(.auth-banner-content, .data-update-content, .failure-banner-content) > span {
     font-size: 0.8125rem;
     min-width: unset;
   }
 
-  .auth-banner-content .btn,
-  .failure-banner-content .btn,
-  .data-update-content .btn {
+  :is(.auth-banner-content, .data-update-content, .failure-banner-content) .btn {
     width: 100%;
   }
 

@@ -123,9 +123,32 @@
   padding: 0.75rem 1rem;
 }
 
-.auth-required-banner {
+/* The banners above the tabs: a box in a tint of the banner's colour (--banner-rgb), its icon in
+   that colour (--banner-icon). */
+.auth-required-banner,
+.sync-failure-banner,
+.data-update-banner {
+  background: rgba(var(--banner-rgb), 0.08);
+  border: 1px solid rgba(var(--banner-rgb), 0.2);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
   margin-bottom: 1rem;
   animation: slideDown 0.2s ease-out;
+}
+
+.auth-required-banner {
+  --banner-rgb: var(--warning-rgb);
+  --banner-icon: var(--warning);
+}
+
+.sync-failure-banner {
+  --banner-rgb: var(--danger-rgb);
+  --banner-icon: var(--danger);
+}
+
+.data-update-banner {
+  --banner-rgb: var(--accent-rgb);
+  --banner-icon: var(--accent);
 }
 
 /* The notices' container (refreshed after a save) adds no box of its own. */
@@ -145,8 +168,7 @@
   }
 }
 
-/* What the auth, data update and failure banners share: a row of an icon, the words, buttons and a
-   close button. Each banner has its own colours below. */
+/* What the banners' insides share: a row of an icon, the words, buttons and a close button. */
 .auth-banner-content,
 .data-update-content,
 .failure-banner-content {
@@ -193,34 +215,7 @@
   color: var(--text-primary);
 }
 
-.auth-banner-content {
-  --banner-icon: var(--warning);
-}
-
-.sync-failure-banner,
-.data-update-banner {
-  border-radius: var(--radius);
-  padding: 0.75rem 1rem;
-  margin-bottom: 1rem;
-  animation: slideDown 0.2s ease-out;
-}
-
-.sync-failure-banner {
-  background: rgba(var(--danger-rgb), 0.08);
-  border: 1px solid rgba(var(--danger-rgb), 0.2);
-}
-
-.data-update-banner {
-  background: rgba(var(--accent-rgb), 0.08);
-  border: 1px solid rgba(var(--accent-rgb), 0.2);
-}
-
-.data-update-content {
-  --banner-icon: var(--accent);
-}
-
 .failure-banner-content {
-  --banner-icon: var(--danger);
   align-items: flex-start;
 }
 

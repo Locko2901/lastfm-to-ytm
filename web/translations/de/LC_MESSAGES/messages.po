@@ -3013,6 +3013,10 @@ msgstr "Cache-Verwaltung"
 msgid "Settings"
 msgstr "Einstellungen"
 
+#: web/templates/macros/_components.html:14
+msgid "Dismiss"
+msgstr "Ausblenden"
+
 #: web/templates/macros/_form.html:81
 msgid "Checking..."
 msgstr "Wird geprüft..."
@@ -4437,7 +4441,7 @@ msgstr "Auf Basis zurücksetzen"
 msgid "Save"
 msgstr "Speichern"
 
-#: web/templates/partials/_notices.html:9
+#: web/templates/partials/_notices.html:8
 msgid ""
 "Last.fm is unsupported: reading from it needs an API key whose owner pays"
 " for Last.fm Pro, and it gets no fixes or help. ListenBrainz is free; "
@@ -4448,21 +4452,16 @@ msgstr ""
 "Fehlerbehebungen oder Hilfe. ListenBrainz ist kostenlos; wechsle die "
 "Hörquelle in den Einstellungen."
 
-#: web/templates/partials/_notices.html:10
+#: web/templates/partials/_notices.html:9
 msgid "Open settings"
 msgstr "Einstellungen öffnen"
 
-#: web/templates/partials/_notices.html:11
-#: web/templates/partials/_notices.html:30
+#: web/templates/partials/_notices.html:10
+#: web/templates/partials/_notices.html:21
 msgid "How to switch"
 msgstr "So wechselst du"
 
-#: web/templates/partials/_notices.html:12
-#: web/templates/partials/_notices.html:31
-msgid "Dismiss"
-msgstr "Ausblenden"
-
-#: web/templates/partials/_notices.html:28
+#: web/templates/partials/_notices.html:19
 #, python-format
 msgid ""
 "This install runs the image under its old name %(image)s, which gets "
