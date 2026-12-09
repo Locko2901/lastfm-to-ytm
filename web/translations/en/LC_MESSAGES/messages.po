@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PROJECT VERSION\n"
 "Report-Msgid-Bugs-To: EMAIL@ADDRESS\n"
-"POT-Creation-Date: 2026-12-09 11:02+0100\n"
+"POT-Creation-Date: 2026-12-09 11:06+0100\n"
 "PO-Revision-Date: 2026-03-13 15:44+0100\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language: en\n"
@@ -97,15 +97,15 @@ msgstr ""
 msgid "Invalid start time: hour must be 0-23, minute 0-59"
 msgstr ""
 
-#: web/routes/api.py:447 web/static/js/modules/settings.js:143
+#: web/routes/api.py:447 web/static/js/modules/settings.js:144
 msgid "Failed to save settings"
 msgstr ""
 
-#: web/routes/api.py:477 web/static/js/modules/settings.js:332
+#: web/routes/api.py:477 web/static/js/modules/settings.js:333
 msgid "Failed to import settings"
 msgstr ""
 
-#: web/routes/api.py:486 web/static/js/modules/settings.js:349
+#: web/routes/api.py:486 web/static/js/modules/settings.js:350
 msgid "Could not download .env.example"
 msgstr ""
 
@@ -667,7 +667,7 @@ msgid "No cached playlists."
 msgstr ""
 
 #: web/static/js/modules/cacheAdmin.js:276 web/static/js/modules/history.js:883
-#: web/static/js/modules/settings.js:738
+#: web/static/js/modules/settings.js:739
 msgid "tracks"
 msgstr ""
 
@@ -712,80 +712,80 @@ msgstr ""
 msgid "Remove from cached template"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:348
+#: web/static/js/modules/cacheAdmin.js:349
 #, python-format
 msgid "Failed to load cache data: %(msg)s"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:354
+#: web/static/js/modules/cacheAdmin.js:355
 msgid ""
 "Delete ALL search cache entries? Tracks will be re-searched on the next "
 "sync."
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:356
+#: web/static/js/modules/cacheAdmin.js:357
 #, python-format
 msgid "Cleared %(n)s search cache entries"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:363
+#: web/static/js/modules/cacheAdmin.js:364
 msgid "Delete all not-found search cache entries?"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:365
+#: web/static/js/modules/cacheAdmin.js:366
 #, python-format
 msgid "Cleared %(n)s not-found entries"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:374
+#: web/static/js/modules/cacheAdmin.js:375
 #, python-format
 msgid "Delete %(n)s selected search cache entries?"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:376
-#: web/static/js/modules/cacheAdmin.js:396
+#: web/static/js/modules/cacheAdmin.js:377
+#: web/static/js/modules/cacheAdmin.js:397
 #, python-format
 msgid "Deleted %(n)s entries"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:383
+#: web/static/js/modules/cacheAdmin.js:384
 msgid "Delete ALL tag cache entries? Tags will be re-fetched on the next sync."
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:385
+#: web/static/js/modules/cacheAdmin.js:386
 #, python-format
 msgid "Cleared %(n)s tag cache entries"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:394
+#: web/static/js/modules/cacheAdmin.js:395
 #, python-format
 msgid "Delete %(n)s selected tag cache entries?"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:403
+#: web/static/js/modules/cacheAdmin.js:404
 msgid ""
 "Clear the ENTIRE playlist cache? Your YouTube Music playlists will NOT be"
 " deleted, but the next sync will need to re-discover their IDs."
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:407
+#: web/static/js/modules/cacheAdmin.js:408
 #, python-format
 msgid "Cleared %(n)s playlist cache entries"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:415
+#: web/static/js/modules/cacheAdmin.js:416
 #, python-format
 msgid ""
 "Remove playlist '%(n)s' from the cache? The actual YTM playlist is left "
 "intact."
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:417
+#: web/static/js/modules/cacheAdmin.js:418
 #, python-format
 msgid "Removed '%(n)s' from playlist cache"
 msgstr ""
 
-#: web/static/js/modules/cacheAdmin.js:429
+#: web/static/js/modules/cacheAdmin.js:430
 msgid "Removed track from cached template"
 msgstr ""
 
@@ -1319,7 +1319,7 @@ msgstr ""
 msgid "rows pruned"
 msgstr ""
 
-#: web/static/js/modules/history.js:873 web/static/js/modules/settings.js:732
+#: web/static/js/modules/history.js:873 web/static/js/modules/settings.js:733
 #: web/templates/partials/_panel_history.html:56
 msgid "Tracks"
 msgstr ""
@@ -1344,7 +1344,7 @@ msgstr ""
 msgid "syncs"
 msgstr ""
 
-#: web/static/js/modules/history.js:883 web/static/js/modules/settings.js:738
+#: web/static/js/modules/history.js:883 web/static/js/modules/settings.js:739
 msgid "Imported:"
 msgstr ""
 
@@ -1670,8 +1670,8 @@ msgid "Error loading sync details"
 msgstr ""
 
 #: web/static/js/modules/notifications.js:87
-#: web/static/js/modules/settings.js:234 web/static/js/modules/settings.js:258
-#: web/static/js/modules/settings.js:298 web/static/js/modules/settings.js:319
+#: web/static/js/modules/settings.js:235 web/static/js/modules/settings.js:259
+#: web/static/js/modules/settings.js:299 web/static/js/modules/settings.js:320
 #: web/static/js/modules/setup.js:250 web/static/js/modules/setup.js:340
 #: web/static/js/modules/sync.js:594 web/templates/partials/_notices.html:12
 #: web/templates/partials/_notices.html:31
@@ -2294,168 +2294,168 @@ msgstr ""
 msgid "Could not disconnect: %(error)s"
 msgstr ""
 
-#: web/static/js/modules/settings.js:99
+#: web/static/js/modules/settings.js:100
 msgid "Failed to load settings"
 msgstr ""
 
-#: web/static/js/modules/settings.js:136
+#: web/static/js/modules/settings.js:137
 msgid "No changes to save"
 msgstr ""
 
-#: web/static/js/modules/settings.js:180
+#: web/static/js/modules/settings.js:181
 msgid "Settings saved successfully!"
 msgstr ""
 
-#: web/static/js/modules/settings.js:232
+#: web/static/js/modules/settings.js:233
 msgid "Settings saved. Restart the server to apply changes."
 msgstr ""
 
-#: web/static/js/modules/settings.js:233
+#: web/static/js/modules/settings.js:234
 msgid "Restart Now"
 msgstr ""
 
-#: web/static/js/modules/settings.js:256
+#: web/static/js/modules/settings.js:257
 msgid "Display settings changed. Reload the page to update."
 msgstr ""
 
-#: web/static/js/modules/settings.js:257
+#: web/static/js/modules/settings.js:258
 msgid "Reload"
 msgstr ""
 
-#: web/static/js/modules/settings.js:296
+#: web/static/js/modules/settings.js:297
 #, python-format
 msgid ""
 "Your configuration is missing %(count)s new setting(s) from a recent "
 "update."
 msgstr ""
 
-#: web/static/js/modules/settings.js:297
+#: web/static/js/modules/settings.js:298
 msgid "Import defaults"
 msgstr ""
 
-#: web/static/js/modules/settings.js:306
+#: web/static/js/modules/settings.js:307
 msgid "view on GitHub"
 msgstr ""
 
-#: web/static/js/modules/settings.js:317
+#: web/static/js/modules/settings.js:318
 msgid ""
 "The .env.example template is missing. Re-download it for your version to "
 "enable default imports."
 msgstr ""
 
-#: web/static/js/modules/settings.js:318
+#: web/static/js/modules/settings.js:319
 msgid "Download template"
 msgstr ""
 
-#: web/static/js/modules/settings.js:336
+#: web/static/js/modules/settings.js:337
 #, python-format
 msgid "Imported %(count)s setting(s). Backup saved as %(backup)s."
 msgstr ""
 
-#: web/static/js/modules/settings.js:338
+#: web/static/js/modules/settings.js:339
 #, python-format
 msgid "Imported %(count)s setting(s)."
 msgstr ""
 
-#: web/static/js/modules/settings.js:351
+#: web/static/js/modules/settings.js:352
 msgid "Downloaded the latest .env.example template."
 msgstr ""
 
-#: web/static/js/modules/settings.js:362
+#: web/static/js/modules/settings.js:363
 msgid "Enter a webhook URL first"
 msgstr ""
 
-#: web/static/js/modules/settings.js:365
+#: web/static/js/modules/settings.js:366
 msgid "Test webhook sent successfully!"
 msgstr ""
 
-#: web/static/js/modules/settings.js:365
+#: web/static/js/modules/settings.js:366
 msgid "Webhook test failed"
 msgstr ""
 
-#: web/static/js/modules/settings.js:391
+#: web/static/js/modules/settings.js:392
 msgid ""
 "The server restarts and this page reloads by itself once it answers "
 "again, usually within seconds."
 msgstr ""
 
-#: web/static/js/modules/settings.js:392
+#: web/static/js/modules/settings.js:393
 msgid ""
 "A sync is running right now. If the server restarts before it ends, the "
 "sync may not finish cleanly."
 msgstr ""
 
-#: web/static/js/modules/settings.js:393
+#: web/static/js/modules/settings.js:394
 msgid ""
 "A scrobbler poll is running right now. If the server restarts before it "
 "ends, the poll may not finish cleanly."
 msgstr ""
 
-#: web/static/js/modules/settings.js:395
+#: web/static/js/modules/settings.js:396
 msgid "Restart the server?"
 msgstr ""
 
-#: web/static/js/modules/settings.js:397
+#: web/static/js/modules/settings.js:398
 msgid "Restart"
 msgstr ""
 
-#: web/static/js/modules/settings.js:404
+#: web/static/js/modules/settings.js:405
 msgid "Restarting..."
 msgstr ""
 
-#: web/static/js/modules/settings.js:407
+#: web/static/js/modules/settings.js:408
 msgid "Failed to restart server"
 msgstr ""
 
-#: web/static/js/modules/settings.js:412
+#: web/static/js/modules/settings.js:413
 msgid "Server restarting..."
 msgstr ""
 
-#: web/static/js/modules/settings.js:418
+#: web/static/js/modules/settings.js:419
 msgid "Server may have restarted. Please refresh manually."
 msgstr ""
 
-#: web/static/js/modules/settings.js:736
+#: web/static/js/modules/settings.js:737
 msgid "unique tracks"
 msgstr ""
 
-#: web/static/js/modules/settings.js:736 web/static/js/modules/sync.js:345
+#: web/static/js/modules/settings.js:737 web/static/js/modules/sync.js:345
 msgid "plays"
 msgstr ""
 
-#: web/static/js/modules/settings.js:737
+#: web/static/js/modules/settings.js:738
 msgid "Not yet synced: run a sync to build the local history database."
 msgstr ""
 
-#: web/static/js/modules/settings.js:739
+#: web/static/js/modules/settings.js:740
 #: web/templates/partials/_panel_settings.html:493
 msgid "Clear Local History"
 msgstr ""
 
-#: web/static/js/modules/settings.js:740
+#: web/static/js/modules/settings.js:741
 msgid ""
 "This permanently deletes all locally stored scrobbles and resets the sync"
 " watermark. The next sync will read your full listening history again. "
 "Continue?"
 msgstr ""
 
-#: web/static/js/modules/settings.js:743
+#: web/static/js/modules/settings.js:744
 msgid "Local history cleared"
 msgstr ""
 
-#: web/static/js/modules/settings.js:744
+#: web/static/js/modules/settings.js:745
 msgid "Failed to clear the local history"
 msgstr ""
 
-#: web/static/js/modules/settings.js:772
+#: web/static/js/modules/settings.js:773
 msgid "APScheduler not installed"
 msgstr ""
 
-#: web/static/js/modules/settings.js:785
+#: web/static/js/modules/settings.js:786
 msgid "Automation Active"
 msgstr ""
 
-#: web/static/js/modules/settings.js:785
+#: web/static/js/modules/settings.js:786
 msgid "Automation Disabled"
 msgstr ""
 

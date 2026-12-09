@@ -312,7 +312,8 @@ function renderPlaylistTracksHtml(name) {
     .join("")
 }
 
-async function togglePlaylistExpand(name) {
+/** Open a cached playlist's row with its tracks, or close it. */
+export async function cacheAdminTogglePlaylist(name) {
   if (state.playlists.expanded.has(name)) {
     state.playlists.expanded.delete(name)
     renderPlaylistsList()
@@ -503,8 +504,4 @@ export function initCacheAdmin() {
       updateTagsSelectionUi()
     })
   }
-}
-
-export function _onTogglePlaylist(name) {
-  return togglePlaylistExpand(name)
 }

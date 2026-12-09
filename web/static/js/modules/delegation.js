@@ -6,7 +6,7 @@
 import { appriseAdd, appriseDeleteEntry, appriseTestEntry, appriseTestNew, appriseToggleEntry } from "./apprise.js"
 import { closeAuthModal, connectAuth } from "./auth.js"
 import {
-  _onTogglePlaylist as cacheAdminTogglePlaylist,
+  cacheAdminTogglePlaylist,
   cacheBulkDeleteSearch,
   cacheBulkDeleteTags,
   cacheClearPlaylistAll,

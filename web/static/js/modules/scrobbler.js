@@ -385,7 +385,7 @@ export async function offerDryRunPlays() {
   } catch (e) {
     showToast(e.message, "error")
   }
-  if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
+  refreshScrobblerIfShown()
 }
 
 export function scrobblerReset() {
@@ -574,6 +574,11 @@ export async function scrobblerDisconnect(el) {
 
 loadWhenShown("scrobbler", loadScrobblerData)
 
+/** Load the scrobbler's status and plays again, when its tab is the one shown. */
+export function refreshScrobblerIfShown() {
+  if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
+}
+
 export function initScrobbler() {
   for (const chip of document.querySelectorAll("[data-scrobbler-filter]")) {
     chip.addEventListener("click", () => {
@@ -585,7 +590,7 @@ export function initScrobbler() {
     })
   }
   onEvent("scrobbler_changed", () => {
-    if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
+    refreshScrobblerIfShown()
   })
-  if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
+  refreshScrobblerIfShown()
 }

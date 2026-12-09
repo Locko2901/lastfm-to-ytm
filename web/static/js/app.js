@@ -1,7 +1,7 @@
 import { initApprise } from "./modules/apprise.js"
 import { initAuth } from "./modules/auth.js"
 import {
-  _onTogglePlaylist as cacheAdminTogglePlaylist,
+  cacheAdminTogglePlaylist,
   cacheClearSearchNotfound,
   cacheRemovePlaylistTrack,
   initCacheAdmin,

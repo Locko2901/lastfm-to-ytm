@@ -16,7 +16,7 @@ import { historyData, refreshHistoryPanelState } from "./history.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
 import { refreshNotices } from "./notices.js"
-import { fillSourceNames, loadScrobblerData, offerDryRunPlays, refreshScrobblerAuthStatus, rerenderScrobblerAuthStatus } from "./scrobbler.js"
+import { fillSourceNames, offerDryRunPlays, refreshScrobblerAuthStatus, refreshScrobblerIfShown, rerenderScrobblerAuthStatus } from "./scrobbler.js"
 import { setTabVisibility } from "./tabs.js"
 import { enhanceTips } from "./tips.js"
 import { closeRichTip } from "./tooltips.js"
@@ -165,7 +165,7 @@ async function saveSettings(event) {
     // The page behind the open dialog follows what was saved.
     if (settings.SCROBBLE_SOURCE) document.body.dataset.listenSource = settings.SCROBBLE_SOURCE
     refreshScrobblerAuthStatus()
-    if (document.getElementById("panel-scrobbler")?.classList.contains("active")) loadScrobblerData()
+    refreshScrobblerIfShown()
     refreshNotices()
     // A saved schedule applies at once: the header's indicator and the next run follow it.
     fetchSchedulerStatus().then(status => {
