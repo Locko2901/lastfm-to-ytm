@@ -10,11 +10,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
+from flask_babel import gettext as _
+
 from src.config import Settings, source_from_env
 from src.observability.webhooks import fire_webhook
 from src.scrobbler import Poller, PollOutcome, ScrobblerStore, history_reader
+from src.scrobbler.errors import POLL_ERRORS
 from src.scrobbler.pacing import next_poll_at, pace, poll_due
-from src.scrobbler.service import ERROR_HISTORY_AUTH, last_error_kind, live_problem, oldest_accepted_timestamp
+from src.scrobbler.service import ERROR_ACCOUNT_MISMATCH, ERROR_HISTORY_AUTH, last_error_kind, live_problem, oldest_accepted_timestamp
 from src.sources import (
     CONNECT_WEB,
     SOURCE_LISTENBRAINZ,
@@ -94,6 +97,21 @@ def poll_now(settings: Settings | None = None) -> PollOutcome | None:
     publish_session_state(outcome)
     bus.publish("scrobbler_changed", {"status": outcome.status})
     return outcome
+
+
+def poll_error_text(poll: Mapping[str, Any]) -> str:
+    """A poll's error (a stored poll or an outcome) in the dashboard's language; its English text when it names no message.
+
+    Polls stored before the messages were kept name none.
+    """
+    english = str(poll.get("error") or "")
+    template = POLL_ERRORS.get(str(poll.get("error_message") or ""))
+    if template is None:
+        return english
+    try:
+        return str(_(template)) % dict(poll.get("error_values") or {})
+    except (KeyError, TypeError, ValueError):
+        return english
 
 
 def publish_session_state(outcome: PollOutcome) -> None:
@@ -269,7 +287,7 @@ def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[
         "connected": connection["connected"],
         "session_user": connection["user"],
         "source_user": settings.source_user,
-        "account_mismatch": bool(problem and problem[0] == "account_mismatch"),
+        "account_mismatch": problem is not None and problem.kind == ERROR_ACCOUNT_MISMATCH,
         "connections": every,
         "polling": is_polling(),
         "next_poll": next_poll if settings.scrobbler_enabled else None,
@@ -282,7 +300,10 @@ def get_status(settings: Settings | None, next_poll: str | None = None) -> dict[
     if settings.scrobbler_enabled or Path(settings.scrobbler_db_file).exists():
         store = get_store(settings)
         now = time.time()
-        status["last_poll"] = store.last_poll()
+        last = store.last_poll()
+        if last is not None:
+            last["error"] = poll_error_text(last)
+        status["last_poll"] = last
         status["counts"] = store.status_counts(now - STATS_WINDOW_SECONDS)
         status["youtube_session_expired"] = youtube_session_expired(settings)
         if settings.scrobbler_enabled:

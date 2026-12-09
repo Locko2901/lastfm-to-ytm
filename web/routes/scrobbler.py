@@ -134,7 +134,9 @@ def poll() -> ResponseReturnValue:
     outcome = service.poll_now(settings)
     if outcome is None:
         return _busy()
-    return jsonify(asdict(outcome))
+    answer = asdict(outcome)
+    answer["error"] = service.poll_error_text(answer)
+    return jsonify(answer)
 
 
 @scrobbler_bp.route("/reset", methods=["POST"])

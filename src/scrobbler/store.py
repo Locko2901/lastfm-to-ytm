@@ -23,7 +23,7 @@ from .lag import SourceLag
 
 log = logging.getLogger(__name__)
 
-_SCHEMA_VERSION = 5
+_SCHEMA_VERSION = 6
 _NO_AGE_LIMIT = -(2**62)
 
 _COLUMNS_ADDED_IN_V2 = {
@@ -66,7 +66,9 @@ CREATE TABLE IF NOT EXISTS polls (
     skipped         INTEGER NOT NULL DEFAULT 0,
     pending         INTEGER NOT NULL DEFAULT 0,
     failed          INTEGER NOT NULL DEFAULT 0,
-    error           TEXT    NOT NULL DEFAULT ''
+    error           TEXT    NOT NULL DEFAULT '',
+    error_message   TEXT    NOT NULL DEFAULT '',
+    error_values    TEXT    NOT NULL DEFAULT '{}'
 );
 
 CREATE TABLE IF NOT EXISTS plays (
@@ -285,6 +287,12 @@ def _row_to_play(row: sqlite3.Row) -> PlayRow:
     )
 
 
+def _poll_dict(row: sqlite3.Row) -> dict[str, Any]:
+    out = dict(row)
+    out["error_values"] = _json(out.get("error_values"), {})
+    return out
+
+
 def _play_dict(row: sqlite3.Row) -> dict[str, Any]:
     out = dict(row)
     out["detail"] = _json(out.get("detail"), {})
@@ -304,7 +312,7 @@ class ScrobblerStore(SQLiteStore):
         self._init_schema(
             _SCHEMA_SQL,
             _SCHEMA_VERSION,
-            {2: self._migrate_v1_to_v2, 3: self._migrate_v2_to_v3, 4: self._migrate_v3_to_v4, 5: self._migrate_v4_to_v5},
+            {2: self._migrate_v1_to_v2, 3: self._migrate_v2_to_v3, 4: self._migrate_v3_to_v4, 5: self._migrate_v4_to_v5, 6: self._migrate_v5_to_v6},
             then="CREATE INDEX IF NOT EXISTS idx_plays_open ON plays(next_window_end)",
         )
 
@@ -512,6 +520,13 @@ class ScrobblerStore(SQLiteStore):
         cur.execute("UPDATE schema_version SET version = 5")
         log.info("Migrated scrobbler DB schema v4 to v5 (now playing of another track, plays waiting for the source)")
 
+    def _migrate_v5_to_v6(self, conn: sqlite3.Connection) -> None:
+        """Migrate schema v5 to v6: the message a poll's error names and its values, which the dashboard translates."""
+        cur = conn.cursor()
+        _add_missing_columns(cur, "polls", {"error_message": "TEXT NOT NULL DEFAULT ''", "error_values": "TEXT NOT NULL DEFAULT '{}'"})
+        cur.execute("UPDATE schema_version SET version = 6")
+        log.info("Migrated scrobbler DB schema v5 to v6 (poll errors the dashboard translates)")
+
     def revive_too_old(self, at: float) -> int:
         """Put live plays skipped only as too old, and never sent, back to waiting; return how many.
 
@@ -678,9 +693,21 @@ class ScrobblerStore(SQLiteStore):
             return int(cur.lastrowid or 0)
 
     def finish_poll(self, poll_id: int, finished_at: float, status: str, **counts: Any) -> None:
-        """Close a poll record with its outcome."""
-        allowed = ("history_rows", "history_repeats", "new_plays", "scrobbled", "would_scrobble", "skipped", "pending", "failed", "error")
-        fields = {k: v for k, v in counts.items() if k in allowed}
+        """Close a poll record with its outcome (``error_values`` is stored as JSON)."""
+        allowed = (
+            "history_rows",
+            "history_repeats",
+            "new_plays",
+            "scrobbled",
+            "would_scrobble",
+            "skipped",
+            "pending",
+            "failed",
+            "error",
+            "error_message",
+            "error_values",
+        )
+        fields = {k: json.dumps(v) if k == "error_values" else v for k, v in counts.items() if k in allowed}
         assignments = ", ".join(f"{k} = ?" for k in fields)
         sql = "UPDATE polls SET finished_at = ?, status = ?" + (f", {assignments}" if assignments else "") + " WHERE id = ?"
         with self._cursor() as cur:
@@ -691,13 +718,13 @@ class ScrobblerStore(SQLiteStore):
         with self._cursor() as cur:
             cur.execute("SELECT * FROM polls WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 1")
             row = cur.fetchone()
-            return dict(row) if row else None
+            return _poll_dict(row) if row else None
 
     def recent_polls(self, limit: int = 20) -> list[dict[str, Any]]:
         """The latest finished polls, newest first."""
         with self._cursor() as cur:
             cur.execute("SELECT * FROM polls WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT ?", (max(1, limit),))
-            return [dict(r) for r in cur.fetchall()]
+            return [_poll_dict(r) for r in cur.fetchall()]
 
     def list_plays(self, *, statuses: Sequence[str] | None = None, limit: int = 50, offset: int = 0) -> tuple[list[dict[str, Any]], int]:
         """Decision log, newest first, optionally filtered by status."""

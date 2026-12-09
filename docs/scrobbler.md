@@ -880,10 +880,10 @@ history, is reported with its own text.
 
 Failures (history unreadable, authentication expired, the source unreachable,
 session rejected, not connected while live, a session of another account,
-refused scrobbles, the daily limit) are shown on the Scrobbler tab and sent
-through the dashboard notifications, [Apprise and the legacy
-webhook](webhooks.md), once each time the kind of failure changes, so an outage
-does not notify on every poll. The notification is a sync failure with sync type
+refused scrobbles, the daily limit) are shown on the Scrobbler tab, in the
+dashboard's language, and sent through the dashboard notifications, [Apprise
+and the legacy webhook](webhooks.md) in English, once each time the kind of
+failure changes, so an outage does not notify on every poll. The notification is a sync failure with sync type
 `scrobbler`.
 
 ## Data and privacy

@@ -18,6 +18,91 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Generated-By: Babel 2.19.0\n"
 
+#: src/scrobbler/errors.py:19
+msgid ""
+"YouTube Music answered the history read as signed out, and retrying "
+"cannot fix that. Reconnect YouTube Music in Settings, General, copying "
+"the request headers from a private browser window so that normal browsing"
+" does not rotate the session; polling picks up again by itself."
+msgstr ""
+
+#: src/scrobbler/errors.py:24
+msgid ""
+"YouTube Music refused to read the history (HTTP 401): the browser "
+"authentication has expired, and retrying cannot fix that. Reconnect "
+"YouTube Music in the dashboard; polling picks up again by itself."
+msgstr ""
+
+#: src/scrobbler/errors.py:27
+#, python-format
+msgid "Could not read the YouTube Music history: %(error)s"
+msgstr ""
+
+#: src/scrobbler/errors.py:28
+#, python-format
+msgid "Unexpected error: %(error)s"
+msgstr ""
+
+#: src/scrobbler/errors.py:29
+#, python-format
+msgid "Not connected to %(source)s: paste your user token in Settings"
+msgstr ""
+
+#: src/scrobbler/errors.py:30
+#, python-format
+msgid ""
+"The %(source)s token belongs to %(owner)s, but the username is %(user)s; "
+"use the right token"
+msgstr ""
+
+#: src/scrobbler/errors.py:31
+#, python-format
+msgid ""
+"Not connected to %(source)s: add the API secret and run the Connect step "
+"in Settings"
+msgstr ""
+
+#: src/scrobbler/errors.py:32
+#, python-format
+msgid "Not connected to %(source)s: run the Connect step in Settings"
+msgstr ""
+
+#: src/scrobbler/errors.py:33
+#, python-format
+msgid ""
+"The %(source)s session belongs to %(owner)s, but the username is "
+"%(user)s; reconnect with the right account"
+msgstr ""
+
+#: src/scrobbler/errors.py:34
+#, python-format
+msgid ""
+"Could not read recent listens from %(source)s, plays wait for the next "
+"poll: %(error)s"
+msgstr ""
+
+#: src/scrobbler/errors.py:35
+#, python-format
+msgid "%(source)s rejected the credentials (%(error)s); reconnect in Settings"
+msgstr ""
+
+#: src/scrobbler/errors.py:36
+#, python-format
+msgid ""
+"%(source)s did not answer; the next poll checks whether these plays "
+"landed: %(error)s"
+msgstr ""
+
+#: src/scrobbler/errors.py:37
+#, python-format
+msgid "%(source)s refused %(count)s play(s): %(error)s"
+msgstr ""
+
+#: src/scrobbler/errors.py:38
+#, python-format
+msgid "%(source)s's daily scrobble limit is reached; plays will be retried"
+msgstr ""
+
 #: web/routes/actions.py:128
 msgid "Invalid video ID. Must be 11 characters (or a valid YouTube URL)."
 msgstr ""
@@ -397,51 +482,51 @@ msgstr ""
 msgid "The history scrobbler is disabled. Enable it in Settings first."
 msgstr ""
 
-#: web/routes/scrobbler.py:163
+#: web/routes/scrobbler.py:165
 msgid "Turn the dry run off before sending its plays."
 msgstr ""
 
-#: web/routes/scrobbler.py:179
+#: web/routes/scrobbler.py:181
 msgid "Enter the API secret of your Last.fm API account first."
 msgstr ""
 
-#: web/routes/scrobbler.py:192
+#: web/routes/scrobbler.py:194
 #, python-format
 msgid ""
 "Save %(source)s as the listen source first, then connect: the approval is"
 " for the saved source."
 msgstr ""
 
-#: web/routes/scrobbler.py:198
+#: web/routes/scrobbler.py:200
 msgid "Save your username first."
 msgstr ""
 
-#: web/routes/scrobbler.py:200
+#: web/routes/scrobbler.py:202
 msgid "ListenBrainz connects with your user token, not with an approval page."
 msgstr ""
 
-#: web/routes/scrobbler.py:218
+#: web/routes/scrobbler.py:220
 msgid "No token provided"
 msgstr ""
 
-#: web/routes/scrobbler.py:235
+#: web/routes/scrobbler.py:237
 #, python-format
 msgid ""
 "You approved access as %(name)s, but the username in Settings is "
 "%(user)s. Connect again as %(user)s."
 msgstr ""
 
-#: web/routes/scrobbler.py:257 web/static/js/modules/scrobbler.js:522
+#: web/routes/scrobbler.py:259 web/static/js/modules/scrobbler.js:522
 msgid "Paste your ListenBrainz user token first."
 msgstr ""
 
-#: web/routes/scrobbler.py:266
+#: web/routes/scrobbler.py:268
 msgid ""
 "ListenBrainz says this token is not valid. Copy it again from "
 "listenbrainz.org/settings."
 msgstr ""
 
-#: web/routes/scrobbler.py:271
+#: web/routes/scrobbler.py:273
 #, python-format
 msgid ""
 "This token belongs to %(name)s, but the username in Settings is %(user)s."

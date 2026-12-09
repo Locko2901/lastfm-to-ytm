@@ -8,6 +8,7 @@ from pathlib import Path
 
 from babel.messages.pofile import read_po
 
+from src.scrobbler.errors import POLL_ERRORS
 from web.i18n.extractor import extract_js
 from web.services.export import CUSTOM_EXPORT_FIELDS
 
@@ -38,5 +39,12 @@ def test_the_playlist_categories_are_marked():
 
 def test_every_marked_text_has_a_german_translation():
     german = _german()
-    texts = [*CUSTOM_EXPORT_FIELDS.values(), *_marked("customTheme.js"), *_marked("playlists.js")]
+    texts = [*CUSTOM_EXPORT_FIELDS.values(), *_marked("customTheme.js"), *_marked("playlists.js"), *POLL_ERRORS.values()]
     assert [text for text in texts if not german.get(text)] == []
+
+
+def test_the_german_poll_errors_keep_their_values():
+    german = _german()
+    placeholders = re.compile(r"%\(\w+\)s")
+    for text in POLL_ERRORS.values():
+        assert sorted(placeholders.findall(german[text])) == sorted(placeholders.findall(text)), text

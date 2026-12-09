@@ -5,6 +5,7 @@ from ytmusicapi.exceptions import YTMusicServerError
 
 from src.config import Settings
 from src.listens.scrobble import Scrobble
+from src.scrobbler.errors import POLL_ERRORS
 from src.scrobbler.history import HistoryItem, HistorySignedOut, fetch_history, history_reader
 from src.scrobbler.played import Rules
 from src.scrobbler.service import (
@@ -18,7 +19,6 @@ from src.scrobbler.service import (
     ERROR_SOURCE_UNAVAILABLE,
     MAX_RANGE_SECONDS,
     MAX_SCROBBLE_AGE_SECONDS,
-    SIGNED_OUT_MESSAGE,
     Poller,
     group_ranges,
     oldest_accepted_timestamp,
@@ -537,6 +537,21 @@ def test_rejected_batch_is_marked_failed(env):
     row = plays(env.store)[0]
     assert row["status"] == FAILED
     assert "Invalid parameters" in row["detail"]["error"]
+
+
+def test_a_poll_error_keeps_its_english_text_and_stores_the_message_with_its_values(env):
+    env.lastfm.send_error = SourceError("Invalid parameters", 6)
+    outcome = baseline_then(env, "x", scrobbler_dry_run=False)
+    values = {"source": "Last.fm", "count": 1, "error": "Invalid parameters"}
+    assert (outcome.error, outcome.error_message, outcome.error_values) == ("Last.fm refused 1 play(s): Invalid parameters", "plays_refused", values)
+    last = env.store.last_poll()
+    assert (last["error"], last["error_message"], last["error_values"]) == (outcome.error, "plays_refused", values)
+
+
+def test_a_settings_problem_names_its_message_and_the_accounts(env):
+    outcome = baseline_then(env, "x", scrobbler_dry_run=False, audioscrobbler_session_user="someone-else")
+    assert outcome.error == "The Last.fm session belongs to someone-else, but the username is me; reconnect with the right account"
+    assert (outcome.error_message, outcome.error_values) == ("session_account", {"source": "Last.fm", "owner": "someone-else", "user": "me"})
 
 
 def test_lastfm_ignored_scrobble_is_skipped_with_its_code(env):
@@ -1179,7 +1194,7 @@ def test_a_signed_out_history_is_an_expired_session_not_retried_and_notified_onc
     ytm = recorded_ytm(SIGNED_OUT_PAGE)
     env.history = lambda: fetch_history(ytm, max_retries=3)
     first = env.poll()
-    assert (first.error_kind, first.notify, first.error) == (ERROR_HISTORY_AUTH, True, SIGNED_OUT_MESSAGE)
+    assert (first.error_kind, first.notify, first.error) == (ERROR_HISTORY_AUTH, True, POLL_ERRORS["history_signed_out"])
     assert "private browser window" in first.error
     env.clock.advance()
     second = env.poll()
@@ -1299,6 +1314,8 @@ def _as_2_8_db(path):
         conn.execute("ALTER TABLE plays DROP COLUMN revived_at")
         conn.execute("ALTER TABLE now_playing_seen DROP COLUMN other")
         conn.execute("ALTER TABLE plays DROP COLUMN held_at")
+        conn.execute("ALTER TABLE polls DROP COLUMN error_message")
+        conn.execute("ALTER TABLE polls DROP COLUMN error_values")
         conn.execute("ALTER TABLE plays RENAME COLUMN source_artist TO lastfm_artist")
         conn.execute("ALTER TABLE plays RENAME COLUMN source_title TO lastfm_title")
         conn.execute("UPDATE schema_version SET version = 2")
@@ -1310,9 +1327,11 @@ def test_a_2_8_scrobbler_db_gains_the_newer_columns_on_open(tmp_path):
     store = ScrobblerStore(path)
     with store._cursor() as cur:
         cur.execute("SELECT version FROM schema_version")
-        assert cur.fetchone()[0] == 5
+        assert cur.fetchone()[0] == 6
         cur.execute("PRAGMA table_info(plays)")
         assert {"revived_at", "held_at"} <= {row[1] for row in cur.fetchall()}
+        cur.execute("PRAGMA table_info(polls)")
+        assert {"error_message", "error_values"} <= {row[1] for row in cur.fetchall()}
         cur.execute("PRAGMA table_info(now_playing_seen)")
         assert "other" in {row[1] for row in cur.fetchall()}
     store.record_now_playing(T0, False, other=True)

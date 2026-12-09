@@ -176,6 +176,28 @@ def test_poll_now_refuses_when_disabled(scrobbler):
     assert scrobbler.client.post("/api/scrobbler/poll").status_code == 400
 
 
+def test_the_last_polls_error_reaches_the_page_through_the_catalog(scrobbler, monkeypatch):
+    store = ScrobblerStore(scrobbler.db)
+    values = {"source": "Libre.fm", "count": 2, "error": "boom"}
+    poll_id = store.start_poll(1.0, False)
+    store.finish_poll(poll_id, 2.0, "error", error="Libre.fm refused 2 play(s): boom", error_message="plays_refused", error_values=values)
+    monkeypatch.setattr(scrobbler.service, "_", lambda text: f"[{text}]")
+    assert scrobbler.client.get("/api/scrobbler/status").get_json()["last_poll"]["error"] == "[Libre.fm refused 2 play(s): boom]"
+    # A poll stored before its message was kept shows its English text.
+    poll_id = store.start_poll(3.0, False)
+    store.finish_poll(poll_id, 4.0, "error", error="Could not read recent listens from Last.fm")
+    assert scrobbler.client.get("/api/scrobbler/status").get_json()["last_poll"]["error"] == "Could not read recent listens from Last.fm"
+
+
+def test_a_poll_run_from_the_page_answers_its_error_through_the_catalog(scrobbler, monkeypatch):
+    outcome = PollOutcome(status="error", error="Libre.fm's daily scrobble limit is reached; plays will be retried")
+    outcome.error_message, outcome.error_values = "daily_limit", {"source": "Libre.fm"}
+    monkeypatch.setattr(scrobbler.service, "poll_now", lambda _settings: outcome)
+    monkeypatch.setattr(scrobbler.service, "_", lambda text: f"[{text}]")
+    body = scrobbler.client.post("/api/scrobbler/poll").get_json()
+    assert body["error"] == "[Libre.fm's daily scrobble limit is reached; plays will be retried]"
+
+
 def test_poll_now_returns_the_outcome(scrobbler, monkeypatch):
     monkeypatch.setattr(scrobbler.service, "poll_now", lambda _settings: PollOutcome(status="ok", new_plays=2, would_scrobble=1))
     body = scrobbler.client.post("/api/scrobbler/poll").get_json()

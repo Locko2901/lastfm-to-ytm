@@ -32,6 +32,7 @@ from ..sources.base import (
 )
 from .dedup import Candidate, find_duplicate, window_seconds
 from .detect import BASELINE, RESET, Pending, SnapshotEntry, Step, confirm_step
+from .errors import PollError
 from .history import HistoryItem, HistorySignedOut
 from .lag import LAG_MARGIN_SECONDS, MAX_WAIT_SECONDS, StoredListen, observe, quiet
 from .matching import MATCH, TrackKey, compare, track_key
@@ -94,11 +95,6 @@ ERROR_ACCOUNT_MISMATCH = "account_mismatch"
 ERROR_SCROBBLE_FAILED = "scrobble_failed"
 ERROR_DAILY_LIMIT = "daily_limit"
 
-SIGNED_OUT_MESSAGE = (
-    "YouTube Music answered the history read as signed out, and retrying cannot fix that. Reconnect YouTube Music in "
-    "Settings, General, copying the request headers from a private browser window so that normal browsing does not "
-    "rotate the session; polling picks up again by itself."
-)
 _META_ERROR_KIND = "error_kind"
 
 HistoryReader = Callable[[], tuple[list[HistoryItem], int]]
@@ -123,16 +119,18 @@ class PollOutcome:
     failed: int = 0
     error: str = ""
     error_kind: str = ""
+    error_message: str = ""
+    error_values: dict[str, str | int] = field(default_factory=dict)
     previous_error_kind: str = ""
     notify: bool = False
     messages: list[str] = field(default_factory=list)
 
-    def fail(self, kind: str, message: str) -> None:
-        """Record an error; the first one of a poll sets the kind."""
+    def fail(self, error: PollError) -> None:
+        """Record an error; the first one of a poll sets the kind, the English ``error`` and what the dashboard translates."""
         if not self.error_kind:
-            self.error_kind = kind
-            self.error = message
-        self.messages.append(message)
+            self.error_kind, self.error_message, self.error_values = error.kind, error.message, error.values
+            self.error = error.text
+        self.messages.append(error.text)
 
 
 @dataclass(frozen=True, slots=True)
@@ -326,7 +324,7 @@ class Poller:
             self._decide(started, outcome, read)
         except Exception as e:
             log.exception("Scrobbler poll failed")
-            outcome.fail(REASON_ERROR, f"Unexpected error: {error_text(e)}")
+            outcome.fail(PollError(REASON_ERROR, "unexpected", {"error": error_text(e)}))
             outcome.status = "error"
         if outcome.error_kind and outcome.status == "ok":
             outcome.status = "error"
@@ -343,6 +341,8 @@ class Poller:
             pending=outcome.pending,
             failed=outcome.failed,
             error=outcome.error,
+            error_message=outcome.error_message,
+            error_values=outcome.error_values,
         )
         outcome.previous_error_kind = last_error_kind(self.store)
         outcome.notify = bool(outcome.error_kind) and outcome.error_kind != outcome.previous_error_kind
@@ -356,19 +356,15 @@ class Poller:
             items, repeats = self.read_history()
         except HistorySignedOut:
             outcome.history_failed = True
-            outcome.fail(ERROR_HISTORY_AUTH, SIGNED_OUT_MESSAGE)
+            outcome.fail(PollError(ERROR_HISTORY_AUTH, "history_signed_out"))
             return None
         except Exception as e:
             outcome.history_failed = True
             message = error_text(e)
             if extract_http_status(message) == 401:
-                outcome.fail(
-                    ERROR_HISTORY_AUTH,
-                    "YouTube Music refused to read the history (HTTP 401): the browser authentication has expired, and retrying "
-                    "cannot fix that. Reconnect YouTube Music in the dashboard; polling picks up again by itself.",
-                )
+                outcome.fail(PollError(ERROR_HISTORY_AUTH, "history_refused"))
             else:
-                outcome.fail(ERROR_HISTORY, f"Could not read the YouTube Music history: {describe_sync_error(message)}")
+                outcome.fail(PollError(ERROR_HISTORY, "history_unreadable", {"error": describe_sync_error(message)}))
             return None
         outcome.history_rows = len(items)
         outcome.history_repeats = repeats
@@ -521,7 +517,7 @@ class Poller:
         if counted and not dry_run:
             problem = self._live_problem()
             if problem:
-                outcome.fail(*problem)
+                outcome.fail(problem)
                 counted = []
         if not counted and not unplayed:
             return
@@ -531,7 +527,7 @@ class Poller:
             recent, checked, unchecked = self._recent_scrobbles(counted + unplayed, windows, now)
             playing = read.playing if read is not None else self.source.now_playing()
         except SourceError as e:
-            outcome.fail(ERROR_SOURCE_UNAVAILABLE, f"Could not read recent listens from {self.label}, plays wait for the next poll: {e}")
+            outcome.fail(PollError(ERROR_SOURCE_UNAVAILABLE, "recent_unreadable", {"source": self.label, "error": str(e)}))
             self._skip_all_as_too_little(unplayed, verdicts, now, dry_run, outcome)
             return
         unplayed_ids = {play.id for play in unplayed}
@@ -778,7 +774,7 @@ class Poller:
             checked += plays
         return sorted(found.values(), key=lambda s: -s.ts), checked, unchecked
 
-    def _live_problem(self) -> tuple[str, str] | None:
+    def _live_problem(self) -> PollError | None:
         """Why live scrobbling cannot run right now, if it cannot."""
         return live_problem(self.settings, self.caps.connect, self.label)
 
@@ -870,16 +866,16 @@ class Poller:
                 results = self.source.submit(entries)
             except SourceAuthError as e:
                 self._back_to_pending(ids, now)
-                outcome.fail(ERROR_SOURCE_AUTH, f"{self.label} rejected the credentials ({e}); reconnect in Settings")
+                outcome.fail(PollError(ERROR_SOURCE_AUTH, "credentials_rejected", {"source": self.label, "error": str(e)}))
                 return
             except SourceUnavailable as e:
-                outcome.fail(ERROR_SOURCE_UNAVAILABLE, f"{self.label} did not answer; the next poll checks whether these plays landed: {e}")
+                outcome.fail(PollError(ERROR_SOURCE_UNAVAILABLE, "no_answer", {"source": self.label, "error": str(e)}))
                 return
             except SourceError as e:
                 for play, detail in batch:
                     self.store.decide(play.id, FAILED, reason=REASON_ERROR, detail={**detail, "error": str(e)}, decided_at=now, dry_run=False)
                 outcome.failed += len(batch)
-                outcome.fail(ERROR_SCROBBLE_FAILED, f"{self.label} refused {len(batch)} play(s): {e}")
+                outcome.fail(PollError(ERROR_SCROBBLE_FAILED, "plays_refused", {"source": self.label, "count": len(batch), "error": str(e)}))
                 continue
             for (play, detail), result in zip(batch, results, strict=True):
                 if result.accepted:
@@ -896,7 +892,7 @@ class Poller:
                     outcome.scrobbled += 1
                 elif self.caps.daily_limit_code is not None and result.ignored_code == self.caps.daily_limit_code:
                     self.store.decide(play.id, PENDING, decided_at=now, dry_run=False)
-                    outcome.fail(ERROR_DAILY_LIMIT, f"{self.label}'s daily scrobble limit is reached; plays will be retried")
+                    outcome.fail(PollError(ERROR_DAILY_LIMIT, "daily_limit", {"source": self.label}))
                 else:
                     ignored = {"code": result.ignored_code, "message": result.ignored_message}
                     self.store.decide(play.id, SKIPPED, reason=REASON_IGNORED, detail={**detail, "ignored": ignored}, decided_at=now, dry_run=False)
@@ -907,27 +903,24 @@ class Poller:
             self.store.decide(play_id, PENDING, decided_at=now, dry_run=False)
 
 
-def live_problem(settings: Settings, connect: str, label: str) -> tuple[str, str] | None:
+def live_problem(settings: Settings, connect: str, label: str) -> PollError | None:
     """Why live scrobbling to the source cannot run with these settings, if it cannot."""
     s = settings
     if connect == CONNECT_TOKEN:
         if not s.listenbrainz_token:
-            return ERROR_NOT_CONNECTED, f"Not connected to {label}: paste your user token in Settings"
+            return PollError(ERROR_NOT_CONNECTED, "no_token", {"source": label})
         if s.listenbrainz_token_user and not same_account(s.listenbrainz_token_user, s.listenbrainz_user):
-            return (
-                ERROR_ACCOUNT_MISMATCH,
-                f"The {label} token belongs to {s.listenbrainz_token_user}, but the username is {s.listenbrainz_user}; use the right token",
+            return PollError(
+                ERROR_ACCOUNT_MISMATCH, "token_account", {"source": label, "owner": s.listenbrainz_token_user, "user": s.listenbrainz_user}
             )
         return None
     if needs_api_secret(s):
-        return ERROR_NOT_CONNECTED, f"Not connected to {label}: add the API secret and run the Connect step in Settings"
+        return PollError(ERROR_NOT_CONNECTED, "no_secret", {"source": label})
     if not s.audioscrobbler_session_key:
-        return ERROR_NOT_CONNECTED, f"Not connected to {label}: run the Connect step in Settings"
+        return PollError(ERROR_NOT_CONNECTED, "no_session", {"source": label})
     if s.audioscrobbler_session_user and not same_account(s.audioscrobbler_session_user, s.audioscrobbler_user):
-        return (
-            ERROR_ACCOUNT_MISMATCH,
-            f"The {label} session belongs to {s.audioscrobbler_session_user}, but the username is {s.audioscrobbler_user}; "
-            "reconnect with the right account",
+        return PollError(
+            ERROR_ACCOUNT_MISMATCH, "session_account", {"source": label, "owner": s.audioscrobbler_session_user, "user": s.audioscrobbler_user}
         )
     return None
 
