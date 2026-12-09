@@ -31,7 +31,7 @@ msgid "At least one tag is required."
 msgstr ""
 
 #: web/routes/actions.py:261 web/routes/api.py:234 web/routes/api.py:373
-#: web/routes/api.py:1125
+#: web/routes/api.py:1126
 msgid "No data provided"
 msgstr ""
 
@@ -116,7 +116,7 @@ msgstr ""
 msgid "No webhook URL provided"
 msgstr ""
 
-#: web/routes/api.py:502 web/routes/api.py:1505 web/services/data.py:375
+#: web/routes/api.py:502 web/routes/api.py:1506 web/services/data.py:375
 #: web/services/data.py:472
 msgid "Settings not configured"
 msgstr ""
@@ -133,93 +133,93 @@ msgstr ""
 msgid "Apprise test failed. Check the URL(s) and try again."
 msgstr ""
 
-#: web/routes/api.py:616
+#: web/routes/api.py:617
 msgid "Unknown panel"
 msgstr ""
 
-#: web/routes/api.py:673
+#: web/routes/api.py:674
 msgid "Invalid data: 'playlists' array required"
 msgstr ""
 
-#: web/routes/api.py:677
+#: web/routes/api.py:678
 msgid "'playlists' must be an array"
 msgstr ""
 
-#: web/routes/api.py:775
+#: web/routes/api.py:776
 msgid "Failed to save custom playlists"
 msgstr ""
 
-#: web/routes/api.py:865
+#: web/routes/api.py:866
 msgid ""
 "This server can't restart itself: it runs without Gunicorn or the "
 "reloader. Restart it by hand."
 msgstr ""
 
-#: web/routes/api.py:918
+#: web/routes/api.py:919
 msgid "Artist and title are required"
 msgstr ""
 
-#: web/routes/api.py:1003 web/routes/scrobbler.py:102
+#: web/routes/api.py:1004 web/routes/scrobbler.py:102
 #: web/routes/scrobbler.py:124 web/routes/scrobbler.py:184
 msgid "The listen source is not configured"
 msgstr ""
 
-#: web/routes/api.py:1009
+#: web/routes/api.py:1010
 #, python-format
 msgid "Failed to fetch from %(source)s"
 msgstr ""
 
-#: web/routes/api.py:1012
+#: web/routes/api.py:1013
 msgid "Internal error"
 msgstr ""
 
-#: web/routes/api.py:1150
+#: web/routes/api.py:1151
 msgid "Failed to configure scheduler. APScheduler may not be installed."
 msgstr ""
 
-#: web/routes/api.py:1153
+#: web/routes/api.py:1154
 #, python-format
 msgid "Invalid value: %(error)s"
 msgstr ""
 
-#: web/routes/api.py:1156
+#: web/routes/api.py:1157
 msgid "Failed to configure scheduler"
 msgstr ""
 
-#: web/routes/api.py:1173
+#: web/routes/api.py:1174
 msgid "Failed to save theme overrides"
 msgstr ""
 
-#: web/routes/api.py:1182 web/routes/api.py:1211 web/routes/api.py:1234
+#: web/routes/api.py:1183 web/routes/api.py:1212 web/routes/api.py:1235
 msgid "Password is required"
 msgstr ""
 
-#: web/routes/api.py:1186
+#: web/routes/api.py:1187
 #, python-format
 msgid "Password must be at least %(count)d characters"
 msgstr ""
 
-#: web/routes/api.py:1201 web/static/js/modules/modals.js:614
+#: web/routes/api.py:1202 web/static/js/modules/modals.js:614
 #: web/static/js/modules/modals.js:625 web/static/js/modules/teleporter.js:91
 #: web/static/js/modules/teleporter.js:104
 msgid "Export failed"
 msgstr ""
 
-#: web/routes/api.py:1213 web/routes/api.py:1236
+#: web/routes/api.py:1214 web/routes/api.py:1237
 msgid "No file provided"
 msgstr ""
 
-#: web/routes/api.py:1221 web/routes/api.py:1244
+#: web/routes/api.py:1222 web/routes/api.py:1245
 msgid "Could not read the file: check your password and try again"
 msgstr ""
 
-#: web/routes/api.py:1224 web/static/js/modules/sync.js:117
+#: web/routes/api.py:1225 web/static/js/modules/sync.js:117
 #: web/static/js/modules/teleporter.js:183
 #: web/static/js/modules/teleporter.js:195
 msgid "Preview failed"
 msgstr ""
 
-#: web/routes/api.py:1247 web/static/js/modules/history.js:963
+#: web/routes/api.py:1248 web/static/js/modules/history.js:963
 #: web/static/js/modules/history.js:972 web/static/js/modules/modals.js:666
 #: web/static/js/modules/modals.js:685 web/static/js/modules/settings.js:856
 #: web/static/js/modules/settings.js:865
@@ -228,86 +228,86 @@ msgstr ""
 msgid "Import failed"
 msgstr ""
 
-#: web/routes/api.py:1278 web/routes/api.py:1301 web/routes/api.py:1321
-#: web/routes/api.py:1335 web/routes/api.py:1359 web/routes/api.py:1468
-#: web/routes/api.py:1491 web/routes/api.py:1501 web/routes/api.py:1529
-#: web/routes/api.py:1538 web/routes/api.py:1547 web/routes/api.py:1561
+#: web/routes/api.py:1279 web/routes/api.py:1302 web/routes/api.py:1322
+#: web/routes/api.py:1336 web/routes/api.py:1360 web/routes/api.py:1469
+#: web/routes/api.py:1492 web/routes/api.py:1502 web/routes/api.py:1530
+#: web/routes/api.py:1539 web/routes/api.py:1548 web/routes/api.py:1562
 msgid "History database is not enabled"
 msgstr ""
 
-#: web/routes/api.py:1325
+#: web/routes/api.py:1326
 msgid "Sync record not found"
 msgstr ""
 
-#: web/routes/api.py:1415
+#: web/routes/api.py:1416
 msgid "No file uploaded"
 msgstr ""
 
-#: web/routes/api.py:1418
+#: web/routes/api.py:1419
 msgid "Invalid import mode"
 msgstr ""
 
-#: web/routes/api.py:1423
+#: web/routes/api.py:1424
 #, python-format
 msgid "Invalid JSON file: %(err)s"
 msgstr ""
 
-#: web/routes/api.py:1429
+#: web/routes/api.py:1430
 msgid "Invalid import file"
 msgstr ""
 
-#: web/routes/api.py:1439 web/routes/api.py:1450 web/routes/api.py:1459
+#: web/routes/api.py:1440 web/routes/api.py:1451 web/routes/api.py:1460
 msgid "The local history database is not enabled"
 msgstr ""
 
-#: web/routes/api.py:1623 web/routes/api.py:1679 web/routes/api.py:1817
+#: web/routes/api.py:1624 web/routes/api.py:1680 web/routes/api.py:1818
 msgid "name is required"
 msgstr ""
 
-#: web/routes/api.py:1648
+#: web/routes/api.py:1649
 msgid "Unsupported export format"
 msgstr ""
 
-#: web/routes/api.py:1652
+#: web/routes/api.py:1653
 #, python-format
 msgid ""
 "The template output is not valid .%(ext)s. Choose a plain-text extension "
 "like txt, or use the built-in export."
 msgstr ""
 
-#: web/routes/api.py:1682 web/routes/api.py:1696
+#: web/routes/api.py:1683 web/routes/api.py:1697
 msgid "Playlist has no cached tracks to export"
 msgstr ""
 
-#: web/routes/api.py:1692 web/services/data.py:1045
+#: web/routes/api.py:1693 web/services/data.py:1045
 msgid "Invalid playlist index"
 msgstr ""
 
-#: web/routes/api.py:1725
+#: web/routes/api.py:1726
 msgid "formats must be a list"
 msgstr ""
 
-#: web/routes/api.py:1769 web/routes/api.py:1793
+#: web/routes/api.py:1770 web/routes/api.py:1794
 msgid "keys must be a list"
 msgstr ""
 
-#: web/routes/api.py:1820
+#: web/routes/api.py:1821
 msgid "playlist not found in cache"
 msgstr ""
 
-#: web/routes/api.py:1834
+#: web/routes/api.py:1835
 msgid "name and video_id are required"
 msgstr ""
 
-#: web/routes/api.py:1837
+#: web/routes/api.py:1838
 msgid "playlist or video_id not found"
 msgstr ""
 
-#: web/routes/api.py:1865
+#: web/routes/api.py:1866
 msgid "playlists must be a list"
 msgstr ""
 
-#: web/routes/api.py:1880
+#: web/routes/api.py:1881
 msgid "id is required"
 msgstr ""
 
@@ -642,7 +642,7 @@ msgstr ""
 #: web/static/js/modules/modals.js:699
 #: web/templates/partials/_panel_notfound.html:32
 #: web/templates/partials/_panel_tags.html:24
-#: web/templates/partials/_stats.html:17 web/templates/partials/_tabs.html:7
+#: web/templates/partials/_stats.html:7 web/templates/partials/_tabs.html:7
 msgid "Not Found"
 msgstr ""
 
@@ -685,13 +685,13 @@ msgstr ""
 #: web/templates/partials/_modal_cache_admin.html:119
 #: web/templates/partials/_modal_cache_admin.html:134
 #: web/templates/partials/_modals.html:719
-#: web/templates/partials/_panel_history.html:75
-#: web/templates/partials/_panel_history.html:97
-#: web/templates/partials/_panel_history.html:114
-#: web/templates/partials/_panel_history.html:123
-#: web/templates/partials/_panel_history.html:144
-#: web/templates/partials/_panel_history.html:161
-#: web/templates/partials/_panel_scrobbler.html:65
+#: web/templates/partials/_panel_history.html:48
+#: web/templates/partials/_panel_history.html:70
+#: web/templates/partials/_panel_history.html:87
+#: web/templates/partials/_panel_history.html:96
+#: web/templates/partials/_panel_history.html:117
+#: web/templates/partials/_panel_history.html:134
+#: web/templates/partials/_panel_scrobbler.html:46
 #: web/templates/partials/_panel_settings.html:331
 msgid "Loading..."
 msgstr ""
@@ -1124,7 +1124,7 @@ msgstr ""
 
 #: web/static/js/modules/customTheme.js:35 web/static/js/modules/history.js:500
 #: web/static/js/modules/history.js:660
-#: web/templates/partials/_panel_history.html:85
+#: web/templates/partials/_panel_history.html:58
 msgid "Success"
 msgstr ""
 
@@ -1286,7 +1286,7 @@ msgid "Cache Rate"
 msgstr ""
 
 #: web/static/js/modules/history.js:503 web/static/js/modules/history.js:663
-#: web/templates/partials/_panel_history.html:34
+#: web/templates/partials/_panel_history.html:20
 msgid "Avg Duration"
 msgstr ""
 
@@ -1339,19 +1339,19 @@ msgid "rows pruned"
 msgstr ""
 
 #: web/static/js/modules/history.js:937 web/static/js/modules/settings.js:830
-#: web/templates/partials/_panel_history.html:56
+#: web/templates/partials/_panel_history.html:29
 msgid "Tracks"
 msgstr ""
 
 #: web/static/js/modules/history.js:937
-#: web/templates/partials/_panel_history.html:57
+#: web/templates/partials/_panel_history.html:30
 msgid "Syncs"
 msgstr ""
 
 #: web/static/js/modules/history.js:937
 #: web/templates/partials/_modals.html:1258
-#: web/templates/partials/_panel_history.html:46
-#: web/templates/partials/_panel_history.html:58
+#: web/templates/partials/_panel_history.html:23
+#: web/templates/partials/_panel_history.html:31
 msgid "Actions"
 msgstr ""
 
@@ -1378,7 +1378,7 @@ msgstr ""
 #: web/templates/partials/_panel_cache.html:51
 #: web/templates/partials/_panel_playlist.html:24
 #: web/templates/partials/_panel_playlist.html:97
-#: web/templates/partials/_stats.html:13
+#: web/templates/partials/_stats.html:6
 msgid "Blacklisted"
 msgstr ""
 
@@ -1597,7 +1597,7 @@ msgstr ""
 
 #: web/static/js/modules/modals.js:649 web/templates/partials/_modals.html:1325
 #: web/templates/partials/_panel_playlist.html:22
-#: web/templates/partials/_stats.html:9 web/templates/partials/_tabs.html:4
+#: web/templates/partials/_stats.html:5 web/templates/partials/_tabs.html:4
 msgid "Overrides"
 msgstr ""
 
@@ -1769,7 +1769,7 @@ msgid "Pruned %(n)s playlists"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:25 web/static/js/modules/scrobbler.js:238
-#: web/templates/partials/_panel_scrobbler.html:52
+#: web/templates/partials/_panel_scrobbler.html:33
 msgid "Scrobbled"
 msgstr ""
 
@@ -1778,13 +1778,13 @@ msgid "Would scrobble"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:27
-#: web/templates/partials/_panel_scrobbler.html:53
+#: web/templates/partials/_panel_scrobbler.html:34
 msgid "Skipped"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:28
-#: web/templates/partials/_panel_scrobbler.html:41
-#: web/templates/partials/_panel_scrobbler.html:54
+#: web/templates/partials/_panel_scrobbler.html:26
+#: web/templates/partials/_panel_scrobbler.html:35
 msgid "Waiting"
 msgstr ""
 
@@ -1793,8 +1793,8 @@ msgid "Sending"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:30 web/static/js/modules/sync.js:128
-#: web/templates/partials/_panel_history.html:86
-#: web/templates/partials/_panel_scrobbler.html:55
+#: web/templates/partials/_panel_history.html:59
+#: web/templates/partials/_panel_scrobbler.html:36
 msgid "Failed"
 msgstr ""
 
@@ -2071,7 +2071,7 @@ msgid "Would scrobble (24h)"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:237
-#: web/templates/partials/_panel_scrobbler.html:33
+#: web/templates/partials/_panel_scrobbler.html:24
 msgid "Scrobbled (24h)"
 msgstr ""
 
@@ -2181,7 +2181,7 @@ msgid "Start over?"
 msgstr ""
 
 #: web/static/js/modules/scrobbler.js:376
-#: web/templates/partials/_panel_scrobbler.html:59
+#: web/templates/partials/_panel_scrobbler.html:40
 msgid "Start over"
 msgstr ""
 
@@ -2438,7 +2438,7 @@ msgid "Automation Disabled"
 msgstr ""
 
 #: web/static/js/modules/setup.js:77 web/static/js/modules/setup.js:91
-#: web/static/js/modules/setup.js:150 web/static/js/modules/utils.js:851
+#: web/static/js/modules/setup.js:150 web/static/js/modules/utils.js:836
 #: web/templates/partials/_modals.html:116
 msgid "Next"
 msgstr ""
@@ -2735,7 +2735,7 @@ msgstr ""
 msgid "Now Playing disabled. Re-enable in Settings → Display"
 msgstr ""
 
-#: web/static/js/modules/utils.js:528 web/templates/partials/_stats.html:31
+#: web/static/js/modules/utils.js:528 web/templates/partials/_stats.html:10
 msgid "Never"
 msgstr ""
 
@@ -2758,28 +2758,28 @@ msgstr ""
 msgid "%(count)sd ago"
 msgstr ""
 
-#: web/static/js/modules/utils.js:674
+#: web/static/js/modules/utils.js:659
 msgid "Please select a JSON file"
 msgstr ""
 
-#: web/static/js/modules/utils.js:682
+#: web/static/js/modules/utils.js:667
 msgid "Invalid JSON file"
 msgstr ""
 
-#: web/static/js/modules/utils.js:820
+#: web/static/js/modules/utils.js:805
 #: web/templates/macros/_track_actions.html:97
 msgid "Show all tags"
 msgstr ""
 
-#: web/static/js/modules/utils.js:827
+#: web/static/js/modules/utils.js:812
 msgid "n/a"
 msgstr ""
 
-#: web/static/js/modules/utils.js:850
+#: web/static/js/modules/utils.js:835
 msgid "Previous"
 msgstr ""
 
-#: web/static/js/modules/utils.js:856
+#: web/static/js/modules/utils.js:841
 msgid "total"
 msgstr ""
 
@@ -3565,10 +3565,10 @@ msgstr ""
 
 #: web/templates/partials/_modals.html:431
 #: web/templates/partials/_panel_cache.html:18
-#: web/templates/partials/_panel_history.html:68
-#: web/templates/partials/_panel_history.html:84
+#: web/templates/partials/_panel_history.html:41
+#: web/templates/partials/_panel_history.html:57
 #: web/templates/partials/_panel_playlist.html:21
-#: web/templates/partials/_panel_scrobbler.html:51
+#: web/templates/partials/_panel_scrobbler.html:32
 #: web/templates/partials/_panel_tags.html:16
 msgid "All"
 msgstr ""
@@ -4140,13 +4140,13 @@ msgid "Duration"
 msgstr ""
 
 #: web/templates/partials/_modals.html:1317
-#: web/templates/partials/_panel_history.html:26
-#: web/templates/partials/_panel_history.html:70
+#: web/templates/partials/_panel_history.html:18
+#: web/templates/partials/_panel_history.html:43
 msgid "Missed"
 msgstr ""
 
 #: web/templates/partials/_modals.html:1329
-#: web/templates/partials/_panel_history.html:42
+#: web/templates/partials/_panel_history.html:22
 msgid "API Searches"
 msgstr ""
 
@@ -4355,91 +4355,91 @@ msgid ""
 "your listening history."
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:10
+#: web/templates/partials/_panel_history.html:11
 msgid ""
 "Track history, sync metrics, and action log. All data is stored locally "
 "in a SQLite database."
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:17
+#: web/templates/partials/_panel_history.html:16
 msgid "Total Tracks"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:21
-#: web/templates/partials/_panel_history.html:69
+#: web/templates/partials/_panel_history.html:17
+#: web/templates/partials/_panel_history.html:42
 msgid "Found"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:30
+#: web/templates/partials/_panel_history.html:19
 msgid "Total Syncs"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:38
+#: web/templates/partials/_panel_history.html:21
 msgid "Cache Hit Rate"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:50
-#: web/templates/partials/_panel_history.html:60
+#: web/templates/partials/_panel_history.html:24
+#: web/templates/partials/_panel_history.html:33
 msgid "Near Misses"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:59
+#: web/templates/partials/_panel_history.html:32
 msgid "Top Tracks"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:61
+#: web/templates/partials/_panel_history.html:34
 msgid "Trend"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:66
+#: web/templates/partials/_panel_history.html:39
 #: web/templates/partials/_panel_playlist.html:19
 msgid "Search tracks..."
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:89
-#: web/templates/partials/_panel_history.html:106
+#: web/templates/partials/_panel_history.html:62
+#: web/templates/partials/_panel_history.html:79
 msgid "From"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:91
-#: web/templates/partials/_panel_history.html:108
+#: web/templates/partials/_panel_history.html:64
+#: web/templates/partials/_panel_history.html:81
 msgid "To"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:139
+#: web/templates/partials/_panel_history.html:112
 msgid ""
 "Recently scrobbled tracks that were found on YouTube Music but ranked "
 "just past the playlist LIMIT. Raise LIMIT or tune the recency settings to"
 " include them."
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:153
+#: web/templates/partials/_panel_history.html:126
 msgid "7 days"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:154
+#: web/templates/partials/_panel_history.html:127
 msgid "14 days"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:155
+#: web/templates/partials/_panel_history.html:128
 msgid "30 days"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:156
+#: web/templates/partials/_panel_history.html:129
 msgid "90 days"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:175
+#: web/templates/partials/_panel_history.html:148
 msgid "History Database Disabled"
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:176
+#: web/templates/partials/_panel_history.html:149
 msgid ""
 "Enable the history database in Settings to track songs, syncs, and "
 "actions over time."
 msgstr ""
 
-#: web/templates/partials/_panel_history.html:177
+#: web/templates/partials/_panel_history.html:150
 msgid "Open Settings"
 msgstr ""
 
@@ -4531,7 +4531,7 @@ msgid ""
 "autogenerated playlists."
 msgstr ""
 
-#: web/templates/partials/_panel_scrobbler.html:11
+#: web/templates/partials/_panel_scrobbler.html:12
 msgid ""
 "Plays found in your YouTube Music history (for example from the phone "
 "app) are checked against your recent listens at your listen source and "
@@ -4539,27 +4539,27 @@ msgid ""
 " recorded here but nothing is sent."
 msgstr ""
 
-#: web/templates/partials/_panel_scrobbler.html:20
+#: web/templates/partials/_panel_scrobbler.html:19
 msgid "Mode"
 msgstr ""
 
-#: web/templates/partials/_panel_scrobbler.html:24
+#: web/templates/partials/_panel_scrobbler.html:20
 msgid "Last poll"
 msgstr ""
 
-#: web/templates/partials/_panel_scrobbler.html:28
+#: web/templates/partials/_panel_scrobbler.html:21
 msgid "Next poll"
 msgstr ""
 
-#: web/templates/partials/_panel_scrobbler.html:37
+#: web/templates/partials/_panel_scrobbler.html:25
 msgid "Skipped (24h)"
 msgstr ""
 
-#: web/templates/partials/_panel_scrobbler.html:45
+#: web/templates/partials/_panel_scrobbler.html:27
 msgid "Failed (24h)"
 msgstr ""
 
-#: web/templates/partials/_panel_scrobbler.html:58
+#: web/templates/partials/_panel_scrobbler.html:39
 msgid "Poll now"
 msgstr ""
 
@@ -5514,7 +5514,7 @@ msgid "Search tagged tracks..."
 msgstr ""
 
 #: web/templates/partials/_panel_tags.html:26
-#: web/templates/partials/_stats.html:25 web/templates/partials/_tabs.html:9
+#: web/templates/partials/_stats.html:9 web/templates/partials/_tabs.html:9
 msgid "Track Tags"
 msgstr ""
 
@@ -5584,15 +5584,15 @@ msgid ""
 "custom playlists enabled to populate the tag cache."
 msgstr ""
 
-#: web/templates/partials/_stats.html:5
+#: web/templates/partials/_stats.html:4
 msgid "Playlist Tracks"
 msgstr ""
 
-#: web/templates/partials/_stats.html:21
+#: web/templates/partials/_stats.html:8
 msgid "Cached Searches"
 msgstr ""
 
-#: web/templates/partials/_stats.html:33
+#: web/templates/partials/_stats.html:11
 msgid "Last Sync"
 msgstr ""
 

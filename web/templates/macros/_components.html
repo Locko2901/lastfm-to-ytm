@@ -1,5 +1,5 @@
 {# j2lint: disable=S7 #}
-{# Page parts drawn more than once: the standing notices above the tabs. #}
+{# Page parts drawn more than once: the standing notices above the tabs, the stat cards. #}
 
 {# A standing notice above the tabs: its icon (the svg's inside), its words, the buttons of the call
    block and a close button; notices.js keeps it closed for ``dismiss_days`` once closed. #}
@@ -17,5 +17,18 @@
         <line x1="6" y1="6" x2="18" y2="18"></line>
       </svg></button>
   </div>
+</div>
+{% endmacro %}
+
+{# A stat card: a value over its label. ``attrs`` go on the card: with a data-action it takes you
+   somewhere (a pointer and a hover border), a data-stat names the /api/stats key refreshStats updates
+   it from. ``value`` shows until a script fills ``value_id``; ``time`` is a time's smaller look.
+   What the call block holds goes under the label. #}
+{% macro stat_card(label, value_id=none, colour=none, attrs={}, value='…', time=false, classes='', value_attrs={}, label_id=none) %}
+<div class="stat-card{{ ' ' ~ classes if classes else '' }}" {{ attrs | xmlattr(false) }}>
+  <div class="stat-value{{ ' ' ~ colour if colour else '' }}{{ ' stat-value-time' if time else '' }}"
+    {{ {'id': value_id} | xmlattr(false) }}{{ value_attrs | xmlattr }}>{{ value }}</div>
+  <div class="stat-label" {{ {'id': label_id} | xmlattr(false) }}>{{ label }}</div>
+  {% if caller is defined %}{{ caller() }}{% endif %}
 </div>
 {% endmacro %}

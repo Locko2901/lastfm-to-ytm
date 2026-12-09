@@ -315,11 +315,12 @@
   background: var(--bg-card-hover);
 }
 
-.stat-card[onclick] {
+/* A card that takes you somewhere (data-action): a pointer, and a lighter border on hover. */
+.stat-card[data-action] {
   cursor: pointer;
 }
 
-.stat-card[onclick]:hover {
+.stat-card[data-action]:hover {
   border-color: var(--border-light);
 }
 

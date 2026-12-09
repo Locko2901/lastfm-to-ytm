@@ -25,6 +25,7 @@
   }
 
   .stat-card:hover,
+  .stat-card[data-action]:hover,
   .track-item:hover {
     background: var(--bg-card);
     border-color: var(--border);
