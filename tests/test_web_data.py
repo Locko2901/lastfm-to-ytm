@@ -17,6 +17,7 @@ pytest.importorskip("flask")
 
 from src.cache.search import SearchCache, SearchOverrides
 from src.cache.tags import TagCache, TagOverrides
+from src.sources.metadata import PROVIDER
 from web.services import data
 
 
@@ -191,9 +192,9 @@ def test_failure_log_load_and_clear(flask_app, web_paths):
 
 def test_get_playlist_links_main_and_weekly(flask_app, web_paths):
     cache_data = {
-        "Last.fm Recents (auto)": {"id": "MAINID"},
-        "Last.fm Recents week of 2025-01-06": {"id": "WK1"},
-        "Last.fm Recents week of 2025-01-13": {"id": "WK2"},
+        "Recents (auto)": {"id": "MAINID"},
+        "Recents week of 2025-01-06": {"id": "WK1"},
+        "Recents week of 2025-01-13": {"id": "WK2"},
     }
     web_paths["PLAYLIST_CACHE_FILE"].write_text(json.dumps(cache_data))
 
@@ -203,7 +204,7 @@ def test_get_playlist_links_main_and_weekly(flask_app, web_paths):
     assert links["main_url"] == "https://music.youtube.com/playlist?list=MAINID"
     assert links["weekly_enabled"] is True
     assert links["weekly_url"] == "https://music.youtube.com/playlist?list=WK2"
-    assert links["weekly_name"] == "Last.fm Recents week of 2025-01-13"
+    assert links["weekly_name"] == "Recents week of 2025-01-13"
 
 
 def test_get_playlist_links_missing_cache(flask_app):
@@ -224,7 +225,7 @@ def test_get_setup_status_needs_setup_when_no_env(flask_app):
 
 
 def test_get_setup_status_with_user_config_and_browser(flask_app, web_paths):
-    web_paths["ENV_FILE"].write_text("LASTFM_USER=bob\n# a comment\n")
+    web_paths["ENV_FILE"].write_text("AUDIOSCROBBLER_USER=bob\n# a comment\n")
     web_paths["BROWSER_JSON_FILE"].write_text('{"cookie": "long-enough-value"}')
 
     with flask_app.app_context():
@@ -240,8 +241,11 @@ def test_env_has_user_config_ignores_auto_keys(web_paths):
     web_paths["ENV_FILE"].write_text("FLASK_SECRET_KEY=abc123\n")
     assert data._env_has_user_config(web_paths["ENV_FILE"]) is False
 
-    web_paths["ENV_FILE"].write_text("FLASK_SECRET_KEY=abc\nLASTFM_USER=bob\n")
+    web_paths["ENV_FILE"].write_text("FLASK_SECRET_KEY=abc\nAUDIOSCROBBLER_USER=bob\n")
     assert data._env_has_user_config(web_paths["ENV_FILE"]) is True
+
+    web_paths["ENV_FILE"].write_text("export FLASK_SECRET_KEY=abc\n# LIMIT=5\n")
+    assert data._env_has_user_config(web_paths["ENV_FILE"]) is False
 
 
 def test_tag_cache_tracks_and_overrides(flask_app, web_paths):
@@ -257,7 +261,7 @@ def test_tag_cache_tracks_and_overrides(flask_app, web_paths):
         tag_map = data.get_track_tags_map()
         suggestions = data.get_tag_suggestions()
 
-    assert "rock" in tracks["Rock Song"]["lastfm_tags"]
+    assert "rock" in tracks["Rock Song"]["source_tags"]
     assert tracks["Pop Song"]["has_override"] is True
     assert tracks["Pop Song"]["override_mode"] == "replace"
 
@@ -268,6 +272,37 @@ def test_tag_cache_tracks_and_overrides(flask_app, web_paths):
     assert tag_map[rock_key] == ["rock"]
     assert "rock" in suggestions
     assert "pop" in suggestions
+
+
+def test_one_vote_musicbrainz_tags_show_in_every_tag_view(flask_app, web_paths):
+    tc = _tag_cache(web_paths)
+    tc.set("Niche", "One Vote", [{"name": "breakcore", "count": 1, "source": "track", "genre": True}], provider=PROVIDER)
+    tc.set("Old", "Lastfm", [{"name": "rock", "count": 100}, {"name": "noise", "count": 5}])
+    to = _tag_overrides(web_paths)
+    to.set("Bare", "Replaced", ["jungle"], mode="replace")
+
+    cfg = [{"name": "Breakcore", "tags": ["breakcore", "jungle"], "blacklist": []}]
+    web_paths["CUSTOM_PLAYLISTS_FILE"].write_text(json.dumps({"playlists": cfg}))
+    web_paths["PLAYLIST_CACHE_FILE"].write_text(json.dumps({"Breakcore": {"id": "PLID", "video_ids": ["vidNICHE0001", "vidBARE00001"]}}))
+    sc = _search_cache(web_paths)
+    sc.set("Niche", "One Vote", "vidNICHE0001")
+    sc.set("Bare", "Replaced", "vidBARE00001")
+
+    with flask_app.app_context():
+        tracks = {t["title"]: t for t in data.get_tag_cache_tracks()}
+        tag_map = data.get_track_tags_map()
+        suggestions = data.get_tag_suggestions()
+        preview = {t["title"]: t["tags"] for t in data.get_custom_playlist_tracks(0)}
+
+    assert [t["name"] for t in tracks["One Vote"]["tags"]] == ["breakcore"]
+    assert tag_map["niche|one vote"] == ["breakcore"]
+    assert tag_map["bare|replaced"] == ["jungle"]
+    assert {"breakcore", "jungle"} <= set(suggestions)
+    assert preview == {"One Vote": ["breakcore"], "Replaced": ["jungle"]}
+    # A 2.x entry keeps 2.x's rule (Last.fm weights) until a sync looks it up again.
+    assert tracks["Lastfm"]["legacy"] is True
+    assert tag_map["old|lastfm"] == ["rock"]
+    assert "noise" not in suggestions
 
 
 def test_custom_playlists_config_round_trip(flask_app, web_paths):
@@ -388,10 +423,10 @@ def test_render_export_custom_default_template():
 def test_render_export_custom_all_placeholders():
     from web.services.export import render_export
 
-    template = "{index}/{count}: {artist} — {title} [{yt_title}] {video_id} {url} @{playlist}"
+    template = "{index}/{count}: {artist} · {title} [{yt_title}] {video_id} {url} @{playlist}"
     body, _mimetype, _ext = render_export("My List", _export_tracks(), "custom", template)
     lines = body.strip().splitlines()
-    assert lines[0] == ("1/2: Boards of Canada — Roygbiv [Roygbiv (Official)] vidROYGBIV01 https://music.youtube.com/watch?v=vidROYGBIV01 @My List")
+    assert lines[0] == ("1/2: Boards of Canada · Roygbiv [Roygbiv (Official)] vidROYGBIV01 https://music.youtube.com/watch?v=vidROYGBIV01 @My List")
     assert "[Xtal]" in lines[1]
 
 
@@ -574,3 +609,12 @@ def test_get_discovery_seed_options_from_local_db(flask_app, monkeypatch):
     assert options["artists"] == ["Radiohead", "Aphex Twin"]
     assert options["tracks"][0] == {"artist": "Radiohead", "title": "Idioteque"}
     assert len(options["tracks"]) == 3
+
+
+def test_the_dashboard_template_gets_every_context_field_and_the_scrobbler_intervals():
+    from dataclasses import fields
+
+    from web.services.dashboard import SCROBBLER_INTERVALS, DashboardContext
+
+    values = {f.name: object() for f in fields(DashboardContext)}
+    assert DashboardContext(**values).to_template_context() == {**values, "scrobbler_intervals": SCROBBLER_INTERVALS}

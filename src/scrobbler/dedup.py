@@ -1,4 +1,4 @@
-"""Decide whether a detected play is already on Last.fm.
+"""Decide whether a detected play is already at the listen source.
 
 A duplicate is a recent scrobble (or the now playing track) of the same track
 (see ``matching``) within the play's window; each scrobble covers at most one
@@ -22,13 +22,14 @@ def window_seconds(duration: int | None, gap: float) -> int:
 
 @dataclass(frozen=True, slots=True)
 class Candidate:
-    """A scrobble already on Last.fm, or the now playing track (timestamped at the poll)."""
+    """A listen already at the source, or the now playing track (timestamped at the poll); ``stored_at`` as the source said."""
 
     artist: str
     track: str
     album: str
     timestamp: int
     now_playing: bool = False
+    stored_at: int | None = None
 
     @property
     def key(self) -> TrackKey:

@@ -338,3 +338,10 @@ def test_an_empty_list_keeps_everything_as_it_was():
     assert step.pending == pending
     assert step.snapshot is None
     assert step.observed_at is None
+
+
+def test_hyphenated_artists_keep_their_name_in_uploads_and_music_videos():
+    upload = HistoryItem(video_id="u", title="a-ha - Take On Me", artists=("some channel",), video_type="MUSIC_VIDEO_TYPE_UGC")
+    assert (upload.scrobble_artist, upload.scrobble_title) == ("a-ha", "Take On Me")
+    clip = HistoryItem(video_id="v", title="Jay-Z - 99 Problems (Official Video)", artists=("JAY-Z",), video_type="MUSIC_VIDEO_TYPE_OMV")
+    assert (clip.scrobble_artist, clip.scrobble_title) == ("JAY-Z", "99 Problems")

@@ -6,7 +6,7 @@ import time
 from dataclasses import dataclass
 
 from src.config import CustomPlaylistConfig, PlaylistFilterSpec
-from src.lastfm import LocalScrobbleDB, Scrobble
+from src.listens import LocalScrobbleDB, Scrobble
 from src.tags import templates
 
 _DAY = 86400
@@ -15,8 +15,8 @@ _NOW = int(time.time())
 
 @dataclass
 class _StubSettings:
-    use_local_lastfm_db: bool = False
-    lastfm_local_db_file: str = ""
+    use_local_history_db: bool = False
+    local_history_db_file: str = ""
 
 
 def _scrobble(artist: str, track: str, *, days_ago: float = 0.0) -> Scrobble:
@@ -185,7 +185,7 @@ def test_pool_from_local_db_used_when_enabled(tmp_path):
     db.close()
 
     cfg = _filter_config(template="custom", min_plays=2, sort="plays")
-    settings = _StubSettings(use_local_lastfm_db=True, lastfm_local_db_file=str(db_path))
+    settings = _StubSettings(use_local_history_db=True, local_history_db_file=str(db_path))
     # recents intentionally empty: the DB is the source of truth.
     out = templates.generate_template_candidates(cfg, [], settings)
     keys = [(c.artist, c.track) for c in out]
@@ -202,7 +202,7 @@ def test_local_db_first_played_before_filter(tmp_path):
 
     # rediscovered_artists: first heard long ago (dynamic) AND played recently.
     cfg = _filter_config(template="rediscovered_artists")
-    settings = _StubSettings(use_local_lastfm_db=True, lastfm_local_db_file=str(db_path))
+    settings = _StubSettings(use_local_history_db=True, local_history_db_file=str(db_path))
     out = templates.generate_template_candidates(cfg, [], settings)
     keys = [(c.artist, c.track) for c in out]
     assert keys == [("Established", "Classic")]

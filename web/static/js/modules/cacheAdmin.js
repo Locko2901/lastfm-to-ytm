@@ -1,9 +1,19 @@
-import { confirmDialog } from "./confirm.js"
+import { confirmAndRun } from "./confirm.js"
 import { _ } from "./i18n.js"
 import { showModal } from "./modals.js"
-import { escapeHtml, fetchJson, formatDateTime, getDateTimePrefs, getDateTimePrefsSync, refreshPanel, refreshStats, showToast } from "./utils.js"
-
-const PANELS = ["search", "tags", "playlists"]
+import {
+  escapeHtml,
+  fetchJson,
+  formatDateTime,
+  getDateTimePrefs,
+  getDateTimePrefsSync,
+  jsonRequest,
+  NA,
+  refreshPanel,
+  refreshStats,
+  showToast,
+  tagPills,
+} from "./utils.js"
 
 const state = {
   search: { items: [], selected: new Set(), filter: "" },
@@ -178,7 +188,7 @@ function renderSearchList() {
 function updateSearchSelectionUi() {
   const count = state.search.selected.size
   const lbl = document.getElementById("cacheAdminSearchSelectedCount")
-  if (lbl) lbl.textContent = `${fmtCount(count)} ${_("selected")}`
+  if (lbl) lbl.textContent = _("%(count)s selected", { count: fmtCount(count) })
   const btn = document.getElementById("cacheAdminSearchBulkBtn")
   if (btn) btn.disabled = count === 0
 }
@@ -205,12 +215,7 @@ function renderTagsList() {
       const checked = state.tags.selected.has(it.key) ? " checked" : ""
       const tagsHtml =
         it.tags.length > 0
-          ? `<span class="cache-admin-row-tags">${it.tags
-              .slice(0, 6)
-              .map(t => `<span class="cache-admin-tag-pill">${escapeHtml(t)}</span>`)
-              .join("")}${
-              it.tags.length > 6 ? `<span class="cache-admin-tag-pill cache-admin-tag-pill-more">+${it.tags.length - 6}</span>` : ""
-            }</span>`
+          ? `<span class="track-tags cache-admin-row-tags">${tagPills(it.tags)}</span>`
           : `<span class="cache-admin-row-meta">${_("No tags")}</span>`
       return `<label class="cache-admin-row cache-admin-row--tags">
         <input type="checkbox" class="toggle-switch" data-cache-key="${escapeHtml(it.key)}"${checked}>
@@ -237,7 +242,7 @@ function renderTagsList() {
 function updateTagsSelectionUi() {
   const count = state.tags.selected.size
   const lbl = document.getElementById("cacheAdminTagsSelectedCount")
-  if (lbl) lbl.textContent = `${fmtCount(count)} ${_("selected")}`
+  if (lbl) lbl.textContent = _("%(count)s selected", { count: fmtCount(count) })
   const btn = document.getElementById("cacheAdminTagsBulkBtn")
   if (btn) btn.disabled = count === 0
 }
@@ -256,7 +261,7 @@ function renderPlaylistsList() {
   list.innerHTML = visible
     .map(p => {
       const safeName = escapeHtml(p.name)
-      const updated = p.last_updated ? formatDateTime(new Date(p.last_updated), getDateTimePrefsSync()) : "-"
+      const updated = p.last_updated ? formatDateTime(new Date(p.last_updated), getDateTimePrefsSync()) : NA
       const expanded = state.playlists.expanded.has(p.name)
       const tracksHtml = expanded ? renderPlaylistTracksHtml(p.name) : ""
       return `<div class="cache-admin-playlist" data-pl-name="${safeName}">
@@ -303,12 +308,19 @@ function renderPlaylistTracksHtml(name) {
     .join("")
 }
 
-async function togglePlaylistExpand(name) {
+/** Open a cached playlist's row with its tracks, or close it. */
+export async function cacheAdminTogglePlaylist(name) {
   if (state.playlists.expanded.has(name)) {
     state.playlists.expanded.delete(name)
     renderPlaylistsList()
     return
   }
+  await loadPlaylistTracks(name)
+  renderPlaylistsList()
+}
+
+/** Load a cached playlist's tracks into its open row, showing it loading meanwhile. */
+async function loadPlaylistTracks(name) {
   state.playlists.expanded.set(name, "loading")
   renderPlaylistsList()
   try {
@@ -317,20 +329,6 @@ async function togglePlaylistExpand(name) {
   } catch {
     state.playlists.expanded.set(name, "error")
   }
-  renderPlaylistsList()
-}
-
-function confirmAction(message) {
-  return confirmDialog({ message })
-}
-
-async function deleteJson(url, body) {
-  const opts = { method: "DELETE" }
-  if (body !== undefined) {
-    opts.headers = { "Content-Type": "application/json" }
-    opts.body = JSON.stringify(body)
-  }
-  return fetchJson(url, opts)
 }
 
 export async function showCacheAdminModal() {
@@ -348,120 +346,92 @@ export async function reloadCacheAdmin() {
   }
 }
 
-export function cacheAdminSwitchTab(tabId) {
-  if (PANELS.includes(tabId)) setActiveTab(tabId)
+export function cacheClearSearchAll() {
+  return confirmAndRun({
+    confirm: _("Delete ALL search cache entries? Tracks will be re-searched on the next sync."),
+    run: () => jsonRequest("DELETE", "/api/cache/search/all"),
+    done: r => _("Cleared %(n)s search cache entries", { n: r.deleted }),
+    after: () => afterMutation(["cache", "notfound", "playlist"]),
+  })
 }
 
-export async function cacheClearSearchAll() {
-  if (!(await confirmAction(_("Delete ALL search cache entries? Tracks will be re-searched on the next sync.")))) return
-  try {
-    const r = await deleteJson("/api/cache/search/all")
-    showToast(_("Cleared %(n)s search cache entries", { n: r.deleted }), "success")
-    await afterMutation(["cache", "notfound", "playlist"])
-  } catch (e) {
-    showToast(e.message, "error")
-  }
-}
-
-export async function cacheClearSearchNotfound() {
-  if (!(await confirmAction(_("Delete all not-found search cache entries?")))) return
-  try {
-    const r = await deleteJson("/api/cache/search/notfound")
-    showToast(_("Cleared %(n)s not-found entries", { n: r.deleted }), "success")
-    await afterMutation(["notfound", "cache"])
-  } catch (e) {
-    showToast(e.message, "error")
-  }
+export function cacheClearSearchNotfound() {
+  return confirmAndRun({
+    confirm: _("Delete all not-found search cache entries?"),
+    run: () => jsonRequest("DELETE", "/api/cache/search/notfound"),
+    done: r => _("Cleared %(n)s not-found entries", { n: r.deleted }),
+    after: () => afterMutation(["notfound", "cache"]),
+  })
 }
 
 export async function cacheBulkDeleteSearch() {
   const keys = [...state.search.selected]
   if (keys.length === 0) return
-  if (!(await confirmAction(_("Delete %(n)s selected search cache entries?", { n: keys.length })))) return
-  try {
-    const r = await deleteJson("/api/cache/search/bulk", { keys })
-    showToast(_("Deleted %(n)s entries", { n: r.deleted }), "success")
-    await afterMutation(["cache", "notfound", "playlist"])
-  } catch (e) {
-    showToast(e.message, "error")
-  }
+  await confirmAndRun({
+    confirm: _("Delete %(n)s selected search cache entries?", { n: keys.length }),
+    run: () => jsonRequest("DELETE", "/api/cache/search/bulk", { keys }),
+    done: r => _("Deleted %(n)s entries", { n: r.deleted }),
+    after: () => afterMutation(["cache", "notfound", "playlist"]),
+  })
 }
 
-export async function cacheClearTagsAll() {
-  if (!(await confirmAction(_("Delete ALL tag cache entries? Tags will be re-fetched on the next sync.")))) return
-  try {
-    const r = await deleteJson("/api/cache/tags/all")
-    showToast(_("Cleared %(n)s tag cache entries", { n: r.deleted }), "success")
-    await afterMutation(["tags"])
-  } catch (e) {
-    showToast(e.message, "error")
-  }
+export function cacheClearTagsAll() {
+  return confirmAndRun({
+    confirm: _("Delete ALL tag cache entries? Tags will be re-fetched on the next sync."),
+    run: () => jsonRequest("DELETE", "/api/cache/tags/all"),
+    done: r => _("Cleared %(n)s tag cache entries", { n: r.deleted }),
+    after: () => afterMutation(["tags"]),
+  })
 }
 
 export async function cacheBulkDeleteTags() {
   const keys = [...state.tags.selected]
   if (keys.length === 0) return
-  if (!(await confirmAction(_("Delete %(n)s selected tag cache entries?", { n: keys.length })))) return
-  try {
-    const r = await deleteJson("/api/cache/tags/bulk", { keys })
-    showToast(_("Deleted %(n)s entries", { n: r.deleted }), "success")
-    await afterMutation(["tags"])
-  } catch (e) {
-    showToast(e.message, "error")
-  }
+  await confirmAndRun({
+    confirm: _("Delete %(n)s selected tag cache entries?", { n: keys.length }),
+    run: () => jsonRequest("DELETE", "/api/cache/tags/bulk", { keys }),
+    done: r => _("Deleted %(n)s entries", { n: r.deleted }),
+    after: () => afterMutation(["tags"]),
+  })
 }
 
-export async function cacheClearPlaylistAll() {
-  if (
-    !(await confirmAction(
-      _("Clear the ENTIRE playlist cache? Your YouTube Music playlists will NOT be deleted, but the next sync will need to re-discover their IDs."),
-    ))
-  )
-    return
-  try {
-    const r = await deleteJson("/api/cache/playlist/all")
-    showToast(_("Cleared %(n)s playlist cache entries", { n: r.deleted }), "success")
-    await afterMutation([])
-  } catch (e) {
-    showToast(e.message, "error")
-  }
+export function cacheClearPlaylistAll() {
+  return confirmAndRun({
+    confirm: _(
+      "Clear the ENTIRE playlist cache? Your YouTube Music playlists will NOT be deleted, but the next sync will need to re-discover their IDs.",
+    ),
+    run: () => jsonRequest("DELETE", "/api/cache/playlist/all"),
+    done: r => _("Cleared %(n)s playlist cache entries", { n: r.deleted }),
+    after: () => afterMutation([]),
+  })
 }
 
 export async function cacheRemovePlaylistEntry(name) {
   if (!name) return
-  if (!(await confirmAction(_("Remove playlist '%(n)s' from the cache? The actual YTM playlist is left intact.", { n: name })))) return
-  try {
-    await deleteJson("/api/cache/playlist/entry", { name })
-    showToast(_("Removed '%(n)s' from playlist cache", { n: name }), "success")
-    state.playlists.expanded.delete(name)
-    await afterMutation([])
-  } catch (e) {
-    showToast(e.message, "error")
-  }
+  await confirmAndRun({
+    confirm: _("Remove playlist '%(n)s' from the cache? The actual YTM playlist is left intact.", { n: name }),
+    run: () => jsonRequest("DELETE", "/api/cache/playlist/entry", { name }),
+    done: _("Removed '%(n)s' from playlist cache", { n: name }),
+    after: () => {
+      state.playlists.expanded.delete(name)
+      return afterMutation([])
+    },
+  })
 }
 
 export async function cacheRemovePlaylistTrack(name, videoId) {
   if (!name || !videoId) return
-  try {
-    await deleteJson("/api/cache/playlist/track", { name, video_id: videoId })
-    showToast(_("Removed track from cached template"), "success")
-    if (state.playlists.expanded.has(name)) {
-      state.playlists.expanded.set(name, "loading")
+  await confirmAndRun({
+    run: () => jsonRequest("DELETE", "/api/cache/playlist/track", { name, video_id: videoId }),
+    done: _("Removed track from cached template"),
+    after: async () => {
+      if (state.playlists.expanded.has(name)) await loadPlaylistTracks(name)
+      const pl = state.playlists.items.find(p => p.name === name)
+      if (pl) pl.video_count = Math.max(0, (pl.video_count || 0) - 1)
       renderPlaylistsList()
-      try {
-        const data = await fetchJson(`/api/cache/playlist-tracks?name=${encodeURIComponent(name)}`)
-        state.playlists.expanded.set(name, data.tracks || [])
-      } catch {
-        state.playlists.expanded.set(name, "error")
-      }
-    }
-    const pl = state.playlists.items.find(p => p.name === name)
-    if (pl) pl.video_count = Math.max(0, (pl.video_count || 0) - 1)
-    renderPlaylistsList()
-    refreshStats()
-  } catch (e) {
-    showToast(e.message, "error")
-  }
+      refreshStats()
+    },
+  })
 }
 
 async function afterMutation(panelsToRefresh) {
@@ -530,8 +500,4 @@ export function initCacheAdmin() {
       updateTagsSelectionUi()
     })
   }
-}
-
-export function _onTogglePlaylist(name) {
-  return togglePlaylistExpand(name)
 }

@@ -1,4 +1,4 @@
-"""Whether a play counts: listening-time bounds from the polls against Last.fm's threshold.
+"""Whether a play counts: listening-time bounds from the polls against the scrobble threshold.
 
 ``lo`` and ``hi`` bound the listening time; ``hi < T`` is a certain skip and
 ``lo >= T`` a certain play, otherwise a tie-break decides. Plays whose end or
@@ -29,7 +29,7 @@ TIMING_UNKNOWN = "timing_unknown"
 
 
 def threshold_seconds(duration: int) -> float:
-    """Listening time Last.fm requires: half the track or 4 minutes, whichever is less."""
+    """Listening time a scrobble requires: half the track or 4 minutes, whichever is less."""
     return min(duration / 2, MAX_THRESHOLD_SECONDS)
 
 

@@ -5,21 +5,27 @@ from __future__ import annotations
 import json
 import logging
 import os
+import secrets
 import threading
-from typing import Any, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import requests
 from flask import Blueprint, Response, jsonify, render_template, request
 from flask.typing import ResponseReturnValue
 from flask_babel import gettext as _
 
+from src.cache import track_id, track_id_key
 from src.config import (
     CACHE_DIR,
     SCROBBLER_FASTEST,
     SCROBBLER_POLL_MINUTES_MAX,
     SCROBBLER_POLL_MINUTES_MIN,
+    Settings,
     invalid_scrobbler_interval,
+    source_from_env,
 )
+from src.sources import DEFAULT_SOURCE, SOURCE_LASTFM, SOURCE_LISTENBRAINZ, SourceError, source_label, source_name
+from src.sources.http import user_agent
 
 from ..services import (
     ALL_SETTINGS,
@@ -70,7 +76,7 @@ from ..services import (
     get_track_tags_map,
     get_update_status,
     is_history_enabled,
-    is_local_lastfm_enabled,
+    is_local_history_enabled,
     list_tracked_playlists,
     load_custom_playlists_config,
     load_export_formats_config,
@@ -78,7 +84,6 @@ from ..services import (
     load_overrides,
     load_run_log,
     load_search_cache,
-    missing_setting_value,
     parse_env_file,
     prune_old_weeklies_ytm,
     reconcile_env_file,
@@ -90,19 +95,31 @@ from ..services import (
     restore_default_export_formats,
     save_custom_playlists_config,
     save_export_formats_config,
+    shown_setting_value,
     sync_lock,
     sync_state,
     track_playlists_in_cache,
     update_env_file,
 )
-from ..services.http import ipv4_session
+from ..services import scrobbler as scrobbler_service
+from ..services.data import get_scrobble_source, load_settings
+from ..services.env import SYNC_SCHEDULE_SETTINGS, restart_needed
+from ..services.http import source_session
+from ..services.notices import dashboard_notices
 from ..services.scheduler import (
+    SCHEDULE_DEFAULTS,
+    TAG_SYNC_FREQUENCY_DEFAULT,
+    apply_saved_schedule,
     configure_scrobbler_job,
     get_scheduler_status,
-    start_scheduler,
 )
-from ..services.teleporter import export_config, import_config, preview_config
+from ..services.teleporter import MIN_PASSWORD_LENGTH, export_config, import_config, preview_config
 from ..services.theme import load_theme_overrides, save_theme_overrides
+from .answers import save_failed
+
+if TYPE_CHECKING:
+    from src.history import HistoryDB
+    from src.listens import LocalScrobbleDB
 
 api_bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -115,8 +132,21 @@ def healthz() -> ResponseReturnValue:
 
     Intentionally cheap and side-effect free so it can be polled often by
     Docker/orchestrators without touching external APIs or heavy state.
+    ``instance`` changes when the server process is replaced, so the dashboard
+    can tell when a restart has happened.
     """
-    return jsonify({"status": "ok"}), 200
+    return jsonify({"status": "ok", "instance": instance_id()}), 200
+
+
+_instance: dict[str, Any] = {"pid": None, "id": ""}
+
+
+def instance_id() -> str:
+    """An id for this server process, new in every worker (also one forked from a preloaded app)."""
+    pid = os.getpid()
+    if _instance["pid"] != pid:
+        _instance.update(pid=pid, id=f"{pid}-{secrets.token_hex(4)}")
+    return str(_instance["id"])
 
 
 @api_bp.route("/readyz")
@@ -124,7 +154,7 @@ def readyz() -> ResponseReturnValue:
     """Readiness probe: confirm the app can actually do its job.
 
     Checks only local prerequisites (YTM auth present, cache dir writable).
-    External services (Last.fm / YouTube Music) are deliberately NOT probed:
+    External services (listen source / YouTube Music) are deliberately NOT probed:
     they are rate-limited and flaky, and a transient outage should not mark
     the container unhealthy. Returns 503 when any check fails.
     """
@@ -198,29 +228,47 @@ def setup_init() -> ResponseReturnValue:
         return jsonify({"error": _("Failed to create configuration file")}), 500
 
 
-@api_bp.route("/setup/lastfm", methods=["POST"])
-def setup_lastfm() -> ResponseReturnValue:
-    """Save Last.fm credentials during setup."""
+def _unknown_source() -> ResponseReturnValue:
+    return jsonify({"error": _("Unknown listen source")}), 400
+
+
+def _settings_missing() -> ResponseReturnValue:
+    """The answer of a route that needs the settings while they can't be read."""
+    return jsonify({"error": _("Settings not configured")}), 400
+
+
+@api_bp.route("/setup/source", methods=["POST"])
+def setup_source() -> ResponseReturnValue:
+    """Save the listen source and its credentials during setup (the route keeps its 2.x name until the rebrand)."""
     data = request.get_json()
     if not data:
         return jsonify({"error": _("No data provided")}), 400
 
-    username = data.get("username", "").strip()
-    api_key = data.get("api_key", "").strip()
+    source = source_name(str(data.get("source") or DEFAULT_SOURCE))
+    username = str(data.get("username") or "").strip()
+    api_key = str(data.get("api_key") or "").strip()
     api_secret = str(data.get("api_secret") or "").strip()
-
-    if not username or not api_key:
+    if source is None:
+        return _unknown_source()
+    if not username:
+        return jsonify({"error": _("Username is required")}), 400
+    if source == SOURCE_LASTFM and not api_key:
         return jsonify({"error": _("Username and API key are required")}), 400
 
-    updates = {"LASTFM_USER": username, "LASTFM_API_KEY": api_key}
-    if api_secret:
-        updates["LASTFM_API_SECRET"] = api_secret
     try:
+        updates = scrobbler_service.source_updates(source, parse_env_file())
+        if source == SOURCE_LISTENBRAINZ:
+            updates["LISTENBRAINZ_USER"] = username
+        else:
+            updates["AUDIOSCROBBLER_USER"] = username
+            if api_key:
+                updates["AUDIOSCROBBLER_API_KEY"] = api_key
+            if api_secret:
+                updates["AUDIOSCROBBLER_API_SECRET"] = api_secret
         update_env_file(updates)
         return jsonify({"status": "saved"})
     except OSError as e:
-        logger.error(f"Failed to save Last.fm credentials: {e}")
-        return jsonify({"error": _("Failed to save credentials")}), 500
+        return save_failed("save the listen source settings", e)
 
 
 @api_bp.route("/mappings")
@@ -243,10 +291,9 @@ def cache_stats() -> ResponseReturnValue:
     return jsonify(get_cache_stats())
 
 
-def _scrobbler_interval_error(updates: dict[str, str]) -> str | None:
-    """Why the poll intervals, as submitted or saved, are invalid (see ``invalid_scrobbler_interval``)."""
-    current = parse_env_file()
-    fastest, idle = (str(updates.get(key, current.get(key, ""))) for key in ("SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES"))
+def _scrobbler_interval_error(after: dict[str, str]) -> str | None:
+    """Why the poll intervals ``after`` a save are invalid (see ``invalid_scrobbler_interval``)."""
+    fastest, idle = (after.get(key, "") for key in ("SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES"))
     problem = invalid_scrobbler_interval(fastest, idle)
     if problem is None:
         return None
@@ -268,13 +315,41 @@ def _scrobbler_interval_error(updates: dict[str, str]) -> str | None:
     )
 
 
+def _schedule_error(schedule: dict[str, str], *, strict_start_time: bool) -> str | None:
+    """Why a schedule (its ``AUTO_SYNC_*`` values) can't be used, or None.
+
+    A start time that isn't HH:MM is an error only when ``strict_start_time`` (Settings lets an empty or
+    partial one through).
+    """
+    enabled = schedule.get("AUTO_SYNC_ENABLED", "false").lower() in ("true", "1")
+    cron = schedule.get("AUTO_SYNC_CRON", "")
+    if enabled and schedule.get("AUTO_SYNC_TYPE") == "cron" and cron:
+        try:
+            from apscheduler.triggers.cron import CronTrigger
+
+            CronTrigger.from_crontab(cron)
+        except (ValueError, TypeError) as e:
+            return str(_("Invalid cron expression: %(error)s", error=str(e)))
+        except ImportError:
+            pass
+    start_time = schedule.get("AUTO_SYNC_START_TIME", "")
+    if start_time:
+        try:
+            hour, minute = map(int, start_time.split(":"))
+        except (ValueError, AttributeError):
+            return str(_("Invalid start time format. Use HH:MM.")) if strict_start_time else None
+        if not (0 <= hour <= 23 and 0 <= minute <= 59):
+            return str(_("Invalid start time: hour must be 0-23, minute 0-59"))
+    return None
+
+
 @api_bp.route("/settings")
 def settings_get() -> ResponseReturnValue:
     """Get current settings from .env file; a missing switch reads as its ``Settings`` default."""
     settings = parse_env_file()
     result: dict[str, Any] = {}
     for key in ALL_SETTINGS:
-        value = settings.get(key, missing_setting_value(key))
+        value = shown_setting_value(key, settings.get(key))
         if key in BOOL_SETTINGS:
             result[key] = value.lower() in ("true", "1", "yes", "on", "t", "y")
         elif key in PRIVACY_SETTINGS:
@@ -289,6 +364,7 @@ def settings_get() -> ResponseReturnValue:
                 result[key] = value
         else:
             result[key] = value
+    result["SCROBBLE_SOURCE"] = source_from_env(settings)
     return jsonify(result)
 
 
@@ -315,39 +391,30 @@ def settings_update() -> ResponseReturnValue:
             else:
                 updates[key] = str(value) if value is not None else ""
 
-        cron_val = updates.get("AUTO_SYNC_CRON") or data.get("AUTO_SYNC_CRON", "")
-        sync_type = updates.get("AUTO_SYNC_TYPE") or data.get("AUTO_SYNC_TYPE", "")
-        sync_enabled = updates.get("AUTO_SYNC_ENABLED", "false").lower() in ("true", "1")
-        if sync_enabled and sync_type == "cron" and cron_val:
-            try:
-                from apscheduler.triggers.cron import CronTrigger
-
-                CronTrigger.from_crontab(cron_val)
-            except (ValueError, TypeError) as e:
-                return jsonify({"error": _("Invalid cron expression: %(error)s", error=str(e))}), 400
-            except ImportError:
-                pass
-
-        start_time_val = updates.get("AUTO_SYNC_START_TIME", "")
-        if start_time_val:
-            try:
-                hour, minute = map(int, start_time_val.split(":"))
-                if not (0 <= hour <= 23 and 0 <= minute <= 59):
-                    return jsonify({"error": _("Invalid start time: hour must be 0-23, minute 0-59")}), 400
-            except (ValueError, AttributeError):
-                pass  # Non-strict: empty or partial values are allowed in general settings
+        # A save sends only what changed: the rest is what .env holds.
+        saved = parse_env_file()
+        after = {**saved, **updates}
+        schedule_error = _schedule_error({key: after.get(key, "") for key in SYNC_SCHEDULE_SETTINGS}, strict_start_time=False)
+        if schedule_error:
+            return jsonify({"error": schedule_error}), 400
 
         if {"SCROBBLER_POLL_MINUTES", "SCROBBLER_IDLE_MINUTES"} & updates.keys():
-            interval_error = _scrobbler_interval_error(updates)
+            interval_error = _scrobbler_interval_error(after)
             if interval_error:
                 return jsonify({"error": interval_error}), 400
+
+        if "SCROBBLE_SOURCE" in updates:
+            source = source_name(updates["SCROBBLE_SOURCE"])
+            if source is None:
+                return _unknown_source()
+            updates.update(scrobbler_service.source_updates(source, saved))
 
         update_env_file(updates)
 
         if "HISTORY_DB_ENABLED" in updates or "HISTORY_DB_FILE" in updates:
             reset_history_db()
 
-        if "USE_LOCAL_LASTFM_DB" in updates or "LASTFM_LOCAL_DB_FILE" in updates:
+        if "USE_LOCAL_HISTORY_DB" in updates or "LOCAL_HISTORY_DB_FILE" in updates:
             reset_local_scrobble_db()
 
         if SCROBBLER_SETTINGS & updates.keys():
@@ -356,6 +423,12 @@ def settings_update() -> ResponseReturnValue:
             except Exception:
                 logger.exception("Failed to reconfigure the history scrobbler")
 
+        if SYNC_SCHEDULE_SETTINGS & updates.keys():
+            try:
+                apply_saved_schedule()
+            except Exception:
+                logger.exception("Failed to apply the saved sync schedule")
+
         try:
             from ..services import events as _events
 
@@ -363,7 +436,7 @@ def settings_update() -> ResponseReturnValue:
         except Exception:
             logger.exception("Failed to publish scheduler_changed event")
 
-        return jsonify({"status": "saved", "updated": list(updates.keys())})
+        return jsonify({"status": "saved", "updated": list(updates.keys()), "restart": restart_needed(updates)})
     except OSError as e:
         logger.error(f"Failed to update settings: {e}")
         return jsonify({"error": _("Failed to save settings")}), 500
@@ -417,8 +490,11 @@ def webhook_test() -> ResponseReturnValue:
     if not url:
         return jsonify({"error": _("No webhook URL provided")}), 400
 
-    from src.config import Settings
     from src.webhook import send_webhook
+
+    settings = load_settings()
+    if settings is None:
+        return _settings_missing()
 
     ok = send_webhook(
         url,
@@ -426,7 +502,7 @@ def webhook_test() -> ResponseReturnValue:
         sync_type="test",
         tracks_resolved=42,
         tracks_missed=3,
-        allow_private=Settings.from_env().webhook_allow_private,
+        allow_private=settings.webhook_allow_private,
     )
     if ok:
         return jsonify({"status": "ok"})
@@ -479,6 +555,7 @@ def stats() -> ResponseReturnValue:
             "cached": cache_stats.get("found", 0),
             "last_sync": last_sync,
             "tag_cached": tag_stats.get("total", 0),
+            "tagged": tag_stats.get("with_tags", 0),
             "custom_playlists": len(custom_playlists),
         }
     )
@@ -525,6 +602,8 @@ def panel_html(panel_name: str) -> ResponseReturnValue:
             tag_cache_tracks=tag_cache_tracks,
             tag_overrides=tag_overrides_data,
         )
+    if panel_name == "notices":
+        return render_template("partials/_notices.html", notices=dashboard_notices(get_scrobble_source()))
     if panel_name == "custompl":
         custom_playlists = load_custom_playlists_config()
         return render_template("partials/_panel_custompl.html", custom_playlists=custom_playlists)
@@ -779,7 +858,7 @@ def restart_server() -> ResponseReturnValue:
             jsonify(
                 {
                     "status": "unsupported",
-                    "error": "Server is not running under Gunicorn or the Werkzeug reloader; restart manually.",
+                    "error": _("This server can't restart itself: it runs without Gunicorn or the reloader. Restart it by hand."),
                 }
             ),
             409,
@@ -798,7 +877,7 @@ def restart_server() -> ResponseReturnValue:
             os._exit(3)
 
     threading.Thread(target=delayed_restart, daemon=True).start()
-    return jsonify({"status": "restarting", "mode": "gunicorn" if gunicorn_master_pid else "werkzeug"})
+    return jsonify({"status": "restarting", "mode": "gunicorn" if gunicorn_master_pid else "werkzeug", "instance": instance_id()})
 
 
 @api_bp.route("/scheduler/status")
@@ -816,9 +895,9 @@ def _get_run_log_entry(artist: str, title: str) -> dict[str, Any] | None:
             return None
         with RUN_LOG_FILE.open() as f:
             data = json.load(f)
-        a_lower, t_lower = artist.lower(), title.lower()
+        wanted = track_id(artist, title)
         for m in data.get("mappings", []):
-            if m.get("artist", "").lower() == a_lower and m.get("title", "").lower() == t_lower:
+            if track_id(m.get("artist", ""), m.get("title", "")) == wanted:
                 return cast("dict[str, Any]", m)
     except Exception:
         pass
@@ -839,7 +918,7 @@ def track_detail() -> ResponseReturnValue:
     tags_map = get_track_tags_map()
     tag_overrides_map = get_track_tag_overrides_map()
 
-    key = f"{artist.lower()}|{title.lower()}"
+    key = track_id_key(artist, title)
 
     result = {
         "artist": artist,
@@ -914,84 +993,22 @@ def track_detail() -> ResponseReturnValue:
 
 @api_bp.route("/now-playing")
 def now_playing() -> ResponseReturnValue:
-    """Get currently playing track from Last.fm."""
-    settings = parse_env_file()
-    username = settings.get("LASTFM_USER", "").strip()
-    api_key = settings.get("LASTFM_API_KEY", "").strip()
-
-    if not username or not api_key:
-        return jsonify({"playing": False, "error": _("Last.fm credentials not configured")})
-
+    """Get the currently playing track from the listen source."""
+    settings = load_settings()
+    if settings is None:
+        return jsonify({"playing": False, "error": _("The listen source is not configured")})
+    label = source_label(settings.scrobble_source)
     try:
-        resp = ipv4_session().get(
-            "https://ws.audioscrobbler.com/2.0/",
-            params={
-                "method": "user.getrecenttracks",
-                "user": username,
-                "api_key": api_key,
-                "format": "json",
-                "limit": "1",
-            },
-            timeout=10,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-
-        tracks = data.get("recenttracks", {}).get("track", [])
-        if isinstance(tracks, dict):
-            tracks = [tracks]
-
-        if not tracks:
-            return jsonify({"playing": False})
-
-        track = tracks[0]
-        is_playing = track.get("@attr", {}).get("nowplaying") == "true"
-
-        if not is_playing:
-            return jsonify({"playing": False})
-
-        artist = ""
-        a = track.get("artist")
-        if isinstance(a, dict):
-            artist = a.get("#text") or ""
-        elif isinstance(a, str):
-            artist = a or ""
-
-        album = ""
-        alb = track.get("album")
-        if isinstance(alb, dict):
-            album = alb.get("#text") or ""
-        elif isinstance(alb, str):
-            album = alb
-
-        image_url = ""
-        images = track.get("image", [])
-        for preferred_size in ["large", "extralarge", "medium", "small"]:
-            for img in images:
-                if isinstance(img, dict) and img.get("size") == preferred_size:
-                    url = img.get("#text", "")
-                    if url and not url.endswith("2a96cbd8b46e442fc41c2b86b821562f.png"):
-                        image_url = url
-                        break
-            if image_url:
-                break
-
-        return jsonify(
-            {
-                "playing": True,
-                "track": track.get("name", ""),
-                "artist": artist.strip(),
-                "album": album.strip(),
-                "image": image_url,
-            }
-        )
-
-    except requests.exceptions.RequestException as e:
+        playing = scrobbler_service.build_client(settings).now_playing()
+    except SourceError as e:
         logger.warning(f"Failed to fetch now playing: {e}")
-        return jsonify({"playing": False, "error": _("Failed to fetch from Last.fm")})
+        return jsonify({"playing": False, "error": _("Failed to fetch from %(source)s", source=label)})
     except Exception as e:
         logger.error(f"Error in now-playing endpoint: {e}")
         return jsonify({"playing": False, "error": _("Internal error")})
+    if playing is None:
+        return jsonify({"playing": False})
+    return jsonify({"playing": True, "track": playing.track, "artist": playing.artist, "album": playing.album, "image": playing.image})
 
 
 _image_cache: dict[str, dict[str, Any]] = {}
@@ -1003,9 +1020,29 @@ _ALLOWED_IMAGE_DOMAINS = frozenset(
     {
         "lastfm.freetls.fastly.net",
         "lastfm-img2.akamaized.net",
-        "i.scdn.co",
+        "coverartarchive.org",
     }
 )
+_COVER_ART_REDIRECT_SUFFIX = ".archive.org"
+
+
+def _fetch(url: str) -> requests.Response:
+    """GET an image for the proxy, without following redirects; IPv4 only when ``FORCE_IPV4`` is on (``source_session``)."""
+    sender = source_session(load_settings() or Settings()) or requests
+    return sender.get(url, timeout=15, headers={"User-Agent": user_agent()}, allow_redirects=False)
+
+
+def _image_response(data: bytes, content_type: str, cache_state: str) -> Response:
+    """The proxy's answer: the image, cacheable for a day, readable by the page's canvas; ``cache_state`` is HIT or MISS."""
+    return Response(
+        data,
+        content_type=content_type,
+        headers={
+            "Cache-Control": "public, max-age=86400",
+            "Access-Control-Allow-Origin": "*",
+            "X-Cache": cache_state,
+        },
+    )
 
 
 @api_bp.route("/image-proxy")
@@ -1013,8 +1050,6 @@ def image_proxy() -> ResponseReturnValue:
     """Proxy external images to enable CORS for canvas color extraction."""
     import time
     from urllib.parse import urlparse, urlunparse
-
-    from flask import Response
 
     url = request.args.get("url", "")
 
@@ -1038,24 +1073,18 @@ def image_proxy() -> ResponseReturnValue:
         if safe_url in _image_cache:
             cached = _image_cache[safe_url]
             if now - cached["time"] < _IMAGE_CACHE_TTL:
-                return Response(
-                    cached["data"],
-                    content_type=cached["content_type"],
-                    headers={
-                        "Cache-Control": "public, max-age=86400",
-                        "Access-Control-Allow-Origin": "*",
-                        "X-Cache": "HIT",
-                    },
-                )
+                return _image_response(cached["data"], cached["content_type"], "HIT")
             del _image_cache[safe_url]
 
     try:
-        resp = ipv4_session().get(
-            safe_url,
-            timeout=15,
-            headers={"User-Agent": "Mozilla/5.0 (compatible; LastFM-YTM-Sync/1.0)"},
-            allow_redirects=False,
-        )
+        resp = _fetch(safe_url)
+        hops = 0
+        while resp.is_redirect and host == "coverartarchive.org" and hops < 3:
+            target = urlparse(resp.headers.get("Location", ""))
+            if target.scheme != "https" or not (target.hostname or "").endswith(_COVER_ART_REDIRECT_SUFFIX):
+                break
+            hops += 1
+            resp = _fetch(urlunparse(target))
         resp.raise_for_status()
 
         content_type = resp.headers.get("Content-Type", "image/jpeg")
@@ -1072,15 +1101,7 @@ def image_proxy() -> ResponseReturnValue:
                 "time": now,
             }
 
-        return Response(
-            data,
-            content_type=content_type,
-            headers={
-                "Cache-Control": "public, max-age=86400",
-                "Access-Control-Allow-Origin": "*",
-                "X-Cache": "MISS",
-            },
-        )
+        return _image_response(data, content_type, "MISS")
     except requests.exceptions.RequestException as e:
         logger.warning(f"Image proxy failed for {safe_url}: {e}")
         return Response("Failed to fetch image", status=502)
@@ -1100,52 +1121,26 @@ def scheduler_configure() -> ResponseReturnValue:
         if not data:
             return jsonify({"error": _("No data provided")}), 400
 
-        enabled = data.get("enabled", False)
-        schedule_type = data.get("schedule_type", "interval")
-        interval_hours = float(data.get("interval_hours", 6))
-        start_time = data.get("start_time", "")
-        cron_expression = data.get("cron_expression", "0 */6 * * *")
-        tag_sync_enabled = data.get("tag_sync_enabled", False)
-        tag_sync_frequency = max(1, int(data.get("tag_sync_frequency", 1)))
-
-        if schedule_type == "cron" and enabled:
-            try:
-                from apscheduler.triggers.cron import CronTrigger
-
-                CronTrigger.from_crontab(cron_expression)
-            except (ValueError, TypeError) as e:
-                return jsonify({"error": _("Invalid cron expression: %(error)s", error=str(e))}), 400
-            except ImportError:
-                pass
-
-        if start_time:
-            try:
-                hour, minute = map(int, start_time.split(":"))
-                if not (0 <= hour <= 23 and 0 <= minute <= 59):
-                    return jsonify({"error": _("Invalid start time: hour must be 0-23, minute 0-59")}), 400
-            except (ValueError, AttributeError):
-                return jsonify({"error": _("Invalid start time format. Use HH:MM.")}), 400
+        schedule = {
+            "AUTO_SYNC_ENABLED": "true" if data.get("enabled", False) else "false",
+            "AUTO_SYNC_TYPE": data.get("schedule_type", SCHEDULE_DEFAULTS["schedule_type"]),
+            "AUTO_SYNC_INTERVAL_HOURS": str(float(data.get("interval_hours", SCHEDULE_DEFAULTS["interval_hours"]))),
+            "AUTO_SYNC_START_TIME": data.get("start_time", SCHEDULE_DEFAULTS["start_time"]),
+            "AUTO_SYNC_CRON": data.get("cron_expression", SCHEDULE_DEFAULTS["cron_expression"]),
+        }
+        schedule_error = _schedule_error(schedule, strict_start_time=True)
+        if schedule_error:
+            return jsonify({"error": schedule_error}), 400
 
         update_env_file(
             {
-                "AUTO_SYNC_ENABLED": "true" if enabled else "false",
-                "AUTO_SYNC_TYPE": schedule_type,
-                "AUTO_SYNC_INTERVAL_HOURS": str(interval_hours),
-                "AUTO_SYNC_START_TIME": start_time,
-                "AUTO_SYNC_CRON": cron_expression,
-                "AUTO_TAG_SYNC_ENABLED": "true" if tag_sync_enabled else "false",
-                "AUTO_TAG_SYNC_FREQUENCY": str(tag_sync_frequency),
+                **schedule,
+                "AUTO_TAG_SYNC_ENABLED": "true" if data.get("tag_sync_enabled", False) else "false",
+                "AUTO_TAG_SYNC_FREQUENCY": str(max(1, int(data.get("tag_sync_frequency", TAG_SYNC_FREQUENCY_DEFAULT)))),
             }
         )
 
-        success = start_scheduler(
-            enabled=enabled,
-            schedule_type=schedule_type,
-            interval_hours=interval_hours,
-            start_time=start_time,
-            cron_expression=cron_expression,
-            tag_sync_enabled=tag_sync_enabled,
-        )
+        success = apply_saved_schedule()
 
         if success:
             return jsonify({"status": "configured", **get_scheduler_status()})
@@ -1184,8 +1179,8 @@ def teleporter_export() -> ResponseReturnValue:
         return jsonify({"error": _("Password is required")}), 400
 
     password = data["password"]
-    if len(password) < 4:
-        return jsonify({"error": _("Password must be at least 4 characters")}), 400
+    if len(password) < MIN_PASSWORD_LENGTH:
+        return jsonify({"error": _("Password must be at least %(count)d characters", count=MIN_PASSWORD_LENGTH)}), 400
 
     cache_keys = data.get("cache_keys") or []
     if not isinstance(cache_keys, list):
@@ -1220,7 +1215,7 @@ def teleporter_preview() -> ResponseReturnValue:
         return jsonify(summary)
     except ValueError:
         logger.warning("Teleporter preview failed", exc_info=True)
-        return jsonify({"error": _("Could not read file - check your password and try again")}), 400
+        return jsonify({"error": _("Could not read the file: check your password and try again")}), 400
     except Exception as e:
         logger.error(f"Teleporter preview failed: {e}")
         return jsonify({"error": _("Preview failed")}), 500
@@ -1243,7 +1238,7 @@ def teleporter_import() -> ResponseReturnValue:
         return jsonify({"status": "ok", **result})
     except ValueError:
         logger.warning("Teleporter import failed", exc_info=True)
-        return jsonify({"error": _("Could not read file - check your password and try again")}), 400
+        return jsonify({"error": _("Could not read the file: check your password and try again")}), 400
     except Exception as e:
         logger.error(f"Teleporter import failed: {e}")
         return jsonify({"error": _("Import failed")}), 500
@@ -1259,11 +1254,11 @@ def history_status() -> ResponseReturnValue:
         return jsonify({"enabled": False})
     stats = db.get_overview_stats()
     stats["enabled"] = True
-    stats["db_size_bytes"] = db.get_db_size_bytes()
+    stats["db_size_bytes"] = db.db_size_bytes()
     stats["near_misses"] = db.get_near_miss_count()
 
     local_db = get_local_scrobble_db()
-    stats["local_lastfm_enabled"] = local_db is not None
+    stats["local_history_enabled"] = local_db is not None
     if local_db is not None:
         local_stats = local_db.get_stats()
         stats["library_tracks"] = local_stats["total_tracks"]
@@ -1353,7 +1348,7 @@ def history_actions() -> ResponseReturnValue:
 def history_top_tracks() -> ResponseReturnValue:
     """Get most frequently found tracks.
 
-    When the local Last.fm DB is enabled, returns the most-played tracks from
+    When the local history DB is enabled, returns the most-played tracks from
     the full scrobble library (lifetime plays) instead of YTM lookup frequency.
     """
     db = get_history_db()
@@ -1379,15 +1374,15 @@ def history_top_tracks() -> ResponseReturnValue:
             }
             for r in rows
         ]
-        return jsonify({"tracks": tracks, "source": "local_lastfm"})
+        return jsonify({"tracks": tracks, "source": "local_history"})
 
     return jsonify({"tracks": db.get_top_tracks(limit), "source": "history"})
 
 
-@api_bp.route("/lastfm-db/status")
-def lastfm_db_status() -> ResponseReturnValue:
-    """Return status/stats for the local Last.fm scrobble history database."""
-    if not is_local_lastfm_enabled():
+@api_bp.route("/listen-history/status")
+def listen_history_db_status() -> ResponseReturnValue:
+    """Return status/stats for the local history database."""
+    if not is_local_history_enabled():
         return jsonify({"enabled": False})
     db = get_local_scrobble_db()
     if not db:
@@ -1397,44 +1392,21 @@ def lastfm_db_status() -> ResponseReturnValue:
     return jsonify(stats)
 
 
-@api_bp.route("/lastfm-db/clear", methods=["POST"])
-def lastfm_db_clear() -> ResponseReturnValue:
-    """Delete all locally stored Last.fm scrobbles (resets the sync watermark)."""
-    db = get_local_scrobble_db()
-    if not db:
-        return jsonify({"error": _("Local Last.fm database is not enabled")}), 400
-    db.clear()
-    db.vacuum()
-    return jsonify({"status": "cleared"})
-
-
-@api_bp.route("/lastfm-db/export", methods=["GET"])
-def lastfm_db_export() -> ResponseReturnValue:
-    """Download the local Last.fm scrobble history as a JSON dump."""
-    db = get_local_scrobble_db()
-    if not db:
-        return jsonify({"error": _("Local Last.fm database is not enabled")}), 400
-
+def _export_db(db: HistoryDB | LocalScrobbleDB, prefix: str) -> ResponseReturnValue:
+    """A history database's JSON dump as a download named ``<prefix>-<UTC time>.json``."""
     from datetime import UTC, datetime
 
-    payload = db.export_to_dict()
-    body = json.dumps(payload, ensure_ascii=False, indent=2)
+    body = json.dumps(db.export_to_dict(), ensure_ascii=False, indent=2)
     stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    filename = f"lastfm-history-{stamp}.json"
     return Response(
         body,
         mimetype="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+        headers={"Content-Disposition": f'attachment; filename="{prefix}-{stamp}.json"'},
     )
 
 
-@api_bp.route("/lastfm-db/import", methods=["POST"])
-def lastfm_db_import() -> ResponseReturnValue:
-    """Import a previously exported local Last.fm scrobble dump."""
-    db = get_local_scrobble_db()
-    if not db:
-        return jsonify({"error": _("Local Last.fm database is not enabled")}), 400
-
+def _import_db(db: HistoryDB | LocalScrobbleDB, log_name: str) -> ResponseReturnValue:
+    """Import the uploaded JSON dump of a history database, merged or replacing what it holds."""
     file = request.files.get("file")
     if file is None:
         return jsonify({"error": _("No file uploaded")}), 400
@@ -1450,10 +1422,39 @@ def lastfm_db_import() -> ResponseReturnValue:
     try:
         counts = db.import_from_dict(payload, mode=mode)
     except ValueError:
-        logger.warning("Local Last.fm import failed", exc_info=True)
+        logger.warning("%s import failed", log_name, exc_info=True)
         return jsonify({"error": _("Invalid import file")}), 400
 
     return jsonify({"status": "ok", "mode": mode, **counts})
+
+
+@api_bp.route("/listen-history/clear", methods=["POST"])
+def listen_history_db_clear() -> ResponseReturnValue:
+    """Delete all locally stored listens (resets the sync watermark)."""
+    db = get_local_scrobble_db()
+    if not db:
+        return jsonify({"error": _("The local history database is not enabled")}), 400
+    db.clear()
+    db.vacuum()
+    return jsonify({"status": "cleared"})
+
+
+@api_bp.route("/listen-history/export", methods=["GET"])
+def listen_history_db_export() -> ResponseReturnValue:
+    """Download the local listening history as a JSON dump."""
+    db = get_local_scrobble_db()
+    if not db:
+        return jsonify({"error": _("The local history database is not enabled")}), 400
+    return _export_db(db, "listen-history")
+
+
+@api_bp.route("/listen-history/import", methods=["POST"])
+def listen_history_db_import() -> ResponseReturnValue:
+    """Import a previously exported local history dump."""
+    db = get_local_scrobble_db()
+    if not db:
+        return jsonify({"error": _("The local history database is not enabled")}), 400
+    return _import_db(db, "Local history")
 
 
 @api_bp.route("/history/backfill", methods=["POST"])
@@ -1496,9 +1497,10 @@ def history_vacuum() -> ResponseReturnValue:
     if not db:
         return jsonify({"error": _("History database is not enabled")}), 400
 
-    from src.config import Settings
+    settings = load_settings()
+    if settings is None:
+        return _settings_missing()
 
-    settings = Settings.from_env()
     pruned = {"actions": 0, "syncs": 0}
     if settings.history_retention_days > 0:
         pruned = db.prune_by_age(settings.history_retention_days)
@@ -1522,18 +1524,7 @@ def history_export() -> ResponseReturnValue:
     db = get_history_db()
     if not db:
         return jsonify({"error": _("History database is not enabled")}), 400
-
-    from datetime import UTC, datetime
-
-    payload = db.export_to_dict()
-    body = json.dumps(payload, ensure_ascii=False, indent=2)
-    stamp = datetime.now(UTC).strftime("%Y%m%d-%H%M%S")
-    filename = f"history-{stamp}.json"
-    return Response(
-        body,
-        mimetype="application/json",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
-    )
+    return _export_db(db, "history")
 
 
 @api_bp.route("/history/import", methods=["POST"])
@@ -1542,26 +1533,7 @@ def history_import() -> ResponseReturnValue:
     db = get_history_db()
     if not db:
         return jsonify({"error": _("History database is not enabled")}), 400
-
-    file = request.files.get("file")
-    if file is None:
-        return jsonify({"error": _("No file uploaded")}), 400
-    mode = (request.form.get("mode") or "merge").strip().lower()
-    if mode not in {"merge", "replace"}:
-        return jsonify({"error": _("Invalid import mode")}), 400
-
-    try:
-        payload = json.loads(file.read().decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as e:
-        return jsonify({"error": _("Invalid JSON file: %(err)s", err=str(e))}), 400
-
-    try:
-        counts = db.import_from_dict(payload, mode=mode)
-    except ValueError:
-        logger.warning("History import failed", exc_info=True)
-        return jsonify({"error": _("Invalid import file")}), 400
-
-    return jsonify({"status": "ok", "mode": mode, **counts})
+    return _import_db(db, "History")
 
 
 @api_bp.route("/history/trend")
@@ -1645,7 +1617,7 @@ def cache_playlist_tracks() -> ResponseReturnValue:
     """Resolve a playlist cache template's video IDs to artist/title."""
     name = request.args.get("name", "").strip()
     if not name:
-        return jsonify({"error": "name is required"}), 400
+        return jsonify({"error": _("name is required")}), 400
     return jsonify({"name": name, "tracks": get_playlist_cache_tracks(name)})
 
 
@@ -1791,7 +1763,7 @@ def cache_bulk_delete_search() -> ResponseReturnValue:
     payload = request.get_json(silent=True) or {}
     keys = payload.get("keys") or []
     if not isinstance(keys, list):
-        return jsonify({"error": "keys must be a list"}), 400
+        return jsonify({"error": _("keys must be a list")}), 400
     deleted = bulk_delete_search_cache([str(k) for k in keys])
     from ..services import history_record_action
 
@@ -1815,7 +1787,7 @@ def cache_bulk_delete_tags() -> ResponseReturnValue:
     payload = request.get_json(silent=True) or {}
     keys = payload.get("keys") or []
     if not isinstance(keys, list):
-        return jsonify({"error": "keys must be a list"}), 400
+        return jsonify({"error": _("keys must be a list")}), 400
     deleted = bulk_delete_tag_cache([str(k) for k in keys])
     from ..services import history_record_action
 
@@ -1839,10 +1811,10 @@ def cache_clear_playlist_entry() -> ResponseReturnValue:
     payload = request.get_json(silent=True) or {}
     name = (payload.get("name") or "").strip()
     if not name:
-        return jsonify({"error": "name is required"}), 400
+        return jsonify({"error": _("name is required")}), 400
     removed = remove_playlist_from_cache(name)
     if not removed:
-        return jsonify({"error": "playlist not found in cache"}), 404
+        return jsonify({"error": _("playlist not found in cache")}), 404
     from ..services import history_record_action
 
     history_record_action("cache_clear_playlist_entry", "", "", detail=name)
@@ -1856,10 +1828,10 @@ def cache_clear_playlist_track() -> ResponseReturnValue:
     name = (payload.get("name") or "").strip()
     video_id = (payload.get("video_id") or "").strip()
     if not name or not video_id:
-        return jsonify({"error": "name and video_id are required"}), 400
+        return jsonify({"error": _("name and video_id are required")}), 400
     removed = remove_track_from_playlist_cache(name, video_id)
     if not removed:
-        return jsonify({"error": "playlist or video_id not found"}), 404
+        return jsonify({"error": _("playlist or video_id not found")}), 404
     from ..services import history_record_action
 
     history_record_action("cache_clear_playlist_track", "", "", detail=f"{name} :: {video_id}")
@@ -1887,7 +1859,7 @@ def playlists_track() -> ResponseReturnValue:
     payload = request.get_json(silent=True) or {}
     items = payload.get("playlists") or []
     if not isinstance(items, list):
-        return jsonify({"error": "playlists must be a list"}), 400
+        return jsonify({"error": _("playlists must be a list")}), 400
     tracked = track_playlists_in_cache(items)
     from ..services import history_record_action
 
@@ -1902,7 +1874,7 @@ def playlists_delete() -> ResponseReturnValue:
     playlist_id = (payload.get("id") or "").strip()
     name = (payload.get("name") or "").strip() or None
     if not playlist_id:
-        return jsonify({"error": "id is required"}), 400
+        return jsonify({"error": _("id is required")}), 400
     result = delete_ytm_playlist(playlist_id, name)
     if not result.get("deleted"):
         return jsonify(result), 502

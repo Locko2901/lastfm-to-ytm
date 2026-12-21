@@ -5,13 +5,18 @@ from src.search.normalization import (
     ascii_fold,
     clean_uploader_name,
     collapse_ws,
+    dash_splits,
     match_key,
+    names_artist,
     nfkc_casefold,
     normalize_base,
     remove_bracketed,
+    split_at_dash,
     strip_feat_clauses,
     tokens,
 )
+
+EN_DASH = chr(0x2013)
 
 
 @pytest.mark.parametrize(
@@ -119,3 +124,51 @@ def test_remove_bracketed_no_brackets_unchanged():
 
 def test_ascii_fold_passthrough_ascii():
     assert ascii_fold("plain text") == "plain text"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("a-ha - Take On Me", ("a-ha", "Take On Me")),
+        ("Jay-Z - 99 Problems (Official Video)", ("Jay-Z", "99 Problems (Official Video)")),
+        (f"Artist {EN_DASH} Song", ("Artist", "Song")),
+        ("Artist - Re-Make", ("Artist", "Re-Make")),
+        ("Artist-Title", ("Artist", "Title")),
+        ("Artist - Song - Live", ("Artist", "Song - Live")),
+        ("Jay-Z -99 Problems", ("Jay-Z", "99 Problems")),
+        ("Artist- Song", ("Artist", "Song")),
+        ("No dash", None),
+    ],
+)
+def test_split_at_dash_prefers_a_dash_with_a_space_beside_it(text, expected):
+    assert split_at_dash(text) == expected
+
+
+def test_dash_splits_lists_every_dash_the_separators_first():
+    assert dash_splits("a-ha - Take On Me") == [("a-ha", "Take On Me"), ("a", "ha - Take On Me")]
+    assert dash_splits("A - B - C") == [("A", "B - C"), ("A - B", "C")]
+    assert dash_splits("Re-Make") == [("Re", "Make")]
+    assert dash_splits("") == []
+
+
+@pytest.mark.parametrize(
+    ("prefix", "artists", "expected"),
+    [
+        ("Artist", "Artist", True),
+        ("Igorrr & Ruby My Dear", "Igorrr", True),
+        ("Hall & Oates", "Daryl Hall & John Oates", True),
+        ("The Beatles", ["Beatles"], True),
+        ("Jay-Z", "JAY-Z", True),
+        ("Someone Else", "Igorrr", False),
+        ("Nightcore", "RubyChan's Nightcore", False),
+        ("Queens", "Queen", False),
+        ("Anything", [], False),
+    ],
+)
+def test_a_prefix_names_the_artist_by_a_whole_name_or_enough_words(prefix, artists, expected):
+    assert names_artist(prefix, artists) is expected
+
+
+def test_the_share_of_words_is_an_argument():
+    assert not names_artist("Nightcore", "RubyChan's Nightcore")
+    assert names_artist("Nightcore", "RubyChan's Nightcore", at_least=0.3)

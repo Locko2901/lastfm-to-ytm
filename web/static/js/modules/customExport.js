@@ -1,7 +1,7 @@
-import { confirmDialog } from "./confirm.js"
+import { confirmAndRun, confirmDialog } from "./confirm.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { escapeHtml, showToast } from "./utils.js"
+import { escapeHtml, fetchJson, jsonRequest, showToast } from "./utils.js"
 
 const PLACEHOLDER_RE = /\{(\w+)\}/g
 const PREVIEW_LINES = 8
@@ -185,9 +185,7 @@ async function loadFields() {
   const chipsEl = document.getElementById("customExportChips")
   if (!chipsEl) return
   try {
-    const resp = await fetch("/api/export/fields")
-    if (!resp.ok) throw new Error()
-    const data = await resp.json()
+    const data = await fetchJson("/api/export/fields")
     chipsEl.innerHTML = (data.fields || [])
       .map(
         f =>
@@ -217,9 +215,7 @@ function renderFormatOptions(selectedName) {
 
 export async function loadExportFormats() {
   try {
-    const resp = await fetch("/api/export-formats")
-    if (!resp.ok) throw new Error()
-    const data = await resp.json()
+    const data = await fetchJson("/api/export-formats")
     _formats = Array.isArray(data.formats) ? data.formats : []
   } catch {
     _formats = []
@@ -265,9 +261,7 @@ async function loadTracks() {
   if (preview) preview.textContent = _("Loading...")
   _tracks = []
   try {
-    const resp = await fetch(`${_target.base}?format=json`)
-    if (!resp.ok) throw new Error()
-    const data = await resp.json()
+    const data = await fetchJson(`${_target.base}?format=json`)
     _tracks = data.tracks || []
     if (data.playlist) _target.name = data.playlist
   } catch {
@@ -351,13 +345,7 @@ function currentDraft() {
 }
 
 async function persistFormats(formats) {
-  const resp = await fetch("/api/export-formats", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ formats }),
-  })
-  if (!resp.ok) throw new Error()
-  const data = await resp.json()
+  const data = await jsonRequest("PUT", "/api/export-formats", { formats })
   _formats = Array.isArray(data.formats) ? data.formats : []
   return _formats
 }
@@ -368,14 +356,7 @@ export async function saveCustomExportFormat() {
     showToast(_("Give the format a name first"), "warning")
     return
   }
-  if (!draft.template.trim()) {
-    showToast(_("Template cannot be empty"), "error")
-    return
-  }
-  if (draft.extension === null) {
-    showToast(_("Fix the file extension first"), "error")
-    return
-  }
+  if (!draftReady(draft)) return
   const newKey = draft.name.toLowerCase()
   const oldKey = _editingName ? _editingName.toLowerCase() : null
   const collides = _formats.some(f => f.name.toLowerCase() === newKey && f.name.toLowerCase() !== oldKey)
@@ -398,7 +379,7 @@ export async function saveCustomExportFormat() {
     await persistFormats(next)
     renderFormatOptions(draft.name)
     onFormatSelected()
-    if (window._renderExportFormatsSettings) window._renderExportFormatsSettings()
+    renderExportFormatsSettings()
     showToast(_("Export format saved"), "success")
   } catch {
     showToast(_("Failed to save export format"), "error")
@@ -409,38 +390,41 @@ export async function deleteCustomExportFormat() {
   const { select } = els()
   const name = select?.value
   if (!name || name === "__new__") return
-  if (
-    !(await confirmDialog({
-      title: _("Delete format"),
-      message: _('Delete the export format "%(name)s"?', { name }),
-      confirmLabel: _("Delete"),
-    }))
-  ) {
-    return
-  }
-  const next = _formats.filter(f => f.name !== name)
-  try {
-    await persistFormats(next)
+  await deleteFormat(name, () => {
     renderFormatOptions("__new__")
     applyFormat(null)
-    if (window._renderExportFormatsSettings) window._renderExportFormatsSettings()
-    showToast(_("Export format deleted"), "success")
-  } catch {
-    showToast(_("Failed to delete export format"), "error")
+    renderExportFormatsSettings()
+  })
+}
+
+/** Whether ``draft`` can be used: it has a template and a valid extension. A toast says what is missing. */
+function draftReady(draft) {
+  if (!draft.template.trim()) {
+    showToast(_("Template cannot be empty"), "error")
+    return false
   }
+  if (draft.extension === null) {
+    showToast(_("Fix the file extension first"), "error")
+    return false
+  }
+  return true
+}
+
+/** Ask, then delete the export format ``name`` and run ``after``, which shows the change. */
+function deleteFormat(name, after) {
+  return confirmAndRun({
+    confirm: { title: _("Delete format"), message: _('Delete the export format "%(name)s"?', { name }), confirmLabel: _("Delete") },
+    run: () => persistFormats(_formats.filter(f => f.name !== name)),
+    done: _("Export format deleted"),
+    after,
+    failed: () => _("Failed to delete export format"),
+  })
 }
 
 export function downloadCustomExport() {
   if (!_target) return
   const draft = currentDraft()
-  if (!draft.template.trim()) {
-    showToast(_("Template cannot be empty"), "error")
-    return
-  }
-  if (draft.extension === null) {
-    showToast(_("Fix the file extension first"), "error")
-    return
-  }
+  if (!draftReady(draft)) return
   if (!refreshOutputValidation()) {
     showToast(_("This template does not produce a valid file for the chosen extension"), "error")
     return
@@ -506,9 +490,7 @@ export function editExportFormat(name) {
 
 export async function restoreDefaultExportFormats() {
   try {
-    const resp = await fetch("/api/export-formats/restore-defaults", { method: "POST" })
-    if (!resp.ok) throw new Error()
-    const data = await resp.json()
+    const data = await fetchJson("/api/export-formats/restore-defaults", { method: "POST" })
     _formats = Array.isArray(data.formats) ? data.formats : []
     await renderExportFormatsSettings()
     showToast(_("Built-in formats restored"), "success")
@@ -519,25 +501,5 @@ export async function restoreDefaultExportFormats() {
 
 export async function deleteExportFormatByName(name) {
   if (!name) return
-  if (
-    !(await confirmDialog({
-      title: _("Delete format"),
-      message: _('Delete the export format "%(name)s"?', { name }),
-      confirmLabel: _("Delete"),
-    }))
-  ) {
-    return
-  }
-  const next = _formats.filter(f => f.name !== name)
-  try {
-    await persistFormats(next)
-    await renderExportFormatsSettings()
-    showToast(_("Export format deleted"), "success")
-  } catch {
-    showToast(_("Failed to delete export format"), "error")
-  }
-}
-
-export function initExportFormats() {
-  window._renderExportFormatsSettings = renderExportFormatsSettings
+  await deleteFormat(name, renderExportFormatsSettings)
 }

@@ -2,6 +2,7 @@
 
 from src.cache.playlist import PlaylistCache
 from src.ytm.operations import (
+    add_items_fallback,
     create_playlist_with_items,
     get_existing_playlist_by_name,
     get_or_rename_playlist,
@@ -130,3 +131,17 @@ def test_ambiguous_role_does_not_rename(tmp_path):
     ytm = _FakeYTM(existing_ids=["PL1", "PL2"])
     assert get_or_rename_playlist(ytm, "C", cache=pc, role="custom:dup") is None
     assert ytm.edited == []
+
+
+def test_items_are_added_in_chunks_and_one_by_one_when_a_chunk_fails():
+    calls = []
+
+    class YTM:
+        def add_playlist_items(self, playlist_id, video_ids, duplicates):
+            calls.append((playlist_id, list(video_ids), duplicates))
+            if "bad" in video_ids and len(video_ids) > 1:
+                raise RuntimeError("one of them is refused")
+
+    add_items_fallback(YTM(), "PL", ["a", "b", "c", "bad", "e"], chunk_size=2)
+    assert [ids for _pl, ids, _dup in calls] == [["a", "b"], ["c", "bad"], ["c"], ["bad"], ["e"]]
+    assert {(pl, dup) for pl, _ids, dup in calls} == {("PL", False)}

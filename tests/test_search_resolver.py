@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import src.search.resolver as resolver_mod
 from src.cache.search import SearchCache, SearchOverrides
-from src.lastfm import Scrobble
+from src.listens import Scrobble
 from src.recency import WeightedTrack
 from src.search.resolver import resolve_tracks_to_video_ids
 

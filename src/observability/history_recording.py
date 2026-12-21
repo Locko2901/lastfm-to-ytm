@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import os
+from collections.abc import Mapping
 from typing import TYPE_CHECKING, Any
 
 from ..config import Settings
@@ -15,6 +16,23 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 _MISS_SOURCES = ("not_found", "not_found_cached", "blacklisted")
+_ERROR_DETAIL_MAX = 200
+
+
+def sync_trigger() -> str:
+    """What started this run: ``SYNC_TRIGGER`` as the web sets it (``scheduled``, ``manual``), else ``cli``."""
+    return os.environ.get("SYNC_TRIGGER", "cli")
+
+
+def history_sync_id() -> int | None:
+    """The History DB sync record the web opened for this run (``HISTORY_SYNC_ID``), or None."""
+    raw = os.environ.get("HISTORY_SYNC_ID")
+    return int(raw) if raw else None
+
+
+def clip_error(error: str) -> str:
+    """An error text short enough for a history action (200 characters, then an ellipsis)."""
+    return error[:_ERROR_DETAIL_MAX] + "\u2026" if len(error) > _ERROR_DETAIL_MAX else error
 
 
 def get_history_db(settings: Settings) -> HistoryDB | None:
@@ -98,20 +116,52 @@ def record_near_misses_to_history(
     return db.record_near_misses(sync_id, rows, limit)
 
 
+def finish_history_sync(
+    db: HistoryDB,
+    *,
+    detail: str,
+    tracks_total: int,
+    tracks_resolved: int,
+    tracks_missed: int,
+    cache_stats: Mapping[str, Any],
+    search_stats: Mapping[str, Any],
+    override_hits: int = 0,
+) -> int | None:
+    """Record a run's ``sync_complete`` action and close its sync record as a success (when the web opened one).
+
+    Returns the id of the sync record, or None when there is none.
+    """
+    from ..playlist import get_playlist_statistics  # here: src.playlist imports src.ytm, which imports this package
+
+    db.record_action("sync_complete", detail=detail, source=sync_trigger())
+    sync_id = history_sync_id()
+    if sync_id is not None:
+        db.finish_sync(
+            sync_id,
+            status="success",
+            tracks_total=tracks_total,
+            tracks_resolved=tracks_resolved,
+            tracks_missed=tracks_missed,
+            api_searches=search_stats.get("total_queries", 0),
+            api_playlist_ops=get_playlist_statistics().get("total_queries", 0),
+            cache_hits=cache_stats["hits"],
+            cache_misses=cache_stats["misses"],
+            override_hits=override_hits,
+        )
+    return sync_id
+
+
 def record_sync_error(settings: Settings, error: Exception) -> None:
     """Record a sync error as a history action (best-effort)."""
     try:
         db = get_history_db(settings)
         if not db:
             return
-        source = os.environ.get("SYNC_TRIGGER", "cli")
-        error_str = str(error)
-        if len(error_str) > 200:
-            error_str = error_str[:200] + "…"
-        db.record_action("sync_error", detail=error_str, source=source)
+        error_str = clip_error(str(error))
+        db.record_action("sync_error", detail=error_str, source=sync_trigger())
 
-        sync_id_str = os.environ.get("HISTORY_SYNC_ID")
-        if sync_id_str:
-            db.finish_sync(int(sync_id_str), status="error", error_message=error_str)
+        sync_id = history_sync_id()
+        if sync_id is not None:
+            db.finish_sync(sync_id, status="error", error_message=error_str)
     except Exception:
         pass

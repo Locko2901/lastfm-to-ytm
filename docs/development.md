@@ -20,23 +20,26 @@ Prefer [uv](https://docs.astral.sh/uv/)? Use `uv pip install -e ".[dev,web]"` (a
 │   ├── config.py       # Settings from environment variables
 │   ├── context.py      # RuntimeContext (shared dependencies)
 │   ├── db.py           # Shared SQLite plumbing for the project's stores: one connection per thread, WAL, ``Row`` access, commit or rollback per block
+│   ├── envfile.py      # ``.env`` lines: the one reader and writer for every part of the app that opens the file
+│   ├── i18n.py         # Marking texts for the dashboard's catalog where they are defined; they go through ``_()`` where the dashboard shows them
 │   ├── main.py         # Facade for the workflow entry points
+│   ├── migration.py    # Bring an install from 2.x to v3 on start: the ``.env`` names, the source, the history DB file
 │   ├── notify.py       # Apprise-based sync notifications with multi-target support
 │   ├── webhook.py      # Legacy generic webhook notifications for sync events
 │   ├── cache/          # Cache layer (search, playlist, tags)
 │   ├── history/        # Optional SQLite history database for metrics and analytics
-│   ├── lastfm/         # Last.fm API client and scrobble fetching
+│   ├── listens/        # The local history DB and the listen type (the clients are in src/sources)
 │   ├── observability/  # Observability helpers: failure logs, run logs, history DB recording, webhooks
 │   ├── playlist/       # Playlist sync, diffing, weekly snapshots
 │   ├── recency/        # Recency weighting algorithm
-│   ├── scrobbler/      # Optional Last.fm scrobbler fed by the YouTube Music listening history
+│   ├── scrobbler/      # Optional history scrobbler fed by the YouTube Music listening history
 │   ├── search/         # YouTube Music search, scoring, and matching
+│   ├── sources/        # Listen sources: where the history comes from and where the scrobbler sends to
 │   ├── tags/           # Tag resolution, filtering, and tag playlist sync
 │   ├── workflows/      # Workflow entry points
 │   └── ytm/            # YouTube Music API wrapper
-├── web/                # Web dashboard for Last.fm → YTM sync
+├── web/                # Web dashboard of scrobble-sync
 │   ├── app.py          # Flask web dashboard application
-│   ├── run_log.py      # Run log utilities for saving last run's mappings
 │   ├── i18n/           # Internationalization helpers - Babel extractors and translation utilities
 │   ├── routes/         # Web dashboard route blueprints
 │   ├── services/       # Web dashboard services
@@ -51,7 +54,7 @@ Prefer [uv](https://docs.astral.sh/uv/)? Use `uv pip install -e ".[dev,web]"` (a
 <!-- END STRUCTURE TREE -->
 
 !!! note "This tree is auto-generated"
-    The structure above is produced by [`scripts/gen_structure.py`](https://github.com/Locko2901/lastfm-to-ytm/blob/main/scripts/gen_structure.py) and refreshed automatically by [`./precommit.sh`](https://github.com/Locko2901/lastfm-to-ytm/blob/main/precommit.sh) - don't edit it by hand (changes between the `STRUCTURE TREE` markers are overwritten). It walks the repo and pulls each entry's description from the **first line of that module/package docstring**, so the way to update a comment is to edit the docstring. Non-Python directories (e.g. `templates/`, `static/`) get their blurb from a small `DIR_DESCRIPTIONS` map in the script. Run `python scripts/gen_structure.py` to regenerate, or `--check` to fail if it's stale.
+    The structure above is produced by [`scripts/gen_structure.py`](https://github.com/Locko2901/scrobble-sync/blob/main/scripts/gen_structure.py) and refreshed automatically by [`./precommit.sh`](https://github.com/Locko2901/scrobble-sync/blob/main/precommit.sh), don't edit it by hand (changes between the `STRUCTURE TREE` markers are overwritten). It walks the repo and pulls each entry's description from the **first line of that module/package docstring**, so the way to update a comment is to edit the docstring. Non-Python directories (e.g. `templates/`, `static/`) get their blurb from a small `DIR_DESCRIPTIONS` map in the script. Gitignored directories the app creates (`runtime/`) come from a fixed list in the script, so a fresh clone and a used checkout give the same tree. Run `python scripts/gen_structure.py` to regenerate, or `--check` to fail if it's stale.
 
 ---
 
@@ -77,9 +80,10 @@ Both layers run automatically in CI and via `./precommit.sh`. See the [Testing d
 
 ## Credits
 
-- [ytmusicapi](https://ytmusicapi.readthedocs.io/) - YouTube Music API wrapper
-- Thanks to the Last.fm and YouTube Music communities.
+- [ytmusicapi](https://ytmusicapi.readthedocs.io/): YouTube Music API wrapper
+- [ListenBrainz](https://listenbrainz.org/) and [MusicBrainz](https://musicbrainz.org/), run by the MetaBrainz Foundation: listening history, tags and recommendations
+- Thanks to the ListenBrainz, MusicBrainz and YouTube Music communities.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](https://github.com/Locko2901/lastfm-to-ytm/blob/main/LICENSE) file for details.
+This project is licensed under the MIT License; see the [LICENSE](https://github.com/Locko2901/scrobble-sync/blob/main/LICENSE) file for details.

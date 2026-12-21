@@ -1,52 +1,52 @@
-import { _ } from "./i18n.js"
+import { _, N_ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { showToast } from "./utils.js"
+import { jsonBody, showToast, storageGet } from "./utils.js"
 
 export const CUSTOM_THEME_GROUPS = [
   {
-    title: "Backgrounds",
+    title: N_("Backgrounds"),
     vars: [
-      { var: "--bg-primary", label: "Page background", type: "color" },
-      { var: "--bg-secondary", label: "Secondary background", type: "color" },
-      { var: "--bg-card", label: "Card background", type: "color" },
-      { var: "--bg-card-hover", label: "Card hover", type: "color" },
-      { var: "--bg-input", label: "Input background", type: "color" },
+      { var: "--bg-primary", label: N_("Page background"), type: "color" },
+      { var: "--bg-secondary", label: N_("Secondary background"), type: "color" },
+      { var: "--bg-card", label: N_("Card background"), type: "color" },
+      { var: "--bg-card-hover", label: N_("Card hover"), type: "color" },
+      { var: "--bg-input", label: N_("Input background"), type: "color" },
     ],
   },
   {
-    title: "Text",
+    title: N_("Text"),
     vars: [
-      { var: "--text-primary", label: "Primary text", type: "color" },
-      { var: "--text-secondary", label: "Secondary text", type: "color" },
-      { var: "--text-muted", label: "Muted text", type: "color" },
+      { var: "--text-primary", label: N_("Primary text"), type: "color" },
+      { var: "--text-secondary", label: N_("Secondary text"), type: "color" },
+      { var: "--text-muted", label: N_("Muted text"), type: "color" },
     ],
   },
   {
-    title: "Accent",
+    title: N_("Accent"),
     vars: [
-      { var: "--accent", label: "Accent", type: "color+rgb" },
-      { var: "--accent-hover", label: "Accent hover", type: "color" },
-      { var: "--accent-text", label: "Accent text", type: "color" },
+      { var: "--accent", label: N_("Accent"), type: "color+rgb" },
+      { var: "--accent-hover", label: N_("Accent hover"), type: "color" },
+      { var: "--accent-text", label: N_("Accent text"), type: "color" },
     ],
   },
   {
-    title: "Semantic",
+    title: N_("Semantic"),
     vars: [
-      { var: "--success", label: "Success", type: "color+rgb" },
-      { var: "--success-dim", label: "Success dim", type: "color" },
-      { var: "--warning", label: "Warning", type: "color+rgb" },
-      { var: "--warning-dim", label: "Warning dim", type: "color" },
-      { var: "--danger", label: "Danger", type: "color+rgb" },
-      { var: "--danger-dim", label: "Danger dim", type: "color" },
-      { var: "--tags", label: "Tags", type: "color+rgb" },
-      { var: "--tags-dim", label: "Tags dim", type: "color" },
+      { var: "--success", label: N_("Success"), type: "color+rgb" },
+      { var: "--success-dim", label: N_("Success dim"), type: "color" },
+      { var: "--warning", label: N_("Warning"), type: "color+rgb" },
+      { var: "--warning-dim", label: N_("Warning dim"), type: "color" },
+      { var: "--danger", label: N_("Danger"), type: "color+rgb" },
+      { var: "--danger-dim", label: N_("Danger dim"), type: "color" },
+      { var: "--tags", label: N_("Tags"), type: "color+rgb" },
+      { var: "--tags-dim", label: N_("Tags dim"), type: "color" },
     ],
   },
   {
-    title: "Borders",
+    title: N_("Borders"),
     vars: [
-      { var: "--border", label: "Border", type: "color" },
-      { var: "--border-light", label: "Border (light)", type: "color" },
+      { var: "--border", label: N_("Border"), type: "color" },
+      { var: "--border-light", label: N_("Border (light)"), type: "color" },
     ],
   },
 ]
@@ -54,6 +54,9 @@ export const CUSTOM_THEME_GROUPS = [
 const ALL_VARS = CUSTOM_THEME_GROUPS.flatMap(g => g.vars)
 const STYLE_ELEMENT_ID = "custom-theme-style"
 const VALID_PARENTS = ["dark", "light"]
+/** Where the browser keeps the theme picked; base.html's script reads it too, before the page shows (keep them in step). */
+export const THEME_KEY = "ytm-theme"
+export const DEFAULT_THEME = "dark"
 
 function emptyStore() {
   return { enabled: false, parents: { dark: {}, light: {} } }
@@ -88,19 +91,16 @@ function schedulePersist(store) {
   saveLocal(store)
   if (_persistTimer) clearTimeout(_persistTimer)
   _persistTimer = setTimeout(() => {
-    fetch("/api/theme", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(store),
-    }).catch(() => {
-      /* best-effort; localStorage still holds the value */
+    fetch("/api/theme", jsonBody("POST", store)).catch(() => {
+      /* best-effort; the page keeps showing it */
     })
   }, 300)
 }
 
+/** The theme picked (dark or light), as base.html's script reads it. */
 export function getCurrentParent() {
-  const t = localStorage.getItem("ytm-theme")
-  return VALID_PARENTS.includes(t) ? t : "dark"
+  const t = storageGet(THEME_KEY)
+  return VALID_PARENTS.includes(t) ? t : DEFAULT_THEME
 }
 
 function hexToRgbTriplet(hex) {

@@ -37,7 +37,7 @@ from .data import (
     get_track_tags_map,
     history_record_action,
     is_history_enabled,
-    is_local_lastfm_enabled,
+    is_local_history_enabled,
     list_tracked_playlists,
     load_custom_playlists_config,
     load_export_formats_config,
@@ -73,6 +73,7 @@ from .env import (
     parse_env_example,
     parse_env_file,
     reconcile_env_file,
+    shown_setting_value,
     update_env_file,
 )
 from .export import (
@@ -154,7 +155,7 @@ __all__ = [
     "history_record_action",
     "init_scheduler_from_env",
     "is_history_enabled",
-    "is_local_lastfm_enabled",
+    "is_local_history_enabled",
     "list_tracked_playlists",
     "load_custom_playlists_config",
     "load_export_formats_config",
@@ -178,6 +179,7 @@ __all__ = [
     "restore_default_export_formats",
     "save_custom_playlists_config",
     "save_export_formats_config",
+    "shown_setting_value",
     "start_scheduler",
     "stop_scheduler",
     "sync_lock",

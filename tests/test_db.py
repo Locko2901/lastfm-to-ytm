@@ -47,3 +47,65 @@ def test_close_drops_the_thread_connection(tmp_path):
     store.close()
     store.close()
     assert store._get_conn() is not first
+
+
+_SCHEMA = """
+CREATE TABLE IF NOT EXISTS schema_version (version INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS items (id INTEGER PRIMARY KEY, name TEXT);
+"""
+
+
+class VersionedStore(SQLiteStore):
+    def __init__(self, path, version, migrations=None, then=""):
+        super().__init__(path)
+        self._init_schema(_SCHEMA, version, migrations, then=then)
+
+
+def _version(store):
+    return store._get_conn().execute("SELECT version FROM schema_version").fetchone()[0]
+
+
+def test_init_schema_stamps_a_new_file_and_runs_no_migration(tmp_path):
+    ran = []
+    store = VersionedStore(tmp_path / "new.db", 3, {2: lambda _conn: ran.append(2), 3: lambda _conn: ran.append(3)})
+    assert _version(store) == 3
+    assert ran == []
+
+
+def test_init_schema_runs_the_migrations_above_the_file_version_in_order(tmp_path):
+    VersionedStore(tmp_path / "old.db", 1).close()
+    ran = []
+
+    def step(target):
+        def migrate(conn):
+            ran.append(target)
+            conn.execute("UPDATE schema_version SET version = ?", (target,))
+
+        return migrate
+
+    store = VersionedStore(
+        tmp_path / "old.db", 4, {4: step(4), 2: step(2), 3: step(3)}, then="CREATE INDEX IF NOT EXISTS idx_items_name ON items(name)"
+    )
+
+    assert ran == [2, 3, 4]
+    assert _version(store) == 4
+    assert store._get_conn().execute("SELECT name FROM sqlite_master WHERE name = 'idx_items_name'").fetchone() is not None
+    store.close()
+    ran.clear()
+    VersionedStore(tmp_path / "old.db", 4, {2: step(2), 3: step(3), 4: step(4)})
+    assert ran == []
+
+
+def test_db_size_bytes_and_vacuum(tmp_path):
+    store = VersionedStore(tmp_path / "size.db", 1)
+    with store._cursor() as cur:
+        cur.executemany("INSERT INTO items (name) VALUES (?)", [("x" * 1000,) for _ in range(200)])
+    store._get_conn().execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    full = store.db_size_bytes()
+    with store._cursor() as cur:
+        cur.execute("DELETE FROM items")
+    store.vacuum()
+    store._get_conn().execute("PRAGMA wal_checkpoint(TRUNCATE)")
+    assert 0 < store.db_size_bytes() < full
+    store._db_path = tmp_path / "missing.db"
+    assert store.db_size_bytes() == 0

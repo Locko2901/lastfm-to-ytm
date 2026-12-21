@@ -48,8 +48,10 @@ timeout = int(os.getenv("GUNICORN_TIMEOUT", "120"))
 graceful_timeout = 30
 keepalive = 5
 
-max_requests = 1000
-max_requests_jitter = 50
+# No worker recycling (max_requests): the one worker also runs the scheduler and holds
+# the sync state, so a recycle cut whatever job ran at that moment and, while the old
+# worker waited for its job threads, left the app without a worker for minutes.
+max_requests = 0
 
 accesslog = "-"
 errorlog = "-"
@@ -60,7 +62,7 @@ limit_request_line = 4094
 limit_request_fields = 100
 limit_request_field_size = 8190
 
-proc_name = "lastfm-to-ytm"
+proc_name = "scrobble-sync"
 
 _preload_env = os.getenv("GUNICORN_PRELOAD", "").lower()
 preload_app = _preload_env == "true" if _preload_env else _auto_preload
@@ -69,13 +71,13 @@ preload_app = _preload_env == "true" if _preload_env else _auto_preload
 def on_starting(server):
     """Called just before the master process is initialized."""
     try:
-        from src.config import migrate_env_to_runtime, warn_env_incomplete
+        from src.config import warn_env_incomplete
+        from src.migration import prepare_install
 
-        if migrate_env_to_runtime():
-            server.log.info("Migrated legacy cache/ paths in .env to runtime/")
+        prepare_install()
         warn_env_incomplete()
     except Exception as e:
-        server.log.warning(f"Could not migrate .env cache/ paths: {e}")
+        server.log.warning(f"Could not migrate .env: {e}")
 
 
 def post_fork(server, worker):  # noqa: ARG001

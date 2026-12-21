@@ -9,6 +9,8 @@ import json
 
 import pytest
 
+from ._app import wait_for_app
+
 pytest.importorskip("playwright.sync_api")
 
 pytestmark = pytest.mark.frontend
@@ -125,6 +127,7 @@ def test_no_uncaught_page_errors_on_load(context, base_url):
     page.on("pageerror", lambda exc: errors.append(str(exc)))
     page.goto(base_url)
     page.wait_for_selector(".tabs .tab.active", state="visible")
+    wait_for_app(page)
     page.close()
     assert errors == []
 
@@ -194,7 +197,7 @@ def test_shared_set_text_shows_a_placeholder_for_missing_values(page):
           return [missing, el.textContent]
         }"""
     )
-    assert texts == ["\u2013", "0"]
+    assert texts == ["n/a", "0"]
 
 
 @pytest.mark.parametrize("variant", ["success", "danger"])
@@ -223,7 +226,7 @@ def test_scrobbler_settings_section_has_connect_step(page):
     section.wait_for(state="visible")
     assert section.locator('[data-action="scrobblerConnect"]').count() == 1
     assert section.locator("#SCROBBLER_ENABLED").count() == 1
-    assert page.locator('[data-settings-section="credentials"] #LASTFM_API_SECRET').count() == 1
+    assert page.locator('[data-settings-section="credentials"] #AUDIOSCROBBLER_API_SECRET').count() == 1
     page.evaluate("document.querySelector('[data-action=\"showSettingsField\"]').click()")
     page.wait_for_selector('[data-settings-page="general"].active')
 
@@ -283,6 +286,38 @@ def test_scrobbler_plays_keep_the_title_and_collapse_on_phones(page, width, colu
     page.wait_for_selector("#scrobblerPlays .scrobbler-play .track-ytm a", state="visible")
     row = page.locator("#scrobblerPlays .scrobbler-play")
     assert len(row.evaluate("e => getComputedStyle(e).gridTemplateColumns").split()) == columns
+
+
+def test_scrobbler_plays_waiting_for_the_source_say_so_and_how_long_they_waited(page):
+    base = {"artist": "A", "title": "T", "timestamp": 1790000000, "reason": ""}
+    plays = [
+        {**base, "id": 1, "video_id": "v1", "status": "pending", "reason": "source_lag", "detail": {"source_lag": {"behind": 3720}}},
+        {**base, "id": 2, "video_id": "v2", "status": "pending", "reason": "source_lag", "detail": {"source_lag": {"behind": None}}},
+        {**base, "id": 3, "video_id": "v3", "status": "would_scrobble", "detail": {"source_lag": {"waited": 4500, "capped": False}}},
+        {**base, "id": 4, "video_id": "v4", "status": "would_scrobble", "detail": {"source_lag": {"waited": 21600, "capped": True}}},
+    ]
+    _show_scrobbler_tab(page, plays)
+    page.wait_for_selector("#scrobblerPlays .scrobbler-play:nth-child(4)")
+    texts = page.locator("#scrobblerPlays .scrobbler-play-decision").all_inner_texts()
+    assert "Waiting for ListenBrainz to catch up (about 62 min behind)" in texts[0]
+    assert "Waiting for ListenBrainz to catch up\n" in texts[1] + "\n"
+    assert "Decided after waiting 75 min for ListenBrainz to catch up" in texts[2]
+    assert "Decided after the longest wait (360 min), although ListenBrainz had not caught up" in texts[3]
+
+
+def test_scrobbler_minutes_are_whole_and_at_least_one(page):
+    base = {"artist": "A", "title": "T", "timestamp": 1790000000, "status": "skipped", "reason": "duplicate"}
+    near = {"artist": "A", "track": "T", "timestamp": 1790000020, "now_playing": False}
+    plays = [
+        {**base, "id": 1, "video_id": "v1", "detail": {"uncertainty": 600, "duplicate_of": {**near, "distance": 20}}},
+        {**base, "id": 2, "video_id": "v2", "detail": {"uncertainty": 150, "duplicate_of": {**near, "distance": 150}}},
+    ]
+    _show_scrobbler_tab(page, plays, pace="fast", pace_seconds=120)
+    page.wait_for_selector("#scrobblerPlays .scrobbler-play:nth-child(2)")
+    reasons = page.locator("#scrobblerPlays .scrobbler-reason").all_inner_texts()
+    assert reasons == ["Already scrobbled: A · T, 1 min apart", "Already scrobbled: A · T, 3 min apart"]
+    assert page.locator("#scrobblerPlays .scrobbler-play-when .text-muted").all_inner_texts() == ["±10 min", "±3 min"]
+    assert page.locator("#scrobblerPace").inner_text() == "Every 2 min while the history changes"
 
 
 @pytest.mark.parametrize(

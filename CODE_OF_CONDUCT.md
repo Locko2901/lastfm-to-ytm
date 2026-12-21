@@ -1,6 +1,6 @@
 # Code of Conduct
 
-This is a small hobby project maintained by **a single person**, but everyone
+This is a small hobby project I maintain on my own, but everyone
 who shows up here - to file an issue, open a PR, or just ask a question -
 deserves to be treated with respect. The rules are short and mostly common
 sense.
@@ -38,4 +38,4 @@ and in good faith.
 
 This is a lightweight, paraphrased take inspired by the
 [Contributor Covenant](https://www.contributor-covenant.org/), adapted to fit a
-single-maintainer hobby project.
+hobby project I run on my own.

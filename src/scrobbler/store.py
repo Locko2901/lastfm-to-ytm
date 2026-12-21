@@ -19,10 +19,12 @@ from typing import Any
 
 from ..db import SQLiteStore
 from .detect import Pending, SnapshotEntry
+from .lag import SourceLag
 
 log = logging.getLogger(__name__)
 
-_SCHEMA_VERSION = 2
+_SCHEMA_VERSION = 6
+_NO_AGE_LIMIT = -(2**62)
 
 _COLUMNS_ADDED_IN_V2 = {
     "position": "INTEGER NOT NULL DEFAULT 0",
@@ -64,7 +66,9 @@ CREATE TABLE IF NOT EXISTS polls (
     skipped         INTEGER NOT NULL DEFAULT 0,
     pending         INTEGER NOT NULL DEFAULT 0,
     failed          INTEGER NOT NULL DEFAULT 0,
-    error           TEXT    NOT NULL DEFAULT ''
+    error           TEXT    NOT NULL DEFAULT '',
+    error_message   TEXT    NOT NULL DEFAULT '',
+    error_values    TEXT    NOT NULL DEFAULT '{}'
 );
 
 CREATE TABLE IF NOT EXISTS plays (
@@ -89,8 +93,8 @@ CREATE TABLE IF NOT EXISTS plays (
     dry_run       INTEGER NOT NULL DEFAULT 1,
     attempts      INTEGER NOT NULL DEFAULT 0,
     decided_at    REAL,
-    lastfm_artist TEXT    NOT NULL DEFAULT '',
-    lastfm_title  TEXT    NOT NULL DEFAULT '',
+    source_artist TEXT    NOT NULL DEFAULT '',
+    source_title  TEXT    NOT NULL DEFAULT '',
     position          INTEGER NOT NULL DEFAULT 0,
     window_count      INTEGER NOT NULL DEFAULT 1,
     shared            TEXT    NOT NULL DEFAULT '[]',
@@ -103,12 +107,15 @@ CREATE TABLE IF NOT EXISTS plays (
     certainty         TEXT    NOT NULL DEFAULT '',
     dry_run_choice    TEXT    NOT NULL DEFAULT '',
     dry_run_choice_at REAL,
-    basis             TEXT    NOT NULL DEFAULT ''
+    basis             TEXT    NOT NULL DEFAULT '',
+    revived_at        REAL,
+    held_at           REAL
 );
 
 CREATE TABLE IF NOT EXISTS now_playing_seen (
     seen_at REAL PRIMARY KEY,
-    playing INTEGER NOT NULL DEFAULT 1
+    playing INTEGER NOT NULL DEFAULT 1,
+    other   INTEGER NOT NULL DEFAULT 0
 );
 
 CREATE INDEX IF NOT EXISTS idx_plays_status   ON plays(status);
@@ -134,6 +141,8 @@ _META_LAST_POLL = "last_poll_at"
 _META_LAST_CHANGE = "last_change_at"
 _META_PENDING = "pending"
 _META_HISTORY_ERRORS = "history_errors"
+_META_SOURCE_LAG = "source_lag"
+_META_OTHERS_SEEN = "others_seen_at"
 
 PLAYS_RETENTION_SECONDS = 90 * 24 * 3600
 POLLS_RETENTION_SECONDS = 30 * 24 * 3600
@@ -180,14 +189,16 @@ class PlayRow:
     status: str
     reason: str
     attempts: int
-    lastfm_artist: str
-    lastfm_title: str
+    source_artist: str
+    source_title: str
     position: int = 0
     window_count: int = 1
     shared: tuple[int, ...] = ()
     next_window_start: float | None = None
     next_window_end: float | None = None
     next_window_count: int = 1
+    decided_at: float | None = None
+    held_at: float | None = None
 
     @property
     def gap(self) -> float:
@@ -195,11 +206,58 @@ class PlayRow:
         return max(0.0, self.detected_at - self.window_start)
 
 
-def _row_to_play(row: sqlite3.Row) -> PlayRow:
+def _json(raw: str | None, default: Any) -> Any:
+    """``raw`` parsed as JSON, or ``default`` when it is empty or not JSON."""
     try:
-        artists = tuple(str(a) for a in json.loads(row["artists"] or "[]"))
+        return json.loads(raw) if raw else default
     except (TypeError, ValueError):
-        artists = ()
+        return default
+
+
+def _as_number(value: Any) -> float | None:
+    """``value`` as a float when it is a number, else None."""
+    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
+def _number(raw: str | None) -> float | None:
+    """A stored number, or None when it is missing or not a number."""
+    return _as_number(_json(raw, None))
+
+
+def _tuple_of(raw: str | None, kind: type) -> tuple[Any, ...]:
+    """A stored JSON list as a tuple of ``kind``, or empty when it is unreadable."""
+    try:
+        return tuple(kind(v) for v in _json(raw, []))
+    except (TypeError, ValueError):
+        return ()
+
+
+def _snapshot_rows(snapshot: Sequence[SnapshotEntry]) -> list[list[str]]:
+    """A snapshot as it is stored: ``[video_id, played]`` pairs."""
+    return [[e.video_id, e.played] for e in snapshot]
+
+
+def _snapshot_entries(rows: Any) -> list[SnapshotEntry]:
+    """Stored ``[video_id, played]`` pairs as snapshot entries (raises TypeError, ValueError or IndexError when they are not pairs)."""
+    return [SnapshotEntry(str(e[0]), str(e[1])) for e in rows]
+
+
+def _column_names(cur: sqlite3.Cursor, table: str) -> set[str]:
+    """The names of ``table``'s columns."""
+    cur.execute(f"PRAGMA table_info({table})")
+    return {row[1] for row in cur.fetchall()}
+
+
+def _add_missing_columns(cur: sqlite3.Cursor, table: str, columns: dict[str, str]) -> None:
+    """Add each of ``columns`` (name: definition) that ``table`` does not have yet."""
+    present = _column_names(cur, table)
+    for name, definition in columns.items():
+        if name not in present:
+            cur.execute(f"ALTER TABLE {table} ADD COLUMN {name} {definition}")
+
+
+def _row_to_play(row: sqlite3.Row) -> PlayRow:
+    artists = _tuple_of(row["artists"], str)
     return PlayRow(
         id=row["id"],
         video_id=row["video_id"],
@@ -216,31 +274,29 @@ def _row_to_play(row: sqlite3.Row) -> PlayRow:
         status=row["status"],
         reason=row["reason"],
         attempts=row["attempts"],
-        lastfm_artist=row["lastfm_artist"],
-        lastfm_title=row["lastfm_title"],
+        source_artist=row["source_artist"],
+        source_title=row["source_title"],
         position=row["position"],
         window_count=row["window_count"],
-        shared=_int_tuple(row["shared"]),
+        shared=_tuple_of(row["shared"], int),
         next_window_start=row["next_window_start"],
         next_window_end=row["next_window_end"],
         next_window_count=row["next_window_count"],
+        decided_at=row["decided_at"],
+        held_at=row["held_at"],
     )
 
 
-def _int_tuple(raw: str | None) -> tuple[int, ...]:
-    try:
-        return tuple(int(v) for v in json.loads(raw or "[]"))
-    except (TypeError, ValueError):
-        return ()
+def _poll_dict(row: sqlite3.Row) -> dict[str, Any]:
+    out = dict(row)
+    out["error_values"] = _json(out.get("error_values"), {})
+    return out
 
 
 def _play_dict(row: sqlite3.Row) -> dict[str, Any]:
     out = dict(row)
-    for key in ("detail", "artists"):
-        try:
-            out[key] = json.loads(out.get(key) or ("{}" if key == "detail" else "[]"))
-        except (TypeError, ValueError):
-            out[key] = {} if key == "detail" else []
+    out["detail"] = _json(out.get("detail"), {})
+    out["artists"] = _json(out.get("artists"), [])
     out["dry_run"] = bool(out.get("dry_run"))
     out["replay"] = bool(out.get("replay"))
     return out
@@ -249,34 +305,26 @@ def _play_dict(row: sqlite3.Row) -> dict[str, Any]:
 class ScrobblerStore(SQLiteStore):
     """Thread-safe SQLite store for the history scrobbler."""
 
+    _NAME = "Scrobbler DB"
+
     def __init__(self, db_path: str | Path):
         super().__init__(db_path)
-        self._init_schema()
+        self._init_schema(
+            _SCHEMA_SQL,
+            _SCHEMA_VERSION,
+            {2: self._migrate_v1_to_v2, 3: self._migrate_v2_to_v3, 4: self._migrate_v3_to_v4, 5: self._migrate_v4_to_v5, 6: self._migrate_v5_to_v6},
+            then="CREATE INDEX IF NOT EXISTS idx_plays_open ON plays(next_window_end)",
+        )
 
     @property
     def path(self) -> Path:
         """Location of the database file."""
         return self._db_path
 
-    def _init_schema(self) -> None:
-        conn = self._get_conn()
-        cur = conn.cursor()
-        cur.executescript(_SCHEMA_SQL)
-        cur.execute("SELECT version FROM schema_version LIMIT 1")
-        row = cur.fetchone()
-        if row is None:
-            cur.execute("INSERT INTO schema_version (version) VALUES (?)", (_SCHEMA_VERSION,))
-        elif row[0] < 2:
-            self._migrate_v1_to_v2(conn)
-        cur.execute("CREATE INDEX IF NOT EXISTS idx_plays_open ON plays(next_window_end)")
-        conn.commit()
-        log.debug("Scrobbler DB initialized at %s (schema v%d)", self._db_path, _SCHEMA_VERSION)
-
     def _migrate_v1_to_v2(self, conn: sqlite3.Connection) -> None:
         """Migrate schema v1 to v2: the poll evidence, listening bounds, certainty, dry-run choice and basis of each play."""
         cur = conn.cursor()
-        for name, definition in _COLUMNS_ADDED_IN_V2.items():
-            cur.execute(f"ALTER TABLE plays ADD COLUMN {name} {definition}")
+        _add_missing_columns(cur, "plays", _COLUMNS_ADDED_IN_V2)
         cur.execute("UPDATE schema_version SET version = 2")
         log.info("Migrated scrobbler DB schema v1 to v2 (play evidence and decisions)")
 
@@ -287,7 +335,7 @@ class ScrobblerStore(SQLiteStore):
         if raw is None:
             return None, None
         try:
-            entries = [SnapshotEntry(str(e[0]), str(e[1])) for e in json.loads(raw)]
+            entries = _snapshot_entries(_json(raw, None))
         except (TypeError, ValueError, IndexError):
             log.warning("Scrobbler snapshot is unreadable; starting from a new baseline")
             return None, None
@@ -297,10 +345,12 @@ class ScrobblerStore(SQLiteStore):
             taken = None
         return entries, taken
 
-    def _write_snapshot(self, cur: sqlite3.Cursor, snapshot: Sequence[SnapshotEntry], taken_at: float) -> None:
-        payload = json.dumps([[e.video_id, e.played] for e in snapshot])
-        for key, value in ((_META_SNAPSHOT, payload), (_META_LAST_POLL, repr(taken_at))):
-            self._write_meta(cur, key, value)
+    def _write_snapshot(self, cur: sqlite3.Cursor, snapshot: Sequence[SnapshotEntry] | None, taken_at: float | None) -> None:
+        """Write the confirmed snapshot and when it was observed, each when given."""
+        if snapshot is not None:
+            self._write_meta(cur, _META_SNAPSHOT, json.dumps(_snapshot_rows(snapshot)))
+        if taken_at is not None:
+            self._write_meta(cur, _META_LAST_POLL, repr(taken_at))
 
     def _write_pending(self, cur: sqlite3.Cursor, pending: Pending | None) -> None:
         payload = (
@@ -308,7 +358,7 @@ class ScrobblerStore(SQLiteStore):
             if pending is None
             else json.dumps(
                 {
-                    "snapshot": [[e.video_id, e.played] for e in pending.snapshot],
+                    "snapshot": _snapshot_rows(pending.snapshot),
                     "new_ids": list(pending.new_ids),
                     "seen_at": pending.seen_at,
                     "kind": pending.kind,
@@ -321,22 +371,17 @@ class ScrobblerStore(SQLiteStore):
         """The change seen once and waiting for the next poll to confirm it, if any."""
         raw = self.get_meta(_META_PENDING)
         try:
-            data = json.loads(raw) if raw else None
+            data = _json(raw, None)
             if not isinstance(data, dict):
                 return None
             return Pending(
-                snapshot=tuple(SnapshotEntry(str(e[0]), str(e[1])) for e in data["snapshot"]),
+                snapshot=tuple(_snapshot_entries(data["snapshot"])),
                 new_ids=tuple(str(v) for v in data["new_ids"]),
                 seen_at=float(data["seen_at"]),
                 kind=str(data.get("kind") or "plays"),
             )
         except (TypeError, ValueError, KeyError, IndexError):
             return None
-
-    def save_pending(self, pending: Pending | None) -> None:
-        """Replace the pending change without touching the confirmed snapshot."""
-        with self._cursor() as cur:
-            self._write_pending(cur, pending)
 
     def save_snapshot(self, snapshot: Sequence[SnapshotEntry], observed_at: float, pending: Pending | None = None) -> None:
         """Replace the confirmed snapshot without recording plays (a confirmed first list)."""
@@ -350,10 +395,7 @@ class ScrobblerStore(SQLiteStore):
         ``snapshot`` is the confirmed snapshot with refreshed shelves, when given.
         """
         with self._cursor() as cur:
-            if snapshot is not None:
-                self._write_meta(cur, _META_SNAPSHOT, json.dumps([[e.video_id, e.played] for e in snapshot]))
-            if observed_at is not None:
-                self._write_meta(cur, _META_LAST_POLL, repr(observed_at))
+            self._write_snapshot(cur, snapshot, observed_at)
             self._write_pending(cur, pending)
 
     def record_detection(
@@ -412,10 +454,7 @@ class ScrobblerStore(SQLiteStore):
                 )
                 ids.append(int(cur.lastrowid or 0))
             for earlier in ids[:-1]:
-                cur.execute(
-                    "UPDATE plays SET next_window_start = ?, next_window_end = ?, next_window_count = ? WHERE id = ?",
-                    (window_start, taken_at, len(plays), earlier),
-                )
+                self._set_next_window(cur, earlier, window_start, taken_at, len(plays))
             self._write_snapshot(cur, snapshot, taken_at if observed_at is None else observed_at)
             self._write_pending(cur, pending)
         return ids
@@ -425,10 +464,15 @@ class ScrobblerStore(SQLiteStore):
         cur.execute("SELECT id FROM plays WHERE next_window_end IS NULL ORDER BY detected_at DESC, position DESC, id DESC LIMIT 1")
         row = cur.fetchone()
         if row is not None:
-            cur.execute(
-                "UPDATE plays SET next_window_start = ?, next_window_end = ?, next_window_count = ? WHERE id = ?",
-                (window_start, window_end, count, row["id"]),
-            )
+            self._set_next_window(cur, row["id"], window_start, window_end, count)
+
+    @staticmethod
+    def _set_next_window(cur: sqlite3.Cursor, play_id: int, start: float, end: float, count: int) -> None:
+        """Record that ``count`` plays started after a play, in ``(start, end]``."""
+        cur.execute(
+            "UPDATE plays SET next_window_start = ?, next_window_end = ?, next_window_count = ? WHERE id = ?",
+            (start, end, count, play_id),
+        )
 
     def save_reset(
         self,
@@ -447,6 +491,55 @@ class ScrobblerStore(SQLiteStore):
             self._close_latest(cur, window_start, taken_at, 1)
             self._write_snapshot(cur, snapshot, taken_at if observed_at is None else observed_at)
             self._write_pending(cur, pending)
+
+    def _migrate_v2_to_v3(self, conn: sqlite3.Connection) -> None:
+        """Migrate schema v2 to v3: when a play skipped as too old went back to waiting (``revived_at``)."""
+        cur = conn.cursor()
+        _add_missing_columns(cur, "plays", {"revived_at": "REAL"})
+        cur.execute("UPDATE schema_version SET version = 3")
+        log.info("Migrated scrobbler DB schema v2 to v3 (plays back from too old)")
+
+    def _migrate_v3_to_v4(self, conn: sqlite3.Connection) -> None:
+        """Migrate schema v3 to v4: the names the source answered move to neutral columns, and 2.x's stored values follow."""
+        cur = conn.cursor()
+        columns = _column_names(cur, "plays")
+        for old, new in (("lastfm_artist", "source_artist"), ("lastfm_title", "source_title")):
+            if old in columns and new not in columns:
+                cur.execute(f"ALTER TABLE plays RENAME COLUMN {old} TO {new}")
+        cur.execute("UPDATE plays SET reason = 'ignored_by_source' WHERE reason = 'ignored_by_lastfm'")
+        for old, new in (("lastfm_unavailable", "source_unavailable"), ("lastfm_auth", "source_auth")):
+            cur.execute("UPDATE meta SET value = ? WHERE key = 'error_kind' AND value = ?", (new, old))
+        cur.execute("UPDATE schema_version SET version = 4")
+        log.info("Migrated scrobbler DB schema v3 to v4 (neutral names for the source's answers)")
+
+    def _migrate_v4_to_v5(self, conn: sqlite3.Connection) -> None:
+        """Migrate schema v4 to v5: another track seen as now playing (``other``), and when a play began waiting for the source (``held_at``)."""
+        cur = conn.cursor()
+        _add_missing_columns(cur, "now_playing_seen", {"other": "INTEGER NOT NULL DEFAULT 0"})
+        _add_missing_columns(cur, "plays", {"held_at": "REAL"})
+        cur.execute("UPDATE schema_version SET version = 5")
+        log.info("Migrated scrobbler DB schema v4 to v5 (now playing of another track, plays waiting for the source)")
+
+    def _migrate_v5_to_v6(self, conn: sqlite3.Connection) -> None:
+        """Migrate schema v5 to v6: the message a poll's error names and its values, which the dashboard translates."""
+        cur = conn.cursor()
+        _add_missing_columns(cur, "polls", {"error_message": "TEXT NOT NULL DEFAULT ''", "error_values": "TEXT NOT NULL DEFAULT '{}'"})
+        cur.execute("UPDATE schema_version SET version = 6")
+        log.info("Migrated scrobbler DB schema v5 to v6 (poll errors the dashboard translates)")
+
+    def revive_too_old(self, at: float) -> int:
+        """Put live plays skipped only as too old, and never sent, back to waiting; return how many.
+
+        For a source without a maximum age: the plays a 14 day maximum age
+        skipped can still be sent there.
+        """
+        with self._cursor() as cur:
+            cur.execute(
+                """UPDATE plays SET status = ?, reason = '', detail = '{}', decided_at = NULL, revived_at = ?
+                   WHERE status = ? AND reason = 'too_old' AND dry_run = 0 AND attempts = 0""",
+                (PENDING, at, SKIPPED),
+            )
+            return cur.rowcount
 
     def open_plays(self) -> list[PlayRow]:
         """Plays not decided yet (``pending``) or sent without a recorded answer (``sending``)."""
@@ -479,15 +572,12 @@ class ScrobblerStore(SQLiteStore):
             rows = cur.fetchall()
         result: list[tuple[PlayRow, dict[str, Any]]] = []
         for row in rows:
-            try:
-                detail = json.loads(row["detail"] or "{}")
-            except (TypeError, ValueError):
-                detail = {}
+            detail = _json(row["detail"], {})
             result.append((_row_to_play(row), detail if isinstance(detail, dict) else {}))
         return result
 
     def own_scrobbles_since(self, since_ts: int) -> list[PlayRow]:
-        """The ledger: plays this scrobbler sent and Last.fm accepted, from ``since_ts`` on."""
+        """The ledger: plays this scrobbler sent and the source accepted, from ``since_ts`` on."""
         with self._cursor() as cur:
             cur.execute("SELECT * FROM plays WHERE status = ? AND timestamp >= ? ORDER BY timestamp", (SCROBBLED, since_ts))
             return [_row_to_play(r) for r in cur.fetchall()]
@@ -501,23 +591,27 @@ class ScrobblerStore(SQLiteStore):
         detail: dict[str, Any] | None = None,
         decided_at: float,
         dry_run: bool,
-        lastfm_artist: str = "",
-        lastfm_title: str = "",
+        source_artist: str = "",
+        source_title: str = "",
         listening: tuple[float, float, float, str, str] | None = None,
+        held: bool = False,
     ) -> None:
         """Record a play's decision (or put it back to ``pending``).
 
         ``listening`` is ``(lo, hi, threshold, certainty, basis)`` from the played
-        rule; when omitted, the stored values are kept.
+        rule; when omitted, the stored values are kept. ``held`` marks a play
+        kept waiting for the source: ``held_at`` keeps the first such time.
         """
         final = status not in OPEN_STATUSES
         with self._cursor() as cur:
             cur.execute(
                 """UPDATE plays SET status = ?, reason = ?, detail = ?, decided_at = ?, dry_run = ?,
-                       lastfm_artist = ?, lastfm_title = ?
+                       source_artist = ?, source_title = ?
                    WHERE id = ?""",
-                (status, reason, json.dumps(detail or {}), decided_at if final else None, int(dry_run), lastfm_artist, lastfm_title, play_id),
+                (status, reason, json.dumps(detail or {}), decided_at if final else None, int(dry_run), source_artist, source_title, play_id),
             )
+            if held:
+                cur.execute("UPDATE plays SET held_at = COALESCE(held_at, ?) WHERE id = ?", (decided_at, play_id))
             if listening is not None:
                 lo, hi, threshold, certainty, basis = listening
                 cur.execute(
@@ -526,7 +620,7 @@ class ScrobblerStore(SQLiteStore):
                 )
 
     def mark_sending(self, play_ids: Sequence[int]) -> None:
-        """Mark plays as handed to Last.fm, before the request goes out."""
+        """Mark plays as handed to the source, before the request goes out."""
         if not play_ids:
             return
         with self._cursor() as cur:
@@ -535,8 +629,9 @@ class ScrobblerStore(SQLiteStore):
                 [(SENDING, i, PENDING) for i in play_ids],
             )
 
-    def dry_run_offer(self, oldest_timestamp: int) -> tuple[int, int]:
-        """Count the dry run's "would scrobble" plays not offered yet: ``(still accepted by age, too old)``."""
+    def dry_run_offer(self, oldest_timestamp: int | None) -> tuple[int, int]:
+        """Count the dry run's "would scrobble" plays not offered yet: ``(still accepted by age, too old)``; None: no age limit."""
+        oldest_timestamp = _NO_AGE_LIMIT if oldest_timestamp is None else oldest_timestamp
         with self._cursor() as cur:
             cur.execute(
                 """SELECT SUM(timestamp >= ?) AS fresh, SUM(timestamp < ?) AS old
@@ -546,13 +641,14 @@ class ScrobblerStore(SQLiteStore):
             row = cur.fetchone()
             return int(row["fresh"] or 0), int(row["old"] or 0)
 
-    def record_dry_run_choice(self, send: bool, oldest_timestamp: int, at: float) -> tuple[int, int]:
+    def record_dry_run_choice(self, send: bool, oldest_timestamp: int | None, at: float) -> tuple[int, int]:
         """Record the answer to the offer for every "would scrobble" play not offered yet.
 
-        Sending puts the plays Last.fm still accepts back to pending, so the
+        Sending puts the plays the source still accepts back to pending, so the
         next poll checks and sends them like any other play; older ones are
-        marked too old. Keeping marks them all. Returns ``(queued or kept, too old)``.
+        marked too old (None: no age limit). Keeping marks them all. Returns ``(queued or kept, too old)``.
         """
+        oldest_timestamp = _NO_AGE_LIMIT if oldest_timestamp is None else oldest_timestamp
         with self._cursor() as cur:
             if not send:
                 cur.execute(
@@ -579,16 +675,8 @@ class ScrobblerStore(SQLiteStore):
             cur.execute("SELECT MAX(started_at) AS last FROM polls")
             row = cur.fetchone()
         last_attempt = row["last"] if row and row["last"] is not None else None
-        raw_change = self.get_meta(_META_LAST_CHANGE)
-        raw_errors = self.get_meta(_META_HISTORY_ERRORS)
-        try:
-            last_change = float(raw_change) if raw_change else None
-        except ValueError:
-            last_change = None
-        try:
-            errors = int(raw_errors) if raw_errors else 0
-        except ValueError:
-            errors = 0
+        last_change = _number(self.get_meta(_META_LAST_CHANGE))
+        errors = int(_number(self.get_meta(_META_HISTORY_ERRORS)) or 0)
         return last_attempt, last_change, errors
 
     def record_pacing(self, *, changed_at: float | None, history_failed: bool) -> None:
@@ -605,9 +693,21 @@ class ScrobblerStore(SQLiteStore):
             return int(cur.lastrowid or 0)
 
     def finish_poll(self, poll_id: int, finished_at: float, status: str, **counts: Any) -> None:
-        """Close a poll record with its outcome."""
-        allowed = ("history_rows", "history_repeats", "new_plays", "scrobbled", "would_scrobble", "skipped", "pending", "failed", "error")
-        fields = {k: v for k, v in counts.items() if k in allowed}
+        """Close a poll record with its outcome (``error_values`` is stored as JSON)."""
+        allowed = (
+            "history_rows",
+            "history_repeats",
+            "new_plays",
+            "scrobbled",
+            "would_scrobble",
+            "skipped",
+            "pending",
+            "failed",
+            "error",
+            "error_message",
+            "error_values",
+        )
+        fields = {k: json.dumps(v) if k == "error_values" else v for k, v in counts.items() if k in allowed}
         assignments = ", ".join(f"{k} = ?" for k in fields)
         sql = "UPDATE polls SET finished_at = ?, status = ?" + (f", {assignments}" if assignments else "") + " WHERE id = ?"
         with self._cursor() as cur:
@@ -618,13 +718,13 @@ class ScrobblerStore(SQLiteStore):
         with self._cursor() as cur:
             cur.execute("SELECT * FROM polls WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT 1")
             row = cur.fetchone()
-            return dict(row) if row else None
+            return _poll_dict(row) if row else None
 
     def recent_polls(self, limit: int = 20) -> list[dict[str, Any]]:
         """The latest finished polls, newest first."""
         with self._cursor() as cur:
             cur.execute("SELECT * FROM polls WHERE finished_at IS NOT NULL ORDER BY id DESC LIMIT ?", (max(1, limit),))
-            return [dict(r) for r in cur.fetchall()]
+            return [_poll_dict(r) for r in cur.fetchall()]
 
     def list_plays(self, *, statuses: Sequence[str] | None = None, limit: int = 50, offset: int = 0) -> tuple[list[dict[str, Any]], int]:
         """Decision log, newest first, optionally filtered by status."""
@@ -651,22 +751,50 @@ class ScrobblerStore(SQLiteStore):
                 counts[row["status"]] = int(row["n"])
         return counts
 
-    def record_now_playing(self, seen_at: float, playing: bool) -> None:
-        """Remember whether a real-time scrobbler showed the song on top of the history as now playing at ``seen_at``."""
+    def record_now_playing(self, seen_at: float, playing: bool, other: bool = False) -> None:
+        """Remember the now playing at ``seen_at``: the song on top of the history (``playing``), another track (``other``), or nothing."""
         with self._cursor() as cur:
-            cur.execute("INSERT OR REPLACE INTO now_playing_seen (seen_at, playing) VALUES (?, ?)", (seen_at, int(playing)))
+            cur.execute(
+                "INSERT OR REPLACE INTO now_playing_seen (seen_at, playing, other) VALUES (?, ?, ?)",
+                (seen_at, int(playing), int(other and not playing)),
+            )
 
-    def saw_now_playing_since(self, since: float) -> bool:
-        """True when a real-time scrobbler showed the song on top of the history as now playing at a poll since ``since``."""
+    def saw_now_playing_since(self, since: float, *, any_track: bool = False) -> bool:
+        """True when a poll since ``since`` saw the song on top of the history as now playing (with ``any_track``, any track)."""
+        shown = "(playing = 1 OR other = 1)" if any_track else "playing = 1"
         with self._cursor() as cur:
-            cur.execute("SELECT 1 FROM now_playing_seen WHERE playing = 1 AND seen_at >= ? LIMIT 1", (since,))
+            cur.execute(f"SELECT 1 FROM now_playing_seen WHERE {shown} AND seen_at >= ? LIMIT 1", (since,))
             return cur.fetchone() is not None
+
+    def sightings_between(self, start: float, end: float) -> list[tuple[float, bool, bool]]:
+        """The now playing sightings in ``[start, end]``, oldest first: ``(poll time, the song on top, another track)``."""
+        with self._cursor() as cur:
+            cur.execute("SELECT seen_at, playing, other FROM now_playing_seen WHERE seen_at BETWEEN ? AND ? ORDER BY seen_at", (start, end))
+            return [(float(row["seen_at"]), bool(row["playing"]), bool(row["other"])) for row in cur.fetchall()]
 
     def now_playing_between(self, start: float, end: float) -> list[tuple[float, bool]]:
         """The now playing sightings in ``[start, end]``, oldest first: ``(poll time, playing the song on top)``."""
-        with self._cursor() as cur:
-            cur.execute("SELECT seen_at, playing FROM now_playing_seen WHERE seen_at BETWEEN ? AND ? ORDER BY seen_at", (start, end))
-            return [(float(row["seen_at"]), bool(row["playing"])) for row in cur.fetchall()]
+        return [(at, playing) for at, playing, _other in self.sightings_between(start, end)]
+
+    def load_source_lag(self) -> SourceLag:
+        """What the listens read so far showed about how far behind the source is (empty before any)."""
+        raw = _json(self.get_meta(_META_SOURCE_LAG), {})
+        if not isinstance(raw, dict):
+            return SourceLag()
+        return SourceLag(*(_as_number(raw.get(name)) for name in ("proven", "lag", "measured_at")))
+
+    def save_source_lag(self, lag: SourceLag) -> None:
+        """Remember ``lag`` for the next polls."""
+        self.set_meta(_META_SOURCE_LAG, json.dumps({"proven": lag.proven, "lag": lag.lag, "measured_at": lag.measured_at}))
+
+    def record_others_seen(self, at: float) -> None:
+        """Remember that a read at ``at`` found listens another scrobbler sent."""
+        self.set_meta(_META_OTHERS_SEEN, repr(at))
+
+    def others_seen_since(self, since: float) -> bool:
+        """True when a read since ``since`` found listens another scrobbler sent."""
+        seen = _number(self.get_meta(_META_OTHERS_SEEN))
+        return seen is not None and seen >= since
 
     def prune(self, now: float) -> None:
         """Drop decided plays older than 90 days, and polls and now playing sightings older than 30 days."""

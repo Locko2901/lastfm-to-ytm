@@ -8,12 +8,35 @@ import logging
 import os
 import struct
 import time
+from collections.abc import Callable
+from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
-from src.config import CACHE_DIR, CONFIG_DIR
+from src.config import (
+    CACHE_DIR,
+    CONFIG_DIR,
+    CUSTOM_PLAYLISTS_NAME,
+    EXPORT_FORMATS_NAME,
+    HISTORY_DB_NAME,
+    LISTEN_HISTORY_DB_NAME,
+    PLAYLIST_CACHE_NAME,
+    RUNTIME_DIR,
+    SEARCH_CACHE_NAME,
+    SEARCH_OVERRIDES_NAME,
+    TAG_CACHE_NAME,
+    TAG_OVERRIDES_NAME,
+    THEME_OVERRIDES_NAME,
+)
+from src.envfile import write_env
 
+from .data import get_history_db, get_local_scrobble_db, load_settings, reset_history_db, reset_local_scrobble_db
 from .env import BROWSER_JSON_FILE, ENV_FILE
+
+if TYPE_CHECKING:
+    from src.config import Settings
+    from src.history import HistoryDB
+    from src.listens import LocalScrobbleDB
 
 logger = logging.getLogger(__name__)
 
@@ -42,18 +65,41 @@ _NONCE_LEN = 12  # AES-GCM standard nonce
 _CONFIG_FILES: list[tuple[str, Path]] = [
     ("env", ENV_FILE),
     ("browser_json", BROWSER_JSON_FILE),
-    ("search_overrides", CONFIG_DIR / "search_overrides.json"),
-    ("tag_overrides", CONFIG_DIR / "tag_overrides.json"),
-    ("custom_playlists", CONFIG_DIR / "custom_playlists.json"),
-    ("export_formats", CONFIG_DIR / "export_formats.json"),
+    ("search_overrides", CONFIG_DIR / SEARCH_OVERRIDES_NAME),
+    ("tag_overrides", CONFIG_DIR / TAG_OVERRIDES_NAME),
+    ("custom_playlists", CONFIG_DIR / CUSTOM_PLAYLISTS_NAME),
+    ("export_formats", CONFIG_DIR / EXPORT_FORMATS_NAME),
 ]
 
 _CACHE_FILES: dict[str, Path] = {
-    "search_cache": CACHE_DIR / ".search_cache.json",
-    "tag_cache": CACHE_DIR / ".tag_cache.json",
-    "playlist_cache": CACHE_DIR / ".playlist_cache.json",
-    "theme_overrides": CACHE_DIR / ".theme_overrides.json",
+    "search_cache": CACHE_DIR / SEARCH_CACHE_NAME,
+    "tag_cache": CACHE_DIR / TAG_CACHE_NAME,
+    "playlist_cache": CACHE_DIR / PLAYLIST_CACHE_NAME,
+    "theme_overrides": CACHE_DIR / THEME_OVERRIDES_NAME,
 }
+
+
+@dataclass(frozen=True)
+class _HistoryDbFile:
+    """A history database a bundle can carry: its bundle key, the setting that turns it on, its file and the shared instance."""
+
+    key: str
+    label: str
+    enabled: Callable[[Settings], bool]
+    path: Callable[[Settings], str]
+    shared: Callable[[], HistoryDB | LocalScrobbleDB | None]
+
+
+_HISTORY_DBS = (
+    _HistoryDbFile("history_db", "history DB", lambda s: s.history_db_enabled, lambda s: s.history_db_file, get_history_db),
+    _HistoryDbFile(
+        "listen_history_db",
+        "local history DB",
+        lambda s: s.use_local_history_db,
+        lambda s: s.local_history_db_file,
+        get_local_scrobble_db,
+    ),
+)
 
 
 def _derive_key_argon2(password: str, salt: bytes, *, memory_kib: int, iterations: int, parallelism: int) -> bytes:
@@ -149,31 +195,21 @@ def export_config(password: str, *, cache_keys: list[str] | None = None) -> byte
             except OSError:
                 logger.warning("Teleporter: could not read %s", path)
 
-    if cache_keys and "history_db" in cache_keys:
+    for db_file in _HISTORY_DBS:
+        if db_file.key not in (cache_keys or []):
+            continue
         try:
-            from src.config import Settings
-            from src.history.db import HistoryDB
-
-            settings = Settings.from_env()
-            if settings.history_db_enabled and Path(settings.history_db_file).exists():
-                db = HistoryDB(settings.history_db_file)
-                bundle["files"]["history_db"] = json.dumps(db.export_to_dict(), ensure_ascii=False)
-                db.close()
+            settings = load_settings()
+            if settings is None:
+                logger.warning("Teleporter: %s skipped (settings not configured)", db_file.key)
+                continue
+            if not db_file.enabled(settings) or not Path(db_file.path(settings)).exists():
+                continue
+            db = db_file.shared()
+            if db is not None:
+                bundle["files"][db_file.key] = json.dumps(db.export_to_dict(), ensure_ascii=False)
         except Exception as e:
-            logger.warning("Teleporter: history_db export failed: %s", e)
-
-    if cache_keys and "lastfm_db" in cache_keys:
-        try:
-            from src.config import Settings
-            from src.lastfm import LocalScrobbleDB
-
-            settings = Settings.from_env()
-            if settings.use_local_lastfm_db and Path(settings.lastfm_local_db_file).exists():
-                local_db = LocalScrobbleDB(settings.lastfm_local_db_file)
-                bundle["files"]["lastfm_db"] = json.dumps(local_db.export_to_dict(), ensure_ascii=False)
-                local_db.close()
-        except Exception as e:
-            logger.warning("Teleporter: lastfm_db export failed: %s", e)
+            logger.warning("Teleporter: %s export failed: %s", db_file.key, e)
 
     plaintext = json.dumps(bundle, ensure_ascii=False).encode("utf-8")
 
@@ -201,14 +237,21 @@ def export_config(password: str, *, cache_keys: list[str] | None = None) -> byte
 
 
 def _write_restored_file(path: Path, content: str) -> None:
-    """Write ``content`` to ``path``, atomically where the mount allows it.
+    """Write ``content`` to ``path``, atomically where the mount allows it (``.env`` goes through ``write_env`` instead).
 
-    Docker bind-mounts ``.env`` and ``browser.json`` as single files, and a
-    rename onto a mount point fails (EBUSY), so those are rewritten in place.
+    Docker bind-mounts ``browser.json`` as a single file, and a rename onto a
+    mount point fails (EBUSY), so it is rewritten in place.
+    So are files in a folder the app may not write: Docker's ``/app``, which
+    holds those mounts, belongs to the image's build-time user, not the host
+    user the entrypoint switches to.
     """
     tmp = path.with_suffix(path.suffix + ".tmp")
     try:
-        tmp.write_text(content, encoding="utf-8")
+        try:
+            tmp.write_text(content, encoding="utf-8")
+        except PermissionError:
+            path.write_text(content, encoding="utf-8")
+            return
         try:
             tmp.replace(path)
         except OSError as e:
@@ -217,6 +260,20 @@ def _write_restored_file(path: Path, content: str) -> None:
             path.write_text(content, encoding="utf-8")
     finally:
         tmp.unlink(missing_ok=True)
+
+
+LEGACY_FILE_KEYS = {"lastfm_db": "listen_history_db"}
+# Where a restored 2.x .env is migrated (its lock and backup go here).
+_MIGRATION_RUNTIME_DIR = RUNTIME_DIR
+
+
+def upgrade_bundle_files(files: dict[str, Any]) -> dict[str, Any]:
+    """The files of a bundle under today's keys (a 2.x bundle names the local history DB ``lastfm_db``)."""
+    upgraded = dict(files)
+    for old, new in LEGACY_FILE_KEYS.items():
+        if old in upgraded and new not in upgraded:
+            upgraded[new] = upgraded.pop(old)
+    return upgraded
 
 
 def import_config(data: bytes, password: str) -> dict[str, Any]:
@@ -229,47 +286,9 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
     if version > TELEPORTER_VERSION:
         raise ValueError(f"Unsupported teleporter version {version}")
 
-    files = bundle.get("files", {})
+    files = upgrade_bundle_files(bundle.get("files", {}))
     restored = []
     skipped = []
-
-    if "history_db" in files:
-        try:
-            from src.config import Settings
-            from src.history.db import HistoryDB
-
-            settings = Settings.from_env()
-            if settings.history_db_enabled:
-                payload = json.loads(files["history_db"])
-                db = HistoryDB(settings.history_db_file)
-                db.import_from_dict(payload, mode="merge")
-                db.close()
-                restored.append("history_db")
-            else:
-                skipped.append("history_db")
-                logger.warning("Teleporter: history_db skipped (history DB not enabled)")
-        except Exception as e:
-            skipped.append("history_db")
-            logger.warning("Teleporter: history_db import failed: %s", e)
-
-    if "lastfm_db" in files:
-        try:
-            from src.config import Settings
-            from src.lastfm import LocalScrobbleDB
-
-            settings = Settings.from_env()
-            if settings.use_local_lastfm_db:
-                payload = json.loads(files["lastfm_db"])
-                local_db = LocalScrobbleDB(settings.lastfm_local_db_file)
-                local_db.import_from_dict(payload, mode="merge")
-                local_db.close()
-                restored.append("lastfm_db")
-            else:
-                skipped.append("lastfm_db")
-                logger.warning("Teleporter: lastfm_db skipped (local Last.fm DB not enabled)")
-        except Exception as e:
-            skipped.append("lastfm_db")
-            logger.warning("Teleporter: lastfm_db import failed: %s", e)
 
     all_known_files = list(_CONFIG_FILES) + list(_CACHE_FILES.items())
     for key, path in all_known_files:
@@ -284,17 +303,45 @@ def import_config(data: bytes, password: str) -> dict[str, Any]:
                 json.loads(content)
             except (json.JSONDecodeError, TypeError):
                 skipped.append(key)
-                logger.warning("Teleporter: skipping %s – invalid JSON", key)
+                logger.warning("Teleporter: skipping %s: invalid JSON", key)
                 continue
 
         path.parent.mkdir(parents=True, exist_ok=True)
 
         try:
-            _write_restored_file(path, content)
+            if key == "env":
+                write_env(path, content)
+            else:
+                _write_restored_file(path, content)
             restored.append(key)
         except OSError:
             logger.error("Teleporter: failed to write %s", path)
             skipped.append(key)
+
+    env_path = dict(_CONFIG_FILES).get("env")
+    if "env" in restored and env_path is not None:
+        from src.migration import migrate_install
+
+        migrate_install(env_file=env_path, runtime_dir=_MIGRATION_RUNTIME_DIR)
+        # As after a settings save: from here on the shared History DBs are the ones the restored .env names.
+        reset_history_db()
+        reset_local_scrobble_db()
+
+    for db_file in _HISTORY_DBS:
+        if db_file.key not in files:
+            continue
+        try:
+            settings = load_settings(fresh=True)
+            db = db_file.shared() if settings is not None and db_file.enabled(settings) else None
+            if db is None:
+                skipped.append(db_file.key)
+                logger.warning("Teleporter: %s skipped (%s not enabled)", db_file.key, db_file.label)
+                continue
+            db.import_from_dict(json.loads(files[db_file.key]), mode="merge")
+            restored.append(db_file.key)
+        except Exception as e:
+            skipped.append(db_file.key)
+            logger.warning("Teleporter: %s import failed: %s", db_file.key, e)
 
     return {
         "restored": restored,
@@ -308,21 +355,21 @@ def preview_config(data: bytes, password: str) -> dict[str, Any]:
     plaintext = _decrypt_payload(data, password)
     bundle = json.loads(plaintext.decode("utf-8"))
     meta = bundle.get("_teleporter_meta", {})
-    files = bundle.get("files", {})
+    files = upgrade_bundle_files(bundle.get("files", {}))
 
     file_labels = {
         "env": ".env",
         "browser_json": "browser.json",
-        "search_overrides": "search_overrides.json",
-        "tag_overrides": "tag_overrides.json",
-        "custom_playlists": "custom_playlists.json",
-        "export_formats": "export_formats.json",
-        "search_cache": "search_cache.json",
-        "tag_cache": "tag_cache.json",
-        "playlist_cache": "playlist_cache.json",
-        "theme_overrides": "theme_overrides.json",
-        "history_db": "history.db",
-        "lastfm_db": "lastfm_history.db",
+        "search_overrides": SEARCH_OVERRIDES_NAME,
+        "tag_overrides": TAG_OVERRIDES_NAME,
+        "custom_playlists": CUSTOM_PLAYLISTS_NAME,
+        "export_formats": EXPORT_FORMATS_NAME,
+        "search_cache": SEARCH_CACHE_NAME.lstrip("."),
+        "tag_cache": TAG_CACHE_NAME.lstrip("."),
+        "playlist_cache": PLAYLIST_CACHE_NAME.lstrip("."),
+        "theme_overrides": THEME_OVERRIDES_NAME.lstrip("."),
+        "history_db": HISTORY_DB_NAME,
+        "listen_history_db": LISTEN_HISTORY_DB_NAME,
     }
 
     included = []

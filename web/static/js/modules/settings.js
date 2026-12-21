@@ -1,80 +1,45 @@
-import { applyCustomTheme, loadCustomTheme, onParentThemeChanged, setCustomEnabled } from "./customTheme.js"
-import { refreshHistoryPanelState } from "./history.js"
+import { renderAppriseList } from "./apprise.js"
+import { confirmDialog } from "./confirm.js"
+import { renderExportFormatsSettings } from "./customExport.js"
+import {
+  applyCustomTheme,
+  DEFAULT_THEME,
+  getCurrentParent,
+  loadCustomTheme,
+  onCustomThemeImportChange,
+  onParentThemeChanged,
+  setCustomEnabled,
+  THEME_KEY,
+} from "./customTheme.js"
+import { dbDataManager, dbSizeKb } from "./dataImport.js"
+import { historyData, refreshHistoryPanelState } from "./history.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { offerDryRunPlays, refreshScrobblerAuthStatus } from "./scrobbler.js"
+import { refreshNotices } from "./notices.js"
+import { fillSourceNames, offerDryRunPlays, refreshScrobblerAuthStatus, refreshScrobblerIfShown, rerenderScrobblerAuthStatus } from "./scrobbler.js"
 import { setTabVisibility } from "./tabs.js"
+import { enhanceTips } from "./tips.js"
+import { closeRichTip } from "./tooltips.js"
 import {
   escapeHtml,
+  fetchJson,
+  fetchOk,
+  fetchSchedulerStatus,
   formatDateTime,
   getDateTimePrefs,
   insertBanner,
   invalidateSettingsCache,
+  jsonRequest,
+  pollUntil,
   removeBanner,
+  restartNowPlaying,
+  sendTestNotification,
+  showAutoSyncIndicator,
   showToast,
-  updateAutoSyncIndicator,
+  storageGet,
+  storageSet,
+  withButtonLoading,
 } from "./utils.js"
-
-const NO_RESTART_SETTINGS = [
-  "LASTFM_USER",
-  "LASTFM_API_KEY",
-  "PLAYLIST_NAME",
-  "MAKE_PUBLIC",
-  "LIMIT",
-  "DEDUPLICATE",
-  "USE_RECENCY_WEIGHTING",
-  "RECENCY_HALF_LIFE_HOURS",
-  "RECENCY_PLAY_WEIGHT",
-  "RECENCY_NORMALIZATION",
-  "RECENCY_VELOCITY_WEIGHT",
-  "RECENCY_SESSION_WEIGHTING",
-  "RECENCY_SESSION_HOURS",
-  "RECENCY_SESSION_TIMEZONE",
-  "TIMEZONE",
-  "WEEKLY_ENABLED",
-  "WEEKLY_WEEK_START",
-  "WEEKLY_TIMEZONE",
-  "WEEKLY_KEEP_WEEKS",
-  "WEEKLY_PLAYLIST_PREFIX",
-  "WEEKLY_MAKE_PUBLIC",
-  "USE_ANON_SEARCH",
-  "EARLY_TERMINATION_SCORE",
-  "SLEEP_BETWEEN_SEARCHES",
-  "SEARCH_MAX_WORKERS",
-  "MAX_RAW_SCROBBLES",
-  "BACKFILL_PASSES",
-  "CACHE_SEARCH_TTL_DAYS",
-  "CACHE_NOTFOUND_TTL_DAYS",
-  "API_MAX_RETRIES",
-  "LASTFM_MAX_RETRIES",
-  "LASTFM_MAX_CONSECUTIVE_EMPTY",
-  "LASTFM_FORCE_IPV4",
-  "LOG_LEVEL",
-  "AUTO_TAG_SYNC_ENABLED",
-  "AUTO_TAG_SYNC_FREQUENCY",
-  "USE_24_HOUR_CLOCK",
-  "DATE_FORMAT",
-  "NOW_PLAYING_ENABLED",
-  "NOW_PLAYING_INTERVAL",
-  "DISPLAY_TIPS",
-  "CUSTOM_PLAYLISTS_PRIVACY",
-  "TAG_CACHE_TTL_DAYS",
-  "TAG_MIN_COUNT",
-  "TAG_SLEEP_BETWEEN",
-  "DISCOVERY_REDISCOVER_DAYS",
-  "HISTORY_MAX_SIZE_MB",
-  "WEBHOOK_URL",
-  "WEBHOOK_EVENTS",
-  "WEBHOOK_ALLOW_PRIVATE",
-  "APPRISE_URLS",
-  "APPRISE_EVENTS",
-  "LASTFM_API_SECRET",
-  "SCROBBLER_ENABLED",
-  "SCROBBLER_DRY_RUN",
-  "SCROBBLER_POLL_MINUTES",
-  "SCROBBLER_IDLE_MINUTES",
-  "SCROBBLER_DEFER_TO_REALTIME",
-]
 
 const UI_RELOAD_SETTINGS = ["USE_24_HOUR_CLOCK", "DATE_FORMAT"]
 
@@ -92,12 +57,9 @@ function readFormSettings(form) {
   return out
 }
 
-export async function loadSettings() {
+async function loadSettings() {
   try {
-    const response = await fetch("/api/settings")
-    if (!response.ok) throw new Error(_("Failed to load settings"))
-
-    const settings = await response.json()
+    const settings = await fetchJson("/api/settings")
 
     for (const [key, value] of Object.entries(settings)) {
       const input = document.getElementById(key)
@@ -117,16 +79,17 @@ export async function loadSettings() {
       typeSelect.value = settings.AUTO_SYNC_TYPE || typeSelect.options[0]?.value || ""
     }
 
-    if (window._updateConditionalSettings) window._updateConditionalSettings()
+    updateConditional(document.getElementById("settingsForm"))
+    showFormSource()
     const themeSelect = document.getElementById("theme-select")
     if (themeSelect) {
-      themeSelect.value = localStorage.getItem("ytm-theme") || "dark"
+      themeSelect.value = getCurrentParent()
     }
 
     refreshHistoryBackfillVisibility()
-    refreshLocalLastfmVisibility()
-    if (window._renderAppriseList) window._renderAppriseList()
-    if (window._renderExportFormatsSettings) window._renderExportFormatsSettings()
+    refreshLocalHistoryVisibility()
+    renderAppriseList()
+    renderExportFormatsSettings()
     refreshScrobblerAuthStatus()
 
     const form = document.getElementById("settingsForm")
@@ -148,14 +111,16 @@ function reportFirstInvalidField(form) {
   return true
 }
 
-export async function saveSettings(event) {
+async function saveSettings(event) {
   event.preventDefault()
 
   const form = document.getElementById("settingsForm")
   if (reportFirstInvalidField(form)) return
   const settings = readFormSettings(form)
 
+  // Only what changed since the dialog opened, or since the last save, is sent.
   const changedSettings = []
+  let payload = settings
   if (window._originalSettings) {
     const norm = (val, isCheckbox) => {
       if (isCheckbox) return val ? "true" : "false"
@@ -168,49 +133,55 @@ export async function saveSettings(event) {
         changedSettings.push(key)
       }
     }
+    if (changedSettings.length === 0) {
+      showToast(_("No changes to save"), "info")
+      return
+    }
+    payload = Object.fromEntries(changedSettings.map(key => [key, settings[key]]))
   }
 
   try {
-    const response = await fetch("/api/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(settings),
-    })
-
-    if (!response.ok) {
-      const data = await response.json()
-      throw new Error(data.error || _("Failed to save settings"))
-    }
+    const saved = await jsonRequest("POST", "/api/settings", payload, { fallback: _("Failed to save settings") })
 
     invalidateSettingsCache()
     window._originalSettings = { ...settings }
 
-    if (window.restartNowPlaying) {
-      window.restartNowPlaying()
-    }
+    restartNowPlaying()
 
     if (changedSettings.includes("HISTORY_DB_ENABLED")) {
       setTabVisibility("history", settings.HISTORY_DB_ENABLED)
       await refreshHistoryPanelState()
     }
 
-    if (changedSettings.includes("USE_LOCAL_LASTFM_DB")) {
+    if (changedSettings.includes("USE_LOCAL_HISTORY_DB")) {
       await refreshHistoryPanelState()
-      refreshLocalLastfmVisibility()
+      refreshLocalHistoryVisibility()
     }
 
     if (changedSettings.includes("SCROBBLER_ENABLED")) {
       setTabVisibility("scrobbler", settings.SCROBBLER_ENABLED)
     }
 
+    // The page behind the open dialog follows what was saved.
+    if (settings.SCROBBLE_SOURCE) document.body.dataset.listenSource = settings.SCROBBLE_SOURCE
+    refreshScrobblerAuthStatus()
+    refreshScrobblerIfShown()
+    refreshNotices()
+    // A saved schedule applies at once: the header's indicator and the next run follow it.
+    fetchSchedulerStatus().then(status => {
+      showAutoSyncIndicator(status)
+      if (status) showSchedulerStatus(status)
+    })
+
     if (changedSettings.includes("DISPLAY_TIPS")) {
       document.body.classList.toggle("tips-hidden", !settings.DISPLAY_TIPS)
     }
 
+    // Save keeps the dialog open, on the same page and scroll position: only Close and the X close it.
     showToast(_("Settings saved successfully!"), "success")
-    closeModal("settingsModal")
 
-    const requiresRestart = changedSettings.some(s => !NO_RESTART_SETTINGS.includes(s))
+    // The server says which saved settings wait for a restart (SETTINGS_RESTART in web/services/env.py).
+    const requiresRestart = Array.isArray(saved.restart) && saved.restart.length > 0
     if (requiresRestart) {
       showRestartBanner()
     }
@@ -224,7 +195,7 @@ export async function saveSettings(event) {
       await offerDryRunPlays()
     }
   } catch (error) {
-    showToast(error.message || _("Failed to save settings"), "error")
+    showToast(error.message, "error")
   }
 }
 
@@ -261,7 +232,7 @@ function showRestartBanner() {
       </svg>
       <span>${_("Settings saved. Restart the server to apply changes.")}</span>
       <button class="btn btn-sm btn-primary" data-action="restartServer">${_("Restart Now")}</button>
-      <button class="auth-banner-close" data-action="dismissRestartBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="auth-banner-close" data-action="dismissRestartBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -285,7 +256,7 @@ function showReloadBanner() {
       </svg>
       <span>${_("Display settings changed. Reload the page to update.")}</span>
       <button class="btn btn-sm btn-primary" data-action="reloadPage">${_("Reload")}</button>
-      <button class="auth-banner-close" data-action="dismissReloadBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="auth-banner-close" data-action="dismissReloadBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -300,9 +271,7 @@ let _envUpdateBannerDismissed = false
 export async function checkEnvCompleteness() {
   if (_envUpdateBannerDismissed) return
   try {
-    const resp = await fetch("/api/settings/completeness")
-    if (!resp.ok) return
-    const info = await resp.json()
+    const info = await fetchJson("/api/settings/completeness")
     if (info.example_present === false && info.env_present) {
       showExampleMissingBanner(info.download || {})
     } else if (info.missing_count > 0) {
@@ -327,7 +296,7 @@ function showMissingSettingsBanner(count) {
       </svg>
       <span>${_("Your configuration is missing %(count)s new setting(s) from a recent update.", { count })}</span>
       <button class="btn btn-sm btn-primary" data-action="importMissingSettings">${_("Import defaults")}</button>
-      <button class="auth-banner-close" data-action="dismissEnvUpdateBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="auth-banner-close" data-action="dismissEnvUpdateBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -348,7 +317,7 @@ function showExampleMissingBanner(download) {
       </svg>
       <span>${_("The .env.example template is missing. Re-download it for your version to enable default imports.")}${link}</span>
       <button class="btn btn-sm btn-primary" data-action="downloadEnvExample">${_("Download template")}</button>
-      <button class="auth-banner-close" data-action="dismissEnvUpdateBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="auth-banner-close" data-action="dismissEnvUpdateBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )
@@ -361,9 +330,7 @@ export function dismissEnvUpdateBanner() {
 
 export async function importMissingSettings() {
   try {
-    const resp = await fetch("/api/settings/reconcile", { method: "POST" })
-    const data = await resp.json()
-    if (!resp.ok) throw new Error(data.error || _("Failed to import settings"))
+    const data = await fetchJson("/api/settings/reconcile", { method: "POST" }, { fallback: _("Failed to import settings") })
     removeBanner("envUpdateBanner")
     const count = Array.isArray(data.imported) ? data.imported.length : 0
     if (data.backup) {
@@ -374,20 +341,18 @@ export async function importMissingSettings() {
     await loadSettings()
     showRestartBanner()
   } catch (error) {
-    showToast(error.message || _("Failed to import settings"), "error")
+    showToast(error.message, "error")
   }
 }
 
 export async function downloadEnvExample() {
   try {
-    const resp = await fetch("/api/settings/download-example", { method: "POST" })
-    const data = await resp.json()
-    if (!resp.ok) throw new Error(data.error || _("Could not download .env.example"))
+    await fetchJson("/api/settings/download-example", { method: "POST" }, { fallback: _("Could not download .env.example") })
     removeBanner("envUpdateBanner")
     showToast(_("Downloaded the latest .env.example template."), "success")
     await checkEnvCompleteness()
   } catch (error) {
-    showToast(error.message || _("Could not download .env.example"), "error")
+    showToast(error.message, "error")
   }
 }
 
@@ -398,75 +363,85 @@ export async function testWebhook() {
     showToast(_("Enter a webhook URL first"), "warning")
     return
   }
-  try {
-    const resp = await fetch("/api/webhook/test", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ url }),
-    })
-    const data = await resp.json()
-    if (resp.ok) {
-      showToast(_("Test webhook sent successfully!"), "success")
-    } else {
-      showToast(data.error || _("Webhook test failed"), "error")
-    }
-  } catch (_error) {
-    showToast(_("Webhook test failed"), "error")
-  }
+  await sendTestNotification("/api/webhook/test", { url }, { sent: _("Test webhook sent successfully!"), failed: _("Webhook test failed") })
 }
 
-export async function restartServer() {
-  const btn = document.querySelector("#restartBanner .btn-primary")
-  if (btn) {
-    btn.disabled = true
-    btn.textContent = _("Restarting...")
-  }
+const RESTART_POLL_MS = 1000
+const RESTART_WAIT_MS = 90_000
 
-  try {
-    await fetch("/api/restart", { method: "POST" })
-    showToast(_("Server restarting..."), "info")
-    pollForRestart()
-  } catch (_error) {
-    showToast(_("Failed to restart server"), "error")
-    if (btn) {
-      btn.disabled = false
-      btn.textContent = _("Restart Now")
-    }
-  }
+/** What the restart would cut short right now: a sync, a scrobbler poll. */
+async function runningWork() {
+  const [sync, scrobbler] = await Promise.all([fetchJson("/api/status").catch(() => ({})), fetchJson("/api/scrobbler/status").catch(() => ({}))])
+  return { sync: Boolean(sync.running), poll: Boolean(scrobbler.polling) }
 }
 
-function pollForRestart() {
-  let attempts = 0
-  const maxAttempts = 30
+/** The page while the server restarts: the note next to the button, and the page dimmed. */
+function showRestarting(btn, on) {
+  const state = btn?.closest(".form-group, .auth-banner-content")?.querySelector("[data-restart-state]")
+  if (state) state.hidden = !on
+  document.body.classList.toggle("server-restarting", on)
+}
 
-  const poll = async () => {
-    attempts++
+/**
+ * Restart the server (the banner's Restart Now and Settings, Advanced): ask first, naming a sync or a
+ * scrobbler poll that is running, then show the restart until a new server process answers and reload.
+ */
+export async function restartServer(el) {
+  const btn = el instanceof HTMLElement ? el : document.querySelector("#restartBanner .btn-primary")
+  const work = await runningWork()
+  const message = [_("The server restarts and this page reloads by itself once it answers again, usually within seconds.")]
+  if (work.sync) message.push(_("A sync is running right now. If the server restarts before it ends, the sync may not finish cleanly."))
+  if (work.poll) message.push(_("A scrobbler poll is running right now. If the server restarts before it ends, the poll may not finish cleanly."))
+  const ok = await confirmDialog({
+    title: _("Restart the server?"),
+    message: message.join(" "),
+    confirmLabel: _("Restart"),
+    danger: work.sync || work.poll,
+    focusCancel: work.sync || work.poll,
+  })
+  if (!ok) return
+
+  showRestarting(btn, true)
+  await withButtonLoading(btn, _("Restarting..."), async () => {
+    let data
     try {
-      const response = await fetch("/api/status", { method: "GET" })
-      if (response.ok) {
-        updateAutoSyncIndicator()
-        window.location.reload()
-        return
-      }
-    } catch (_e) {}
-
-    if (attempts < maxAttempts) {
-      setTimeout(poll, 500)
-    } else {
-      showToast(_("Server may have restarted. Please refresh manually."), "warning")
+      data = await fetchJson("/api/restart", { method: "POST" }, { fallback: _("Failed to restart server") })
+    } catch (error) {
+      showToast(error.message, "error")
+      return
     }
-  }
-
-  setTimeout(poll, 1000)
+    showToast(_("Server restarting..."), "info")
+    if (await newServerAnswers(data.instance)) {
+      window.location.reload()
+      // The page goes away: the button stays as it is until then.
+      await new Promise(() => {})
+    }
+    showToast(_("Server may have restarted. Please refresh manually."), "warning")
+  })
+  showRestarting(btn, false)
 }
 
-const THEME_STORAGE_KEY = "ytm-theme"
-const DEFAULT_THEME = "dark"
+/** Whether a server process other than ``oldInstance`` answers within the wait (the old one may still finish its requests). */
+function newServerAnswers(oldInstance) {
+  return pollUntil(
+    async () => {
+      try {
+        const response = await fetchOk("/api/healthz", { cache: "no-store" })
+        const data = await response.json().catch(() => ({}))
+        return !oldInstance || (data.instance && data.instance !== oldInstance)
+      } catch (_e) {
+        return false
+      }
+    },
+    { intervalMs: RESTART_POLL_MS, deadlineMs: RESTART_WAIT_MS, delayFirst: true },
+  )
+}
+
 const LOCALE_COOKIE = "ytm-locale"
 const DEFAULT_LOCALE = "en"
 
 export function initTheme() {
-  const savedTheme = localStorage.getItem(THEME_STORAGE_KEY) || DEFAULT_THEME
+  const savedTheme = getCurrentParent()
   applyTheme(savedTheme)
 
   const themeSelect = document.getElementById("theme-select")
@@ -491,7 +466,7 @@ export function initTheme() {
 }
 
 function applyTheme(theme) {
-  if (theme === "dark" || theme === DEFAULT_THEME) {
+  if (theme === DEFAULT_THEME) {
     document.documentElement.removeAttribute("data-theme")
   } else {
     document.documentElement.setAttribute("data-theme", theme)
@@ -499,7 +474,7 @@ function applyTheme(theme) {
 }
 
 function saveTheme(theme) {
-  localStorage.setItem(THEME_STORAGE_KEY, theme)
+  storageSet(THEME_KEY, theme)
 }
 
 function initLocale() {
@@ -520,7 +495,7 @@ function initLocale() {
   })
 }
 
-export function initSettings(switchTabFn) {
+export function initSettings() {
   const settingsForm = document.getElementById("settingsForm")
   if (settingsForm) {
     settingsForm.addEventListener("submit", saveSettings)
@@ -531,26 +506,17 @@ export function initSettings(switchTabFn) {
   initLocale()
   initSettingsNav()
   initCollapsibleSections()
-  initConditionalSettings()
+  enhanceTips(document.getElementById("settingsModal") || undefined)
+  watchConditional(document.getElementById("settingsForm"))
+  initSourceSelect()
   initHistoryDbToggle()
-  initLocalLastfmToggle()
-  initLocalLastfmImportDropzone()
+  initLocalHistoryToggle()
+  localHistoryData.bindDropzone()
   loadSchedulerStatus()
 
   const importInput = document.getElementById("customThemeImportInput")
   if (importInput) {
-    importInput.addEventListener("change", e => window.onCustomThemeImportChange?.(e))
-  }
-
-  return tabId => {
-    switchTabFn(tabId)
-    if (tabId === "settings") {
-      loadSettings()
-      loadSchedulerStatus()
-    }
-    if (tabId === "history" && window.loadHistoryData) {
-      window.loadHistoryData()
-    }
+    importInput.addEventListener("change", onCustomThemeImportChange)
   }
 }
 
@@ -569,6 +535,7 @@ function initSettingsNav() {
     }
     const scroller = document.querySelector(".settings-pages")
     if (scroller) scroller.scrollTop = 0
+    closeRichTip()
   }
 
   for (const item of items) {
@@ -579,9 +546,9 @@ function initSettingsNav() {
 const SETTINGS_COLLAPSE_KEY = "ytm-settings-collapsed"
 
 function loadCollapsedSections() {
+  const raw = storageGet(SETTINGS_COLLAPSE_KEY)
+  if (!raw) return new Set()
   try {
-    const raw = localStorage.getItem(SETTINGS_COLLAPSE_KEY)
-    if (!raw) return new Set()
     const parsed = JSON.parse(raw)
     return new Set(Array.isArray(parsed) ? parsed : [])
   } catch (_e) {
@@ -590,9 +557,7 @@ function loadCollapsedSections() {
 }
 
 function saveCollapsedSections(collapsed) {
-  try {
-    localStorage.setItem(SETTINGS_COLLAPSE_KEY, JSON.stringify([...collapsed]))
-  } catch (_e) {}
+  storageSet(SETTINGS_COLLAPSE_KEY, JSON.stringify([...collapsed]))
 }
 
 const CHEVRON_SVG = `<svg class="settings-section-chevron" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>`
@@ -618,16 +583,24 @@ function initCollapsibleSections() {
     }
 
     section.classList.add("is-collapsible")
+    // The heading's name is the button; a tip's question mark can then sit beside it (not inside a button).
+    let toggleEl = title.querySelector(":scope > .settings-section-toggle")
+    if (!toggleEl) {
+      toggleEl = document.createElement("span")
+      toggleEl.className = "settings-section-toggle"
+      toggleEl.append(...[...title.childNodes].filter(node => !node.classList?.contains("settings-section-chevron")))
+      title.prepend(toggleEl)
+    }
     if (!title.querySelector(".settings-section-chevron")) {
       title.insertAdjacentHTML("beforeend", CHEVRON_SVG)
     }
-    title.setAttribute("data-settings-toggle", "")
-    title.setAttribute("role", "button")
-    title.setAttribute("tabindex", "0")
+    toggleEl.setAttribute("data-settings-toggle", "")
+    toggleEl.setAttribute("role", "button")
+    toggleEl.setAttribute("tabindex", "0")
 
     const applyState = isCollapsed => {
       section.classList.toggle("collapsed", isCollapsed)
-      title.setAttribute("aria-expanded", isCollapsed ? "false" : "true")
+      toggleEl.setAttribute("aria-expanded", isCollapsed ? "false" : "true")
     }
 
     applyState(collapsed.has(key))
@@ -640,8 +613,11 @@ function initCollapsibleSections() {
       saveCollapsedSections(collapsed)
     }
 
-    title.addEventListener("click", toggle)
-    title.addEventListener("keydown", e => {
+    title.addEventListener("click", e => {
+      if (e.target.closest(".tip-btn, .tip")) return
+      toggle()
+    })
+    toggleEl.addEventListener("keydown", e => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault()
         toggle()
@@ -650,52 +626,69 @@ function initCollapsibleSections() {
   }
 }
 
+/**
+ * Whether a field's data-show-if holds. Each space separated condition must: "ID" a checked box (or a
+ * control with a value), "ID=a|b" a control whose value is one of those, and "!" before either the
+ * opposite.
+ */
 function evaluateShowIf(spec) {
   return spec
     .trim()
     .split(/\s+/)
     .filter(Boolean)
     .every(cond => {
-      const [id, rawValue] = cond.split("=")
+      const negated = cond.startsWith("!")
+      const [id, rawValue] = (negated ? cond.slice(1) : cond).split("=")
       const ctrl = document.getElementById(id)
       if (!ctrl) return true
-      if (rawValue !== undefined) {
-        const wanted = rawValue.split("|")
-        return wanted.includes(ctrl.value)
-      }
-      if (ctrl.type === "checkbox") return ctrl.checked
-      return Boolean(ctrl.value)
+      let holds = Boolean(ctrl.value)
+      if (rawValue !== undefined) holds = rawValue.split("|").includes(ctrl.value)
+      else if (ctrl.type === "checkbox") holds = ctrl.checked
+      return holds !== negated
     })
 }
 
-function updateConditionalSettings() {
-  const form = document.getElementById("settingsForm")
-  if (!form) return
-  for (const el of form.querySelectorAll("[data-show-if]")) {
-    const spec = el.getAttribute("data-show-if")
-    el.classList.toggle("setting-hidden", !evaluateShowIf(spec))
+/** Shows the fields under ``root`` whose data-show-if holds and hides the others: Settings, the setup wizard, the playlist dialog. */
+export function updateConditional(root) {
+  if (!root) return
+  for (const el of root.querySelectorAll("[data-show-if]")) {
+    el.classList.toggle("setting-hidden", !evaluateShowIf(el.dataset.showIf))
   }
 }
 
-function initConditionalSettings() {
-  const form = document.getElementById("settingsForm")
-  if (!form) return
-
+/** Updates ``root``'s fields whenever a control their data-show-if names changes, then calls ``after``; and once now. */
+export function watchConditional(root, after) {
+  if (!root) return
   const controllerIds = new Set()
-  for (const el of form.querySelectorAll("[data-show-if]")) {
-    for (const cond of el.getAttribute("data-show-if").trim().split(/\s+/)) {
-      const id = cond.split("=")[0]
+  for (const el of root.querySelectorAll("[data-show-if]")) {
+    for (const cond of el.dataset.showIf.trim().split(/\s+/)) {
+      const id = cond.replace(/^!/, "").split("=")[0]
       if (id) controllerIds.add(id)
     }
   }
-
-  for (const id of controllerIds) {
-    const ctrl = document.getElementById(id)
-    if (ctrl) ctrl.addEventListener("change", updateConditionalSettings)
+  const update = () => {
+    updateConditional(root)
+    after?.()
   }
+  for (const id of controllerIds) document.getElementById(id)?.addEventListener("change", update)
+  updateConditional(root)
+}
 
-  window._updateConditionalSettings = updateConditionalSettings
-  updateConditionalSettings()
+/** The source names and the connection status in Settings follow the source picked in the form, before any save. */
+function showFormSource() {
+  const select = document.getElementById("SCROBBLE_SOURCE")
+  if (!select) return
+  fillSourceNames(document.getElementById("settingsForm"), select.value)
+  rerenderScrobblerAuthStatus()
+}
+
+function initSourceSelect() {
+  const select = document.getElementById("SCROBBLE_SOURCE")
+  if (!select) return
+  select.addEventListener("change", showFormSource)
+  for (const id of ["LISTENBRAINZ_USER", "AUDIOSCROBBLER_USER", "AUDIOSCROBBLER_API_SECRET"]) {
+    document.getElementById(id)?.addEventListener("input", rerenderScrobblerAuthStatus)
+  }
 }
 
 function refreshHistoryBackfillVisibility() {
@@ -705,7 +698,7 @@ function refreshHistoryBackfillVisibility() {
   backfillSection.style.display = checkbox.checked ? "" : "none"
   const dataMgmtGroup = document.getElementById("historyDataMgmtGroup")
   if (dataMgmtGroup) dataMgmtGroup.style.display = checkbox.checked ? "" : "none"
-  if (checkbox.checked) loadHistoryDbSize()
+  if (checkbox.checked) historyData.loadStatus()
 }
 
 function initHistoryDbToggle() {
@@ -714,197 +707,59 @@ function initHistoryDbToggle() {
   checkbox.addEventListener("change", refreshHistoryBackfillVisibility)
 }
 
-function initLocalLastfmToggle() {
-  const checkbox = document.getElementById("USE_LOCAL_LASTFM_DB")
+function initLocalHistoryToggle() {
+  const checkbox = document.getElementById("USE_LOCAL_HISTORY_DB")
   if (!checkbox) return
-  checkbox.addEventListener("change", refreshLocalLastfmVisibility)
+  checkbox.addEventListener("change", refreshLocalHistoryVisibility)
 }
 
-function refreshLocalLastfmVisibility() {
-  const checkbox = document.getElementById("USE_LOCAL_LASTFM_DB")
-  const actions = document.getElementById("localLastfmActions")
-  const dataMgmtGroup = document.getElementById("localLastfmDataMgmtGroup")
+function refreshLocalHistoryVisibility() {
+  const checkbox = document.getElementById("USE_LOCAL_HISTORY_DB")
+  const actions = document.getElementById("localHistoryActions")
+  const dataMgmtGroup = document.getElementById("localHistoryDataMgmtGroup")
   const enabled = !!checkbox?.checked
   if (actions) actions.style.display = enabled ? "" : "none"
   if (dataMgmtGroup) dataMgmtGroup.style.display = enabled ? "" : "none"
-  loadLocalLastfmStatus()
+  loadLocalHistoryStatus()
 }
 
-async function loadLocalLastfmStatus() {
-  const el = document.getElementById("localLastfmStatus")
-  if (!el) return
-  const checkbox = document.getElementById("USE_LOCAL_LASTFM_DB")
-  if (checkbox && !checkbox.checked) {
-    el.textContent = ""
-    return
-  }
-  try {
-    const r = await fetch("/api/lastfm-db/status")
-    if (!r.ok) return
-    const data = await r.json()
-    if (!data.enabled) {
-      el.textContent = _("Not yet synced - run a sync to build the local history database.")
-      return
-    }
-    const kb = data.db_size_bytes != null ? (data.db_size_bytes / 1024).toFixed(1) : "?"
-    const tracks = data.total_tracks ?? 0
-    const plays = data.total_plays ?? 0
-    if (tracks === 0) {
-      el.textContent = _("Not yet synced - run a sync to build the local history database.")
-    } else {
-      el.textContent = `${tracks} ${_("unique tracks")} \u00b7 ${plays} ${_("plays")} \u00b7 ${kb} KB`
-    }
-  } catch (_e) {}
-}
+/** The local history database's data dialog and its status line. */
+export const localHistoryData = dbDataManager({
+  ids: { modal: "localHistoryDataModal", status: "localHistoryStatus", import: "local-history-import" },
+  exportUrl: "/api/listen-history/export",
+  importUrl: "/api/listen-history/import",
+  clearUrl: "/api/listen-history/clear",
+  statusUrl: "/api/listen-history/status",
+  counts: data => [[_("Tracks"), Array.isArray(data?.scrobbles) ? data.scrobbles.length : 0]],
+  texts: {
+    status: data =>
+      data.enabled && data.total_tracks
+        ? `${data.total_tracks} ${_("unique tracks")} \u00b7 ${data.total_plays ?? 0} ${_("plays")} \u00b7 ${dbSizeKb(data.db_size_bytes)}`
+        : _("Not yet synced: run a sync to build the local history database."),
+    imported: data => `${_("Imported:")} ${data.imported} ${_("tracks")}`,
+    clear: _("Clear Local History"),
+    clearQuestion: _(
+      "This permanently deletes all locally stored scrobbles and resets the sync watermark. The next sync will read your full listening history again. Continue?",
+    ),
+    cleared: _("Local history cleared"),
+    clearFailed: _("Failed to clear the local history"),
+  },
+  after: () => loadLocalHistoryStatus(),
+})
 
-export function clearLocalLastfm() {
-  showModal("clearLocalLastfmModal")
-}
-
-export async function confirmClearLocalLastfm() {
-  closeModal("clearLocalLastfmModal")
-  try {
-    const r = await fetch("/api/lastfm-db/clear", { method: "POST" })
-    if (!r.ok) {
-      const data = await r.json()
-      throw new Error(data.error || _("Failed to clear Last.fm history"))
-    }
-    showToast(_("Last.fm history cleared"), "success")
-    loadLocalLastfmStatus()
-  } catch (e) {
-    showToast(e.message || _("Failed to clear Last.fm history"), "error")
-  }
-}
-
-export function localLastfmExport() {
-  window.location.href = "/api/lastfm-db/export"
-}
-
-export function showLocalLastfmDataModal() {
-  pendingLocalLastfmImportFile = null
-  const preview = document.getElementById("lastfm-import-preview")
-  if (preview) preview.style.display = "none"
-  const dropzone = document.getElementById("lastfm-import-dropzone")
-  if (dropzone) dropzone.classList.remove("dragover")
-  showModal("localLastfmDataModal")
-}
-
-let pendingLocalLastfmImportFile = null
-let _lastfmDropzoneInited = false
-
-export function initLocalLastfmImportDropzone() {
-  if (_lastfmDropzoneInited) return
-  const dropzone = document.getElementById("lastfm-import-dropzone")
-  const fileInput = document.getElementById("lastfm-import-file-input")
-  if (!dropzone || !fileInput) return
-  _lastfmDropzoneInited = true
-
-  dropzone.addEventListener("click", () => fileInput.click())
-  dropzone.addEventListener("dragover", e => {
-    e.preventDefault()
-    dropzone.classList.add("dragover")
-  })
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"))
-  dropzone.addEventListener("drop", e => {
-    e.preventDefault()
-    dropzone.classList.remove("dragover")
-    const file = e.dataTransfer?.files?.[0]
-    if (file) _previewLocalLastfmImportFile(file)
-  })
-  fileInput.addEventListener("change", () => {
-    const file = fileInput.files?.[0]
-    if (file) _previewLocalLastfmImportFile(file)
-    fileInput.value = ""
-  })
-}
-
-function _previewLocalLastfmImportFile(file) {
-  if (!file.name.endsWith(".json")) {
-    showToast(_("Please select a JSON file"), "error")
-    return
-  }
-  const reader = new FileReader()
-  reader.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result)
-      const count = Array.isArray(data?.scrobbles) ? data.scrobbles.length : 0
-      pendingLocalLastfmImportFile = file
-      const statsEl = document.getElementById("lastfm-import-stats")
-      if (statsEl) {
-        statsEl.innerHTML = `
-          <p><strong>${escapeHtml(file.name)}</strong></p>
-          <p>${_("Tracks")}: <strong>${count}</strong></p>
-        `
-      }
-      const preview = document.getElementById("lastfm-import-preview")
-      if (preview) preview.style.display = ""
-    } catch (_err) {
-      showToast(_("Invalid JSON file"), "error")
-    }
-  }
-  reader.readAsText(file)
-}
-
-export async function confirmLocalLastfmImportMerge() {
-  await submitLocalLastfmImport("merge")
-}
-
-export async function confirmLocalLastfmImportReplace() {
-  await submitLocalLastfmImport("replace")
-}
-
-async function submitLocalLastfmImport(mode) {
-  const file = pendingLocalLastfmImportFile
-  if (!file) return
-  try {
-    const fd = new FormData()
-    fd.append("file", file)
-    fd.append("mode", mode)
-    const r = await fetch("/api/lastfm-db/import", { method: "POST", body: fd })
-    const data = await r.json()
-    if (!r.ok) {
-      throw new Error(data.error || _("Import failed"))
-    }
-    showToast(`${_("Imported:")} ${data.imported} ${_("tracks")}`, "success")
-    pendingLocalLastfmImportFile = null
-    const preview = document.getElementById("lastfm-import-preview")
-    if (preview) preview.style.display = "none"
-    closeModal("localLastfmDataModal")
-    loadLocalLastfmStatus()
-  } catch (e) {
-    showToast(e.message || _("Import failed"), "error")
-  }
-}
-
-async function loadHistoryDbSize() {
-  const el = document.getElementById("historyDbStatus")
-  if (!el) return
-  try {
-    const r = await fetch("/api/history/status")
-    if (!r.ok) return
-    const data = await r.json()
-    if (!data.enabled) {
-      el.textContent = ""
-      return
-    }
-    const kb = data.db_size_bytes != null ? (data.db_size_bytes / 1024).toFixed(1) : "?"
-    const tracks = data.total_tracks ?? 0
-    const syncs = data.total_syncs ?? 0
-    el.textContent = `${tracks} ${_("lookups")} \u00b7 ${syncs} ${_("syncs")} \u00b7 ${kb} KB`
-  } catch (_e) {}
+/** The local history's status line, while the setting is on. */
+function loadLocalHistoryStatus() {
+  if (document.getElementById("USE_LOCAL_HISTORY_DB")?.checked === false) localHistoryData.showStatus(null)
+  else return localHistoryData.loadStatus()
 }
 
 export async function loadSchedulerStatus() {
-  try {
-    const response = await fetch("/api/scheduler/status")
-    if (!response.ok) return
-
-    const status = await response.json()
-    await updateSchedulerUI(status)
-  } catch (_error) {}
+  const status = await fetchSchedulerStatus()
+  if (status) await showSchedulerStatus(status)
 }
 
-async function updateSchedulerUI(status) {
+/** Settings' scheduler status and next run, for the scheduler's ``status``. */
+async function showSchedulerStatus(status) {
   const statusDiv = document.getElementById("schedulerStatus")
   const nextRunInfo = document.getElementById("nextRunInfo")
   const nextRunTime = document.getElementById("nextRunTime")
@@ -944,5 +799,5 @@ async function updateSchedulerUI(status) {
     }
   }
 
-  if (window._updateConditionalSettings) window._updateConditionalSettings()
+  updateConditional(document.getElementById("settingsForm"))
 }

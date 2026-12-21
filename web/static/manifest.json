@@ -1,7 +1,7 @@
 {
-  "name": "Last.fm → YouTube Music Sync Manager",
+  "name": "scrobble-sync",
   "short_name": "YTM Sync",
-  "description": "Sync your Last.fm listening history to YouTube Music playlists",
+  "description": "Sync your listening history to YouTube Music playlists",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#09090b",

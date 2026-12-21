@@ -1,6 +1,6 @@
 import time
 
-from src.lastfm import LocalScrobbleDB, Scrobble
+from src.listens import LocalScrobbleDB, Scrobble
 
 
 def _sc(artist, track, ts, album=""):

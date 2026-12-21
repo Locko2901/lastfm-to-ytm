@@ -15,6 +15,9 @@
 </div>
 {% endmacro %}
 
+{# A track's label: its artist and title joined by a middle dot (utils.js trackLabel draws the same for scripts). #}
+{% macro track_label(artist, title) %}{{ artist }} · {{ title }}{% endmacro %}
+
 {% macro refresh_icon() %}
 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
   <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
@@ -68,24 +71,37 @@
 
 {% macro tag_override_btn(artist, title, tab, all_tags='', has_override='') %}
 <button class="btn btn-tags btn-sm" data-action="showTagOverrideModal" data-artist="{{ artist }}" data-title="{{ title }}" data-tab="{{ tab }}"
-  data-tags="{{ all_tags }}" data-lastfm-tags="" data-has-override="{{ has_override }}">
+  data-tags="{{ all_tags }}" data-source-tags="" data-has-override="{{ has_override }}">
   {{ _('Tags') }}
 </button>
 {% endmacro %}
 
-{% macro tag_pills(track_tags, max=5) %}
+{# One tag pill: a tag name (or any short text), or a looked up tag (name, count, source: track, artist or override). #}
+{% macro tag_pill(tag, hidden=false) %}
+{% set rich = tag is mapping %}
+{% set source_title = (_('Artist tag') if tag.source == 'artist' else (_('Override') if tag.source == 'override' else _('Track tag'))) if rich else none %}
+<span
+  {{ {'class': 'tag-pill' ~ (' tag-pill-hidden' if hidden else '') ~ (' tag-source-artist' if rich and tag.source == 'artist' else ''), 'title': source_title} | xmlattr(false) }}>
+  {{- tag.name if rich else tag }}{% if rich %}<span class="tag-count">{{ tag.count }}</span>{% endif %}</span>
+{% endmacro %}
+
+{# How many pills a list shows before its "+N" button; the page gives it to utils.js tagPills too. #}
+{% set pills_shown = 5 %}
+
+{# The first ``max`` pills, the rest hidden behind a "+N" button that shows them. #}
+{% macro pills(tags, max=pills_shown) %}
+{% for tag in tags %}
+{{ tag_pill(tag, hidden=loop.index > max) }}
+{% endfor %}
+{% if tags | length > max %}
+<button type="button" class="tag-pill tag-pill-overflow" data-action="expandTags" title="{{ _('Show all tags') }}">+{{ tags | length - max }}</button>
+{% endif %}
+{% endmacro %}
+
+{% macro tag_pills(track_tags, max=pills_shown) %}
 {% if track_tags %}
 <div class="track-tags">
-  {% for tag in track_tags[:max] %}
-  <span class="tag-pill">{{ tag }}</span>
-  {% endfor %}
-  {% if track_tags | length > max %}
-  {% for tag in track_tags[max:] %}
-  <span class="tag-pill tag-pill-hidden">{{ tag }}</span>
-  {% endfor %}
-  <button type="button" class="tag-pill tag-pill-overflow" data-action="expandTags"
-    title="{{ _('Show all tags') }}">+{{ track_tags | length - max }}</button>
-  {% endif %}
+  {{ pills(track_tags, max) }}
 </div>
 {% endif %}
 {% endmacro %}

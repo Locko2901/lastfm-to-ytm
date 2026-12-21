@@ -1,67 +1,66 @@
 # History Scrobbler
 
 What you play in the YouTube Music apps, on a phone in particular, never reaches
-Last.fm when no scrobbler runs there. The **history scrobbler** fills that gap: it
-reads your YouTube Music listening history every few minutes while you listen
-(less often while the history is quiet), finds the plays that are new since the
-last look, decides from the evidence whether each one
-reached Last.fm's listening threshold, and scrobbles those that did, unless a
-real-time scrobbler (a desktop or browser scrobbler, an Android app) already did.
+your [listen source](sources.md) when no scrobbler runs there. The **history
+scrobbler** fills that gap: it reads your YouTube Music listening history every
+few minutes while you listen (less often while the history is quiet), finds the
+plays that are new since the last look, decides from the evidence whether each
+one was listened to long enough to count, and scrobbles those that were, unless
+a real-time scrobbler (a desktop or browser scrobbler, a phone app) already did.
 
 !!! info "Optional, off by default, and a dry run first"
     Nothing happens until you enable it. When you do, it starts in **dry run**: a
     preview that records every decision (would scrobble, skipped as a duplicate
     of which scrobble, skipped for what reason) on the **Scrobbler** tab without
-    sending anything to Last.fm. Look through the decisions, then switch dry run
-    off.
+    sending anything to the listen source. Look through the decisions, then
+    switch dry run off.
 
 It runs on the dashboard's [built-in scheduler](dashboard.md#integrated-scheduler),
-as its own job: it does not need the automated sync to be on.
+as its own job: it does not need the automated sync to be on. It sends to the
+same source the app reads from, so its plays show up in your history and your
+playlists like any other.
 
 ---
 
 ## Setting it up
 
-1. **API secret.** Writing to Last.fm needs the *shared secret* of your Last.fm
-   API account, and Last.fm shows it only when the API account is created. If you
-   kept it, enter it next to the API key under **Settings &rarr; General &rarr;
-   Credentials**, or in step 1 of the setup wizard. If you don't have it, create a
-   new API account at
-   [last.fm/api/account/create](https://www.last.fm/api/account/create) and enter
-   its API key and secret together: a secret only works with the key of its own
-   account (the sync works with the new key too). The secret is only needed for
-   the history scrobbler.
-2. **Connect Last.fm.** Under **Settings &rarr; Automation &rarr; History
-   Scrobbler** (or the optional last step of the setup wizard), click **Connect
-   Last.fm**, then **Approve on Last.fm** and allow access. Back in the dashboard
-   the connection completes by itself. Behind the scenes this is Last.fm's token
-   flow: `auth.getToken`, your approval on last.fm, then `auth.getSession`, which
-   returns a session key that does not expire until you revoke it. You must
-   approve as the account set in `LASTFM_USER`; another account is refused.
-3. **Enable it.** Tick **Enable history scrobbler** and save. Leave **Dry run** on
+1. **Connect.** Under **Settings &rarr; Automation &rarr; Scrobbling access**
+   (or the optional last step of the setup wizard):
+    - **ListenBrainz**: paste your user token from
+      [listenbrainz.org/settings](https://listenbrainz.org/settings/) and click
+      **Connect**. ListenBrainz checks the token, and it must belong to the
+      account set in `LISTENBRAINZ_USER`; another account's token is refused.
+    - **Libre.fm** and the [unsupported option](sources.md#lastfm-unsupported):
+      click **Connect**, approve access on the server's page, and the connection
+      completes by itself back in the dashboard. You must approve as the account
+      set in `AUDIOSCROBBLER_USER`. The unsupported option also needs the shared
+      secret of its API account first (`AUDIOSCROBBLER_API_SECRET`, see
+      [Listen Sources](sources.md#lastfm-unsupported)).
+2. **Enable it.** Tick **Enable history scrobbler** and save. Leave **Dry run** on
    to preview the decisions first.
 
 The first polls only save a snapshot of the history (a baseline, taken once two
 polls in a row list the same rows). From then on a new play is recorded once the
 poll after the one that showed it [confirms it](#confirmed-by-the-next-poll).
-The dry run works without step 2: reading recent scrobbles only needs the API
-key.
+The dry run works without step 1: reading your recent listens needs no token.
 
 | Variable | Default | Description |
 |---|---|---|
-| `SCROBBLER_ENABLED` | `false` | Poll the YouTube Music history and scrobble new plays |
-| `SCROBBLER_DRY_RUN` | `true` | Record every decision without scrobbling |
-| `SCROBBLER_POLL_MINUTES` | `2` | Fastest interval between polls, in minutes (`1`-`60`): used while the history changes. See [adaptive polling](#adaptive-polling) and [what the interval changes](#what-the-poll-interval-changes) |
-| `SCROBBLER_IDLE_MINUTES` | `10` | Interval after 30 minutes without a change, in whole minutes from the fastest interval to `60`. See [choosing the intervals](#choosing-the-intervals) |
-| `SCROBBLER_DEFER_TO_REALTIME` | `true` | Leave the plays from while a real-time scrobbler was active to it, skips included. See [leaving plays to a real-time scrobbler](#leaving-plays-to-a-real-time-scrobbler) |
+| <span id="scrobbler-enabled"></span>`SCROBBLER_ENABLED` | `false` | Poll the YouTube Music history and scrobble new plays |
+| <span id="scrobbler-dry-run"></span>`SCROBBLER_DRY_RUN` | `true` | Record every decision on the Scrobbler tab without sending anything to the listen source |
+| <span id="scrobbler-poll-minutes"></span>`SCROBBLER_POLL_MINUTES` | `2` | Fastest interval between polls, in minutes (`1`-`60`): used while the history changes, less often after failed reads. A shorter interval bounds listening times more tightly, so more decisions are certain. See [adaptive polling](#adaptive-polling) and [what the interval changes](#what-the-poll-interval-changes) |
+| <span id="scrobbler-idle-minutes"></span>`SCROBBLER_IDLE_MINUTES` | `10` | Interval after 30 minutes without a change, in whole minutes from the fastest interval to `60`. See [choosing the intervals](#choosing-the-intervals) |
+| <span id="scrobbler-defer-to-realtime"></span>`SCROBBLER_DEFER_TO_REALTIME` | `true` | Leave the plays from while a real-time scrobbler was active (now playing at a poll, or scrobbling around the play) to it, skips included. Turn it off if that scrobbler also scrobbles players other than YouTube Music. See [leaving plays to a real-time scrobbler](#leaving-plays-to-a-real-time-scrobbler) |
 | `SCROBBLER_DB_FILE` | `runtime/scrobbler.db` | Snapshot, decisions, and the ledger of the scrobbler's own scrobbles |
-| `LASTFM_API_SECRET` | *(empty)* | Shared secret of your Last.fm API account (in the main credentials) |
-| `LASTFM_SESSION_KEY` | *(empty)* | Written by **Connect Last.fm**. Never shown in the dashboard |
-| `LASTFM_SESSION_USER` | *(empty)* | The account that approved the session, written with the key |
+
+**Connect** writes the account's credentials, [`LISTENBRAINZ_TOKEN`](configuration.md#listenbrainz-token)
+or, for Libre.fm and the unsupported option,
+[`AUDIOSCROBBLER_SESSION_KEY`](configuration.md#audioscrobbler-session-key); they are listed with the
+listen source's settings and never shown in the dashboard.
 
 Saving these settings reschedules the job right away; no restart is needed.
-`LASTFM_MAX_RETRIES` and `LASTFM_FORCE_IPV4` apply to the scrobbler's Last.fm
-calls too, and `API_MAX_RETRIES` to its history reads (see
+`SOURCE_MAX_RETRIES` and `FORCE_IPV4` apply to the scrobbler's calls to the
+source too, and `API_MAX_RETRIES` to its history reads (see
 [failures](#failures-and-notifications)).
 
 ## Previewing with the dry run
@@ -75,18 +74,19 @@ according to the polls, and the decision:
 | Decision | Meaning |
 |---|---|
 | **Would scrobble** | Dry run: this play would have been sent |
-| **Scrobbled** | Sent and accepted. When Last.fm corrected the names, the correction is shown |
-| **Skipped**, *listened at most ...* | The bounds show it stayed under Last.fm's threshold (**certain**), or the tie-break says so (**estimated**) |
+| **Scrobbled** | Sent and accepted. When the source corrected the names, the correction is shown |
+| **Skipped**, *listened at most ...* | The bounds show it stayed under the [scrobble threshold](#deciding-whether-a-play-counts) (**certain**), or the tie-break says so (**estimated**) |
 | **Skipped**, *not counted: ... end ... / timing ...* | Its [end](#end-unknown) or its [timing](#timing-unknown) is not in the history and that case's model did not count it (**estimated**) |
 | **Skipped**, *Left to the real-time scrobbler* | A real-time scrobbler was active around it (the active period is shown), so the play happened on its device and it decided it (see [below](#leaving-plays-to-a-real-time-scrobbler)) |
 | **Skipped**, *Already scrobbled* | A recent scrobble covers it; the scrobble and how far apart they are is shown |
-| **Skipped**, *Already playing on Last.fm* | It is Last.fm's now playing track |
-| **Skipped**, other reasons | 30 s or shorter, no track length, older than 14 days, a podcast episode, too many scrobbles around it to check (see [long outages](#long-outages)), or ignored by Last.fm (with its code) |
+| **Skipped**, *Already playing* | It is the source's now playing track |
+| **Skipped**, other reasons | 30 s or shorter, no track length, a podcast episode, too many scrobbles around it to check (see [long outages](#long-outages)), older than the source accepts, or ignored by the server (with its code); the last two only happen with [sources that have such rules](#the-sources-rules) |
 | **Waiting** | Detected, not decided yet (see [when a play is decided](#when-a-play-is-decided)) |
-| **Failed** | Last.fm refused the request; the error is shown |
+| **Waiting**, *Waiting for ListenBrainz to catch up (about N min behind)* | It would be scrobbled, but ListenBrainz may not show yet a listen another scrobbler sent for it (see [waiting while the source is behind](#waiting-while-the-source-is-behind)). Once decided, the play says how long it waited |
+| **Failed** | The source refused the request; the error is shown |
 
 Every decided play shows its listening bounds ("listened between 0:40 and 3:10
-of 3:45; Last.fm needs 1:52") and whether the decision was **certain** or
+of 3:45; a scrobble needs 1:52") and whether the decision was **certain** or
 **estimated**, with the tie-break's value for estimated ones. A play whose end or
 timing the history does not show says so instead ("end unknown", "timing
 unknown"); such decisions are never certain. A **near miss**
@@ -97,23 +97,24 @@ the top.
 
 **Poll now** runs a poll immediately. **Start over** forgets the snapshot and all
 decisions (including the ledger); the next poll takes a new baseline. Scrobbles
-on Last.fm are never touched.
+at the source are never touched.
 
 To go live, untick **Dry run** and save. If the dry run recorded plays as "would
 scrobble", the dashboard asks once whether to send them too; the default is
 **no** (Enter, Escape and clicking outside the dialog all keep them unsent).
 
-- **Send them**: only plays Last.fm still accepts by age (14 days, see
-  [Last.fm's rules](#lastfms-rules)) are queued; older ones stay unsent. The next
-  poll checks each queued play against your recent scrobbles again, exactly like
-  a new play (so a play a real-time scrobbler sent in the meantime is skipped as
-  a duplicate), records it in the ledger and sends it in batches of 50.
+- **Send them**: the plays are queued (with a source that has a
+  [maximum age](#the-sources-rules), only those it still accepts; older ones stay
+  unsent). The next poll checks each queued play against your recent scrobbles
+  again, exactly like a new play (so a play a real-time scrobbler sent in the
+  meantime is skipped as a duplicate), records it in the ledger and sends it in
+  batches of 50.
 - **Don't send**: the plays stay "would scrobble".
 
 Either way the answer is recorded on each of those plays and shown in the
 decision log ("you chose to send it", "you chose not to send it", or "too old for
-Last.fm"), together with what then happened to it. A play is offered only once:
-turning the dry run on and off again only offers the plays recorded since.
+the source"), together with what then happened to it. A play is offered only
+once: turning the dry run on and off again only offers the plays recorded since.
 
 The dry run shows what the scrobbler decides for your own listening. How well
 the rule itself works is measured independently of any account, by the
@@ -226,8 +227,9 @@ ending at the poll that showed them; their uncertainty is as long as the gap.
 
 ## Deciding whether a play counts
 
-Last.fm counts a play of a track longer than 30 seconds once it was listened to
-for **T = half the track or 4 minutes, whichever is less**. The history never
+A play of a track longer than 30 seconds counts as a scrobble once it was
+listened to for **T = half the track or 4 minutes, whichever is less**, the
+rule ListenBrainz asks of every client (and the other sources follow). The history never
 says how long a song played, but the polls bound it from both ends:
 
 - a play **started** after the poll before the one that first showed it, and by
@@ -332,11 +334,14 @@ simulation (`scripts/scrobbler_simulation.py`) that generates listening sessions
 with known listening times and runs each through the scrobbler's own poller, in
 dry run with a temporary database: on the scheduler's ticks with the adaptive
 pacing above (from an idle hour before each session to two hours after it),
-with a fake history that returns what each poll would read and a fake Last.fm.
-Detection, confirmation, the played rule, the deferral to a real-time scrobbler
-and the duplicate check are the service's own, so the tables follow any change
-to them; every decision is compared with Last.fm's rule applied to the real
-listening times.
+with a fake history that returns what each poll would read and a fake
+ListenBrainz (a now playing sent by another scrobbler shows at once and stays
+until the song's length has passed or the next song replaced it, as on
+ListenBrainz; a listen is stored 30 seconds after it was sent, and says when).
+Detection, confirmation, the played rule, the deferral to a real-time
+scrobbler, the duplicate check and [waiting for the source](#waiting-while-the-source-is-behind)
+are the service's own, so the tables follow any change to them; every decision
+is compared with the scrobble rule applied to the real listening times.
 
 Each scenario is 40 sessions. Skipped tracks are skipped after a time drawn half
 from the first 30 seconds and half from anywhere in the track; pauses last 1 to
@@ -349,9 +354,11 @@ scenario returns, on 15% of the fetches, a list with a row moved up, a row
 missing, or the previous list. In the mixed-device scenario the sessions take
 turns between the phone and a computer whose real-time scrobbler shows each song
 as now playing while it plays and scrobbles those that reach the threshold, on
-the fake Last.fm the poller reads; there the missed scrobbles only count the
-phone's, and sending one of the computer's plays is always a false scrobble (a
-second scrobble of a real one, or one that should not exist). Immediate repeats
+the fake ListenBrainz the poller reads, and the scrobbler knows that real-time
+scrobbler from the day before, as an install that has run for a while does;
+there the missed scrobbles only count the phone's, and sending one of the
+computer's plays is always a false scrobble (a second scrobble of a real one, or
+one that should not exist). Immediate repeats
 are invisible in the history, so they show up as missed scrobbles. False
 scrobbles weigh most: they end up on a public profile. The tables are generated
 by the script (`--write` updates this section, `--check` fails when it is out of
@@ -376,8 +383,8 @@ Each cell: **false scrobbles** (share of sent scrobbles that should not exist) /
 | Offline stretch in a session, synced at the next online play | 5.2% / 43.5% / 55.6% | 6.1% / 42.1% / 28.6% | 8.7% / 51.8% / 0.3% | 10.3% / 52.1% / 0.0% |
 | History unreadable for two hours | 10.3% / 1.5% / 41.5% | 8.4% / 20.5% / 26.7% | 12.8% / 9.9% / 0.3% | 12.4% / 26.7% / 0.0% |
 | Inconsistent lists on 15% of the fetches | 3.2% / 2.4% / 71.0% | 5.1% / 9.1% / 36.2% | 6.4% / 20.5% / 1.3% | 8.7% / 20.2% / 0.0% |
-| Phone and a computer with a real-time scrobbler, taking turns | 4.4% / 1.0% / 79.8% | 6.5% / 2.2% / 40.0% | 12.2% / 19.1% / 1.3% | 12.6% / 32.9% / 0.0% |
-| **All scenarios** | **4.3% / 14.4% / 66.6%** | **5.3% / 17.0% / 34.8%** | **7.8% / 27.8% / 2.7%** | **9.4% / 31.7% / 1.0%** |
+| Phone and a computer with a real-time scrobbler, taking turns | 3.7% / 1.0% / 79.8% | 5.7% / 2.2% / 40.0% | 10.4% / 19.1% / 1.3% | 12.6% / 32.9% / 0.0% |
+| **All scenarios** | **4.3% / 14.4% / 66.6%** | **5.2% / 17.0% / 34.8%** | **7.7% / 27.8% / 2.7%** | **9.4% / 31.7% / 1.0%** |
 
 Polls per simulated session with adaptive pacing (each session runs from an idle hour before it to two hours after it): fastest 1 min: 114; fastest 2 min: 64; fastest 5 min: 35; fastest 10 min: 25.
 
@@ -385,54 +392,79 @@ Variants compared over all scenarios (false / missed, and the cost: 3 per false 
 
 | Tie-break | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
-| `midpoint` | 5.8% / 3.9% (cost 2039) | 8.3% / 6.4% (cost 2958) | 19.9% / 3.4% (cost 7029) | 20.4% / 5.9% (cost 7337) |
-| `shared_midpoint` | 4.9% / 13.9% (cost 2556) | 6.7% / 15.7% (cost 3157) | 14.7% / 15.3% (cost 5502) | 15.6% / 18.5% (cost 5982) |
-| `probability_50` (chosen) | 4.3% / 14.4% (cost 2442) | 5.3% / 17.0% (cost 2881) | 7.8% / 27.8% (cost 4292) | 9.4% / 31.7% (cost 4968) |
-| `probability_75` | 3.4% / 15.3% (cost 2282) | 3.4% / 26.8% (cost 3223) | 5.6% / 39.1% (cost 4660) | 7.4% / 61.3% (cost 6611) |
-| `certain_only` | 3.0% / 22.7% (cost 2791) | 3.9% / 54.1% (cost 5578) | 14.9% / 85.6% (cost 8696) | 16.8% / 88.7% (cost 8946) |
+| `midpoint` | 5.8% / 3.9% (cost 2030) | 8.2% / 6.4% (cost 2949) | 19.8% / 3.4% (cost 7011) | 20.4% / 5.9% (cost 7337) |
+| `shared_midpoint` | 4.9% / 13.9% (cost 2547) | 6.6% / 15.7% (cost 3148) | 14.6% / 15.3% (cost 5484) | 15.6% / 18.5% (cost 5982) |
+| `probability_50` (chosen) | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `probability_75` | 3.4% / 15.3% (cost 2273) | 3.4% / 26.8% (cost 3214) | 5.5% / 39.1% (cost 4642) | 7.4% / 61.3% (cost 6611) |
+| `certain_only` | 2.9% / 22.7% (cost 2782) | 3.9% / 54.1% (cost 5572) | 14.8% / 85.6% (cost 8687) | 16.8% / 88.7% (cost 8946) |
 
 | End unknown | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
-| `count` (chosen) | 4.3% / 14.4% (cost 2442) | 5.3% / 17.0% (cost 2881) | 7.8% / 27.8% (cost 4292) | 9.4% / 31.7% (cost 4968) |
-| `skip` | 3.0% / 22.4% (cost 2780) | 4.2% / 24.8% (cost 3239) | 6.5% / 34.8% (cost 4516) | 8.6% / 37.4% (cost 5162) |
-| `pause_window` | 3.3% / 19.0% (cost 2563) | 4.3% / 21.4% (cost 2979) | 6.6% / 32.3% (cost 4364) | 8.6% / 36.2% (cost 5080) |
+| `count` (chosen) | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `skip` | 3.0% / 22.4% (cost 2777) | 4.2% / 24.8% (cost 3236) | 6.5% / 34.8% (cost 4507) | 8.6% / 37.4% (cost 5162) |
+| `pause_window` | 3.3% / 19.0% (cost 2557) | 4.2% / 21.4% (cost 2973) | 6.6% / 32.3% (cost 4352) | 8.6% / 36.2% (cost 5080) |
 
 | Timing unknown | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
-| `count` (chosen) | 4.3% / 14.4% (cost 2442) | 5.3% / 17.0% (cost 2881) | 7.8% / 27.8% (cost 4292) | 9.4% / 31.7% (cost 4968) |
-| `skip` | 3.6% / 17.9% (cost 2553) | 4.9% / 19.4% (cost 2975) | 7.0% / 31.7% (cost 4395) | 8.6% / 36.1% (cost 5080) |
+| `count` (chosen) | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `skip` | 3.6% / 17.9% (cost 2544) | 4.9% / 19.4% (cost 2966) | 6.9% / 31.7% (cost 4377) | 8.6% / 36.1% (cost 5080) |
 
 | Burst: seconds per play | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
-| `3 s` | 4.3% / 14.4% (cost 2442) | 5.3% / 17.0% (cost 2881) | 7.8% / 27.8% (cost 4292) | 9.4% / 31.7% (cost 4968) |
-| `5 s` (chosen) | 4.3% / 14.4% (cost 2442) | 5.3% / 17.0% (cost 2881) | 7.8% / 27.8% (cost 4292) | 9.4% / 31.7% (cost 4968) |
-| `10 s` | 5.3% / 13.2% (cost 2611) | 5.4% / 17.0% (cost 2917) | 7.8% / 27.8% (cost 4292) | 9.4% / 31.7% (cost 4968) |
-| `20 s` | 9.3% / 13.2% (cost 3736) | 7.3% / 15.4% (cost 3304) | 7.9% / 27.8% (cost 4336) | 9.4% / 31.7% (cost 4968) |
+| `3 s` | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `5 s` (chosen) | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `10 s` | 5.3% / 13.2% (cost 2602) | 5.4% / 17.0% (cost 2908) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `20 s` | 9.3% / 13.2% (cost 3727) | 7.3% / 15.4% (cost 3295) | 7.9% / 27.8% (cost 4318) | 9.4% / 31.7% (cost 4968) |
 
 | New rows | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
-| `confirmed by the next poll` (chosen) | 4.3% / 14.4% (cost 2442) | 5.3% / 17.0% (cost 2881) | 7.8% / 27.8% (cost 4292) | 9.4% / 31.7% (cost 4968) |
-| `every fetch trusted` | 32.7% / 15.4% (cost 12935) | 6.5% / 17.7% (cost 3257) | 8.4% / 28.3% (cost 4511) | 9.7% / 31.8% (cost 5038) |
+| `confirmed by the next poll` (chosen) | 4.3% / 14.4% (cost 2433) | 5.2% / 17.0% (cost 2872) | 7.7% / 27.8% (cost 4274) | 9.4% / 31.7% (cost 4968) |
+| `every fetch trusted` | 32.7% / 15.4% (cost 12926) | 6.4% / 17.7% (cost 3248) | 8.3% / 28.3% (cost 4493) | 9.7% / 31.8% (cost 5038) |
 
 | Real-time deferral (mixed devices) | Fastest 1 min | Fastest 2 min | Fastest 5 min | Fastest 10 min |
 |---|---|---|---|---|
-| `off` | 6.2% / 1.0% (cost 82) | 9.6% / 2.2% (cost 119) | 19.0% / 17.6% (cost 250) | 21.2% / 21.7% (cost 274) |
-| `gap 2 min` | 4.4% / 1.0% (cost 58) | 6.5% / 2.2% (cost 80) | 12.2% / 19.1% (cost 174) | 12.6% / 32.9% (cost 199) |
-| `gap 5 min` | 4.4% / 1.0% (cost 58) | 6.5% / 2.2% (cost 80) | 12.2% / 19.1% (cost 174) | 12.6% / 32.9% (cost 199) |
-| `gap 10 min` (chosen) | 4.4% / 1.0% (cost 58) | 6.5% / 2.2% (cost 80) | 12.2% / 19.1% (cost 174) | 12.6% / 32.9% (cost 199) |
-| `gap 15 min` | 4.4% / 1.0% (cost 58) | 6.5% / 2.2% (cost 80) | 12.2% / 19.1% (cost 174) | 12.6% / 32.9% (cost 199) |
+| `off` | 6.0% / 1.0% (cost 79) | 9.6% / 2.2% (cost 119) | 19.0% / 17.6% (cost 250) | 21.2% / 21.7% (cost 274) |
+| `gap 2 min` | 3.7% / 1.0% (cost 49) | 5.7% / 2.2% (cost 71) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
+| `gap 5 min` | 3.7% / 1.0% (cost 49) | 5.7% / 2.2% (cost 71) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
+| `gap 10 min` (chosen) | 3.7% / 1.0% (cost 49) | 5.7% / 2.2% (cost 71) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
+| `gap 15 min` | 3.7% / 1.0% (cost 49) | 5.7% / 2.2% (cost 71) | 10.4% / 19.1% (cost 156) | 12.6% / 32.9% (cost 199) |
 | `gap 2 min, no now playing` | 6.2% / 1.0% (cost 82) | 8.4% / 2.2% (cost 104) | 12.7% / 19.1% (cost 180) | 12.6% / 32.9% (cost 199) |
-| `gap 5 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.9% / 2.2% (cost 98) | 12.7% / 19.1% (cost 180) | 12.6% / 32.9% (cost 199) |
-| `gap 10 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.9% / 2.2% (cost 98) | 12.7% / 19.1% (cost 180) | 12.6% / 32.9% (cost 199) |
-| `gap 15 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.9% / 2.2% (cost 98) | 12.9% / 20.0% (cost 183) | 12.6% / 32.9% (cost 199) |
+| `gap 5 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.7% / 2.2% (cost 95) | 12.7% / 19.1% (cost 180) | 12.6% / 32.9% (cost 199) |
+| `gap 10 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.7% / 2.2% (cost 95) | 12.7% / 19.1% (cost 180) | 12.6% / 32.9% (cost 199) |
+| `gap 15 min, no now playing` | 6.2% / 1.0% (cost 82) | 7.7% / 2.2% (cost 95) | 12.9% / 20.0% (cost 183) | 12.6% / 32.9% (cost 199) |
 
 The idle interval (all scenarios, at the default fastest interval; the polls include an idle hour before and two hours after each session):
 
 | Idle interval (fastest 2 min) | False / missed / certain | Polls per session |
 |---|---|---|
 | 5 min | 4.6% / 16.7% / 34.9% | 74 |
-| 10 min (default) | 5.3% / 17.0% / 34.8% | 64 |
-| 15 min | 5.9% / 17.2% / 31.8% | 56 |
+| 10 min (default) | 5.2% / 17.0% / 34.8% | 64 |
+| 15 min | 5.8% / 17.2% / 31.8% | 56 |
+
+Waiting for the source while it is behind (the mixed-device scenario at the default fastest interval of 2 minutes, polled until 7 hours after each session). Each row shows how the computer's real-time scrobbler sends playing now and how late ListenBrainz stores its listens; *before* decides as if the source could not be waited for. The waits count from when a play would have been sent:
+
+| Playing now | Listens stored | Before: false / missed / certain | Waiting: false / missed / certain | Plays that waited: share, median, 95th percentile |
+|---|---|---|---|---|
+| with its length | at once | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.1%, 4 min, 4 min |
+| with its length | 30 s later | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.1%, 4 min, 6 min |
+| with its length | 5 min later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 8 min, 10 min |
+| with its length | 1 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 66 min, 77 min |
+| with its length | 3 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 188 min, 198 min |
+| without a length | at once | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.7%, 4 min, 4 min |
+| without a length | 30 s later | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.7%, 4 min, 6 min |
+| without a length | 5 min later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.8%, 8 min, 10 min |
+| without a length | 1 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.8%, 66 min, 78 min |
+| without a length | 3 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 21.8%, 188 min, 198 min |
+| with its length, a fifth of the songs named like uploads | at once | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.1%, 4 min, 4 min |
+| with its length, a fifth of the songs named like uploads | 30 s later | 5.7% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.1%, 4 min, 6 min |
+| with its length, a fifth of the songs named like uploads | 5 min later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 8 min, 10 min |
+| with its length, a fifth of the songs named like uploads | 1 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 66 min, 77 min |
+| with its length, a fifth of the songs named like uploads | 3 h later | 5.9% / 2.2% / 40.0% | 5.7% / 2.2% / 40.0% | 16.2%, 188 min, 198 min |
+| not sent | at once | 7.9% / 2.2% / 40.0% | 7.7% / 2.2% / 40.0% | 46.8%, 4 min, 24 min |
+| not sent | 30 s later | 7.9% / 2.0% / 40.0% | 7.7% / 2.2% / 40.0% | 47.0%, 4 min, 24 min |
+| not sent | 5 min later | 37.5% / 2.0% / 40.0% | 7.7% / 2.2% / 40.0% | 69.1%, 8 min, 26 min |
+| not sent | 1 h later | 50.6% / 2.0% / 40.0% | 7.7% / 2.2% / 40.0% | 87.6%, 64 min, 80 min |
+| not sent | 3 h later | 50.6% / 2.0% / 40.0% | 7.7% / 2.2% / 40.0% | 87.6%, 184 min, 204 min |
 
 ### Choosing the intervals
 
@@ -504,13 +536,16 @@ one appeared.
 
 Each poll goes through the waiting plays in this order:
 
-1. a play older than Last.fm accepts is skipped as *too old* (whether due or not);
+1. with a source that has a [maximum age](#the-sources-rules), a play older than
+   it accepts is skipped as *too old* (whether due or not);
 2. a due play gets the played rule's verdict; an open play keeps waiting;
 3. with `SCROBBLER_DEFER_TO_REALTIME` on, a play from while a real-time
    scrobbler was active is [left to it](#leaving-plays-to-a-real-time-scrobbler);
 4. a play the played rule did not count is skipped;
 5. a play a recent scrobble or the now playing track covers is a duplicate;
-6. the rest are scrobbled in batches of 50 (or recorded as *would scrobble* in
+6. a play another scrobbler may still cover [waits](#waiting-while-the-source-is-behind)
+   while the source is behind;
+7. the rest are scrobbled in batches of 50 (or recorded as *would scrobble* in
    the dry run).
 
 ### Leaving plays to a real-time scrobbler
@@ -526,15 +561,18 @@ be judged from the history, and counted whenever the bounds or a model allow it.
 
 **The evidence.**
 
-- **Now playing at a poll.** Every poll reads Last.fm's now playing track (one
-  extra `user.getRecentTracks` request per poll). When it is the song on top of
+- **Now playing at a poll.** Every poll reads the source's now playing track (one
+  extra request per poll). When it is the song on top of
   the history (same artist and title after normalisation), the real-time
   scrobbler was playing at the poll's time. When nothing plays, or another song
   does (a now playing still shown after the computer stopped, or a player that
   is not YouTube Music), it was idle at that time. Some real-time scrobblers
   never send now playing, so a poll that saw nothing only counts as idle once
   the real-time scrobbler was seen showing the song on top (in the last 30
-  days).
+  days). ListenBrainz keeps a now playing until the song's length has passed (10
+  minutes when the scrobbler sends no length) or the next song replaced it, also
+  after a skip, so it can show a song a little
+  longer than it played; that only stretches an active period a bit.
 - **Scrobbles that are not the scrobbler's own.** Each recent scrobble marks the
   start of a track on the other device. The [ledger](#the-ledger) tells the
   scrobbler's own scrobbles apart; they are no evidence.
@@ -571,14 +609,119 @@ in one window.
 This assumes the real-time scrobbler only scrobbles YouTube Music on the same
 account. If it also scrobbles another player (a local player, another streaming
 service), turn the setting off: plays on the phone while that player scrobbles
-would otherwise be left to it. When Last.fm cannot be read, plays the played
+would otherwise be left to it. When the source cannot be read, plays the played
 rule counts wait as usual, and plays it does not count are skipped by the
 played rule alone.
 
+### Waiting while the source is behind
+
+ListenBrainz shows a now playing at once, but it stores a finished listen
+through a queue, and only then does the listen show among your listens. That
+queue can run minutes to hours behind (about an hour in early December 2026).
+Meanwhile the scrobbler would decide without the listens your real-time
+scrobblers sent, and scrobble some of their plays a second time. What it misses
+then:
+
+- **A real-time scrobbler that sends no now playing.** Its activity only shows
+  through its listens, which come late.
+- **A now playing under names the [matching](#matching) cannot tie to the
+  history**, for example a song a desktop scrobbler sends under a retitled or
+  translated name (an upload named after its channel, "Channel", "Artist -
+  Title", is matched). The polls cannot tell it is the song on top, so only its
+  listens show that it was active.
+- **Gaps in the polls**: a now playing that came and went between two polls far
+  apart, or at a poll that could not read it.
+
+A real-time scrobbler whose now playing matches the history needs no wait: the
+polls see it at once, and its plays are [left to it](#leaving-plays-to-a-real-time-scrobbler).
+
+**Which plays wait.** Only a play about to be scrobbled (or recorded as *would
+scrobble* in the dry run): a play left to a real-time scrobbler, a duplicate, or
+one the played rule skips cannot be doubled. It waits when all of these hold:
+
+1. the source says when it stored each listen. ListenBrainz does; the
+   Audioscrobbler servers do not, nor may another server with the ListenBrainz
+   API (`LISTENBRAINZ_API_URL`), and with them nothing ever waits;
+2. another scrobbler was seen in the last 30 days: a now playing of any track at
+   a poll, or a listen the scrobbler did not send. Without one nothing can
+   double a play;
+3. the polls do not rule another scrobbler out. They do when a scrobbler that
+   sends now playing is known, every poll from the start of the play's range
+   (its duplicate window plus 5 minutes, or 10.5 minutes before its start
+   window, whichever starts earlier) until now saw nothing playing at all, no
+   two of them (nor the first one and the start of the range) are more than 10.5
+   minutes apart, and no listen of another scrobbler lies in that range. A now
+   playing of any other track, a poll that could not read it, and a longer gap
+   all count as a sign of another scrobbler. With
+   `SCROBBLER_DEFER_TO_REALTIME` off the polls do not read now playing, so they
+   never rule one out;
+4. the source has not caught up: it has not yet stored everything sent until
+   the play fell due or until it could have ended (the poll that found it plus
+   its length), whichever is later, plus 2 minutes. A listen another scrobbler
+   sent for the play was sent by then; that is never later than the end of its
+   duplicate window, which for a play of [unknown timing](#timing-unknown) lies
+   a day ahead although it was played before it showed up.
+
+Then it waits, and each poll decides it again with what the source has stored
+meanwhile: left to the real-time scrobbler, a duplicate, skipped, or once the
+source has caught up, scrobbled. The decision says how long it waited.
+
+**How far behind the source is.** ListenBrainz says for each listen when it
+stored it (`inserted_at`), and it stores listens in the order they arrive. So a
+stored listen vouches for every listen sent before it:
+
+- the scrobbler's own scrobbles work as probes: once one is stored, everything
+  sent before the poll that sent it is stored too;
+- another scrobbler's listen was sent at its listen time or later, so it vouches
+  for everything sent before that time (less 30 seconds for the other device's
+  clock).
+
+The latest of these times is the **proof**. Each stored listen also bounds how
+far behind the source was when it stored it: the time it was stored minus the
+time it was certainly sent after (exact for the scrobbler's own; for another
+scrobbler's at most the time between its listen time and its sending, which
+can be the length of the song). The **lag** is the smallest of these bounds
+among the listens stored in the half hour up to the newest one, so that an
+import or an offline cache that sends old listens does not pass for a slow
+queue. The source has stored everything up to the proof, or up to now minus the
+last lag, whichever is later.
+
+When nobody else listens, no new listens arrive, and that is no sign of a
+queue: the last measured lag stays as it was, and a waiting play is decided once
+that much time has passed. Before any listen with a stored time was read, only
+the proof counts. While plays wait, each poll reads the listens from their
+range up to now, so the newest listens move the proof and the lag. The Scrobbler
+tab shows the last lag on a waiting play ("about N min behind"), or no number
+before there is one.
+
+**The longest wait is 6 hours**, counted from when the play would first have
+been scrobbled. Then it is decided anyway, as if the source had caught up, and
+its decision says so ("Decided after the longest wait (360 min), although
+ListenBrainz had not caught up"); a listen ListenBrainz stores later can then
+double it. Six hours cover the delays seen so far with room to spare, and keep
+plays from piling up during a longer outage of the source. It is not a setting.
+
+**What it costs.** Nothing while no other scrobbler is around, or while the polls
+rule one out. While plays wait, each poll makes one listens request for all of
+them that lie within a day of each other (more only when they hold over 1,000
+listens), at the poll's own pace, which waiting does not change: 30 requests an
+hour at the fastest interval of 2 minutes, 6 an hour at the idle interval of 10
+minutes, at most 180 for a play that waits the whole 6 hours at the fast pace.
+ListenBrainz allows 30 requests per 10 seconds, and the client keeps to one per
+second.
+
+The last table of the [simulation results](#simulation-results) shows the
+effect on the mixed-device scenario. With a real-time scrobbler whose now
+playing matches the history, a late source costs little, since the polls see it
+at once; songs it names like uploads match too (the row with a fifth of them).
+Without now playing, a source 5 minutes to 3 hours late doubles many of the
+computer's plays. Waiting brings the false scrobbles back to what a source on
+time gives, at the cost of the waits shown.
+
 ### The window
 
-Before deciding, the scrobbler reads your recent scrobbles with
-`user.getRecentTracks` and your **now playing** track (timestamped at the poll).
+Before deciding, the scrobbler reads your recent scrobbles at the source and your
+**now playing** track (timestamped at the poll).
 It reads only the time ranges around the plays being decided (nearby ranges
 together, at most a day per request), so plays spread over many days need no
 huge request. A play is a duplicate when a
@@ -603,7 +746,8 @@ as separate scrobbles.
 ### The ledger
 
 Every play the scrobbler sends is recorded with the exact timestamp it sent and
-the names Last.fm answered with. This ledger guarantees that:
+the names the source recorded (the names it was sent, unless the server
+corrected them). This ledger guarantees that:
 
 - **a detected play is sent at most once**: plays go from *waiting* to a final
   decision once, and only waiting plays are sent;
@@ -611,11 +755,10 @@ the names Last.fm answered with. This ledger guarantees that:
   is detected again later, its earlier scrobble (recognised by exact timestamp
   and title) is not taken as covering the new play;
 - **an unanswered request is not sent twice**: plays are marked *sending* before
-  the request, and `track.scrobble` is only retried within a poll when Last.fm
-  said it did not process it (HTTP 429, errors 11, 16 or 29, or no connection at
-  all). After any other failure (a timeout, a 5xx, an unreadable answer) the
+  the request, and a submission is only retried within a poll when that is safe
+  (see [the source's rules](#the-sources-rules)). After any other failure the
   next poll looks for the plays among the recent scrobbles (same timestamp, same
-  title or artist, since Last.fm may correct one of them) and marks them
+  title or artist, since a server may correct one of them) and marks them
   scrobbled, or sends them again if they never arrived.
 
 Only one poll runs at a time, also across processes: a poll holds a lock file
@@ -627,16 +770,19 @@ nothing.
 Artist and title matching builds on the [search normalisation](search-internals.md)
 (Unicode folding, accents, `&`, bracket and "feat." handling):
 
-| Detected play | Scrobble on Last.fm | Result |
+| Detected play | Scrobble at the source | Result |
 |---|---|---|
-| Queen - Bohemian Rhapsody | Queen - Bohemian Rhapsody - Remastered 2011 | duplicate (remaster, edit, single version and similar qualifiers are ignored) |
-| Daft Punk, Pharrell Williams - Get Lucky | Daft Punk feat. Pharrell Williams - Get Lucky (feat. Pharrell Williams) | duplicate (one shared artist is enough; "feat." clauses are dropped) |
+| Queen, *Bohemian Rhapsody* | Queen, *Bohemian Rhapsody - Remastered 2011* | duplicate (remaster, edit, single version and similar qualifiers are ignored) |
+| Daft Punk, Pharrell Williams, *Get Lucky* | Daft Punk feat. Pharrell Williams, *Get Lucky (feat. Pharrell Williams)* | duplicate (one shared artist is enough; "feat." clauses are dropped) |
 | same track, album *A* | same track, album *B* | duplicate (the album is ignored) |
-| Rick Astley - Never Gonna Give You Up (Official Music Video) | Rick Astley - Never Gonna Give You Up | duplicate (an "Artist - " prefix and video brackets are dropped) |
-| Oasis - Wonderwall (Live) | Oasis - Wonderwall | **not** a duplicate: another version, shown as a near miss |
-| Song (Remix), (Acoustic), (Instrumental), (Sped Up), ... | Song | **not** a duplicate: another version, near miss |
-| Johnny Cash - Hurt | Nine Inch Nails - Hurt | **not** a duplicate: another artist, near miss |
-| Oasis - Live Forever | Oasis - Live Forever - Remastered | duplicate ("live" in the title itself is not a version) |
+| Rick Astley, *Rick Astley - Never Gonna Give You Up (Official Music Video)* | Rick Astley, *Never Gonna Give You Up* | duplicate (an "Artist - " prefix and video brackets are dropped) |
+| Oasis, *Wonderwall (Live)* | Oasis, *Wonderwall* | **not** a duplicate: another version, shown as a near miss |
+| *Song (Remix)*, *(Acoustic)*, *(Instrumental)*, *(Sped Up)*, ... | *Song* | **not** a duplicate: another version, near miss |
+| Johnny Cash, *Hurt* | Nine Inch Nails, *Hurt* | **not** a duplicate: another artist, near miss |
+| Oasis, *Live Forever* | Oasis, *Live Forever - Remastered* | duplicate ("live" in the title itself is not a version) |
+| Alides Hidding, *Hollywood Seven* | top40music, *Alides Hidding - Hollywood Seven* | duplicate (an upload named after its channel: the title names the artist and the title in full) |
+| Johnny Cash, *Hurt* | Some Channel, *Nine Inch Nails - Hurt* | **not** a duplicate: the title names another artist, near miss |
+| Queen, *Bohemian Rhapsody* | Some Channel, *Queen - Bohemian Rhapsody (Remix)* | **not** a duplicate: another version, near miss |
 
 Version words only count inside brackets or a dash suffix ("- Live at
 Wembley"), so a song called *Live Forever* stays itself. Credits with several
@@ -652,7 +798,28 @@ for music videos, the title without "(Official Video)"-style noise.
 and title from an "Artist - Title" video title instead ("Real Artist - Song
 (Lyrics)" becomes Real Artist, *Song*), and matches duplicates on that artist.
 An upload whose title names no artist is skipped as *not a song with a known
-artist*.
+artist*. The title is split at the first dash with a space beside it, so a
+hyphen inside a name stays: *a-ha - Take On Me* is a-ha, *Take On Me*, and
+*Artist - Re-Make* keeps *Re-Make*. Only a title with no such dash
+(*Artist-Title*) is split at a hyphen. A music video loses its artist's name in
+front of the title the same way (*Jay-Z - 99 Problems (Official Video)* by
+JAY-Z is scrobbled as *99 Problems*).
+
+Real-time scrobblers often send an upload the other way: the channel as the
+artist and the whole video title as the title (the YouTube Music desktop app's
+scrobbler sends *top40music*, *Alides Hidding - Hollywood Seven*). So when the
+names differ, a title of the form "Artist - Title" also counts as that artist
+and title, on either side: for the duplicate check, for the now playing the
+polls compare with the song on top, and when both sides are uploads of
+different channels. Every dash of such a title is tried, the one with a space
+beside it first, so a play recorded under an earlier reading still matches
+(earlier versions split *a-ha - Take On Me* into a, *ha - Take On Me*). The
+artist is only set aside when the title names the other side's artist and
+title in full: the part before the dash must share an artist
+with it, the rest must be the same title, and version words must agree. A
+title that only starts with an artist's name ("Queen Bohemian Rhapsody"), that
+puts the artist after the title ("Song - Artist"), or that has no dash (a
+lyrics video titled "ARTIST SONG Lyrics") is not read that way.
 
 ### Long outages
 
@@ -661,30 +828,35 @@ A play found after a long outage has a window as long as the outage. Its
 read): it is laid back to back with the other plays of that poll, ending at the
 poll, decided by the timing model, and checked against every scrobble of that
 period (at least a day). Plays with a window over a day are read
-together with the others when Last.fm allows; when their period holds more than
+together with the others when the source allows; when their period holds more than
 5,000 scrobbles (25 pages), they are skipped as *too many scrobbles to check*
 instead of holding up the other plays, which are then checked on their own range.
 
-### When Last.fm cannot be read
+### When the source cannot be read
 
 Without the recent scrobbles there is no way to rule out duplicates, so nothing
 is scrobbled: the plays keep waiting and are decided by the next poll that can
-read Last.fm. Plays that wait longer than Last.fm accepts are skipped as too old.
+read the source. With a source that has a maximum age, plays that wait longer
+than it accepts are skipped as too old.
 
-## Last.fm's rules
+## The source's rules
 
-| Rule | How the scrobbler handles it |
-|---|---|
-| Tracks of 30 s or less are not scrobbles | Skipped at detection |
-| A play counts after half the track or 4 minutes | The [listening bounds](#deciding-whether-a-play-counts) decide |
-| Old timestamps are refused | The API docs only list "timestamp too far in the past" (ignored code 3). Last.fm is known to refuse scrobbles older than 14 days, so plays older than 14 days minus an hour are skipped as too old |
-| Batches | `track.scrobble` with up to 50 plays per request, oldest first |
-| Rate limit | At most one call every 0.25 s (Last.fm allows 5 per second per IP) |
-| Retries | Network errors, HTTP 429 and 5xx, and API errors 8, 11, 16 and 29 are retried up to `LASTFM_MAX_RETRIES` times with exponential backoff, honouring `Retry-After`. `track.scrobble` is the exception: it is only retried after HTTP 429, errors 11, 16, 29 or a failed connection, because any other failure may already have been processed (see [the ledger](#the-ledger)) |
-| Invalid session (error 9) | Plays go back to waiting and the failure is reported: reconnect in Settings |
-| Ignored scrobbles (codes 1-4) | Recorded as skipped with Last.fm's code and message |
-| Daily limit (ignored code 5) | Plays go back to waiting and are retried by later polls |
-| Other errors | The batch is recorded as failed with the error |
+Every source shares the basics: tracks of 30 s or less are not scrobbles (skipped
+at detection), a play counts after half the track or 4 minutes (the
+[listening bounds](#deciding-whether-a-play-counts) decide), and plays are sent
+oldest first in batches of up to 50. Where they differ:
+
+| Rule | ListenBrainz | Audioscrobbler servers (Libre.fm, the [unsupported option](sources.md#lastfm-unsupported)) |
+|---|---|---|
+| Oldest play accepted | Any age | Libre.fm: any age. The unsupported option: plays older than 14 days minus an hour are skipped as *too old* |
+| Pace | At most one call per second; a 429 or a used up rate window holds every call until it resets | At most one call every 0.25 s |
+| Retries | Network errors, HTTP 429 and 5xx are retried up to `SOURCE_MAX_RETRIES` times with exponential backoff, submissions included: ListenBrainz keeps one listen per user, time and track, so a resend changes nothing | Network errors, HTTP 429 and 5xx, and API errors 8, 11, 16 and 29 are retried up to `SOURCE_MAX_RETRIES` times, honouring `Retry-After`. A submission is only retried after HTTP 429, errors 11, 16, 29 or a failed connection, because any other failure may already have been processed (see [the ledger](#the-ledger)) |
+| What it answers per play | Nothing: every play of an accepted call counts as accepted under the names sent | Accepted or ignored, with the names it recorded (it may correct them) |
+| Ignored plays | (none) | Recorded as skipped with the server's code and message (codes 1 to 4) |
+| Daily limit | (none) | The unsupported option's ignored code 5: plays go back to waiting and are retried by later polls |
+| Rejected credentials | A refused token: plays go back to waiting and the failure is reported; connect again in Settings | An invalid session (error 9): the same |
+| Other errors | The batch is recorded as failed with the error | The same |
+| When a listen was stored | Given with each listen, so plays can [wait](#waiting-while-the-source-is-behind) while it is behind | Not given: plays never wait |
 
 ## Failures and notifications
 
@@ -693,7 +865,7 @@ Each history read is retried like the playlist sync's YouTube Music calls: HTTP
 ...) up to `API_MAX_RETRIES` attempts in all, while 400 and 409 fail at once.
 [Adaptive polling](#adaptive-polling) is the second layer: a read that still
 fails slows the next polls down. The failure message is the sync's summary of
-the error ("HTTP 403 - rate limit or auth expired", "HTTP 503", ...), not the
+the error ("HTTP 403: rate limit or auth expired", "HTTP 503", ...), not the
 raw upstream answer, and an error without a message shows its type. An HTTP 401
 means the browser authentication has expired; a signed-out session answers with
 HTTP 200 and a "Sign in to view your history" page instead (ytmusicapi raises it
@@ -706,25 +878,27 @@ for reconnecting from a private window. Polling picks up again by itself once
 the session works. A notice shown instead of the history, such as a paused
 history, is reported with its own text.
 
-Failures (history unreadable, authentication expired, Last.fm unreachable,
+Failures (history unreadable, authentication expired, the source unreachable,
 session rejected, not connected while live, a session of another account,
-refused scrobbles, the daily limit) are shown on the Scrobbler tab and sent
-through the dashboard notifications, [Apprise and the legacy
-webhook](webhooks.md), once each time the kind of failure changes, so an outage
-does not notify on every poll. The notification is a sync failure with sync type
+refused scrobbles, the daily limit) are shown on the Scrobbler tab, in the
+dashboard's language, and sent through the dashboard notifications, [Apprise
+and the legacy webhook](webhooks.md) in English, once each time the kind of
+failure changes, so an outage does not notify on every poll. The notification is a sync failure with sync type
 `scrobbler`.
 
 ## Data and privacy
 
 - `runtime/scrobbler.db` (SQLite) holds the last history snapshot, the poll log
-  and whether a real-time scrobbler was playing at each poll (kept 30 days), and
-  every detected play with its decision (kept 90 days). Like the other
+  and whether a real-time scrobbler was playing (the song on top, or another
+  track) at each poll (kept 30 days), how far behind the source was last seen,
+  and every detected play with its decision (kept 90 days). Like the other
   databases it is a record of your listening.
-- The API secret and the session key live in `.env` like your other
-  credentials; the session key is never sent to the browser. **Disconnect**
-  removes it from `.env`; to revoke the access entirely, also remove the app on
-  Last.fm under *Settings &rarr; Applications*. See the
-  [Data & Security Model](security-model.md#2-lastfm-credentials).
+- The ListenBrainz token, or the session key (and API secret) of an
+  Audioscrobbler server, live in `.env` like your other credentials and are
+  never sent to the browser. **Disconnect** removes them from `.env`; to revoke
+  the access entirely, also reset your token on ListenBrainz (or remove the app
+  in the server's account settings). See the
+  [Data & Security Model](security-model.md#2-listen-source-credentials).
 
 ## Limitations
 
@@ -750,3 +924,7 @@ does not notify on every poll. The notification is a sync failure with sync type
   only. A phone play whose start window also holds the start of activity on the
   computer (a device switch between two polls) is left to the real-time
   scrobbler.
+- A source that falls behind only shows it once listens come out of its queue
+  late (or the scrobbler's own scrobbles do). Until then the
+  [wait](#waiting-while-the-source-is-behind) goes by the lag measured last, so
+  the first plays after the source fell behind can still be doubled.

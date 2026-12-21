@@ -1,7 +1,7 @@
-site_name: Last.fm → YouTube Music
-site_description: Create and maintain YouTube Music playlists from your Last.fm listening history
-repo_url: https://github.com/Locko2901/lastfm-to-ytm
-repo_name: Locko2901/lastfm-to-ytm
+site_name: scrobble-sync
+site_description: Create and maintain YouTube Music playlists from your listening history
+repo_url: https://github.com/Locko2901/scrobble-sync
+repo_name: Locko2901/scrobble-sync
 
 theme:
   name: material
@@ -51,12 +51,15 @@ markdown_extensions:
 
 extra_javascript:
   - javascripts/mathjax.js
+  - javascripts/open-anchor.js
   - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
 
 nav:
   - Home: index.md
   - Getting Started:
       - Quick Start (Docker): quickstart.md
+      - Listen Sources: sources.md
+      - Migrating from 2.x: migration.md
       - Portainer / Unraid: compose.md
       - Release Channels: channels.md
   - Features:
@@ -70,7 +73,7 @@ nav:
       - CLI Install (no Docker): cli-install.md
       - Webhooks: webhooks.md
       - History Database: history.md
-      - Local Last.fm History: local-history.md
+      - Local History: local-history.md
       - Teleporter (Backup): teleporter.md
   - Reference:
       - Configuration: configuration.md
@@ -90,3 +93,7 @@ nav:
           - Playlist Sync Internals: playlist-sync-internals.md
           - Web Dashboard Internals: web-internals.md
           - Docker Internals: docker-internals.md
+
+# A link to a missing anchor fails the strict build (the tips' docs links rely on them).
+validation:
+  anchors: warn

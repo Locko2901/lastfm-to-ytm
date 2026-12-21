@@ -72,7 +72,7 @@ step "Docs: regenerate project structure tree"
 .venv/bin/python scripts/gen_structure.py \
   && pass "gen_structure" || fail "gen_structure"
 
-step "Docs: sync README.docker.md and docs/index.md from README.md"
+step "Docs: sync docs/index.md from README.md"
 .venv/bin/python scripts/sync_readme.py \
   && pass "sync_readme" || fail "sync_readme"
 

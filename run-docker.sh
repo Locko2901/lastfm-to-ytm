@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 #
-# run-docker.sh - Build and run the lastfm-to-ytm web dashboard in Docker
+# run-docker.sh - Build and run the scrobble-sync web dashboard in Docker
 #
 # Usage: ./run-docker.sh [OPTIONS]
 #   --rebuild, -r    Force rebuild the Docker image
@@ -32,14 +32,13 @@ COMPOSE_ARGS=(-f "$COMPOSE_FILE")
 if [[ -f "$OVERRIDE_FILE" ]]; then
     COMPOSE_ARGS+=(-f "$OVERRIDE_FILE")
 fi
-IMAGE_NAME="lastfm-to-ytm-web"
-CONTAINER_NAME="lastfm-to-ytm"
+IMAGE_NAME="scrobble-sync-web"
+CONTAINER_NAME="scrobble-sync"
+LEGACY_CONTAINER_NAME="lastfm-to-ytm"  # the 2.x container; its data lives in the same bind mounts
 PORT="${YTMT_PORT:-2002}"
 HEALTH_TIMEOUT="${YTMT_HEALTH_TIMEOUT:-30}"
-PREBUILT_IMAGE_REPO_GHCR="ghcr.io/locko2901/lastfm-to-ytm"
-PREBUILT_IMAGE_REPO_DOCKERHUB="lockooo/lastfm-to-ytm"
+PREBUILT_IMAGE_REPO="ghcr.io/locko2901/scrobble-sync"
 PREBUILT_TAG_DEFAULT="latest"
-REGISTRY="${YTMT_REGISTRY:-ghcr}"
 
 REBUILD=false
 NO_CACHE=false
@@ -81,9 +80,6 @@ for arg in "$@"; do
             PULL=true
             PULL_TAG="${arg#--pull=}"
             ;;
-        --registry=*)
-            REGISTRY="${arg#--registry=}"
-            ;;
         --channel=*)
             CHANNEL_OVERRIDE="${arg#--channel=}"
             ;;
@@ -99,19 +95,16 @@ for arg in "$@"; do
             echo "  --prune          Remove dangling images and old project images"
             echo "  --prune-all      Aggressive cleanup: also clear build cache and unused images"
             echo "                   Can be combined with --rebuild/--no-cache"
-            echo "  --pull, -p       Use prebuilt image from a registry instead of building locally"
+            echo "  --pull, -p       Use the prebuilt image from GHCR instead of building locally"
             echo "                   (--pull=TAG to pin a specific tag, default: latest)"
-            echo "  --registry=REG   Registry to pull prebuilt images from: ghcr (default) or"
-            echo "                   dockerhub. Only used with --pull."
             echo "  --channel=CH     Force update channel for the version pill (stable|dev)"
-            echo "                   Sticky: only needed once to switch channels"
+            echo "                   for this run only"
             echo "  --help, -h       Show this help message"
             echo
             echo "Environment variables:"
             echo "  YTMT_PORT            Port to expose (default: 2002)"
             echo "  YTMT_HEALTH_TIMEOUT  Seconds to wait for health check (default: 30)"
-            echo "  YTMT_REGISTRY        Default registry for --pull: ghcr or dockerhub (default: ghcr)"
-            echo "  YTMT_IMAGE           Override full image ref (e.g. ghcr.io/locko2901/lastfm-to-ytm:v1.2.0)"
+            echo "  YTMT_IMAGE           Override full image ref (e.g. ghcr.io/locko2901/scrobble-sync:v1.2.0)"
             exit 0
             ;;
         *)
@@ -126,19 +119,6 @@ if [[ -n "$CHANNEL_OVERRIDE" && "$CHANNEL_OVERRIDE" != "stable" && "$CHANNEL_OVE
     echo -e "${RED}✗ --channel must be 'stable' or 'dev' (got: $CHANNEL_OVERRIDE)${NC}"
     exit 1
 fi
-
-case "${REGISTRY,,}" in
-    ghcr|github)
-        PREBUILT_IMAGE_REPO="$PREBUILT_IMAGE_REPO_GHCR"
-        ;;
-    dockerhub|docker|dockerio|hub)
-        PREBUILT_IMAGE_REPO="$PREBUILT_IMAGE_REPO_DOCKERHUB"
-        ;;
-    *)
-        echo -e "${RED}✗ --registry must be 'ghcr' or 'dockerhub' (got: $REGISTRY)${NC}"
-        exit 1
-        ;;
-esac
 
 do_prune() {
     if [[ "$PRUNE_ALL" == true ]]; then
@@ -224,7 +204,7 @@ if [[ "$PULL" == true ]]; then
 fi
 
 echo -e "${CYAN}╔═══════════════════════════════════╗${NC}"
-echo -e "${CYAN}║   lastfm-to-ytm Docker Launcher   ║${NC}"
+echo -e "${CYAN}║   scrobble-sync Docker Launcher   ║${NC}"
 echo -e "${CYAN}╚═══════════════════════════════════╝${NC}"
 echo
 
@@ -362,6 +342,11 @@ else
 fi
 
 echo -e "${BLUE}[5/5]${NC} Starting container..."
+
+if docker ps -a --format '{{.Names}}' | grep -q "^${LEGACY_CONTAINER_NAME}$"; then
+    echo -e "${YELLOW}→ Removing the 2.x container ${LEGACY_CONTAINER_NAME} (your data stays in runtime/, config/ and .env)...${NC}"
+    docker rm -f "${LEGACY_CONTAINER_NAME}" >/dev/null 2>&1 || true
+fi
 
 if docker ps --format '{{.Names}}' | grep -q "^${CONTAINER_NAME}$"; then
     echo -e "${YELLOW}→ Container already running, restarting...${NC}"

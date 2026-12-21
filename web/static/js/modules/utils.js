@@ -13,10 +13,7 @@ export function switchDefault(key) {
 async function getCachedSettings() {
   if (_cachedSettings !== null) return _cachedSettings
   try {
-    const response = await fetch("/api/settings")
-    if (response.ok) {
-      _cachedSettings = await response.json()
-    }
+    _cachedSettings = await fetchJson("/api/settings")
   } catch (_e) {}
   return _cachedSettings
 }
@@ -72,35 +69,35 @@ export async function updateSystemClock() {
   }
 }
 
-export async function updateAutoSyncIndicator() {
+/** The scheduler's status (enabled, next run), or null when the server does not give it. */
+export async function fetchSchedulerStatus() {
+  try {
+    return await fetchJson("/api/scheduler/status")
+  } catch (_error) {
+    return null
+  }
+}
+
+/** The header's auto-sync indicator for the scheduler's ``status``: shown with the next run while it is on. */
+export async function showAutoSyncIndicator(status) {
   const indicator = document.getElementById("autoSyncIndicator")
   if (!indicator) return
-
-  try {
-    const response = await fetch("/api/scheduler/status")
-    if (!response.ok) {
-      indicator.classList.add("hidden")
-      return
-    }
-
-    const status = await response.json()
-
-    if (status.enabled) {
-      indicator.classList.remove("hidden")
-
-      let tooltip = _("Auto-sync enabled")
-      if (status.next_run) {
-        const nextRun = new Date(status.next_run)
-        const prefs = await getDateTimePrefs()
-        tooltip += _(" • Next: %(time)s", { time: formatDateTime(nextRun, prefs) })
-      }
-      indicator.setAttribute("data-tooltip", tooltip)
-    } else {
-      indicator.classList.add("hidden")
-    }
-  } catch (_error) {
+  if (!status?.enabled) {
     indicator.classList.add("hidden")
+    return
   }
+  indicator.classList.remove("hidden")
+  let tooltip = _("Auto-sync enabled")
+  if (status.next_run) {
+    const prefs = await getDateTimePrefs()
+    tooltip += _(" • Next: %(time)s", { time: formatDateTime(new Date(status.next_run), prefs) })
+  }
+  indicator.setAttribute("data-tooltip", tooltip)
+}
+
+export async function updateAutoSyncIndicator() {
+  if (!document.getElementById("autoSyncIndicator")) return
+  await showAutoSyncIndicator(await fetchSchedulerStatus())
 }
 
 export function formatDateTime(date, prefsOrUse24Hour = true) {
@@ -508,19 +505,10 @@ export async function hideNowPlaying() {
   unregisterPoller("nowPlaying")
 
   try {
-    const response = await fetch("/api/settings", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ NOW_PLAYING_ENABLED: false }),
-    })
-
-    if (response.ok) {
-      invalidateSettingsCache()
-      _nowPlayingSettings = null
-      if (window.showToast) {
-        window.showToast(_("Now Playing disabled. Re-enable in Settings → Display"), "success")
-      }
-    }
+    await fetchOk("/api/settings", jsonBody("POST", { NOW_PLAYING_ENABLED: false }))
+    invalidateSettingsCache()
+    _nowPlayingSettings = null
+    showToast(_("Now Playing disabled. Re-enable in Settings → Display"), "success")
   } catch (_error) {}
 }
 
@@ -563,10 +551,7 @@ export async function updateLastSyncDisplay() {
 
 export async function refreshStats() {
   try {
-    const response = await fetch("/api/stats")
-    if (!response.ok) return
-
-    const stats = await response.json()
+    const stats = await fetchJson("/api/stats")
 
     const updateStat = (valueEl, newValue) => {
       const currentValue = valueEl.textContent.trim()
@@ -577,35 +562,20 @@ export async function refreshStats() {
       }
     }
 
-    const statCards = document.querySelectorAll(".stat-card")
-    for (const card of statCards) {
-      const label = card.querySelector(".stat-label")?.textContent?.toLowerCase()
+    // The header's cards, each named by the stats key it shows (data-stat), in any language.
+    for (const card of document.querySelectorAll(".stat-card[data-stat]")) {
       const valueEl = card.querySelector(".stat-value")
-      if (!label || !valueEl) continue
-
-      if (label.includes("playlist") && !label.includes("custom")) {
-        updateStat(valueEl, stats.resolved)
-      } else if (label.includes("override")) {
-        updateStat(valueEl, stats.overrides)
-      } else if (label.includes("blacklist")) {
-        updateStat(valueEl, stats.blacklist)
-      } else if (label.includes("not found")) {
-        updateStat(valueEl, stats.not_found)
-      } else if (label.includes("cached")) {
-        updateStat(valueEl, stats.cached)
-      } else if (label.includes("tagged")) {
-        updateStat(valueEl, stats.tag_cached)
-      } else if (label.includes("last sync")) {
+      if (card.dataset.stat !== "last_sync") {
+        updateStat(valueEl, stats[card.dataset.stat])
+      } else if (stats.last_sync) {
         const timeSpan = valueEl.querySelector(".last-sync-time")
-        if (stats.last_sync) {
-          valueEl.dataset.timestamp = stats.last_sync
-          // biome-ignore lint/performance/noAwaitInLoops: settings are cached, await is effectively synchronous
-          const relative = await formatRelativeTime(stats.last_sync)
-          if (timeSpan) {
-            timeSpan.textContent = relative
-          } else {
-            valueEl.innerHTML = `<span class="last-sync-time">${relative}</span>`
-          }
+        valueEl.dataset.timestamp = stats.last_sync
+        // biome-ignore lint/performance/noAwaitInLoops: settings are cached, await is effectively synchronous
+        const relative = await formatRelativeTime(stats.last_sync)
+        if (timeSpan) {
+          timeSpan.textContent = relative
+        } else {
+          valueEl.innerHTML = `<span class="last-sync-time">${relative}</span>`
         }
       }
     }
@@ -641,6 +611,50 @@ export async function refreshStats() {
   } catch (_error) {}
 }
 
+/**
+ * A drop zone for one file: a click opens ``fileInput``'s picker, and a file dropped on the zone or
+ * picked goes to ``onFile``. The zone has the class "dragover" while a file is held over it.
+ */
+export function bindFileDropzone(dropzone, fileInput, onFile) {
+  dropzone.addEventListener("click", () => fileInput.click())
+  dropzone.addEventListener("dragover", e => {
+    e.preventDefault()
+    dropzone.classList.add("dragover")
+  })
+  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"))
+  dropzone.addEventListener("drop", e => {
+    e.preventDefault()
+    dropzone.classList.remove("dragover")
+    const file = e.dataTransfer?.files?.[0]
+    if (file) onFile(file)
+  })
+  fileInput.addEventListener("change", () => {
+    const file = fileInput.files?.[0]
+    if (file) onFile(file)
+    fileInput.value = ""
+  })
+}
+
+/**
+ * Read a picked .json file and hand its data to ``onData``. Another kind of file gets an error toast,
+ * and so does one that is not valid JSON or that ``onData`` cannot show.
+ */
+export function readJsonFile(file, onData) {
+  if (!file.name.endsWith(".json")) {
+    showToast(_("Please select a JSON file"), "error")
+    return
+  }
+  const reader = new FileReader()
+  reader.onload = e => {
+    try {
+      onData(JSON.parse(e.target.result))
+    } catch (_err) {
+      showToast(_("Invalid JSON file"), "error")
+    }
+  }
+  reader.readAsText(file)
+}
+
 export function showToast(message, type = "success") {
   pushNotification(message, type)
 
@@ -661,12 +675,21 @@ export function showToast(message, type = "success") {
   }, 4000)
 }
 
-export async function refreshPanel(panelName) {
+/**
+ * Render the panel ``panelName`` again from the server. It replaces the tab panel ``#panel-<name>``,
+ * keeping whether it shows, the search typed and the filter chip picked; with ``into``, it fills the
+ * element with that id instead. Returns whether it did.
+ */
+export async function refreshPanel(panelName, { into } = {}) {
+  const container = into ? document.getElementById(into) : null
+  if (into && !container) return false
   try {
-    const response = await fetch(`/api/panel/${panelName}`)
-    if (!response.ok) return false
-
+    const response = await fetchOk(`/api/panel/${panelName}`)
     const html = await response.text()
+    if (container) {
+      container.innerHTML = html
+      return true
+    }
     const panel = document.getElementById(`panel-${panelName}`)
     if (panel) {
       const searchInput = panel.querySelector('input[type="search"], input[id$="Search"]')
@@ -738,19 +761,153 @@ export function insertBanner(id, className, innerHTML) {
   return banner
 }
 
-export async function fetchJson(url, opts = {}, { withStatus = false } = {}) {
+/**
+ * Send a request and return its answer when the server says it went well (2xx). Otherwise throw an Error
+ * whose message is the server's ``error``, else ``fallback`` (what failed, in the user's words), else the
+ * HTTP status; the error's ``status`` is the answer's. A request that never reaches the server throws as
+ * fetch does.
+ */
+export async function fetchOk(url, opts = {}, { fallback = "" } = {}) {
   const r = await fetch(url, opts)
   if (!r.ok) {
     const data = await r.json().catch(() => ({}))
-    throw new Error(data.error || `HTTP ${r.status}`)
+    const error = new Error(data.error || fallback || `HTTP ${r.status}`)
+    error.status = r.status
+    throw error
   }
+  return r
+}
+
+/** ``fetchOk`` and the answer's JSON; with ``withStatus``, ``{status, data}``. */
+export async function fetchJson(url, opts = {}, { withStatus = false, fallback = "" } = {}) {
+  const r = await fetchOk(url, opts, { fallback })
   const data = await r.json()
   return withStatus ? { status: r.status, data } : data
 }
 
-export function setText(id, val) {
+/** The fetch options of a request that sends ``body`` as JSON (no body when it is undefined). */
+export function jsonBody(method, body) {
+  if (body === undefined) return { method }
+  return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }
+}
+
+/** Send ``body`` as JSON with ``method`` and return the JSON answer, as ``fetchJson`` (and its ``options``) does. */
+export function jsonRequest(method, url, body, options) {
+  return fetchJson(url, jsonBody(method, body), options)
+}
+
+/**
+ * ``key``'s value in the browser's storage (``session``: this tab's only), or null; also where the
+ * browser blocks storage (a private window, cookies off), where reading it throws.
+ */
+export function storageGet(key, { session = false } = {}) {
+  try {
+    return (session ? sessionStorage : localStorage).getItem(key)
+  } catch (_e) {
+    return null
+  }
+}
+
+/** Keep ``value`` under ``key`` (null removes it), as storageGet reads it; where storage is blocked, nothing is kept. */
+export function storageSet(key, value, { session = false } = {}) {
+  try {
+    const store = session ? sessionStorage : localStorage
+    if (value == null) store.removeItem(key)
+    else store.setItem(key, String(value))
+  } catch (_e) {}
+}
+
+/** Wait ``ms`` milliseconds, or less when ``signal`` aborts. */
+function sleep(ms, signal) {
+  return new Promise(resolve => {
+    const timer = setTimeout(resolve, ms)
+    signal?.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(timer)
+        resolve()
+      },
+      { once: true },
+    )
+  })
+}
+
+/**
+ * Call ``check`` until it returns something (not null, undefined or false), and return that: ``tries``
+ * times at most, ``intervalMs`` apart, or until ``deadlineMs`` have passed. ``delayFirst`` waits before
+ * the first call too. Returns null when it gives up, or when ``signal`` aborts; an error ``check`` throws
+ * ends the wait.
+ */
+export async function pollUntil(check, { intervalMs, tries = Number.POSITIVE_INFINITY, deadlineMs, delayFirst = false, signal } = {}) {
+  // performance.now(): the time that passed, whatever the clock says.
+  const deadline = deadlineMs == null ? Number.POSITIVE_INFINITY : performance.now() + deadlineMs
+  for (let attempt = 0; attempt < tries; attempt++) {
+    // biome-ignore lint/performance/noAwaitInLoops: each try waits for the one before it on purpose
+    if (attempt > 0 || delayFirst) await sleep(intervalMs, signal)
+    if (signal?.aborted) return null
+    const result = await check()
+    if (result) return result
+    if (performance.now() >= deadline) return null
+  }
+  return null
+}
+
+/**
+ * Ask the server to send a test notification (``body`` to ``url``) and say how it went: ``sent``, or the
+ * server's error, else ``failed`` (also when the server can't be reached or answers something else).
+ */
+export async function sendTestNotification(url, body, { sent, failed }) {
+  try {
+    await jsonRequest("POST", url, body, { fallback: failed })
+    showToast(sent, "success")
+  } catch (error) {
+    showToast(error.status ? error.message : failed, "error")
+  }
+}
+
+const YTM_URL = "https://music.youtube.com"
+
+/** A track's page on YouTube Music. */
+export function ytmWatchUrl(videoId) {
+  return `${YTM_URL}/watch?v=${encodeURIComponent(videoId)}`
+}
+
+/** A playlist's page on YouTube Music. */
+export function ytmPlaylistUrl(playlistId) {
+  return `${YTM_URL}/playlist?list=${encodeURIComponent(playlistId)}`
+}
+
+/** A track's label: artist and title with the app's one separator, a middle dot (a dash can be part of a title). */
+export function trackLabel(artist, title) {
+  return `${artist} · ${title}`
+}
+
+/**
+ * Tag pills, as the templates' pills macro draws them: the first ones (the macro's count, which the page
+ * gives as ``data-pills-shown``), the rest hidden behind a "+N" button that shows them (in a ``.track-tags``
+ * box). ``shown`` overrides the count; ``tags.length`` shows them all.
+ */
+export function tagPills(tags, shown = Number(document.body.dataset.pillsShown)) {
+  const pills = tags.map((tag, i) => `<span class="tag-pill${i >= shown ? " tag-pill-hidden" : ""}">${escapeHtml(tag)}</span>`)
+  if (tags.length > shown) {
+    const more = `<button type="button" class="tag-pill tag-pill-overflow" data-action="expandTags" title="${escapeHtml(_("Show all tags"))}">`
+    pills.push(`${more}+${tags.length - shown}</button>`)
+  }
+  return pills.join(" ")
+}
+
+/** The one text for a missing value. */
+export const NA = _("n/a")
+
+/** ``value`` as shown (through ``format``), or NA when it is null or undefined. */
+export function orNA(value, format = v => v) {
+  return value == null ? NA : format(value)
+}
+
+/** Show ``val`` (through ``format``) in the element with this id, or NA when it is missing. */
+export function setText(id, val, format) {
   const el = document.getElementById(id)
-  if (el) el.textContent = val ?? "\u2013"
+  if (el) el.textContent = orNA(val, format)
 }
 
 export function setPagination(containerId, total, currentPage, pageSize, onPageChange) {
@@ -778,21 +935,36 @@ export function setPagination(containerId, total, currentPage, pageSize, onPageC
   }
 }
 
+/**
+ * Text made safe to put into HTML: in an element's text and in a quoted attribute (double or single
+ * quotes). The app's one escaping helper. Null and undefined become empty.
+ */
 export function escapeHtml(text) {
-  const div = document.createElement("div")
-  div.textContent = text
-  return div.innerHTML
+  return String(text ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;")
 }
 
-export async function withButtonLoading(btn, loadingText, fn) {
-  const originalText = btn.textContent
-  btn.textContent = loadingText
+/**
+ * Run ``fn`` with ``btn`` busy (disabled, with the class "loading") and saying ``loadingText``, then give
+ * it back its text and enable it. A button with an icon passes the element that holds its text as
+ * ``label``; a null ``loadingText`` keeps the text. Without a button, ``fn`` just runs.
+ */
+export async function withButtonLoading(btn, loadingText, fn, { label = btn } = {}) {
+  if (!btn) return fn()
+  const originalText = label.textContent
+  if (loadingText != null) label.textContent = loadingText
   btn.disabled = true
+  btn.classList.add("loading")
   try {
     return await fn()
   } finally {
-    btn.textContent = originalText
+    label.textContent = originalText
     btn.disabled = false
+    btn.classList.remove("loading")
   }
 }
 

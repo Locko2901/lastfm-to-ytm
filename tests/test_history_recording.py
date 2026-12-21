@@ -6,7 +6,14 @@ import pytest
 
 from src.cache.search import SearchCache
 from src.history.db import HistoryDB
-from src.observability.history_recording import record_near_misses_to_history, record_tracks_to_history
+from src.observability.history_recording import (
+    clip_error,
+    finish_history_sync,
+    history_sync_id,
+    record_near_misses_to_history,
+    record_tracks_to_history,
+    sync_trigger,
+)
 
 
 @pytest.fixture
@@ -118,3 +125,65 @@ def test_near_misses_clears_stale_rows_when_none(db, cache):
 def test_near_misses_noop_when_limit_zero(db, cache):
     mappings = [{"artist": "A", "title": "T", "source": "search"}]
     assert record_near_misses_to_history(db, mappings, cache, limit=0) == 0
+
+
+def test_sync_trigger_and_sync_id_from_the_environment(monkeypatch):
+    monkeypatch.delenv("SYNC_TRIGGER", raising=False)
+    monkeypatch.delenv("HISTORY_SYNC_ID", raising=False)
+    assert sync_trigger() == "cli"
+    assert history_sync_id() is None
+
+    monkeypatch.setenv("SYNC_TRIGGER", "scheduled")
+    monkeypatch.setenv("HISTORY_SYNC_ID", "12")
+    assert sync_trigger() == "scheduled"
+    assert history_sync_id() == 12
+
+
+def test_clip_error_cuts_long_texts():
+    assert clip_error("short") == "short"
+    assert clip_error("x" * 200) == "x" * 200
+    assert clip_error("x" * 201) == "x" * 200 + chr(0x2026)
+
+
+def test_finish_history_sync_records_the_action_and_closes_the_sync(db, monkeypatch):
+    sync_id = db.start_sync("tags", trigger="manual")
+    monkeypatch.setenv("SYNC_TRIGGER", "manual")
+    monkeypatch.setenv("HISTORY_SYNC_ID", str(sync_id))
+
+    returned = finish_history_sync(
+        db,
+        detail="resolved=3, missed=1",
+        tracks_total=4,
+        tracks_resolved=3,
+        tracks_missed=1,
+        cache_stats={"hits": 5, "misses": 2},
+        search_stats={"total_queries": 7},
+        override_hits=1,
+    )
+
+    assert returned == sync_id
+    row = db.get_sync(sync_id)
+    assert row["status"] == "success"
+    assert (row["tracks_total"], row["tracks_resolved"], row["tracks_missed"]) == (4, 3, 1)
+    assert (row["api_searches"], row["cache_hits"], row["cache_misses"], row["override_hits"]) == (7, 5, 2, 1)
+    actions = db.get_actions()
+    assert [(a["action_type"], a["detail"], a["source"]) for a in actions] == [("sync_complete", "resolved=3, missed=1", "manual")]
+
+
+def test_finish_history_sync_without_a_sync_record_only_records_the_action(db, monkeypatch):
+    monkeypatch.delenv("SYNC_TRIGGER", raising=False)
+    monkeypatch.delenv("HISTORY_SYNC_ID", raising=False)
+
+    returned = finish_history_sync(
+        db,
+        detail="custom playlist sync resolved=0, missed=0",
+        tracks_total=0,
+        tracks_resolved=0,
+        tracks_missed=0,
+        cache_stats={"hits": 0, "misses": 0},
+        search_stats={},
+    )
+
+    assert returned is None
+    assert db.get_sync_count() == 0
+    assert [(a["action_type"], a["source"]) for a in db.get_actions()] == [("sync_complete", "cli")]

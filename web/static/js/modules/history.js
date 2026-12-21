@@ -1,6 +1,22 @@
+import { dbDataManager, dbSizeKb } from "./dataImport.js"
+import { loadWhenShown } from "./filters.js"
 import { _ } from "./i18n.js"
-import { closeModal, showModal } from "./modals.js"
-import { formatDateTime, getDateTimePrefs, getDateTimePrefsSync, refreshPanel, setPagination, setText, showToast } from "./utils.js"
+import { switchTab } from "./tabs.js"
+import {
+  escapeHtml,
+  fetchJson,
+  formatDateTime,
+  getDateTimePrefs,
+  getDateTimePrefsSync,
+  NA,
+  orNA,
+  refreshPanel,
+  setPagination,
+  setText,
+  showToast,
+  trackLabel,
+  ytmWatchUrl,
+} from "./utils.js"
 
 let currentSubtab = "tracks"
 let trackPage = 0
@@ -23,7 +39,7 @@ export function initHistory() {
     currentSubtab = activeSubtab.dataset.historyTab
   }
 
-  initHistoryImportDropzone()
+  historyData.bindDropzone()
   const activeFilter = document.querySelector("[data-history-filter].active")
   if (activeFilter?.dataset.historyFilter) {
     trackFoundFilter = activeFilter.dataset.historyFilter
@@ -165,15 +181,11 @@ export function switchHistoryView(tab = "tracks", filter = "all") {
   }
 
   applyHistorySubtab(tab)
-
-  if (window.switchTab) {
-    window.switchTab("history")
-  } else {
-    loadHistoryData()
-  }
+  // Switching to the tab loads it (filterByTab).
+  switchTab("history")
 }
 
-export async function loadHistoryData() {
+async function loadHistoryData() {
   await loadHistoryStats()
   if (currentSubtab === "tracks") loadHistoryTracks()
   else if (currentSubtab === "syncs") loadHistorySyncs()
@@ -185,20 +197,18 @@ export async function loadHistoryData() {
 
 async function loadHistoryStats() {
   try {
-    const r = await fetch("/api/history/status")
-    if (!r.ok) return
-    const data = await r.json()
+    const data = await fetchJson("/api/history/status")
     if (!data.enabled) return
 
     setText("histStatTracks", data.total_tracks)
     setText("histStatFound", data.found_tracks)
     setText("histStatMissed", data.not_found_tracks)
     setText("histStatSyncs", data.total_syncs)
-    setText("histStatAvgDuration", data.avg_duration != null ? `${data.avg_duration}s` : "–")
-    setText("histStatCacheRate", data.cache_hit_rate != null ? `${data.cache_hit_rate}%` : "–")
+    setText("histStatAvgDuration", data.avg_duration, v => `${v}s`)
+    setText("histStatCacheRate", data.cache_hit_rate, v => `${v}%`)
     setText("histStatApiCalls", data.total_api_searches)
     setText("histStatActions", data.total_actions)
-    setText("histStatNearMisses", data.near_misses != null ? data.near_misses : "–")
+    setText("histStatNearMisses", data.near_misses)
 
     updateBackfillSection(data)
   } catch (_e) {}
@@ -208,13 +218,47 @@ function updateBackfillSection(data) {
   const section = document.getElementById("historyBackfillSection")
   if (section) section.style.display = ""
 
-  const statusEl = document.getElementById("historyDbStatus")
-  if (statusEl) {
-    const kb = data.db_size_bytes != null ? (data.db_size_bytes / 1024).toFixed(1) : "?"
-    const tracks = data.total_tracks ?? 0
-    const syncs = data.total_syncs ?? 0
-    statusEl.textContent = `${tracks} ${_("lookups")} \u00b7 ${syncs} ${_("syncs")} \u00b7 ${kb} KB`
-  }
+  historyData.showStatus(data)
+}
+
+/** The YouTube Music side of a History track row: its link, or "Not found". */
+function ytmLink(t) {
+  return t.video_id
+    ? `<a href="${ytmWatchUrl(t.video_id)}" target="_blank" rel="noopener">${escapeHtml(t.yt_title || t.title)}</a>`
+    : `<span class="text-muted">${_("Not found")}</span>`
+}
+
+/** The data attributes of a row about a track, which the track actions read. */
+function trackAttrs(artist, title) {
+  return ` data-artist="${escapeHtml(artist.toLowerCase())}" data-title="${escapeHtml(title.toLowerCase())}" data-original-artist="${escapeHtml(artist)}" data-original-title="${escapeHtml(title)}"`
+}
+
+/**
+ * One row of the History lists: ``first`` and ``second`` (HTML) on the left, ``ytm`` and ``badges``
+ * (HTML) on the right, ``attrs`` on the row. A track's row passes the track (``trackRow``).
+ */
+function historyRow({ attrs = "", first, second, ytm = "", badges = "" }) {
+  return `
+      <div class="track-item"${attrs}>
+        <div class="track-info">
+          <span class="track-artist">${first}</span>
+          <span class="track-title">${second}</span>
+        </div>
+        <div class="track-ytm">
+          ${ytm}
+          <span class="track-ytm-id">
+            ${badges}
+          </span>
+        </div>
+      </div>`
+}
+
+/**
+ * One row of the History track lists (tracks, top tracks, near misses): ``rank`` goes before the
+ * artist, ``ytm`` (the YouTube Music link by default) and ``badges`` on the right.
+ */
+function trackRow(t, { rank = "", ytm = ytmLink(t), badges = "" } = {}) {
+  return historyRow({ attrs: trackAttrs(t.artist, t.title), first: `${rank}${escapeHtml(t.artist)}`, second: escapeHtml(t.title), ytm, badges })
 }
 
 async function loadHistoryTracks() {
@@ -242,27 +286,13 @@ async function loadHistoryTracks() {
     }
 
     list.innerHTML = data.tracks
-      .map(
-        t => `
-      <div class="track-item" data-artist="${escAttr(t.artist.toLowerCase())}" data-title="${escAttr(t.title.toLowerCase())}" data-original-artist="${escAttr(t.artist)}" data-original-title="${escAttr(t.title)}">
-        <div class="track-info">
-          <span class="track-artist">${esc(t.artist)}</span>
-          <span class="track-title">${esc(t.title)}</span>
-        </div>
-        <div class="track-ytm">
-          ${
-            t.video_id
-              ? `<a href="https://music.youtube.com/watch?v=${esc(t.video_id)}" target="_blank" rel="noopener">${esc(t.yt_title || t.title)}</a>`
-              : `<span class="text-muted">${_("Not found")}</span>`
-          }
-          <span class="track-ytm-id">
-            ${t.video_id ? esc(t.video_id) : ""}
-            <span class="badge badge-${sourceBadge(t.source)}">${esc(t.source)}</span>
+      .map(t =>
+        trackRow(t, {
+          badges: `${t.video_id ? escapeHtml(t.video_id) : ""}
+            <span class="badge badge-${sourceBadge(t.source)}">${escapeHtml(t.source)}</span>
             <span class="badge badge-muted">${_("seen")} ${t.times_found}×</span>
-            ${t.times_missed ? `<span class="badge badge-danger">${_("missed")} ${t.times_missed}×</span>` : ""}
-          </span>
-        </div>
-      </div>`,
+            ${t.times_missed ? `<span class="badge badge-danger">${_("missed")} ${t.times_missed}×</span>` : ""}`,
+        }),
       )
       .join("")
 
@@ -299,26 +329,19 @@ async function loadHistorySyncs() {
       .map(s => {
         const statusMap = { success: "success", error: "danger" }
         const statusBadge = statusMap[s.status] ?? "warning"
-        const duration = s.duration_secs != null ? `${s.duration_secs.toFixed(1)}s` : "–"
-        const date = formatShortDate(s.started_at, prefs)
-        return `
-        <div class="track-item" data-action="showHistorySyncModal" data-sync-id="${s.id}" style="cursor: pointer;">
-          <div class="track-info">
-            <span class="track-artist">${date}</span>
-            <span class="track-title">${esc(s.sync_type)} · ${esc(s.trigger)}</span>
-          </div>
-          <div class="track-ytm">
-            <span>
-              <span class="badge badge-${statusBadge}">${esc(s.status)}</span>
+        const duration = orNA(s.duration_secs, v => `${v.toFixed(1)}s`)
+        return historyRow({
+          attrs: ` data-action="showHistorySyncModal" data-sync-id="${s.id}" style="cursor: pointer;"`,
+          first: formatShortDate(s.started_at, prefs),
+          second: `${escapeHtml(s.sync_type)} · ${escapeHtml(s.trigger)}`,
+          ytm: `<span>
+              <span class="badge badge-${statusBadge}">${escapeHtml(s.status)}</span>
               <span class="badge badge-muted">${duration}</span>
-            </span>
-            <span class="track-ytm-id">
-              ${_("Resolved")}: ${s.tracks_resolved}/${s.tracks_total}
+            </span>`,
+          badges: `${_("Resolved")}: ${s.tracks_resolved}/${s.tracks_total}
               · ${_("Cache")}: ${s.cache_hits}/${s.cache_hits + s.cache_misses}
-              · ${_("API")}: ${s.api_searches}
-            </span>
-          </div>
-        </div>`
+              · ${_("API")}: ${s.api_searches}`,
+        })
       })
       .join("")
 
@@ -352,26 +375,15 @@ async function loadHistoryActions() {
 
     list.innerHTML = data.actions
       .map(a => {
-        const date = formatShortDate(a.timestamp, prefs)
-        const trackInfo = a.artist ? `${esc(a.artist)} – ${esc(a.title || "")}` : ""
-        const trackAttrs =
-          a.artist && a.title
-            ? ` data-artist="${escAttr(a.artist.toLowerCase())}" data-title="${escAttr(a.title.toLowerCase())}" data-original-artist="${escAttr(a.artist)}" data-original-title="${escAttr(a.title)}"`
-            : ""
-        return `
-        <div class="track-item"${trackAttrs}>
-          <div class="track-info">
-            <span class="track-artist">${date}</span>
-            <span class="track-title">${esc(actionLabel(a.action_type))}</span>
-          </div>
-          <div class="track-ytm">
-            <span>${trackInfo}</span>
-            <span class="track-ytm-id">
-              ${a.detail ? esc(a.detail) : ""}
-              <span class="badge badge-muted">${esc(a.source)}</span>
-            </span>
-          </div>
-        </div>`
+        const trackInfo = a.artist ? escapeHtml(trackLabel(a.artist, a.title || "")) : ""
+        return historyRow({
+          attrs: a.artist && a.title ? trackAttrs(a.artist, a.title) : "",
+          first: formatShortDate(a.timestamp, prefs),
+          second: escapeHtml(actionLabel(a.action_type)),
+          ytm: `<span>${trackInfo}</span>`,
+          badges: `${a.detail ? escapeHtml(a.detail) : ""}
+              <span class="badge badge-muted">${escapeHtml(a.source)}</span>`,
+        })
       })
       .join("")
 
@@ -398,30 +410,16 @@ async function loadHistoryTopTracks() {
       return
     }
 
-    const isLocal = data.source === "local_lastfm"
+    const isLocal = data.source === "local_history"
 
     list.innerHTML = data.tracks
       .map((t, i) => {
-        let ytmMarkup = ""
-        if (!isLocal) {
-          ytmMarkup = t.video_id
-            ? `<a href="https://music.youtube.com/watch?v=${esc(t.video_id)}" target="_blank" rel="noopener">${esc(t.yt_title || t.title)}</a>`
-            : `<span class="text-muted">${_("Not found")}</span>`
-        }
         const countBadge = isLocal ? `${t.plays}\u00d7 ${_("played")}` : `${_("seen")} ${t.times_found}\u00d7`
-        return `
-      <div class="track-item" data-artist="${escAttr(t.artist.toLowerCase())}" data-title="${escAttr(t.title.toLowerCase())}" data-original-artist="${escAttr(t.artist)}" data-original-title="${escAttr(t.title)}">
-        <div class="track-info">
-          <span class="track-artist"><span class="badge badge-muted">#${i + 1}</span> ${esc(t.artist)}</span>
-          <span class="track-title">${esc(t.title)}</span>
-        </div>
-        <div class="track-ytm">
-          ${ytmMarkup}
-          <span class="track-ytm-id">
-            <span class="badge badge-success">${countBadge}</span>
-          </span>
-        </div>
-      </div>`
+        return trackRow(t, {
+          rank: `<span class="badge badge-muted">#${i + 1}</span> `,
+          ytm: isLocal ? "" : ytmLink(t),
+          badges: `<span class="badge badge-success">${countBadge}</span>`,
+        })
       })
       .join("")
   } catch (_e) {
@@ -441,7 +439,7 @@ async function loadHistoryNearMisses() {
     const data = await r.json()
 
     if (!data.near_misses.length) {
-      list.innerHTML = `<div class="empty-state"><p class="text-muted">${_("No near-misses from the last sync - every resolved track fit within your LIMIT.")}</p></div>`
+      list.innerHTML = `<div class="empty-state"><p class="text-muted">${_("No near-misses from the last sync: every resolved track fit within your LIMIT.")}</p></div>`
       setPagination("historyNearMissPagination", 0, 0, PAGE_SIZE, () => {})
       return
     }
@@ -450,24 +448,11 @@ async function loadHistoryNearMisses() {
       .map(t => {
         const scoreBadge = t.score != null ? `<span class="badge badge-muted">${_("score")} ${t.score.toFixed(3)}</span>` : ""
         const playsBadge = t.plays != null ? `<span class="badge badge-muted">${t.plays}\u00d7 ${_("played")}</span>` : ""
-        return `
-      <div class="track-item" data-artist="${escAttr(t.artist.toLowerCase())}" data-title="${escAttr(t.title.toLowerCase())}" data-original-artist="${escAttr(t.artist)}" data-original-title="${escAttr(t.title)}">
-        <div class="track-info">
-          <span class="track-artist"><span class="badge badge-warning">#${t.rank}</span> ${esc(t.artist)}</span>
-          <span class="track-title">${esc(t.title)}</span>
-        </div>
-        <div class="track-ytm">
-          ${
-            t.video_id
-              ? `<a href="https://music.youtube.com/watch?v=${esc(t.video_id)}" target="_blank" rel="noopener">${esc(t.yt_title || t.title)}</a>`
-              : `<span class="text-muted">${_("Not found")}</span>`
-          }
-          <span class="track-ytm-id">
-            ${scoreBadge}
-            ${playsBadge}
-          </span>
-        </div>
-      </div>`
+        return trackRow(t, {
+          rank: `<span class="badge badge-warning">#${t.rank}</span> `,
+          badges: `${scoreBadge}
+            ${playsBadge}`,
+        })
       })
       .join("")
 
@@ -563,7 +548,7 @@ function renderTrendCanvas(container, trend) {
   wrapper.appendChild(canvas)
 
   const tooltip = document.createElement("div")
-  tooltip.className = "trend-tooltip"
+  tooltip.className = "tooltip tooltip-chart"
   wrapper.appendChild(tooltip)
 
   const dpr = window.devicePixelRatio || 1
@@ -611,88 +596,12 @@ function renderTrendCanvas(container, trend) {
     return pad.top + plotH - (v / max) * plotH
   }
 
-  ctx.font = "11px system-ui, sans-serif"
-  ctx.textBaseline = "middle"
   const gridSteps = 4
-  for (let i = 0; i <= gridSteps; i++) {
-    const v = (maxSyncs / gridSteps) * i
-    const y = yLeft(v)
-    ctx.strokeStyle = colGrid
-    ctx.lineWidth = 0.5
-    ctx.beginPath()
-    ctx.moveTo(pad.left, y)
-    ctx.lineTo(W - pad.right, y)
-    ctx.stroke()
-    ctx.fillStyle = colText
-    ctx.textAlign = "right"
-    ctx.fillText(formatAxisVal(v), pad.left - 6, y)
-  }
-
-  ctx.textAlign = "left"
-  for (let i = 0; i <= gridSteps; i++) {
-    const v = (maxDur / gridSteps) * i
-    const y = yRight(v, maxDur)
-    ctx.fillStyle = colText
-    ctx.fillText(`${formatAxisVal(v)}s`, W - pad.right + 6, y)
-  }
-
-  ctx.textAlign = "center"
-  ctx.textBaseline = "top"
   const maxLabels = Math.floor(plotW / 48)
   const labelStep = Math.max(1, Math.ceil(n / maxLabels))
-  for (let i = 0; i < n; i++) {
-    if (i % labelStep !== 0 && i !== n - 1) continue
-    const x = xPos(i)
-    ctx.fillStyle = colText
-    ctx.fillText(formatTrendAxisDate(trend[i].date), x, pad.top + plotH + 8)
-  }
-
-  for (let i = 0; i < n; i++) {
-    const d = trend[i]
-    const x = xPos(i) - barW / 2
-    const hSuccess = (d.success / maxSyncs) * plotH
-    const hError = (d.error / maxSyncs) * plotH
-
-    if (d.error > 0) {
-      ctx.fillStyle = colError
-      ctx.globalAlpha = 0.45
-      roundRect(ctx, x, yLeft(d.error), barW, hError, 2)
-      ctx.fill()
-    }
-
-    if (d.success > 0) {
-      ctx.fillStyle = colSuccess
-      ctx.globalAlpha = 0.45
-      roundRect(ctx, x, yLeft(d.total), barW, hSuccess, 2)
-      ctx.fill()
-    }
-    ctx.globalAlpha = 1
-  }
-
-  drawLine(
-    ctx,
-    trend,
-    i => xPos(i),
-    i => (trend[i].avg_cache_rate == null ? null : yRight(trend[i].avg_cache_rate, 100)),
-    colCache,
-    2,
-  )
-
-  drawLine(
-    ctx,
-    trend,
-    i => xPos(i),
-    i => (trend[i].avg_duration == null ? null : yRight(trend[i].avg_duration, maxDur)),
-    colDuration,
-    2,
-  )
-
-  for (let i = 0; i < n; i++) {
-    if (trend[i].avg_cache_rate != null) dot(ctx, xPos(i), yRight(trend[i].avg_cache_rate, 100), colCache, 3)
-    if (trend[i].avg_duration != null) dot(ctx, xPos(i), yRight(trend[i].avg_duration, maxDur), colDuration, 3)
-  }
-
+  // The bar under the pointer, which redraw() brings forward (-1: none).
   let activeIdx = -1
+  redraw()
 
   canvas.addEventListener("mousemove", e => {
     const bnd = canvas.getBoundingClientRect()
@@ -738,15 +647,14 @@ function renderTrendCanvas(container, trend) {
       if (d.avg_cache_rate != null) dot(ctx, cx, yRight(d.avg_cache_rate, 100), colCache, 5)
       if (d.avg_duration != null) dot(ctx, cx, yRight(d.avg_duration, maxDur), colDuration, 5)
 
-      const cacheRate = d.avg_cache_rate ?? "–"
       tooltip.innerHTML = `
-        <div class="trend-tip-date">${esc(formatTrendTipDate(d.date))}</div>
+        <div class="trend-tip-date">${escapeHtml(formatTrendTipDate(d.date))}</div>
         <div class="trend-tip-row"><span style="color:${colSuccess}">${_("Success")}</span> ${d.success}</div>
         <div class="trend-tip-row"><span style="color:${colError}">${_("Error")}</span> ${d.error}</div>
-        <div class="trend-tip-row"><span style="color:${colCache}">${_("Cache Rate")}</span> ${cacheRate === "–" ? "–" : `${cacheRate}%`}</div>
-        <div class="trend-tip-row"><span style="color:${colDuration}">${_("Avg Duration")}</span> ${d.avg_duration ?? "–"}${d.avg_duration == null ? "" : "s"}</div>
-        <div class="trend-tip-row"><span>${_("Avg Resolved")}</span> ${d.avg_resolved ?? "–"}</div>
-        <div class="trend-tip-row"><span>${_("Avg Missed")}</span> ${d.avg_missed ?? "–"}</div>
+        <div class="trend-tip-row"><span style="color:${colCache}">${_("Cache Rate")}</span> ${orNA(d.avg_cache_rate, v => `${v}%`)}</div>
+        <div class="trend-tip-row"><span style="color:${colDuration}">${_("Avg Duration")}</span> ${orNA(d.avg_duration, v => `${v}s`)}</div>
+        <div class="trend-tip-row"><span>${_("Avg Resolved")}</span> ${orNA(d.avg_resolved)}</div>
+        <div class="trend-tip-row"><span>${_("Avg Missed")}</span> ${orNA(d.avg_missed)}</div>
       `
       tooltip.classList.add("visible")
     }
@@ -925,16 +833,11 @@ function formatAxisVal(v) {
 
 export async function historyBackfill() {
   try {
-    const r = await fetch("/api/history/backfill", { method: "POST" })
-    if (!r.ok) {
-      const data = await r.json()
-      throw new Error(data.error || _("Backfill failed"))
-    }
-    const data = await r.json()
+    const data = await fetchJson("/api/history/backfill", { method: "POST" }, { fallback: _("Backfill failed") })
     showToast(`${_("Backfill complete:")} ${data.cache_entries} ${_("cache")} + ${data.override_entries} ${_("override entries")}`, "success")
     await refreshHistoryPanelState()
   } catch (e) {
-    showToast(e.message || _("Backfill failed"), "error")
+    showToast(e.message, "error")
   }
 }
 
@@ -946,154 +849,47 @@ export async function refreshHistoryPanelState() {
   await loadHistoryData()
 }
 
-export async function clearHistory() {
-  showModal("clearHistoryModal")
-}
-
-export async function confirmClearHistory() {
-  closeModal("clearHistoryModal")
-  try {
-    const r = await fetch("/api/history/clear", { method: "POST" })
-    if (!r.ok) {
-      const data = await r.json()
-      throw new Error(data.error || _("Failed to clear history database"))
-    }
-    showToast(_("History database cleared"), "success")
-    await refreshHistoryPanelState()
-  } catch (e) {
-    showToast(e.message || _("Failed to clear history database"), "error")
-  }
-}
-
 export async function historyVacuum() {
   try {
-    const r = await fetch("/api/history/vacuum", { method: "POST" })
-    if (!r.ok) {
-      const data = await r.json()
-      throw new Error(data.error || _("Vacuum failed"))
-    }
-    const data = await r.json()
+    const data = await fetchJson("/api/history/vacuum", { method: "POST" }, { fallback: _("Vacuum failed") })
     const total = (data.actions_pruned || 0) + (data.syncs_pruned || 0) + (data.size_pruned_rows || 0)
     showToast(`${_("Vacuum complete:")} ${total} ${_("rows pruned")}`, "success")
     await refreshHistoryPanelState()
   } catch (e) {
-    showToast(e.message || _("Vacuum failed"), "error")
+    showToast(e.message, "error")
   }
 }
 
-export function historyExport() {
-  window.location.href = "/api/history/export"
-}
+/** The History database's data dialog and its status line in Settings. */
+export const historyData = dbDataManager({
+  ids: { modal: "historyDataModal", status: "historyDbStatus", import: "history-import" },
+  exportUrl: "/api/history/export",
+  importUrl: "/api/history/import",
+  clearUrl: "/api/history/clear",
+  statusUrl: "/api/history/status",
+  counts: data => {
+    const tables = data?.tables || {}
+    return [
+      [_("Tracks"), tables.tracks?.length || 0],
+      [_("Syncs"), tables.syncs?.length || 0],
+      [_("Actions"), tables.actions?.length || 0],
+    ]
+  },
+  texts: {
+    status: data =>
+      data.enabled
+        ? `${data.total_tracks ?? 0} ${_("lookups")} \u00b7 ${data.total_syncs ?? 0} ${_("syncs")} \u00b7 ${dbSizeKb(data.db_size_bytes)}`
+        : "",
+    imported: data => `${_("Imported:")} ${data.tracks} ${_("tracks")} + ${data.syncs} ${_("syncs")} + ${data.actions} ${_("actions")}`,
+    clear: _("Clear History Database"),
+    clearQuestion: _("This will permanently delete all history data (tracks, syncs, actions). Continue?"),
+    cleared: _("History database cleared"),
+    clearFailed: _("Failed to clear history database"),
+  },
+  after: () => refreshHistoryPanelState(),
+})
 
-export function showHistoryDataModal() {
-  pendingHistoryImportFile = null
-  const preview = document.getElementById("history-import-preview")
-  if (preview) preview.style.display = "none"
-  const dropzone = document.getElementById("history-import-dropzone")
-  if (dropzone) dropzone.classList.remove("dragover")
-  showModal("historyDataModal")
-}
-
-let pendingHistoryImportFile = null
-let _historyDropzoneInited = false
-
-export function initHistoryImportDropzone() {
-  if (_historyDropzoneInited) return
-  const dropzone = document.getElementById("history-import-dropzone")
-  const fileInput = document.getElementById("history-import-file-input")
-  if (!dropzone || !fileInput) return
-  _historyDropzoneInited = true
-
-  dropzone.addEventListener("click", () => fileInput.click())
-  dropzone.addEventListener("dragover", e => {
-    e.preventDefault()
-    dropzone.classList.add("dragover")
-  })
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"))
-  dropzone.addEventListener("drop", e => {
-    e.preventDefault()
-    dropzone.classList.remove("dragover")
-    const file = e.dataTransfer?.files?.[0]
-    if (file) _previewHistoryImportFile(file)
-  })
-  fileInput.addEventListener("change", () => {
-    const file = fileInput.files?.[0]
-    if (file) _previewHistoryImportFile(file)
-    fileInput.value = ""
-  })
-}
-
-function _previewHistoryImportFile(file) {
-  if (!file.name.endsWith(".json")) {
-    showToast(_("Please select a JSON file"), "error")
-    return
-  }
-  const reader = new FileReader()
-  reader.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result)
-      const tables = data?.tables || {}
-      const tCount = tables.tracks?.length || 0
-      const sCount = tables.syncs?.length || 0
-      const aCount = tables.actions?.length || 0
-      pendingHistoryImportFile = file
-      const statsEl = document.getElementById("history-import-stats")
-      if (statsEl) {
-        statsEl.innerHTML = `
-          <p><strong>${esc(file.name)}</strong></p>
-          <p>${_("Tracks")}: <strong>${tCount}</strong> &middot; ${_("Syncs")}: <strong>${sCount}</strong> &middot; ${_("Actions")}: <strong>${aCount}</strong></p>
-        `
-      }
-      const preview = document.getElementById("history-import-preview")
-      if (preview) preview.style.display = ""
-    } catch (_err) {
-      showToast(_("Invalid JSON file"), "error")
-    }
-  }
-  reader.readAsText(file)
-}
-
-export async function confirmHistoryImportMerge() {
-  await submitHistoryImport("merge")
-}
-
-export async function confirmHistoryImportReplace() {
-  await submitHistoryImport("replace")
-}
-
-async function submitHistoryImport(mode) {
-  const file = pendingHistoryImportFile
-  if (!file) return
-  try {
-    const fd = new FormData()
-    fd.append("file", file)
-    fd.append("mode", mode)
-    const r = await fetch("/api/history/import", { method: "POST", body: fd })
-    const data = await r.json()
-    if (!r.ok) {
-      throw new Error(data.error || _("Import failed"))
-    }
-    showToast(`${_("Imported:")} ${data.tracks} ${_("tracks")} + ${data.syncs} ${_("syncs")} + ${data.actions} ${_("actions")}`, "success")
-    pendingHistoryImportFile = null
-    const preview = document.getElementById("history-import-preview")
-    if (preview) preview.style.display = "none"
-    closeModal("historyDataModal")
-    await refreshHistoryPanelState()
-  } catch (e) {
-    showToast(e.message || _("Import failed"), "error")
-  }
-}
-
-function esc(str) {
-  if (!str) return ""
-  const d = document.createElement("div")
-  d.textContent = str
-  return d.innerHTML
-}
-
-function escAttr(str) {
-  return esc(str).replaceAll('"', "&quot;")
-}
+loadWhenShown("history", loadHistoryData)
 
 function sourceBadge(source) {
   const map = { search: "search", cache: "cached", override: "override", cache_backfill: "muted", override_backfill: "muted" }
@@ -1124,7 +920,7 @@ function actionLabel(type) {
 }
 
 function formatShortDate(isoStr, prefs) {
-  if (!isoStr) return "–"
+  if (!isoStr) return NA
   try {
     return formatDateTime(new Date(isoStr), prefs)
   } catch (_e) {

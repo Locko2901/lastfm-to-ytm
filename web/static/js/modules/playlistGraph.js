@@ -1,5 +1,5 @@
 import { _ } from "./i18n.js"
-import { formatDateTime, getDateTimePrefsSync } from "./utils.js"
+import { formatDateTime, getDateTimePrefsSync, trackLabel } from "./utils.js"
 
 const SVG_NS = "http://www.w3.org/2000/svg"
 const PAD = { top: 16, right: 16, bottom: 36, left: 44 }
@@ -86,7 +86,7 @@ function buildSvg(points) {
   const prefs = getDateTimePrefsSync()
   for (const p of points) {
     const c = el("circle", { cx: sx(p.x), cy: sy(p.score), r: 3.5, class: "pg-point" })
-    const lines = [`#${p.x} ${p.artist} - ${p.title}`, `${_("Score")}: ${p.score.toFixed(4)}`]
+    const lines = [`#${p.x} ${trackLabel(p.artist, p.title)}`, `${_("Score")}: ${p.score.toFixed(4)}`]
     if (p.plays) lines.push(`${_("Plays")}: ${p.plays}`)
     if (p.ts) {
       const date = new Date(Number(p.ts) * 1000)

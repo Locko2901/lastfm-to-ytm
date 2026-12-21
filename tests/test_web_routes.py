@@ -39,7 +39,19 @@ def test_mappings_endpoint_empty(client):
 def test_healthz_returns_ok(client):
     resp = client.get("/api/healthz")
     assert resp.status_code == 200
-    assert resp.get_json() == {"status": "ok"}
+    body = resp.get_json()
+    assert body["status"] == "ok"
+    assert body["instance"] == client.get("/api/healthz").get_json()["instance"]
+
+
+def test_healthz_instance_changes_with_the_server_process(client, monkeypatch):
+    from web.routes import api
+
+    first = client.get("/api/healthz").get_json()["instance"]
+    monkeypatch.setattr(api.os, "getpid", lambda: 999_999)
+    second = client.get("/api/healthz").get_json()["instance"]
+    assert second != first
+    assert second.startswith("999999-")
 
 
 def test_readyz_ready_when_prereqs_present(client, monkeypatch, tmp_path):
@@ -161,30 +173,30 @@ def test_settings_get_returns_all_keys(client):
     assert "PLAYLIST_NAME" in body
     assert "DEDUPLICATE" in body
     assert isinstance(body["DEDUPLICATE"], bool)
-    assert "USE_LOCAL_LASTFM_DB" in body
-    assert isinstance(body["USE_LOCAL_LASTFM_DB"], bool)
+    assert "USE_LOCAL_HISTORY_DB" in body
+    assert isinstance(body["USE_LOCAL_HISTORY_DB"], bool)
 
 
-def test_lastfm_db_status_disabled(client):
-    resp = client.get("/api/lastfm-db/status")
+def test_listen_history_status_disabled(client):
+    resp = client.get("/api/listen-history/status")
     assert resp.status_code == 200
     assert resp.get_json() == {"enabled": False}
 
 
-def test_lastfm_db_clear_disabled_returns_400(client, monkeypatch):
+def test_listen_history_clear_disabled_returns_400(client, monkeypatch):
     from web.routes import api
 
     monkeypatch.setattr(api, "get_local_scrobble_db", lambda: None)
-    resp = client.post("/api/lastfm-db/clear")
+    resp = client.post("/api/listen-history/clear")
     assert resp.status_code == 400
     assert "error" in resp.get_json()
 
 
-def test_lastfm_db_export_import_roundtrip(client, monkeypatch, tmp_path):
+def test_listen_history_export_import_roundtrip(client, monkeypatch, tmp_path):
     import io
     import time
 
-    from src.lastfm import LocalScrobbleDB, Scrobble
+    from src.listens import LocalScrobbleDB, Scrobble
     from web.routes import api
 
     now = int(time.time())
@@ -192,7 +204,7 @@ def test_lastfm_db_export_import_roundtrip(client, monkeypatch, tmp_path):
     db.ingest_scrobbles([Scrobble("A", "Hit", "", now), Scrobble("A", "Hit", "", now)])
     monkeypatch.setattr(api, "get_local_scrobble_db", lambda: db)
 
-    export = client.get("/api/lastfm-db/export")
+    export = client.get("/api/listen-history/export")
     assert export.status_code == 200
     assert "attachment" in export.headers["Content-Disposition"]
     dump = export.get_data()
@@ -200,7 +212,7 @@ def test_lastfm_db_export_import_roundtrip(client, monkeypatch, tmp_path):
     db2 = LocalScrobbleDB(tmp_path / "lfm2.db")
     monkeypatch.setattr(api, "get_local_scrobble_db", lambda: db2)
     resp = client.post(
-        "/api/lastfm-db/import",
+        "/api/listen-history/import",
         data={"file": (io.BytesIO(dump), "dump.json"), "mode": "merge"},
         content_type="multipart/form-data",
     )
@@ -213,14 +225,14 @@ def test_lastfm_db_export_import_roundtrip(client, monkeypatch, tmp_path):
 def test_history_status_does_not_clobber_total_tracks(client, monkeypatch, tmp_path):
     import time
 
-    from src.lastfm import LocalScrobbleDB, Scrobble
+    from src.listens import LocalScrobbleDB, Scrobble
     from web.routes import api
 
     class _FakeHistoryDB:
         def get_overview_stats(self):
             return {"total_tracks": 5, "found_tracks": 3, "not_found_tracks": 2, "total_syncs": 1}
 
-        def get_db_size_bytes(self):
+        def db_size_bytes(self):
             return 100
 
         def get_near_miss_count(self):
@@ -237,13 +249,13 @@ def test_history_status_does_not_clobber_total_tracks(client, monkeypatch, tmp_p
     body = client.get("/api/history/status").get_json()
     assert body["total_tracks"] == 5
     assert body["found_tracks"] + body["not_found_tracks"] == body["total_tracks"]
-    assert body["local_lastfm_enabled"] is True
+    assert body["local_history_enabled"] is True
     assert body["library_tracks"] == 2
     assert body["library_plays"] == 3
     assert "total_plays" not in body
 
 
-def test_history_status_without_local_lastfm(client, monkeypatch):
+def test_history_status_without_local_history(client, monkeypatch):
     """Only History DB enabled: no library_* keys, local flag False."""
     from web.routes import api
 
@@ -251,7 +263,7 @@ def test_history_status_without_local_lastfm(client, monkeypatch):
         def get_overview_stats(self):
             return {"total_tracks": 5, "found_tracks": 3, "not_found_tracks": 2, "total_syncs": 1}
 
-        def get_db_size_bytes(self):
+        def db_size_bytes(self):
             return 100
 
         def get_near_miss_count(self):
@@ -263,14 +275,14 @@ def test_history_status_without_local_lastfm(client, monkeypatch):
 
     body = client.get("/api/history/status").get_json()
     assert body["total_tracks"] == 5
-    assert body["local_lastfm_enabled"] is False
+    assert body["local_history_enabled"] is False
     assert "library_tracks" not in body
     assert "library_plays" not in body
     assert "library_last_sync_at" not in body
 
 
 def test_history_status_disabled_returns_enabled_false(client, monkeypatch):
-    """History DB off (e.g. only Last.fm, or neither): status short-circuits."""
+    """History DB off: status short-circuits."""
     from web.routes import api
 
     monkeypatch.setattr(api, "is_history_enabled", lambda: False)
@@ -295,7 +307,7 @@ def test_history_top_tracks_uses_history_when_local_disabled(client, monkeypatch
 
 
 def test_history_top_tracks_requires_history_db(client, monkeypatch):
-    """History DB off: top-tracks is unavailable even if Last.fm data exists."""
+    """History DB off: top-tracks is unavailable even if the local listen history has data."""
     from web.routes import api
 
     monkeypatch.setattr(api, "get_history_db", lambda: None)
@@ -352,7 +364,7 @@ def test_history_near_misses_requires_history_db(client, monkeypatch):
 
 
 def test_local_scrobble_db_singleton_reset_on_disable(monkeypatch, tmp_path):
-    """Activate Last.fm DB then deactivate: reset clears the cached singleton."""
+    """Activate the local history DB then deactivate: reset clears the cached singleton."""
     pytest.importorskip("flask")
 
     import types
@@ -360,7 +372,7 @@ def test_local_scrobble_db_singleton_reset_on_disable(monkeypatch, tmp_path):
     from web.services import data
 
     db_file = tmp_path / "lfm.db"
-    enabled = types.SimpleNamespace(use_local_lastfm_db=True, lastfm_local_db_file=str(db_file))
+    enabled = types.SimpleNamespace(use_local_history_db=True, local_history_db_file=str(db_file))
     monkeypatch.setattr(data, "_local_scrobble_db", None)
     monkeypatch.setattr(data.Settings, "from_env", staticmethod(lambda: enabled))
 
@@ -369,7 +381,7 @@ def test_local_scrobble_db_singleton_reset_on_disable(monkeypatch, tmp_path):
     assert data.get_local_scrobble_db() is first  # cached singleton
 
     data.reset_local_scrobble_db()
-    disabled = types.SimpleNamespace(use_local_lastfm_db=False, lastfm_local_db_file=str(db_file))
+    disabled = types.SimpleNamespace(use_local_history_db=False, local_history_db_file=str(db_file))
     monkeypatch.setattr(data.Settings, "from_env", staticmethod(lambda: disabled))
     assert data.get_local_scrobble_db() is None
 
@@ -400,7 +412,7 @@ def test_history_db_singleton_reset_on_disable(monkeypatch, tmp_path):
 def test_history_top_tracks_delegates_to_local(client, monkeypatch, tmp_path):
     import time
 
-    from src.lastfm import LocalScrobbleDB, Scrobble
+    from src.listens import LocalScrobbleDB, Scrobble
     from web.routes import api
 
     now = int(time.time())
@@ -412,7 +424,7 @@ def test_history_top_tracks_delegates_to_local(client, monkeypatch, tmp_path):
 
     resp = client.get("/api/history/top-tracks?limit=10")
     body = resp.get_json()
-    assert body["source"] == "local_lastfm"
+    assert body["source"] == "local_history"
     assert body["tracks"][0]["title"] == "Hit"
     assert body["tracks"][0]["plays"] == 2
     assert body["tracks"][0]["times_found"] == 2
@@ -448,6 +460,40 @@ def test_tag_overrides_and_suggestions_endpoints(client, web_paths):
 
     resp = client.get("/api/tags/suggestions")
     assert "rock" in resp.get_json()["tags"]
+
+
+def test_the_tags_panel_links_tracks_without_tags_to_musicbrainz(client, web_paths):
+    from src.sources.metadata import LOOKUP_VERSION, PROVIDER, MbidCache
+
+    tc = TagCache(str(web_paths["TAG_CACHE_FILE"]))
+    tc.set("Known", "Bare", [], provider=PROVIDER, found=True, version=LOOKUP_VERSION)
+    tc.set("Lost", "Song", [], provider=PROVIDER, found=False, version=LOOKUP_VERSION)
+    tc.set("Nobody Knows", "Song", [], provider=PROVIDER, found=False, version=LOOKUP_VERSION)
+    tc.set("Tagged", "Song", [{"name": "pop", "count": 2, "source": "artist"}], provider=PROVIDER, found=False, version=LOOKUP_VERSION)
+    mbids = MbidCache(str(web_paths["MBID_CACHE_FILE"]))
+    mbids.store("recording", ["Known", "Bare"], "rec1", ["art1"])
+    mbids.store("artist", ["Lost"], "art9")
+    mbids.store("artist", ["Tagged"], "art5")
+    mbids.save()
+
+    html = client.get("/api/panel/tags").get_data(as_text=True)
+
+    def row(artist):
+        start = html.index(f'data-original-artist="{artist}"')
+        return html[start : html.index('class="track-actions"', start)]
+
+    known = row("Known")
+    assert 'href="https://musicbrainz.org/artist/art1/tags"' in known
+    assert 'href="https://musicbrainz.org/recording/rec1/tags"' in known
+    assert 'target="_blank" rel="noopener"' in known
+    assert "No tags found" in known
+    lost = row("Lost")
+    assert 'href="https://musicbrainz.org/artist/art9/tags"' in lost
+    assert "recording/" not in lost
+    assert "Not found on MusicBrainz" in lost
+    nobody = row("Nobody Knows")
+    assert 'href="https://musicbrainz.org/search?query=Nobody+Knows&amp;type=artist&amp;method=indexed"' in nobody
+    assert "musicbrainz.org" not in row("Tagged")
 
 
 def test_custom_playlists_get_empty(client):
@@ -499,6 +545,39 @@ def test_settings_post_invalid_cron_returns_400(client):
     )
     assert resp.status_code == 400
     assert "error" in resp.get_json()
+
+
+def test_settings_post_checks_a_changed_cron_against_the_saved_schedule(client, web_paths):
+    # A save sends only what changed: the schedule's other values come from .env.
+    web_paths["ENV_FILE"].write_text("AUTO_SYNC_ENABLED=true\nAUTO_SYNC_TYPE=cron\nAUTO_SYNC_CRON=0 * * * *\n", encoding="utf-8")
+    resp = client.post("/api/settings", json={"AUTO_SYNC_CRON": "not a cron expr"})
+    assert resp.status_code == 400
+    assert "AUTO_SYNC_CRON=0 * * * *" in web_paths["ENV_FILE"].read_text()
+
+
+def test_notices_panel_follows_the_saved_source(client, monkeypatch):
+    from web.routes import api
+
+    monkeypatch.setattr(api, "get_scrobble_source", lambda: "lastfm")
+    assert 'id="unsupportedSourceNotice"' in client.get("/api/panel/notices").get_data(as_text=True)
+    monkeypatch.setattr(api, "get_scrobble_source", lambda: "listenbrainz")
+    assert 'id="unsupportedSourceNotice"' not in client.get("/api/panel/notices").get_data(as_text=True)
+
+
+@pytest.mark.parametrize(
+    ("env_text", "shown"),
+    [("", "INFO"), ("LOG_LEVEL=\n", "INFO"), ("LOG_LEVEL=debug\n", "DEBUG"), ("LOG_LEVEL=WARNING\n", "WARNING")],
+)
+def test_settings_show_the_log_level_the_app_uses(client, web_paths, env_text, shown):
+    web_paths["ENV_FILE"].write_text(env_text, encoding="utf-8")
+    assert client.get("/api/settings").get_json()["LOG_LEVEL"] == shown
+
+
+def test_the_log_level_settings_show_for_a_missing_line_is_the_apps_default():
+    from src.config import LOG_LEVEL_DEFAULT
+    from web.services.env import missing_setting_value
+
+    assert missing_setting_value("LOG_LEVEL") == LOG_LEVEL_DEFAULT == "INFO"
 
 
 def test_settings_post_invalid_start_time_returns_400(client):
@@ -969,11 +1048,11 @@ def test_export_import_includes_export_formats(client):
 
 
 def test_a_switch_missing_from_env_reads_as_its_settings_default(client, web_paths):
-    web_paths["ENV_FILE"].write_text("LASTFM_USER=me\nUSE_ANON_SEARCH=false\n", encoding="utf-8")
+    web_paths["ENV_FILE"].write_text("AUDIOSCROBBLER_USER=me\nUSE_ANON_SEARCH=false\n", encoding="utf-8")
     body = client.get("/api/settings").get_json()
     assert body["DEDUPLICATE"] is True
     assert body["WEEKLY_ENABLED"] is True
-    assert body["LASTFM_FORCE_IPV4"] is True
+    assert body["FORCE_IPV4"] is True
     assert body["USE_ANON_SEARCH"] is False
     assert body["HISTORY_DB_ENABLED"] is False
     assert body["PLAYLIST_NAME"] == ""
@@ -984,11 +1063,11 @@ def test_every_switch_missing_from_env_reads_as_its_runtime_default(client, web_
     from web.services import dashboard, scheduler
     from web.services.env import BOOL_SETTINGS
 
-    web_paths["ENV_FILE"].write_text("LASTFM_USER=me\nLASTFM_API_KEY=key\n", encoding="utf-8")
+    web_paths["ENV_FILE"].write_text("AUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_API_KEY=key\n", encoding="utf-8")
     for key in BOOL_SETTINGS:
         monkeypatch.delenv(key, raising=False)
-    monkeypatch.setenv("LASTFM_USER", "me")
-    monkeypatch.setenv("LASTFM_API_KEY", "key")
+    monkeypatch.setenv("AUDIOSCROBBLER_USER", "me")
+    monkeypatch.setenv("AUDIOSCROBBLER_API_KEY", "key")
     monkeypatch.setattr(config, "load_dotenv", lambda *_args, **_kwargs: False)
     settings = config.Settings.from_env()
     scheduled = scheduler._parse_scheduler_settings()
@@ -1011,7 +1090,7 @@ def test_every_switch_missing_from_env_reads_as_its_runtime_default(client, web_
 def test_scrobbler_interval_inputs_take_their_limits_from_the_context(client, web_paths, monkeypatch):
     from web.services import dashboard
 
-    web_paths["ENV_FILE"].write_text("LASTFM_USER=me\nLASTFM_API_KEY=key\n", encoding="utf-8")
+    web_paths["ENV_FILE"].write_text("AUDIOSCROBBLER_USER=me\nAUDIOSCROBBLER_API_KEY=key\n", encoding="utf-8")
     monkeypatch.setattr(dashboard, "SCROBBLER_INTERVALS", {"min": 3, "max": 45, "fastest": 4, "idle": 12})
     page = client.get("/").get_data(as_text=True)
     limits = {}
@@ -1022,3 +1101,28 @@ def test_scrobbler_interval_inputs_take_their_limits_from_the_context(client, we
     assert limits == {"SCROBBLER_POLL_MINUTES": ["3", "45", "4"], "SCROBBLER_IDLE_MINUTES": ["3", "45", "12"]}
     assert "while it changes (3-45)" in page
     assert "up to 45)" in page
+
+
+@pytest.mark.parametrize("force_ipv4", [True, False])
+def test_now_playing_follows_force_ipv4(client, monkeypatch, force_ipv4):
+    from src.config import Settings
+    from src.sources import NowPlaying
+    from web.routes import api
+    from web.services import http
+    from web.services import scrobbler as service
+
+    sessions = []
+
+    class Source:
+        def now_playing(self):
+            return NowPlaying("Artist", "Song", "Album")
+
+    def build_source(_settings, session=None):
+        sessions.append(session)
+        return Source()
+
+    monkeypatch.setattr(api, "load_settings", lambda: Settings(listenbrainz_user="me", force_ipv4=force_ipv4))
+    monkeypatch.setattr(service, "build_source", build_source)
+    body = client.get("/api/now-playing").get_json()
+    assert (body["playing"], body["artist"], body["track"]) == (True, "Artist", "Song")
+    assert sessions == [http.ipv4_session() if force_ipv4 else None]

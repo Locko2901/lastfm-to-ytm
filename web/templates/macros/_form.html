@@ -1,0 +1,83 @@
+{# j2lint: disable=S7 #}
+{#
+  Form rows for Settings, the setup wizard and the playlist dialog: the name, the control, and the
+  explanation, a tip behind the name's question mark when it has docs (tips.js keys on the label,
+  .form-hint and data-docs). Import with context: the docs links come from setting_docs and
+  playlist_docs.
+#}
+
+{# A control: a mapping of input attributes (of a text area when it has rows), a list of (value, text)
+   options for a select, or ready markup. #}
+{% macro control_for(id, control, name=none) %}
+{% if control is string %}
+{{ control }}
+{% elif control is mapping and control.rows is defined %}
+<textarea {{ {'id': id, 'name': name} | xmlattr(false) }}{{ control | xmlattr }}></textarea>
+{% elif control is mapping %}
+{% set rest = dict(control.items() | rejectattr('0', 'equalto', 'type')) %}
+<input {{ {'type': control.type, 'id': id, 'name': name} | xmlattr(false) }}{{ rest | xmlattr }}>
+{% else %}
+<select {{ {'id': id, 'name': name} | xmlattr(false) }}>
+  {% for value, text in control %}
+  <option value="{{ value }}">{{ text }}</option>
+  {% endfor %}
+</select>
+{% endif %}
+{% endmacro %}
+
+{# A row's explanation; with docs it becomes a tip. #}
+{% macro explanation(hint, docs=none) %}
+{% if hint %}
+<span class="form-hint" {{ {'data-docs': docs} | xmlattr(false) }}>{{ hint }}</span>
+{% endif %}
+{% endmacro %}
+
+{# A row with its name beside its control (form-row), or above it when ``stacked``; ``id`` is the
+   control's, none for a name without one. What the call block holds goes at the row's end. #}
+{% macro row(id, label, control, hint=none, docs=none, name=none, show_if=none, group_id=none, classes='', stacked=false) %}
+<div class="form-group{{ '' if stacked else ' form-row' }}{{ ' ' ~ classes if classes else '' }}"
+  {{ {'id': group_id, 'data-show-if': show_if} | xmlattr(false) }}>
+  <label {{ {'for': id} | xmlattr(false) }}>{{ label }}</label>
+  {{ control_for(id, control, name) }}
+  {{ explanation(hint, docs) }}
+  {% if caller is defined %}{{ caller() }}{% endif %}
+</div>
+{% endmacro %}
+
+{# A switch: its name, then the checkbox at the row's end. What the call block holds goes at the row's end. #}
+{% macro switch(id, label, hint=none, docs=none, name=none, show_if=none, group_id=none, checked=false, label_for=false) %}
+<div class="form-group form-group-checkbox" {{ {'id': group_id, 'data-show-if': show_if} | xmlattr(false) }}>
+  <label {{ {'for': id if label_for else none} | xmlattr(false) }}>
+    <input type="checkbox" {{ {'id': id, 'name': name, 'checked': '' if checked else none} | xmlattr(false) }}>
+    <span>{{ label }}</span>
+  </label>
+  {{ explanation(hint, docs) }}
+  {% if caller is defined %}{{ caller() }}{% endif %}
+</div>
+{% endmacro %}
+
+{# The Settings row of the setting ``key``: the control's id and name, and its tip's docs entry. #}
+{% macro setting_row(key, label, control, hint=none, show_if=none, group_id=none, classes='') %}
+{{ row(key, label, control, hint, setting_docs(key) if hint else none, key, show_if, group_id, classes) }}
+{% endmacro %}
+
+{% macro switch_row(key, label, hint=none, show_if=none) %}
+{{ switch(key, label, hint, setting_docs(key) if hint else none, key, show_if) }}
+{% endmacro %}
+
+{# The playlist dialog's row for ``field`` (its key in custom_playlists.json); a ``stacked`` row has its control below its name. #}
+{% macro playlist_row(field, id, label, control, hint=none, show_if=none, group_id=none, stacked=false) %}
+{{ row(id, label, control, hint, playlist_docs(field) if hint else none, none, show_if, group_id, stacked=stacked) }}
+{% endmacro %}
+
+{% macro playlist_switch(field, id, label, hint=none, show_if=none, group_id=none, checked=false) %}
+{{ switch(id, label, hint, playlist_docs(field) if hint else none, none, show_if, group_id, checked, true) }}
+{% endmacro %}
+
+{# A connection or wait state: a dot and its words. scrobbler.js, auth.js and settings.js set the state class and the words. #}
+{% macro auth_status(attrs={}, text=none, state=none) %}
+<span class="auth-status{{ ' ' ~ state if state else '' }}" {{ attrs | xmlattr(false) }}>
+  <span class="auth-status-dot"></span>
+  <span class="auth-status-text">{{ text or _('Checking...') }}</span>
+</span>
+{% endmacro %}

@@ -1,21 +1,9 @@
 from difflib import SequenceMatcher
 
-from .normalization import match_key, tokens
+from .normalization import jaccard, match_key, tokens
 
 JACCARD_WEIGHT = 0.7
 SEQUENCE_RATIO_WEIGHT = 0.3
-
-
-def jaccard(a: set[str], b: set[str]) -> float:
-    """Calculate Jaccard similarity between two token sets."""
-    if not a and not b:
-        return 0.0
-    if not a or not b:
-        return 0.0
-    inter = len(a & b)
-    if inter == 0:
-        return 0.0
-    return inter / len(a | b)
 
 
 def best_similarity(a: str, b: str) -> float:

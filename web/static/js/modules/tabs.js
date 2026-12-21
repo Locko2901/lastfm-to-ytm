@@ -27,9 +27,7 @@ export function setTabVisibility(tabId, enabled) {
 
   if (!enabled) {
     const activeTab = document.querySelector(".tab.active")
-    if (activeTab?.dataset.tab === tabId && window.switchTab) {
-      window.switchTab("playlist")
-    }
+    if (activeTab?.dataset.tab === tabId) switchTab("playlist")
   }
 }
 

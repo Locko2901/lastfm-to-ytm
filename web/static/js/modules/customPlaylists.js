@@ -1,41 +1,37 @@
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { runSyncCustomPlaylists } from "./sync.js"
-import { getTagInputValue, setTagInputValue } from "./tagInput.js"
-import { refreshPanel, refreshStats, showToast } from "./utils.js"
+import { updateConditional, watchConditional } from "./settings.js"
+import { onSyncSucceeded, runSyncCustomPlaylists } from "./sync.js"
+import { closeDropdown, closeOnClickOutside, dropdownKeydown, getTagInputValue, loadOnce, makePill, setTagInputValue } from "./tagInput.js"
+import { enhanceTips } from "./tips.js"
+import { fetchJson, fetchOk, jsonBody, jsonRequest, refreshPanel, refreshStats, showToast, trackLabel } from "./utils.js"
 
 let playlistsData = []
 const loadedPreviews = new Set()
 
-let seedOptionsCache = null
 let selectedSeedArtists = []
 let selectedSeedTracks = []
-
-export function setPlaylistsData(data) {
-  playlistsData = data
-}
 
 function currentSeedMode() {
   return document.getElementById("custompl-discovery-seed")?.value || "artists"
 }
 
-function isSeedAuto() {
-  return document.getElementById("custompl-discovery-auto")?.checked !== false
-}
-
-async function ensureSeedOptions() {
-  if (seedOptionsCache) return seedOptionsCache
+/** The seed picker's artists and tracks, loaded once. */
+const seedOptions = loadOnce(async () => {
   try {
-    const response = await fetch("/api/discovery/seed-options")
-    if (!response.ok) throw new Error("failed")
-    seedOptionsCache = await response.json()
+    return await fetchJson("/api/discovery/seed-options")
   } catch (_error) {
-    seedOptionsCache = { artists: [], tracks: [], source: "" }
+    return { artists: [], tracks: [], source: "" }
   }
-  return seedOptionsCache
-}
+})
 
-let seedSelectedIndex = -1
+/** The seed picker's dropdown and its highlighted option, as the tag input keeps them. */
+const seedPicker = {
+  selectedIndex: -1,
+  get dropdown() {
+    return document.getElementById("custompl-seed-dropdown")
+  },
+}
 
 function seedSearchValue() {
   return document.getElementById("custompl-seed-search")?.value || ""
@@ -50,7 +46,7 @@ function renderSelectedSeeds() {
   if (mode === "artists") {
     selectedSeedArtists.forEach((name, idx) => {
       pills.insertBefore(
-        makeSeedPill(name, () => {
+        makePill(name, () => {
           selectedSeedArtists.splice(idx, 1)
           renderSelectedSeeds()
           renderSeedDropdown(seedSearchValue())
@@ -61,7 +57,7 @@ function renderSelectedSeeds() {
   } else {
     selectedSeedTracks.forEach((t, idx) => {
       pills.insertBefore(
-        makeSeedPill(`${t.artist} - ${t.track}`, () => {
+        makePill(trackLabel(t.artist, t.track), () => {
           selectedSeedTracks.splice(idx, 1)
           renderSelectedSeeds()
           renderSeedDropdown(seedSearchValue())
@@ -72,28 +68,10 @@ function renderSelectedSeeds() {
   }
 }
 
-function makeSeedPill(label, onRemove) {
-  const pill = document.createElement("span")
-  pill.className = "tag-input-pill"
-  pill.textContent = label
-  const btn = document.createElement("button")
-  btn.type = "button"
-  btn.className = "tag-input-pill-remove"
-  btn.setAttribute("aria-label", _("Remove"))
-  btn.innerHTML =
-    '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>'
-  btn.addEventListener("click", e => {
-    e.stopPropagation()
-    onRemove()
-  })
-  pill.appendChild(btn)
-  return pill
-}
-
 function seedCandidates(filter) {
   const mode = currentSeedMode()
   const needle = (filter || "").trim().toLowerCase()
-  const options = seedOptionsCache || { artists: [], tracks: [] }
+  const options = seedOptions.value() || { artists: [], tracks: [] }
   if (mode === "artists") {
     const selected = new Set(selectedSeedArtists.map(a => a.toLowerCase()))
     return (options.artists || [])
@@ -109,34 +87,35 @@ function seedCandidates(filter) {
       return !selected.has(key) && (!needle || hay.includes(needle))
     })
     .slice(0, 60)
-    .map(t => ({ label: `${t.artist} - ${t.title}`, add: () => selectedSeedTracks.push({ artist: t.artist, track: t.title }) }))
-}
-
-function closeSeedDropdown() {
-  const dropdown = document.getElementById("custompl-seed-dropdown")
-  if (!dropdown) return
-  dropdown.classList.remove("open")
-  dropdown.innerHTML = ""
-  seedSelectedIndex = -1
+    .map(t => ({ label: trackLabel(t.artist, t.title), add: () => selectedSeedTracks.push({ artist: t.artist, track: t.title }) }))
 }
 
 function renderSeedDropdown(filter) {
-  const dropdown = document.getElementById("custompl-seed-dropdown")
+  const dropdown = seedPicker.dropdown
   if (!dropdown) return
-  seedSelectedIndex = -1
+  seedPicker.selectedIndex = -1
+  const loaded = seedOptions.value()
+  if (!loaded) {
+    // Still loading: say nothing yet (not "no listening history"), and show the list once it is here.
+    closeDropdown(seedPicker)
+    seedOptions.get().then(() => {
+      if (document.activeElement?.id === "custompl-seed-search") renderSeedDropdown(seedSearchValue())
+    })
+    return
+  }
   const items = seedCandidates(filter)
   dropdown.innerHTML = ""
   if (items.length === 0) {
-    const hasHistory = seedOptionsCache?.artists?.length || seedOptionsCache?.tracks?.length
+    const hasHistory = loaded.artists?.length || loaded.tracks?.length
     if (!hasHistory) {
       const empty = document.createElement("div")
       empty.className = "tag-input-option"
-      empty.textContent = _("No listening history available yet. Enable the local Last.fm database or run a sync to populate options.")
+      empty.textContent = _("No listening history available yet. Enable the local history database or run a sync to populate options.")
       dropdown.appendChild(empty)
       dropdown.classList.add("open")
       return
     }
-    closeSeedDropdown()
+    closeDropdown(seedPicker)
     return
   }
   for (const item of items) {
@@ -158,92 +137,25 @@ function renderSeedDropdown(filter) {
 }
 
 function onSeedKeydown(e) {
-  const dropdown = document.getElementById("custompl-seed-dropdown")
-  const input = document.getElementById("custompl-seed-search")
-  if (!dropdown || !input) return
-  const options = dropdown.querySelectorAll(".tag-input-option")
-  if (e.key === "ArrowDown") {
-    e.preventDefault()
-    seedSelectedIndex = Math.min(seedSelectedIndex + 1, options.length - 1)
-    updateSeedSelection(options, seedSelectedIndex)
-  } else if (e.key === "ArrowUp") {
-    e.preventDefault()
-    seedSelectedIndex = Math.max(seedSelectedIndex - 1, 0)
-    updateSeedSelection(options, seedSelectedIndex)
-  } else if (e.key === "Enter") {
-    e.preventDefault()
-    if (seedSelectedIndex >= 0 && options[seedSelectedIndex]) {
-      options[seedSelectedIndex].dispatchEvent(new MouseEvent("mousedown"))
-    }
-  } else if (e.key === "Backspace" && !input.value) {
-    const mode = currentSeedMode()
-    const list = mode === "artists" ? selectedSeedArtists : selectedSeedTracks
+  const removeLast = () => {
+    const list = currentSeedMode() === "artists" ? selectedSeedArtists : selectedSeedTracks
     if (list.length > 0) {
       list.pop()
       renderSelectedSeeds()
       renderSeedDropdown(seedSearchValue())
     }
-  } else if (e.key === "Escape") {
-    closeSeedDropdown()
   }
-}
-
-function updateSeedSelection(items, index) {
-  for (const [i, item] of [...items].entries()) item.classList.toggle("selected", i === index)
+  dropdownKeydown(seedPicker, e, { onBackspace: removeLast })
 }
 
 async function refreshSeedPicker() {
-  await ensureSeedOptions()
+  await seedOptions.get()
   renderSelectedSeeds()
 }
 
-function applyDiscoverySeedVisibility() {
-  const isDiscovery = document.getElementById("custompl-kind")?.value === "discovery"
-  const autoGroup = document.getElementById("custompl-discovery-auto-group")
-  const manualGroup = document.getElementById("custompl-discovery-manual-group")
-  const excludeGroup = document.getElementById("custompl-discovery-exclude-group")
-  if (autoGroup) autoGroup.style.display = isDiscovery ? "" : "none"
-  if (excludeGroup) excludeGroup.style.display = isDiscovery ? "" : "none"
-  const showManual = isDiscovery && !isSeedAuto()
-  if (manualGroup) manualGroup.style.display = showManual ? "" : "none"
-  if (showManual) refreshSeedPicker()
-}
-
-function applyKindVisibility(kind) {
-  const isArtists = kind === "artists"
-  const isDiscovery = kind === "discovery"
-  const isTags = kind === "tags"
-  const isFilter = kind === "filter"
-  document.getElementById("custompl-tags-group").style.display = isTags ? "" : "none"
-  document.getElementById("custompl-match-group").style.display = isTags ? "" : "none"
-  document.getElementById("custompl-artists-group").style.display = isArtists ? "" : "none"
-  document.getElementById("custompl-discovery-group").style.display = isDiscovery ? "" : "none"
-  document.getElementById("custompl-filter-group").style.display = isFilter ? "" : "none"
-  document.getElementById("custompl-backfill-group").style.display = isDiscovery || isFilter ? "none" : ""
-  applyDiscoverySeedVisibility()
-  applyFilterTemplateVisibility()
-}
-
-function applyFilterTemplateVisibility() {
-  const isFilter = document.getElementById("custompl-kind")?.value === "filter"
-  const template = document.getElementById("custompl-filter-template")?.value || "custom"
-  const customGroup = document.getElementById("custompl-filter-custom-group")
-  if (customGroup) customGroup.style.display = isFilter && template === "custom" ? "" : "none"
-}
-
-export function onCustomPlaylistKindChange() {
-  applyKindVisibility(document.getElementById("custompl-kind").value)
-}
-
-export function onCustomPlaylistFilterTemplateChange() {
-  applyFilterTemplateVisibility()
-}
-
-function applyLimitVisibility(noLimit) {
-  const limitInput = document.getElementById("custompl-limit")
-  const limitGroup = document.getElementById("custompl-limit-group")
-  if (limitInput) limitInput.disabled = noLimit
-  if (limitGroup) limitGroup.style.display = noLimit ? "none" : ""
+/** The seed picker loads its choices when the dialog shows it (discovery with seeds chosen by hand). */
+function refreshShownSeedPicker() {
+  if (!document.getElementById("custompl-discovery-manual-group")?.classList.contains("setting-hidden")) refreshSeedPicker()
 }
 
 const FILTER_INT_FIELDS = {
@@ -306,7 +218,10 @@ export function showCustomPlaylistModal(editIndex = -1) {
     document.getElementById("custompl-discovery-exclude").checked = pl.discovery_exclude_scrobbled !== false
     selectedSeedArtists = [...(pl.discovery_seed_artists || [])]
     selectedSeedTracks = (pl.discovery_seed_tracks || []).map(t => ({ artist: t.artist, track: t.track }))
-    document.getElementById("custompl-filter-template").value = pl.filter_template || "custom"
+    const template = document.getElementById("custompl-filter-template")
+    template.value = pl.filter_template || ""
+    // A template the select does not offer (or none) is "custom", as the server reads it.
+    if (template.selectedIndex < 0) template.value = "custom"
     setFilterInputs(pl.filters)
     const isNoLimit = pl.limit === 0
     noLimitCheckbox.checked = isNoLimit
@@ -338,11 +253,11 @@ export function showCustomPlaylistModal(editIndex = -1) {
     document.getElementById("custompl-blacklist").value = ""
     document.getElementById("custompl-blacklist-artists").value = ""
   }
-  applyKindVisibility(document.getElementById("custompl-kind").value)
-  applyLimitVisibility(document.getElementById("custompl-no-limit").checked)
+  updateConditional(document.getElementById("customPlaylistModal"))
+  refreshShownSeedPicker()
   const seedSearch = document.getElementById("custompl-seed-search")
   if (seedSearch) seedSearch.value = ""
-  closeSeedDropdown()
+  closeDropdown(seedPicker)
   showModal("customPlaylistModal")
 }
 
@@ -445,17 +360,7 @@ export async function saveCustomPlaylist() {
   }
 
   try {
-    const response = await fetch("/api/custom-playlists", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playlists: updated }),
-    })
-
-    if (!response.ok) {
-      const data = await response.json().catch(() => ({}))
-      throw new Error(data.error || "Failed to save")
-    }
-
+    await savePlaylists(updated, _("Failed to save custom playlist"))
     playlistsData = updated
     loadedPreviews.clear()
     closeModal("customPlaylistModal")
@@ -463,7 +368,7 @@ export async function saveCustomPlaylist() {
     refreshPanel("custompl")
     refreshStats()
   } catch (err) {
-    showToast(err.message || _("Failed to save custom playlist"), "error")
+    showToast(err.message, "error")
   }
 }
 
@@ -483,14 +388,12 @@ export async function confirmDeletePlaylist() {
   closeModal("deletePlaylistModal")
 
   try {
-    const response = await fetch(`/api/custom-playlists/${index}`, {
-      method: "DELETE",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ delete_from_ytm: deleteFromYtm }),
-    })
-
-    const data = await response.json().catch(() => ({}))
-    if (!response.ok) throw new Error(data.error || "Failed to delete")
+    const data = await jsonRequest(
+      "DELETE",
+      `/api/custom-playlists/${index}`,
+      { delete_from_ytm: deleteFromYtm },
+      { fallback: _("Failed to delete custom playlist") },
+    )
 
     playlistsData = playlistsData.filter((_, i) => i !== index)
     loadedPreviews.clear()
@@ -502,7 +405,7 @@ export async function confirmDeletePlaylist() {
     refreshPanel("custompl")
     refreshStats()
   } catch (err) {
-    showToast(err.message || _("Failed to delete custom playlist"), "error")
+    showToast(err.message, "error")
   } finally {
     pendingDeleteIndex = -1
   }
@@ -510,11 +413,8 @@ export async function confirmDeletePlaylist() {
 
 export async function loadPlaylistsData() {
   try {
-    const response = await fetch("/api/custom-playlists")
-    if (response.ok) {
-      const data = await response.json()
-      playlistsData = data.playlists || []
-    }
+    const data = await fetchJson("/api/custom-playlists")
+    playlistsData = data.playlists || []
   } catch (_error) {
     // silently fail
   }
@@ -539,8 +439,7 @@ export async function togglePlaylistPreview(index) {
   loadedPreviews.add(index)
 
   try {
-    const response = await fetch(`/api/custom-playlists/${index}/tracks`)
-    if (!response.ok) throw new Error("Failed to load")
+    const response = await fetchOk(`/api/custom-playlists/${index}/tracks`)
     preview.innerHTML = await response.text()
   } catch (_error) {
     preview.innerHTML = `<div class="playlist-preview-empty">${_("Failed to load tracks")}</div>`
@@ -558,78 +457,66 @@ function updateBlacklistBadge(index) {
   badge.textContent = `${count} ${_("blacklisted")}`
 }
 
-export async function blacklistFromPlaylist(index, artist, title) {
+/**
+ * Add ``key`` to a playlist's list ``field`` ("blacklist" or "blacklist_artists"), or take it out
+ * (``add`` false), save, and say so; a failed save puts the list back. ``texts``: ``already`` (adding a
+ * key the list holds), ``done`` (a function of the playlist's name) and ``failed``.
+ */
+async function editPlaylistList(index, field, key, add, texts) {
   const pl = playlistsData[index]
   if (!pl) return
-
-  const key = `${artist.toLowerCase()}|${title.toLowerCase()}`
-  const blacklist = pl.blacklist || []
-  if (blacklist.includes(key)) {
-    showToast(_("Track already blacklisted"), "info")
+  const list = pl[field] || []
+  const at = list.indexOf(key)
+  if (add && at !== -1) {
+    showToast(texts.already, "info")
     return
   }
+  if (!add && at === -1) return
 
-  blacklist.push(key)
-  pl.blacklist = blacklist
+  if (add) list.push(key)
+  else list.splice(at, 1)
+  pl[field] = list
 
   try {
-    const response = await fetch("/api/custom-playlists", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playlists: playlistsData }),
-    })
-    if (!response.ok) throw new Error("Failed to save")
-
-    showToast(`${title} ${_("blacklisted from")} ${pl.name}`, "success")
+    await savePlaylists()
+    showToast(texts.done(pl.name), "success")
     updateBlacklistBadge(index)
-    loadedPreviews.delete(index)
-    const card = document.querySelector(`.expandable-card[data-pl-index="${index}"]`)
-    if (card?.classList.contains("expanded")) {
-      card.classList.remove("expanded")
-      const preview = document.getElementById(`playlist-preview-${index}`)
-      if (preview) preview.classList.add("collapsed")
-      await togglePlaylistPreview(index)
-    }
+    await refreshPreview(index)
   } catch (_error) {
-    blacklist.pop()
-    showToast(_("Failed to blacklist track"), "error")
+    if (add) list.pop()
+    else list.splice(at, 0, key)
+    showToast(texts.failed, "error")
   }
 }
 
-export async function unblacklistFromPlaylist(index, artist, title) {
-  const pl = playlistsData[index]
-  if (!pl) return
+export function blacklistFromPlaylist(index, artist, title) {
+  return editPlaylistList(index, "blacklist", `${artist.toLowerCase()}|${title.toLowerCase()}`, true, {
+    already: _("Track already blacklisted"),
+    done: playlist => _("%(title)s blacklisted from %(playlist)s", { title, playlist }),
+    failed: _("Failed to blacklist track"),
+  })
+}
 
-  const key = `${artist.toLowerCase()}|${title.toLowerCase()}`
-  const blacklist = pl.blacklist || []
-  const idx = blacklist.indexOf(key)
-  if (idx === -1) return
+export function unblacklistFromPlaylist(index, artist, title) {
+  return editPlaylistList(index, "blacklist", `${artist.toLowerCase()}|${title.toLowerCase()}`, false, {
+    done: playlist => _("%(title)s restored in %(playlist)s", { title, playlist }),
+    failed: _("Failed to restore track"),
+  })
+}
 
-  blacklist.splice(idx, 1)
-  pl.blacklist = blacklist
+export function blacklistArtistFromPlaylist(index, artist) {
+  return editPlaylistList(index, "blacklist_artists", artist.toLowerCase(), true, {
+    already: _("Artist already blacklisted"),
+    done: playlist => _("%(artist)s blacklisted from %(playlist)s", { artist, playlist }),
+    failed: _("Failed to blacklist artist"),
+  })
+}
 
-  try {
-    const response = await fetch("/api/custom-playlists", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ playlists: playlistsData }),
-    })
-    if (!response.ok) throw new Error("Failed to save")
-
-    showToast(`${title} ${_("restored in")} ${pl.name}`, "success")
-    updateBlacklistBadge(index)
-    loadedPreviews.delete(index)
-    const card = document.querySelector(`.expandable-card[data-pl-index="${index}"]`)
-    if (card?.classList.contains("expanded")) {
-      card.classList.remove("expanded")
-      const preview = document.getElementById(`playlist-preview-${index}`)
-      if (preview) preview.classList.add("collapsed")
-      await togglePlaylistPreview(index)
-    }
-  } catch (_error) {
-    blacklist.splice(idx, 0, key)
-    showToast(_("Failed to restore track"), "error")
-  }
+export function unblacklistArtistFromPlaylist(index, artist) {
+  return editPlaylistList(index, "blacklist_artists", artist.toLowerCase(), false, {
+    done: playlist => _("%(artist)s restored in %(playlist)s", { artist, playlist }),
+    failed: _("Failed to restore artist"),
+  })
 }
 
 async function refreshPreview(index) {
@@ -643,68 +530,21 @@ async function refreshPreview(index) {
   }
 }
 
-async function savePlaylists() {
-  const response = await fetch("/api/custom-playlists", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ playlists: playlistsData }),
-  })
-  if (!response.ok) throw new Error("Failed to save")
-}
-
-export async function blacklistArtistFromPlaylist(index, artist) {
-  const pl = playlistsData[index]
-  if (!pl) return
-
-  const key = artist.toLowerCase()
-  const list = pl.blacklist_artists || []
-  if (list.includes(key)) {
-    showToast(_("Artist already blacklisted"), "info")
-    return
-  }
-
-  list.push(key)
-  pl.blacklist_artists = list
-
-  try {
-    await savePlaylists()
-    showToast(`${artist} ${_("blacklisted from")} ${pl.name}`, "success")
-    await refreshPreview(index)
-  } catch (_error) {
-    list.pop()
-    showToast(_("Failed to blacklist artist"), "error")
-  }
-}
-
-export async function unblacklistArtistFromPlaylist(index, artist) {
-  const pl = playlistsData[index]
-  if (!pl) return
-
-  const key = artist.toLowerCase()
-  const list = pl.blacklist_artists || []
-  const idx = list.indexOf(key)
-  if (idx === -1) return
-
-  list.splice(idx, 1)
-  pl.blacklist_artists = list
-
-  try {
-    await savePlaylists()
-    showToast(`${artist} ${_("restored in")} ${pl.name}`, "success")
-    await refreshPreview(index)
-  } catch (_error) {
-    list.splice(idx, 0, key)
-    showToast(_("Failed to restore artist"), "error")
-  }
+/** Save the custom playlists (the whole list, as the server keeps it); throws with the server's error, else ``fallback``. */
+async function savePlaylists(playlists = playlistsData, fallback = "") {
+  await fetchOk("/api/custom-playlists", jsonBody("POST", { playlists }), { fallback })
 }
 
 export function initCustomPlaylists() {
+  // Each field's explanation behind its question mark, as in Settings.
+  const dialog = document.getElementById("customPlaylistModal")
+  enhanceTips(dialog || undefined)
+  // The fields follow the kind, the template and the switches (data-show-if).
+  watchConditional(dialog, refreshShownSeedPicker)
   document.getElementById("custompl-no-limit")?.addEventListener("change", e => {
-    applyLimitVisibility(e.target.checked)
+    const limitInput = document.getElementById("custompl-limit")
+    if (limitInput) limitInput.disabled = e.target.checked
   })
-  document.getElementById("custompl-kind")?.addEventListener("change", () => onCustomPlaylistKindChange())
-  document.getElementById("custompl-filter-template")?.addEventListener("change", () => onCustomPlaylistFilterTemplateChange())
-  document.getElementById("custompl-discovery-auto")?.addEventListener("change", () => applyDiscoverySeedVisibility())
   document.getElementById("custompl-discovery-seed")?.addEventListener("change", () => {
     renderSelectedSeeds()
     renderSeedDropdown(seedSearchValue())
@@ -718,15 +558,15 @@ export function initCustomPlaylists() {
   document.getElementById("custompl-seed-pills")?.addEventListener("click", () => {
     document.getElementById("custompl-seed-search")?.focus()
   })
-  document.addEventListener("mousedown", e => {
-    const wrapper = document.getElementById("custompl-seed-dropdown")?.parentElement
-    if (wrapper && !wrapper.contains(e.target)) closeSeedDropdown()
-  })
+  const seedWrapper = seedPicker.dropdown?.parentElement
+  if (seedWrapper) closeOnClickOutside(seedPicker, seedWrapper)
 }
 
-export function clearPreviewCache() {
+// A sync changes what the playlists hold: their data and previews load again.
+onSyncSucceeded(() => {
+  loadPlaylistsData()
   loadedPreviews.clear()
-}
+})
 
 export function syncCustomPlaylist(index) {
   const pl = playlistsData[index]

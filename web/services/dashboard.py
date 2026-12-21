@@ -6,7 +6,7 @@ single :class:`DashboardContext`, keeping the ``/`` route thin.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field, fields
 from typing import Any
 
 from src.config import (
@@ -25,6 +25,7 @@ from .data import (
     get_overrides_data,
     get_playlist_links,
     get_playlist_mappings,
+    get_scrobble_source,
     get_setup_status,
     get_tag_cache_tracks,
     get_tag_overrides_data,
@@ -35,14 +36,25 @@ from .data import (
     is_scrobbler_enabled,
     load_custom_playlists_config,
 )
-from .env import parse_env_file
+from .env import DASHBOARD_SWITCH_DEFAULTS, parse_env_file
+from .notices import dashboard_notices
 from .state import sync_state
 
-DOCS_URL = "https://locko2901.github.io/lastfm-to-ytm/"
+DOCS_URL = "https://locko2901.github.io/scrobble-sync/"
+
+
+def docs_href(where: str = "") -> str:
+    """The docs address of ``"<page>#<anchor>"`` (the anchor is optional; "" is the docs' start page).
+
+    The templates call it, and tips.js fills in its address for ``"{page}#{anchor}"`` (data-docs-href).
+    """
+    page, _, anchor = where.partition("#")
+    href = f"{DOCS_URL}{page}/" if page else DOCS_URL
+    return f"{href}#{anchor}" if anchor else href
+
 
 _FALSY_VALUES = frozenset({"false", "0", "no", "off", "f", "n"})
 
-DASHBOARD_SWITCH_DEFAULTS = {"DISPLAY_TIPS": True, "NOW_PLAYING_ENABLED": True, "USE_24_HOUR_CLOCK": True}
 SCROBBLER_INTERVALS = {
     "min": SCROBBLER_POLL_MINUTES_MIN,
     "max": SCROBBLER_POLL_MINUTES_MAX,
@@ -88,7 +100,7 @@ class DashboardContext:
     history_enabled: bool
     display_tips: bool
     scrobbler_enabled: bool = False
-    docs_url: str = DOCS_URL
+    notices: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
     def build(cls) -> DashboardContext:
@@ -123,36 +135,9 @@ class DashboardContext:
             history_enabled=is_history_enabled(),
             display_tips=_display_tips_enabled(),
             scrobbler_enabled=is_scrobbler_enabled(),
+            notices=dashboard_notices(get_scrobble_source()),
         )
 
     def to_template_context(self) -> dict[str, Any]:
-        """Return the keyword arguments for ``render_template``."""
-        return {
-            "mappings": self.mappings,
-            "limit": self.limit,
-            "timestamp": self.timestamp,
-            "total": self.total,
-            "resolved": self.resolved,
-            "overrides": self.overrides,
-            "blacklist": self.blacklist,
-            "blacklist_artists": self.blacklist_artists,
-            "cache_stats": self.cache_stats,
-            "cached_tracks": self.cached_tracks,
-            "not_found_tracks": self.not_found_tracks,
-            "sync_running": self.sync_running,
-            "last_sync": self.last_sync,
-            "playlist_links": self.playlist_links,
-            "needs_setup": self.needs_setup,
-            "needs_auth": self.needs_auth,
-            "tag_cache_tracks": self.tag_cache_tracks,
-            "tag_stats": self.tag_stats,
-            "tag_overrides": self.tag_overrides,
-            "custom_playlists": self.custom_playlists,
-            "track_tags_map": self.track_tags_map,
-            "tag_overrides_map": self.tag_overrides_map,
-            "history_enabled": self.history_enabled,
-            "display_tips": self.display_tips,
-            "scrobbler_enabled": self.scrobbler_enabled,
-            "scrobbler_intervals": SCROBBLER_INTERVALS,
-            "docs_url": self.docs_url,
-        }
+        """Return the keyword arguments for ``render_template``: every field, and the scrobbler's interval limits."""
+        return {**{f.name: getattr(self, f.name) for f in fields(self)}, "scrobbler_intervals": SCROBBLER_INTERVALS}

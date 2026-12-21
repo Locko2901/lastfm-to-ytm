@@ -1,4 +1,4 @@
-{% from "macros/_track_actions.html" import tag_pills, tag_override_btn %}
+{% from "macros/_track_actions.html" import tag_pills, tag_override_btn, track_label %}
 <div class="tab-panel" id="panel-overrides">
   <div class="panel-description">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -6,7 +6,7 @@
       <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
     </svg>
     <p>
-      {{ _('Manual fixes that pin a specific YouTube video ID for an artist/title pair. Overrides always win over the cache and search results - perfect for forcing the right version of a track.') }}
+      {{ _('Manual fixes that pin a specific YouTube video ID for an artist/title pair. Overrides always win over the cache and search results, so they are the way to force the right version of a track.') }}
     </p>
   </div>
   <button class="add-item-btn" data-action="showAddOverrideModal">
@@ -20,15 +20,16 @@
   {% if overrides %}
   <div class="track-list">
     {% for o in overrides %}
-    {% set _tags = track_tags_map.get((o.artist | lower ~ '|' ~ o.title | lower), []) %}
-    {% set _to = tag_overrides_map.get((o.artist | lower ~ '|' ~ o.title | lower), {}) %}
+    {% set _key = track_id_key(o.artist, o.title) %}
+    {% set _tags = track_tags_map.get(_key, []) %}
+    {% set _to = tag_overrides_map.get(_key, {}) %}
     <div class="track-item overridden" data-original-artist="{{ o.artist }}" data-original-title="{{ o.title }}">
       <div class="track-info">
-        <span class="track-artist">{{ o.artist }} – {{ o.title }}</span>
+        <span class="track-artist">{{ track_label(o.artist, o.title) }}</span>
         {{ tag_pills(_tags) }}
       </div>
       <div class="track-ytm">
-        <a href="https://music.youtube.com/watch?v={{ o.video_id }}" target="_blank" rel="noopener">{{ o.video_id }}</a>
+        <a href="{{ ytm_watch_url(o.video_id) }}" target="_blank" rel="noopener">{{ o.video_id }}</a>
         <span class="track-ytm-id">
           {% if _to %}
           <span class="badge badge-tagoverride">{{ _('Tag Override') }}</span>

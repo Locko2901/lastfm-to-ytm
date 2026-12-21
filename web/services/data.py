@@ -4,43 +4,63 @@ from __future__ import annotations
 
 import json
 import logging
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, cast
+from typing import Any, TypeVar, cast
 
 from flask import g, has_request_context
+from flask_babel import gettext as _
 
+from src.cache import split_track_id_key, track_id, track_id_key
 from src.cache.playlist import PlaylistCache
 from src.cache.search import SearchCache, SearchOverrides
-from src.cache.tags import TagCache, TagOverrides
-from src.config import CACHE_DIR, CONFIG_DIR, Settings, load_custom_playlists
+from src.cache.tags import TagCache, TagOverrides, usable_tags
+from src.config import (
+    CACHE_DIR,
+    CONFIG_DIR,
+    CUSTOM_PLAYLISTS_NAME,
+    DEFAULT_PLAYLIST_NAME,
+    DRY_RUN_PREVIEW_NAME,
+    EXPORT_FORMATS_NAME,
+    FAILURE_LOG_NAME,
+    MBID_CACHE_NAME,
+    PLAYLIST_CACHE_NAME,
+    RUN_LOG_NAME,
+    SEARCH_CACHE_NAME,
+    SEARCH_OVERRIDES_NAME,
+    TAG_CACHE_NAME,
+    TAG_OVERRIDES_NAME,
+    Settings,
+    load_custom_playlists,
+)
+from src.envfile import read_env
 from src.history import HistoryDB
-from src.lastfm import LocalScrobbleDB
+from src.listens import LocalScrobbleDB
 from src.playlist.weekly import _derive_weekly_prefix
+from src.sources.metadata import MbidCache
+from src.ytm import ytm_playlist_url, ytm_watch_url
 
 from .env import BROWSER_JSON_FILE, ENV_FILE
 
 logger = logging.getLogger(__name__)
 
-RUN_LOG_FILE = CACHE_DIR / ".last_run_log.json"
-OVERRIDES_FILE = CONFIG_DIR / "search_overrides.json"
-SEARCH_CACHE_FILE = CACHE_DIR / ".search_cache.json"
-PLAYLIST_CACHE_FILE = CACHE_DIR / ".playlist_cache.json"
-TAG_CACHE_FILE = CACHE_DIR / ".tag_cache.json"
-TAG_OVERRIDES_FILE = CONFIG_DIR / "tag_overrides.json"
-CUSTOM_PLAYLISTS_FILE = CONFIG_DIR / "custom_playlists.json"
-EXPORT_FORMATS_FILE = CONFIG_DIR / "export_formats.json"
-DRY_RUN_PREVIEW_FILE = CACHE_DIR / ".dry_run_preview.json"
+_T = TypeVar("_T")
 
-
-def _track_key(artist: str, title: str) -> str:
-    """Build artist|title lookup key."""
-    return f"{artist.lower()}|{title.lower()}"
+RUN_LOG_FILE = CACHE_DIR / RUN_LOG_NAME
+OVERRIDES_FILE = CONFIG_DIR / SEARCH_OVERRIDES_NAME
+SEARCH_CACHE_FILE = CACHE_DIR / SEARCH_CACHE_NAME
+PLAYLIST_CACHE_FILE = CACHE_DIR / PLAYLIST_CACHE_NAME
+TAG_CACHE_FILE = CACHE_DIR / TAG_CACHE_NAME
+MBID_CACHE_FILE = CACHE_DIR / MBID_CACHE_NAME
+TAG_OVERRIDES_FILE = CONFIG_DIR / TAG_OVERRIDES_NAME
+CUSTOM_PLAYLISTS_FILE = CONFIG_DIR / CUSTOM_PLAYLISTS_NAME
+EXPORT_FORMATS_FILE = CONFIG_DIR / EXPORT_FORMATS_NAME
+DRY_RUN_PREVIEW_FILE = CACHE_DIR / DRY_RUN_PREVIEW_NAME
 
 
 def _parse_artist_title_from_key(key: str) -> tuple[str, str]:
-    """Extract artist/title from key."""
-    parts = key.split("|", 1)
-    return parts[0], parts[1] if len(parts) > 1 else ""
+    """Extract artist/title from key (a key without a bar is all artist)."""
+    return split_track_id_key(key) or (key, "")
 
 
 def load_settings(*, fresh: bool = False) -> Settings | None:
@@ -48,14 +68,17 @@ def load_settings(*, fresh: bool = False) -> Settings | None:
 
     Inside a request they are read once and cached on Flask ``g``; outside one
     (the scheduler), or with ``fresh`` right after ``.env`` changed, they are
-    read again.
+    read again, and a fresh read replaces the request's cached ones.
     """
     if has_request_context() and not fresh:
         return _get_settings()
     try:
-        return Settings.from_env()
+        settings = Settings.from_env()
     except Exception:
-        return None
+        settings = None
+    if has_request_context():
+        g._settings = settings
+    return settings
 
 
 def _get_settings() -> Settings | None:
@@ -69,6 +92,12 @@ def _get_settings() -> Settings | None:
         except Exception:
             g._settings = None
     return cast("Settings | None", g._settings)
+
+
+def _from_settings(read: Callable[[Settings], _T], default: _T) -> _T:
+    """``read`` of the request's settings, or ``default`` when there are none."""
+    settings = _get_settings()
+    return read(settings) if settings else default
 
 
 def load_run_log() -> dict[str, Any]:
@@ -215,7 +244,7 @@ def get_cached_tracks() -> list[dict[str, Any]]:
         video_id = entry.get("video_id")
         if video_id:
             fb_artist, fb_title = _parse_artist_title_from_key(key)
-            override_key = _track_key(entry.get("artist", ""), entry.get("title", ""))
+            override_key = track_id_key(entry.get("artist", ""), entry.get("title", ""))
             cached.append(
                 {
                     "key": key,
@@ -244,9 +273,9 @@ def _get_playlist_context() -> dict[str, Any]:
             "cache_file": Path(settings.cache_playlist_file),
             "name": name,
             "weekly_enabled": settings.weekly_enabled,
-            "weekly_prefix": getattr(settings, "weekly_playlist_prefix", None) or _derive_weekly_prefix(name),
+            "weekly_prefix": settings.weekly_playlist_prefix or _derive_weekly_prefix(name),
         }
-    name = "Last.fm Recents (auto)"
+    name = DEFAULT_PLAYLIST_NAME
     return {
         "cache_file": PLAYLIST_CACHE_FILE,
         "name": name,
@@ -343,7 +372,7 @@ def discover_ytm_playlists() -> dict[str, Any]:
 
     settings = _get_settings()
     if settings is None:
-        return {"error": "Settings not configured", "candidates": []}
+        return {"error": _("Settings not configured"), "candidates": []}
 
     custom_names = {c["name"] for c in load_custom_playlists_config()}
     pc = load_playlist_cache()
@@ -357,7 +386,7 @@ def discover_ytm_playlists() -> dict[str, Any]:
         library = yt.get_library_playlists(limit=1000) or []
     except Exception:
         logger.warning("Failed to discover YTM playlists", exc_info=True)
-        return {"error": "Failed to reach YouTube Music", "candidates": []}
+        return {"error": _("Failed to reach YouTube Music"), "candidates": []}
 
     for pl in library:
         title = str(pl.get("title") or "")
@@ -428,7 +457,7 @@ def delete_ytm_playlist(playlist_id: str, name: str | None = None) -> dict[str, 
         yt.delete_playlist(playlist_id)
     except Exception:
         logger.warning("Failed to delete YTM playlist", exc_info=True)
-        return {"deleted": False, "error": "Failed to delete playlist on YouTube Music"}
+        return {"deleted": False, "error": _("Failed to delete playlist on YouTube Music")}
     if name:
         pc.remove(name)
     return {"deleted": True, "name": name}
@@ -440,9 +469,9 @@ def prune_old_weeklies_ytm() -> dict[str, Any]:
 
     settings = _get_settings()
     if settings is None:
-        return {"error": "Settings not configured", "deleted": []}
-    base_prefix = getattr(settings, "weekly_playlist_prefix", None) or _derive_weekly_prefix(settings.playlist_name)
-    keep_weeks = int(getattr(settings, "weekly_keep_weeks", 2))
+        return {"error": _("Settings not configured"), "deleted": []}
+    base_prefix = settings.weekly_playlist_prefix or _derive_weekly_prefix(settings.playlist_name)
+    keep_weeks = settings.weekly_keep_weeks
     pc = load_playlist_cache()
     try:
         from ytmusicapi import YTMusic
@@ -451,7 +480,7 @@ def prune_old_weeklies_ytm() -> dict[str, Any]:
         to_prune = _prune_old_weeklies(yt, base_prefix, keep_weeks)
     except Exception:
         logger.warning("Failed to prune old weekly playlists", exc_info=True)
-        return {"error": "Failed to reach YouTube Music", "deleted": []}
+        return {"error": _("Failed to reach YouTube Music"), "deleted": []}
     deleted: list[str] = []
     for title, pid in to_prune:
         try:
@@ -560,7 +589,7 @@ def get_artist_blacklist_data() -> list[dict[str, Any]]:
     return artists
 
 
-FAILURE_LOG_FILE = CACHE_DIR / ".last_failure.json"
+FAILURE_LOG_FILE = CACHE_DIR / FAILURE_LOG_NAME
 
 
 def load_failure_log() -> dict[str, Any] | None:
@@ -625,7 +654,7 @@ def get_playlist_links() -> dict[str, Any]:
         main_entry = data.get(playlist_name, {})
         main_id = main_entry.get("id")
         if main_id:
-            result["main_url"] = f"https://music.youtube.com/playlist?list={main_id}"
+            result["main_url"] = ytm_playlist_url(main_id)
 
         if weekly_enabled:
             weekly_prefix = f"{weekly_prefix_base} week of "
@@ -633,7 +662,7 @@ def get_playlist_links() -> dict[str, Any]:
             if weekly_entries:
                 weekly_entries.sort(key=lambda x: x[0], reverse=True)
                 latest_name, latest_entry = weekly_entries[0]
-                result["weekly_url"] = f"https://music.youtube.com/playlist?list={latest_entry['id']}"
+                result["weekly_url"] = ytm_playlist_url(latest_entry["id"])
                 result["weekly_name"] = latest_name
 
         return result
@@ -655,10 +684,10 @@ def get_playlist_mappings() -> tuple[list[dict[str, Any]], dict[str, Any]]:
     playlist_mappings: list[dict[str, Any]] = []
     for m in run_log["mappings"]:
         if (m.get("video_id") or m.get("pending_retry")) and len(playlist_mappings) < run_log["limit"]:
-            key = _track_key(m["artist"], m["title"])
+            key = track_id_key(m["artist"], m["title"])
             m["is_blacklisted"] = key in blacklist_keys
             m["is_overridden"] = key in override_keys
-            m["ytm_url"] = f"https://music.youtube.com/watch?v={m['video_id']}" if m.get("video_id") else None
+            m["ytm_url"] = ytm_watch_url(m["video_id"]) if m.get("video_id") else None
             playlist_mappings.append(m)
 
     return playlist_mappings, run_log
@@ -666,18 +695,10 @@ def get_playlist_mappings() -> tuple[list[dict[str, Any]], dict[str, Any]]:
 
 def _env_has_user_config(path: Path) -> bool:
     """Return True if .env contains user-supplied config (not just auto-generated keys)."""
-    auto_keys = {"FLASK_SECRET_KEY"}
     try:
-        for line in path.read_text().splitlines():
-            stripped = line.strip()
-            if not stripped or stripped.startswith("#"):
-                continue
-            key = stripped.split("=", 1)[0].strip()
-            if key not in auto_keys:
-                return True
+        return any(key != "FLASK_SECRET_KEY" for key in read_env(path))
     except OSError:
         return False
-    return False
 
 
 def get_setup_status() -> dict[str, Any]:
@@ -723,15 +744,21 @@ def load_tag_overrides() -> TagOverrides:
     return cast("TagOverrides", g._tag_overrides)
 
 
+def _legacy_min_count() -> int:
+    """2.x's tag rule for cache entries 2.x left behind (Last.fm weights, 0 to 100)."""
+    return _from_settings(lambda s: s.tag_min_count, 10)
+
+
 def get_tag_stats() -> dict[str, Any]:
     """Get tag cache statistics."""
     return load_tag_cache().stats()
 
 
 def get_tag_cache_tracks() -> list[dict[str, Any]]:
-    """Get tag cache tracks with override annotations."""
+    """Get tag cache tracks with override annotations, and where to tag the ones without tags on MusicBrainz."""
     cache = load_tag_cache()
     overrides = load_tag_overrides()
+    mbids = MbidCache(_from_settings(lambda s: s.mbid_cache_file, str(MBID_CACHE_FILE)))
     tracks = []
     seen_keys: set[str] = set()
 
@@ -746,14 +773,17 @@ def get_tag_cache_tracks() -> list[dict[str, Any]]:
         has_override = override_result is not None
         override_mode = override_result[1] if override_result else None
         override_tags = [t["name"] for t in override_result[0]] if override_result else []
-        lastfm_tags = [t["name"] for t in raw_tags if isinstance(t, dict)]
+        source_tags = [t["name"] for t in raw_tags if isinstance(t, dict)]
         tracks.append(
             {
                 "key": key,
                 "artist": artist,
                 "title": title,
                 "tags": final_tags,
-                "lastfm_tags": lastfm_tags,
+                "source_tags": source_tags,
+                "found": bool(entry.get("found", True)),
+                "mb_links": {} if final_tags else mbids.tag_links(artist, title),
+                "legacy": not entry.get("provider"),
                 "has_override": has_override,
                 "override_mode": override_mode,
                 "override_tags": override_tags,
@@ -778,7 +808,9 @@ def get_tag_cache_tracks() -> list[dict[str, Any]]:
                 "artist": artist,
                 "title": title,
                 "tags": override_tag_objs,
-                "lastfm_tags": [],
+                "source_tags": [],
+                "found": True,
+                "legacy": False,
                 "has_override": True,
                 "override_mode": mode,
                 "override_tags": override_tags,
@@ -810,19 +842,17 @@ def get_tag_overrides_data() -> list[dict[str, Any]]:
 
 
 def get_track_tags_map() -> dict[str, list[str]]:
-    """Build artist|title → tag names map."""
+    """Build artist|title → tag names map (the tags the cache stores, see ``usable_tags``, with overrides)."""
     cache = load_tag_cache()
     overrides = load_tag_overrides()
-    settings = _get_settings()
-    min_count = settings.tag_min_count if settings else 10
+    legacy_min_count = _legacy_min_count()
     tag_map: dict[str, list[str]] = {}
     for key, entry in cache.items():
         fb_artist, fb_title = _parse_artist_title_from_key(key)
         artist = entry.get("artist", fb_artist)
         title = entry.get("title", fb_title)
-        raw_tags = entry.get("tags", [])
-        final_tags = overrides.apply(artist, title, raw_tags)
-        tag_names = [t["name"] for t in final_tags if isinstance(t, dict) and t.get("count", 0) >= min_count]
+        final_tags = overrides.apply(artist, title, usable_tags(entry, legacy_min_count))
+        tag_names = [t["name"] for t in final_tags if isinstance(t, dict)]
         if tag_names:
             tag_map[key] = tag_names
     for key, data in overrides.items():
@@ -856,16 +886,15 @@ def get_tag_suggestions() -> list[str]:
     """Get sorted unique tag names."""
     cache = load_tag_cache()
     overrides = load_tag_overrides()
-    settings = _get_settings()
-    min_count = settings.tag_min_count if settings else 10
+    legacy_min_count = _legacy_min_count()
     counts: dict[str, int] = {}
     for _key, entry in cache.items():
         fb_artist, fb_title = _parse_artist_title_from_key(_key)
         artist = entry.get("artist", fb_artist)
         title = entry.get("title", fb_title)
-        final_tags = overrides.apply(artist, title, entry.get("tags", []))
+        final_tags = overrides.apply(artist, title, usable_tags(entry, legacy_min_count))
         for t in final_tags:
-            if isinstance(t, dict) and t.get("count", 0) >= min_count:
+            if isinstance(t, dict):
                 name = t["name"].lower()
                 counts[name] = counts.get(name, 0) + 1
     for _key, data in overrides.items():
@@ -1013,7 +1042,7 @@ def delete_custom_playlist_data(index: int, delete_from_ytm: bool = False) -> di
     log = logging.getLogger(__name__)
     playlists = load_custom_playlists_config()
     if index < 0 or index >= len(playlists):
-        return {"error": "Invalid playlist index"}
+        return {"error": _("Invalid playlist index")}
 
     pl = playlists[index]
     name = pl["name"]
@@ -1035,7 +1064,7 @@ def delete_custom_playlist_data(index: int, delete_from_ytm: bool = False) -> di
                 temp_file.replace(cache_file)
         except Exception as e:
             log.warning("Failed to remove '%s' from playlist cache: %s", name, e)
-            warnings.append("Failed to remove from playlist cache")
+            warnings.append(_("Failed to remove from playlist cache"))
 
     if delete_from_ytm and ytm_playlist_id:
         try:
@@ -1045,7 +1074,7 @@ def delete_custom_playlist_data(index: int, delete_from_ytm: bool = False) -> di
             yt.delete_playlist(ytm_playlist_id)
         except Exception as e:
             log.warning("Failed to delete playlist '%s' from YTM: %s", name, e)
-            warnings.append("Failed to delete from YouTube Music")
+            warnings.append(_("Failed to delete from YouTube Music"))
 
     updated = [p for i, p in enumerate(playlists) if i != index]
     save_custom_playlists_config(updated)
@@ -1112,7 +1141,7 @@ def get_custom_playlist_tracks(index: int) -> list[dict[str, Any]]:
 
     tag_cache = load_tag_cache()
     tag_overrides = load_tag_overrides()
-    min_count = settings.tag_min_count if settings else 10
+    legacy_min_count = _legacy_min_count()
 
     results = []
     for vid in video_ids:
@@ -1123,16 +1152,14 @@ def get_custom_playlist_tracks(index: int) -> list[dict[str, Any]]:
         artist = info["artist"]
         title = info["title"]
 
-        raw_tags = tag_cache.get(artist, title) or []
-        final_tags = tag_overrides.apply(artist, title, raw_tags)
-        display_tags = [t["name"] for t in final_tags if isinstance(t, dict) and t.get("count", 0) >= min_count]
+        entry = tag_cache.get_entry(artist, title)
+        final_tags = tag_overrides.apply(artist, title, usable_tags(entry, legacy_min_count) if entry else [])
+        display_tags = [t["name"] for t in final_tags if isinstance(t, dict)]
 
-        override_key = _track_key(artist, title)
-        is_overridden = override_key in override_keys
-        is_blacklisted = override_key in blacklist_keys
-
-        bl_key = f"{artist.lower()}|{title.lower()}"
-        is_pl_blacklisted = bl_key in blacklist_set
+        key = track_id_key(artist, title)
+        is_overridden = key in override_keys
+        is_blacklisted = key in blacklist_keys
+        is_pl_blacklisted = key in blacklist_set
         is_pl_artist_blacklisted = artist.lower() in blacklist_artists_set
 
         results.append(
@@ -1142,7 +1169,7 @@ def get_custom_playlist_tracks(index: int) -> list[dict[str, Any]]:
                 "tags": display_tags,
                 "video_id": vid,
                 "yt_title": info.get("yt_title"),
-                "ytm_url": f"https://music.youtube.com/watch?v={vid}",
+                "ytm_url": ytm_watch_url(vid),
                 "source": info.get("source", "cache"),
                 "is_overridden": is_overridden,
                 "is_blacklisted": is_blacklisted,
@@ -1187,14 +1214,17 @@ def reset_history_db() -> None:
 
 def is_history_enabled() -> bool:
     """Check if history DB is enabled in settings."""
-    settings = _get_settings()
-    return bool(settings and settings.history_db_enabled)
+    return _from_settings(lambda s: s.history_db_enabled, False)
+
+
+def get_scrobble_source() -> str | None:
+    """The configured listen source (``SCROBBLE_SOURCE``, resolved), or None without settings."""
+    return _from_settings(lambda s: s.scrobble_source, None)
 
 
 def is_scrobbler_enabled() -> bool:
     """Check if the history scrobbler is enabled in settings."""
-    settings = _get_settings()
-    return bool(settings and settings.scrobbler_enabled)
+    return _from_settings(lambda s: s.scrobbler_enabled, False)
 
 
 def get_local_scrobble_db() -> LocalScrobbleDB | None:
@@ -1208,10 +1238,10 @@ def get_local_scrobble_db() -> LocalScrobbleDB | None:
 
     settings = load_settings()
 
-    if not settings or not settings.use_local_lastfm_db:
+    if not settings or not settings.use_local_history_db:
         return None
 
-    _local_scrobble_db = LocalScrobbleDB(settings.lastfm_local_db_file)
+    _local_scrobble_db = LocalScrobbleDB(settings.local_history_db_file)
     return _local_scrobble_db
 
 
@@ -1223,16 +1253,15 @@ def reset_local_scrobble_db() -> None:
     _local_scrobble_db = None
 
 
-def is_local_lastfm_enabled() -> bool:
-    """Check if the local Last.fm history DB is enabled in settings."""
-    settings = _get_settings()
-    return bool(settings and settings.use_local_lastfm_db)
+def is_local_history_enabled() -> bool:
+    """Check if the local history DB is enabled in settings."""
+    return _from_settings(lambda s: s.use_local_history_db, False)
 
 
 def get_discovery_seed_options(limit: int = 300) -> dict[str, Any]:
     """Return candidate seed artists/tracks for the discovery manual seed picker.
 
-    Sourced from the local Last.fm history DB when enabled (ranked by play count),
+    Sourced from the local history DB when enabled (ranked by play count),
     otherwise from resolved search-cache entries (alphabetical). Output is capped
     at ``limit`` entries per list.
     """
@@ -1260,11 +1289,11 @@ def get_discovery_seed_options(limit: int = 300) -> dict[str, Any]:
         if not artist or not title:
             continue
         artist_display_cache.setdefault(artist.lower(), artist)
-        track_key = (artist.lower(), title.lower())
+        track_key = track_id(artist, title)
         if track_key not in seen_tracks:
             seen_tracks.add(track_key)
             tracks_out.append({"artist": artist, "title": title})
-    tracks_out.sort(key=lambda t: (t["artist"].lower(), t["title"].lower()))
+    tracks_out.sort(key=lambda t: track_id(t["artist"], t["title"]))
     artists = sorted(artist_display_cache.values(), key=lambda a: a.lower())
     return {"artists": artists[:limit], "tracks": tracks_out[:limit], "source": "search_cache"}
 

@@ -4,17 +4,18 @@ import contextlib
 import hashlib
 import json
 import logging
-import os
 import traceback
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any
 
+from ..cache import track_id
 from ..config import load_custom_playlists
-from ..lastfm import fetch_recent_with_diversity
-from ..observability import save_dry_run_preview
+from ..observability import clip_error, fire_webhook, get_history_db, save_dry_run_preview, save_failure_log, sync_trigger
 from ..playlist import build_sync_preview, current_tracks_from_playlist, upsert_playlist
+from ..playlist.descriptions import ARTIST_DESC_MARKER, DISCOVERY_DESC_MARKER, FILTER_DESC_MARKER, TAG_DESC_MARKER
 from ..playlist.sync import InvalidVideoIDsError, _evict_from_cache
 from ..search import resolve_tracks_to_video_ids
+from ..sources import build_metadata, recent_listens
 from ..ytm import get_existing_playlist_by_name
 from .discovery import generate_discovery_candidates
 from .filter import filter_tracks_by_artists, filter_tracks_by_tags
@@ -24,10 +25,22 @@ from .templates import generate_template_candidates
 if TYPE_CHECKING:
     from ..config import CustomPlaylistConfig, Settings
     from ..context import RuntimeContext
-    from ..lastfm import Scrobble
+    from ..listens import Scrobble
     from ..recency import WeightedTrack
 
 log = logging.getLogger(__name__)
+
+
+def default_description(config: CustomPlaylistConfig) -> str:
+    """The description of a custom playlist that sets none: its kind's marker, then what it is made of."""
+    if config.kind == "artists":
+        return f"{ARTIST_DESC_MARKER} ({', '.join(config.artists)})"
+    if config.kind == "discovery":
+        return f"{DISCOVERY_DESC_MARKER} (similar to your top {config.discovery_seed})"
+    if config.kind == "filter":
+        template_label = config.filter_template.replace("_", " ") if config.filter_template != "custom" else "custom filters"
+        return f"{FILTER_DESC_MARKER} ({template_label})"
+    return f"{TAG_DESC_MARKER} ({', '.join(config.tags)})"
 
 
 def _custom_playlist_role(config: CustomPlaylistConfig) -> str:
@@ -104,8 +117,7 @@ def sync_custom_playlists(
             log.warning("No custom playlists matched the requested names: %s", ", ".join(sorted(only_names)))
             return TagSyncSummary()
 
-    trigger = os.environ.get("SYNC_TRIGGER", "cli")
-    if trigger == "scheduled":
+    if sync_trigger() == "scheduled":
         skipped = [c.name for c in configs if not c.auto_sync]
         configs = [c for c in configs if c.auto_sync]
         if skipped:
@@ -121,17 +133,10 @@ def sync_custom_playlists(
     missed_keys: set[tuple[str, str]] = set()
     dry_run_previews: list[dict[str, Any]] = []
 
+    metadata = build_metadata(settings) if any(c.kind in ("tags", "discovery") for c in configs) else None
     tag_map: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    if any(c.kind == "tags" for c in configs):
-        tag_map = resolve_tags_for_tracks(
-            recents,
-            ctx.tag_cache,
-            settings.lastfm_api_key,
-            min_count=settings.tag_min_count,
-            sleep_between=settings.tag_sleep_between,
-            max_retries=settings.lastfm_max_retries,
-            tag_overrides=ctx.tag_overrides,
-        )
+    if metadata is not None and any(c.kind == "tags" for c in configs):
+        tag_map = resolve_tags_for_tracks(recents, ctx.tag_cache, metadata, tag_overrides=ctx.tag_overrides)
 
     for config in configs:
         limit_label = "unlimited" if config.limit == 0 else str(config.limit)
@@ -160,16 +165,17 @@ def sync_custom_playlists(
         wanted_artists = set(config.artists)
 
         if config.kind == "discovery":
-            matching_tracks: list[Scrobble | WeightedTrack] = list(generate_discovery_candidates(config, recents, settings))
+            assert metadata is not None
+            matching_tracks: list[Scrobble | WeightedTrack] = list(generate_discovery_candidates(config, recents, settings, metadata))
         elif config.kind == "filter":
             matching_tracks = list(generate_template_candidates(config, recents, settings))
         else:
-            matching_tracks = _filter_for_config(config, recents, tag_map, wanted_tags, wanted_artists, settings)
-        candidate_keys.update((t.artist.lower(), t.track.lower()) for t in matching_tracks)
+            matching_tracks = _filter_for_config(config, recents, tag_map, wanted_tags, wanted_artists)
+        candidate_keys.update(track_id(t.artist, t.track) for t in matching_tracks)
 
         video_ids = _resolve_from_existing(matching_tracks, track_to_vid)
 
-        unresolved = [t for t in matching_tracks if (t.artist.lower(), t.track.lower()) not in track_to_vid]
+        unresolved = [t for t in matching_tracks if track_id(t.artist, t.track) not in track_to_vid]
         if unresolved:
             new_ids, _misses, new_mappings, run_log = resolve_tracks_to_video_ids(
                 ctx.ytm_search,
@@ -188,7 +194,7 @@ def sync_custom_playlists(
                     seen.add(vid)
             track_to_vid.update(new_mappings)
             missed_keys.update(
-                (entry["artist"].lower(), entry["title"].lower())
+                track_id(entry["artist"], entry["title"])
                 for entry in run_log
                 if entry.get("source") in {"blacklisted", "not_found", "not_found_cached"}
             )
@@ -213,14 +219,7 @@ def sync_custom_playlists(
             # Multiplier of 3 (vs 2 in main backfill) because tag filtering
             # typically discards the majority of fetched scrobbles.
             additional_limit = len(all_recents) + shortage * 3
-            more_recents = fetch_recent_with_diversity(
-                settings.lastfm_user,
-                settings.lastfm_api_key,
-                additional_limit,
-                max_raw_limit=settings.max_raw_scrobbles + shortage * 3,
-                max_retries=settings.lastfm_max_retries,
-                max_consecutive_empty=settings.lastfm_max_consecutive_empty,
-            )
+            more_recents = recent_listens(settings, additional_limit, settings.max_raw_scrobbles + shortage * 3)
 
             new_scrobbles = more_recents[len(all_recents) :]
             if not new_scrobbles:
@@ -229,26 +228,17 @@ def sync_custom_playlists(
 
             all_recents = more_recents
 
-            if config.kind == "tags":
-                new_tag_map = resolve_tags_for_tracks(
-                    new_scrobbles,
-                    ctx.tag_cache,
-                    settings.lastfm_api_key,
-                    min_count=settings.tag_min_count,
-                    sleep_between=settings.tag_sleep_between,
-                    max_retries=settings.lastfm_max_retries,
-                    tag_overrides=ctx.tag_overrides,
-                )
-                tag_map.update(new_tag_map)
+            if config.kind == "tags" and metadata is not None:
+                tag_map.update(resolve_tags_for_tracks(new_scrobbles, ctx.tag_cache, metadata, tag_overrides=ctx.tag_overrides))
 
-            new_matching = _filter_for_config(config, new_scrobbles, tag_map, wanted_tags, wanted_artists, settings)
-            candidate_keys.update((t.artist.lower(), t.track.lower()) for t in new_matching)
+            new_matching = _filter_for_config(config, new_scrobbles, tag_map, wanted_tags, wanted_artists)
+            candidate_keys.update(track_id(t.artist, t.track) for t in new_matching)
 
             if not new_matching:
                 log.info("No new matching tracks found in backfill")
                 break
 
-            new_unresolved = [t for t in new_matching if (t.artist.lower(), t.track.lower()) not in track_to_vid]
+            new_unresolved = [t for t in new_matching if track_id(t.artist, t.track) not in track_to_vid]
             if new_unresolved:
                 _bf_ids, _misses, bf_mappings, run_log = resolve_tracks_to_video_ids(
                     ctx.ytm_search,
@@ -262,14 +252,14 @@ def sync_custom_playlists(
                 )
                 track_to_vid.update(bf_mappings)
                 missed_keys.update(
-                    (entry["artist"].lower(), entry["title"].lower())
+                    track_id(entry["artist"], entry["title"])
                     for entry in run_log
                     if entry.get("source") in {"blacklisted", "not_found", "not_found_cached"}
                 )
 
             seen = set(video_ids)
             for t in new_matching:
-                key = (t.artist.lower(), t.track.lower())
+                key = track_id(t.artist, t.track)
                 mapped_vid = track_to_vid.get(key)
                 if mapped_vid and mapped_vid not in seen:
                     video_ids.append(mapped_vid)
@@ -281,12 +271,12 @@ def sync_custom_playlists(
         if not video_ids:
             if config.kind == "discovery":
                 log.warning(
-                    "No discovery candidates for '%s' - Last.fm found nothing similar to the seeds, skipping",
+                    "No discovery candidates for '%s': ListenBrainz found nothing similar to the seeds, skipping",
                     config.name,
                 )
             elif config.kind == "filter":
                 log.warning(
-                    "No tracks matched the filter for '%s' - try widening the criteria or enabling the local Last.fm DB, skipping",
+                    "No tracks matched the filter for '%s' : try widening the criteria or enabling the local history DB, skipping",
                     config.name,
                 )
             else:
@@ -299,7 +289,7 @@ def sync_custom_playlists(
 
         vid_to_track: dict[str, tuple[str, str]] = {}
         for t in [*matching_tracks, *all_recents]:
-            key = (t.artist.lower(), t.track.lower())
+            key = track_id(t.artist, t.track)
             mapped_vid = track_to_vid.get(key)
             if mapped_vid and mapped_vid not in vid_to_track:
                 vid_to_track[mapped_vid] = (t.artist, t.track)
@@ -331,16 +321,7 @@ def sync_custom_playlists(
             )
             continue
 
-        if config.kind == "artists":
-            default_desc = f"Auto-generated artist playlist ({', '.join(config.artists)})"
-        elif config.kind == "discovery":
-            default_desc = f"Auto-generated discovery playlist (similar to your top {config.discovery_seed})"
-        elif config.kind == "filter":
-            template_label = config.filter_template.replace("_", " ") if config.filter_template != "custom" else "custom filters"
-            default_desc = f"Auto-generated filter playlist ({template_label})"
-        else:
-            default_desc = f"Auto-generated tag playlist ({', '.join(config.tags)})"
-        desc = config.description or default_desc
+        desc = config.description or default_description(config)
         privacy = config.privacy or default_privacy
         try:
             upsert_playlist(
@@ -366,7 +347,7 @@ def sync_custom_playlists(
             unresolved_again = [
                 t
                 for t in matching_tracks
-                if (t.artist.lower(), t.track.lower()) not in track_to_vid or track_to_vid.get((t.artist.lower(), t.track.lower())) in invalid_set
+                if track_id(t.artist, t.track) not in track_to_vid or track_to_vid.get(track_id(t.artist, t.track)) in invalid_set
             ]
             if unresolved_again:
                 new_ids, _m, new_map, _rl = resolve_tracks_to_video_ids(
@@ -438,25 +419,11 @@ def _filter_for_config(
     tag_map: dict[tuple[str, str], list[dict[str, Any]]],
     wanted_tags: set[str],
     wanted_artists: set[str],
-    settings: Settings,
 ) -> list[Scrobble | WeightedTrack]:
     """Filter tracks for a config by either artist or tag criteria."""
     if config.kind == "artists":
-        return filter_tracks_by_artists(
-            tracks,
-            wanted_artists,
-            blacklist=config.blacklist,
-            blacklist_artists=config.blacklist_artists,
-        )
-    return filter_tracks_by_tags(
-        tracks,
-        tag_map,
-        wanted_tags,
-        match=config.match,
-        min_count=settings.tag_min_count,
-        blacklist=config.blacklist,
-        blacklist_artists=config.blacklist_artists,
-    )
+        return filter_tracks_by_artists(tracks, wanted_artists, config=config)
+    return filter_tracks_by_tags(tracks, tag_map, wanted_tags, match=config.match, config=config)
 
 
 def _resolve_from_existing(
@@ -468,7 +435,7 @@ def _resolve_from_existing(
     seen: set[str] = set()
 
     for t in tracks:
-        key = (t.artist.lower(), t.track.lower())
+        key = track_id(t.artist, t.track)
         vid = track_to_vid.get(key)
         if vid and vid not in seen:
             video_ids.append(vid)
@@ -483,43 +450,14 @@ def _save_tag_failure(
     error: Exception,
 ) -> None:
     """Save a failure log and fire webhook for a custom playlist error."""
-    from ..config import CACHE_DIR
-
-    error_message = f"Custom playlist '{playlist_name}': {error}"
-    tb_str = traceback.format_exc()
-
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
-    log_file = CACHE_DIR / ".last_failure.json"
-
-    import json
-    from datetime import UTC, datetime
-
-    hint = None
-    error_lower = error_message.lower()
-    if "401" in error_message or "unauthorized" in error_lower:
-        hint = "Authentication expired. Try regenerating YouTube Music auth or check your Last.fm API key."
-    elif "403" in error_message or "forbidden" in error_lower:
-        hint = "Access denied. You may need to regenerate YouTube Music auth, or you've been rate-limited."
-    elif "rate limit" in error_lower:
-        hint = "Rate limited by YouTube Music. Wait a few minutes before trying again."
-
-    data = {
-        "timestamp": datetime.now(UTC).isoformat(),
-        "error": error_message,
-        "traceback": tb_str,
-        "hint": hint,
-        "sync_type": "tags",
-        "playlist_name": playlist_name,
-    }
-    try:
-        with log_file.open("w") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-    except Exception:
-        pass
+    save_failure_log(
+        f"Custom playlist '{playlist_name}': {error}",
+        traceback.format_exc(),
+        sync_type="tags",
+        extra={"playlist_name": playlist_name},
+    )
 
     with contextlib.suppress(Exception):
-        from ..observability import fire_webhook
-
         fire_webhook(settings, status="error", sync_type="tags", error=str(error))
 
 
@@ -532,18 +470,14 @@ def _record_custom_playlist_sync(
 ) -> None:
     """Record a custom playlist sync as a history action (best-effort)."""
     try:
-        from ..history import HistoryDB
-
-        if not settings.history_db_enabled:
+        db = get_history_db(settings)
+        if not db:
             return
-        db = HistoryDB(settings.history_db_file)
-        source = os.environ.get("SYNC_TRIGGER", "cli")
+        source = sync_trigger()
         if error:
-            if len(error) > 200:
-                error = error[:200] + "\u2026"
             db.record_action(
                 "custom_playlist_error",
-                detail=f"'{name}' failed: {error}",
+                detail=f"'{name}' failed: {clip_error(error)}",
                 source=source,
             )
         else:

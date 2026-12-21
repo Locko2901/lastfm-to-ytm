@@ -9,6 +9,7 @@ from .operations import (
 )
 from .retry import retry_with_backoff
 from .session import is_signed_out
+from .urls import ytm_playlist_url, ytm_watch_url
 
 __all__ = [
     "add_items_fallback",
@@ -18,4 +19,6 @@ __all__ = [
     "get_or_rename_playlist",
     "is_signed_out",
     "retry_with_backoff",
+    "ytm_playlist_url",
+    "ytm_watch_url",
 ]

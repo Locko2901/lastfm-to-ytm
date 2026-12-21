@@ -1,4 +1,5 @@
 {# j2lint: disable=S7 #}
+{% from "macros/_track_actions.html" import tag_pill, track_label %}
 <div class="tab-panel" id="panel-custompl">
   <div class="panel-description">
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -6,7 +7,7 @@
       <line x1="7" y1="7" x2="7.01" y2="7"></line>
     </svg>
     <p>
-      {{ _('Auto-generated YouTube Music playlists based on Last.fm genre tags. Define tag rules and the system creates and maintains playlists from your listening history. Tags are shown in the <strong>Track Tags</strong> tab.') }}
+      {{ _('Auto-generated YouTube Music playlists based on MusicBrainz genre tags. Define tag rules and the system creates and maintains playlists from your listening history. Tags are shown in the <strong>Track Tags</strong> tab.') }}
     </p>
   </div>
   <button class="add-item-btn" data-action="showCustomPlaylistModal">
@@ -39,8 +40,8 @@
           </svg>
           <h3>{{ pl.name }}</h3>
           {% if pl.track_count %}<span class="tab-badge">{{ pl.track_count }}</span>{% endif %}
-          {% if pl.playlist_id %}<a href="https://music.youtube.com/playlist?list={{ pl.playlist_id }}" target="_blank" rel="noopener"
-            class="playlist-link" title="{{ _('Open in YouTube Music') }}">
+          {% if pl.playlist_id %}<a href="{{ ytm_playlist_url(pl.playlist_id) }}" target="_blank" rel="noopener" class="playlist-link"
+            title="{{ _('Open in YouTube Music') }}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
               stroke-linejoin="round">
               <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
@@ -74,29 +75,28 @@
         <div class="custom-pl-tags">
           {% if pl.kind == 'artists' %}
           {% for artist in pl.artists %}
-          <span class="tag-pill">{{ artist }}</span>
+          {{ tag_pill(artist) }}
           {% endfor %}
           {% elif pl.kind == 'discovery' %}
           {% if pl.discovery_seed_auto is defined and not pl.discovery_seed_auto %}
           {% if pl.discovery_seed == 'tracks' %}
           {% for t in pl.discovery_seed_tracks %}
-          <span class="tag-pill">{{ t.artist }} - {{ t.track }}</span>
+          {{ tag_pill(track_label(t.artist, t.track)) }}
           {% endfor %}
           {% else %}
           {% for a in pl.discovery_seed_artists %}
-          <span class="tag-pill">{{ a }}</span>
+          {{ tag_pill(a) }}
           {% endfor %}
           {% endif %}
-          <span class="tag-pill">{{ _('Manual seeds') }}</span>
+          {{ tag_pill(_('Manual seeds')) }}
           {% else %}
-          <span class="tag-pill">{{ _('Seed:') }}
-            {{ _('top tracks') if pl.discovery_seed == 'tracks' else _('top artists') }}</span>
+          {{ tag_pill(_('Seed:') ~ ' ' ~ (_('top tracks') if pl.discovery_seed == 'tracks' else _('top artists'))) }}
           {% endif %}
           {% elif pl.kind == 'filter' %}
-          <span class="tag-pill">{{ pl.filter_template | replace('_', ' ') }}</span>
+          {{ tag_pill(pl.filter_template | replace('_', ' ')) }}
           {% else %}
           {% for tag in pl.tags %}
-          <span class="tag-pill">{{ tag }}</span>
+          {{ tag_pill(tag) }}
           {% endfor %}
           {% endif %}
         </div>
@@ -158,7 +158,7 @@
       </svg>
     </div>
     <h3>{{ _('No Custom Playlists') }}</h3>
-    <p>{{ _('Create playlists that auto-populate based on Last.fm genre tags from your listening history.') }}</p>
+    <p>{{ _('Create playlists that auto-populate based on MusicBrainz genre tags from your listening history.') }}</p>
     <button class="btn btn-secondary" data-action="showCustomPlaylistModal">{{ _('Add Playlist') }}</button>
   </div>
   {% endif %}

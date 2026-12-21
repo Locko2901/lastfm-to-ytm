@@ -1,7 +1,21 @@
-import { onEvent } from "./events.js"
+import { onEvent, openStream } from "./events.js"
 import { _ } from "./i18n.js"
 import { closeModal, showModal } from "./modals.js"
-import { insertBanner, refreshPanel, removeBanner, showToast, updateNowPlayingPosition } from "./utils.js"
+import { checkFailureLog } from "./setup.js"
+import {
+  fetchJson,
+  fetchOk,
+  insertBanner,
+  jsonBody,
+  pollUntil,
+  refreshPanel,
+  refreshStats,
+  removeBanner,
+  showToast,
+  storageGet,
+  storageSet,
+  updateNowPlayingPosition,
+} from "./utils.js"
 
 let syncEventSource = null
 let manualSyncInProgress = false
@@ -11,6 +25,25 @@ let scrollHandler = null
 let lastPreviewScript = "run.py"
 let lastPreviewPlaylists = null
 let suppressNextDataBanner = false
+// Stream errors since the last message: a stream that keeps failing at once stops being reattached.
+let streamErrors = 0
+
+const REATTACH_TRIES = 5
+const REATTACH_DELAY_MS = 2000
+const MAX_STREAM_ERRORS = 3
+const DRAWER_HEIGHT_KEY = "syncDrawerHeight"
+// What else the page refreshes after a sync went through: other modules register it (they import this one).
+const afterSuccess = []
+
+/** Run ``refresh`` after each sync that went through (not a preview). */
+export function onSyncSucceeded(refresh) {
+  afterSuccess.push(refresh)
+}
+
+function setReattachButton(visible) {
+  const btn = document.getElementById("reattachSyncBtn")
+  if (btn) btn.style.display = visible ? "" : "none"
+}
 
 export function toggleSyncDrawer() {
   const drawer = document.getElementById("syncDrawer")
@@ -24,18 +57,12 @@ export function openSyncDrawer() {
   requestAnimationFrame(() => updateNowPlayingPosition())
 }
 
-export function closeSyncDrawer() {
-  const drawer = document.getElementById("syncDrawer")
-  drawer?.classList.add("collapsed")
-  requestAnimationFrame(() => updateNowPlayingPosition())
-}
-
 export function runSyncDefault() {
   runSync("run.py", null, { dryRun: false })
 }
 
 export function previewSync() {
-  showToast(_("Previewing sync - no changes will be made..."), "info")
+  showToast(_("Previewing sync, no changes will be made..."), "info")
   runSync("run.py", null, { dryRun: true })
 }
 
@@ -71,20 +98,11 @@ function appendSyncLine(text) {
 }
 
 function attachSyncStream() {
-  const indicator = document.getElementById("syncIndicator")
-  const statusText = document.getElementById("syncStatusText")
-  const runBtn = document.getElementById("runSyncBtn")
-  const stopBtn = document.getElementById("stopSyncBtn")
+  syncEventSource?.close()
+  syncEventSource = openStream("/sync_output", { message: onSyncMessage, error: onSyncStreamError })
 
-  if (syncEventSource) {
-    syncEventSource.close()
-    syncEventSource = null
-  }
-
-  syncEventSource = new EventSource("/sync_output")
-
-  syncEventSource.onmessage = event => {
-    const data = JSON.parse(event.data)
+  function onSyncMessage(data) {
+    streamErrors = 0
 
     if (data.line !== undefined) {
       appendSyncLine(data.line)
@@ -95,29 +113,27 @@ function attachSyncStream() {
       syncEventSource = null
 
       const success = data.exit_code === 0
-      indicator.className = `sync-indicator ${success ? "success" : "error"}`
-      runBtn.style.display = ""
-      stopBtn.style.display = "none"
+      const kind = success ? "success" : "error"
       manualSyncInProgress = false
 
       if (previewMode) {
         previewMode = false
-        statusText.textContent = success ? _("Preview ready") : _("Preview failed")
+        setConsoleState(kind, success ? _("Preview ready") : _("Preview failed"))
         if (success) {
           showToast(_("Sync preview ready"), "success")
           loadAndShowPreview()
         } else {
           showToast(_("Preview failed. Check output for errors."), "error")
         }
-        if (window.checkFailureLog) window.checkFailureLog()
+        checkFailureLog()
         return
       }
 
-      statusText.textContent = success ? _("Completed") : _("Failed")
+      setConsoleState(kind, success ? _("Completed") : _("Failed"))
 
       showToast(success ? _("Sync completed successfully!") : _("Sync failed. Check output for errors."), success ? "success" : "error")
 
-      if (window.refreshStats) window.refreshStats()
+      refreshStats()
 
       if (success) {
         refreshPanel("playlist")
@@ -127,45 +143,115 @@ function attachSyncStream() {
         refreshPanel("blacklist")
         refreshPanel("tags")
         refreshPanel("custompl")
-        if (window.loadPlaylistsData) window.loadPlaylistsData()
-        if (window.clearPreviewCache) window.clearPreviewCache()
+        for (const refresh of afterSuccess) refresh()
       }
 
-      if (window.checkFailureLog) window.checkFailureLog()
+      checkFailureLog()
     }
   }
 
-  syncEventSource.onerror = () => {
-    syncEventSource.close()
+  function onSyncStreamError() {
     syncEventSource = null
-    manualSyncInProgress = false
-    indicator.className = "sync-indicator error"
-    statusText.textContent = _("Connection lost")
-    runBtn.style.display = ""
-    stopBtn.style.display = "none"
+    streamErrors += 1
+    if (streamErrors > MAX_STREAM_ERRORS) {
+      showConnectionLost()
+      return
+    }
+    reattachAfterError(REATTACH_TRIES)
   }
+}
+
+function showConnectionLost() {
+  manualSyncInProgress = false
+  setConsoleState("error", _("Connection lost"))
+  setReattachButton(true)
+}
+
+/**
+ * The stream broke, but the run goes on on the server (a proxy cut it, the network blinked): attach again,
+ * and the stream replays the run's output, or its end when it finished meanwhile. Only when the server
+ * can't be reached, or knows no run any more, the console says the connection is lost.
+ */
+async function reattachAfterError(tries) {
+  setConsoleLabel(_("Reconnecting..."))
+  // Asked again only while the server can't be reached.
+  const status = await pollUntil(() => fetchJson("/api/status", { cache: "no-store" }).catch(() => null), {
+    intervalMs: REATTACH_DELAY_MS,
+    tries,
+  })
+  if (status?.running || status?.started_at) {
+    resumeSyncConsole()
+    return true
+  }
+  showConnectionLost()
+  return false
+}
+
+/** Follow the run again after the stream broke: the console as a new run starts it, in the drawer as it is. */
+function resumeSyncConsole() {
+  startConsole(previewMode ? _("Previewing...") : _("Running..."), { openDrawer: false })
+  attachSyncStream()
+}
+
+/** The console's Reconnect button, after the connection was lost. */
+export async function reattachSync() {
+  streamErrors = 0
+  if (!(await reattachAfterError(1))) showToast(_("Could not reconnect to the sync. Reload the page to see its result."), "error")
 }
 
 export async function reattachRunningSync() {
   let status
   try {
-    const res = await fetch("/api/status")
-    if (!res.ok) return
-    status = await res.json()
+    status = await fetchJson("/api/status")
   } catch (_e) {
     return
   }
 
   if (!status.running) return
 
-  const output = document.getElementById("syncOutput")
-  const indicator = document.getElementById("syncIndicator")
-  const statusText = document.getElementById("syncStatusText")
-  const runBtn = document.getElementById("runSyncBtn")
-  const stopBtn = document.getElementById("stopSyncBtn")
-  if (!output || !indicator || !statusText || !runBtn || !stopBtn) return
+  if (Object.values(consoleElements()).some(el => !el)) return
 
-  openSyncDrawer()
+  startConsole(_("Running..."))
+  attachSyncStream()
+}
+
+/** The sync console's output, state and buttons. */
+function consoleElements() {
+  return {
+    output: document.getElementById("syncOutput"),
+    indicator: document.getElementById("syncIndicator"),
+    statusText: document.getElementById("syncStatusText"),
+    runBtn: document.getElementById("runSyncBtn"),
+    stopBtn: document.getElementById("stopSyncBtn"),
+  }
+}
+
+/**
+ * The console's state: ``kind`` "running" (its Stop button shows) or, once the run ended, "success",
+ * "error" or "" (its Run button shows); and ``label``, what the state says.
+ */
+function setConsoleState(kind, label) {
+  const { indicator, runBtn, stopBtn } = consoleElements()
+  if (indicator) indicator.className = kind ? `sync-indicator ${kind}` : "sync-indicator"
+  setConsoleLabel(label)
+  const running = kind === "running"
+  if (runBtn) runBtn.style.display = running ? "none" : ""
+  if (stopBtn) stopBtn.style.display = running ? "" : "none"
+}
+
+/** What the console's state says, the state left as it is. */
+function setConsoleLabel(label) {
+  const { statusText } = consoleElements()
+  if (statusText) statusText.textContent = label
+}
+
+/**
+ * An empty console that keeps to its newest line, running with ``label``; ``openDrawer`` false leaves
+ * the drawer as it is (a reattach after the stream broke).
+ */
+function startConsole(label, { openDrawer = true } = {}) {
+  const { output } = consoleElements()
+  if (openDrawer) openSyncDrawer()
   manualSyncInProgress = true
   userScrolledAway = false
 
@@ -180,12 +266,8 @@ export async function reattachRunningSync() {
   output.addEventListener("scroll", scrollHandler)
 
   output.innerHTML = ""
-  indicator.className = "sync-indicator running"
-  statusText.textContent = _("Running...")
-  runBtn.style.display = "none"
-  stopBtn.style.display = ""
-
-  attachSyncStream()
+  setConsoleState("running", label)
+  setReattachButton(false)
 }
 
 export async function runSync(script = "run.py", playlists = null, options = {}) {
@@ -195,33 +277,8 @@ export async function runSync(script = "run.py", playlists = null, options = {})
     lastPreviewScript = script
     lastPreviewPlaylists = playlists
   }
-  const output = document.getElementById("syncOutput")
-  const indicator = document.getElementById("syncIndicator")
-  const statusText = document.getElementById("syncStatusText")
-  const runBtn = document.getElementById("runSyncBtn")
-  const stopBtn = document.getElementById("stopSyncBtn")
-
-  openSyncDrawer()
-
-  manualSyncInProgress = true
-  userScrolledAway = false
-
-  if (scrollHandler) {
-    output.removeEventListener("scroll", scrollHandler)
-  }
-
-  scrollHandler = () => {
-    const threshold = 50
-    const isAtBottom = output.scrollHeight - output.scrollTop - output.clientHeight < threshold
-    userScrolledAway = !isAtBottom
-  }
-  output.addEventListener("scroll", scrollHandler)
-
-  output.innerHTML = ""
-  indicator.className = "sync-indicator running"
-  statusText.textContent = preview ? _("Previewing...") : _("Running...")
-  runBtn.style.display = "none"
-  stopBtn.style.display = ""
+  startConsole(preview ? _("Previewing...") : _("Running..."))
+  streamErrors = 0
 
   try {
     const body = { script }
@@ -231,24 +288,13 @@ export async function runSync(script = "run.py", playlists = null, options = {})
     if (preview) {
       body.dry_run = true
     }
-    const response = await fetch("/run_sync", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    })
-    if (!response.ok) {
-      const data = await response.json()
-      throw new Error(data.error || _("Failed to start sync"))
-    }
+    await fetchOk("/run_sync", jsonBody("POST", body), { fallback: _("Failed to start sync") })
 
     attachSyncStream()
   } catch (error) {
     manualSyncInProgress = false
     previewMode = false
-    indicator.className = "sync-indicator error"
-    statusText.textContent = `Error: ${error.message}`
-    runBtn.style.display = ""
-    stopBtn.style.display = "none"
+    setConsoleState("error", _("Error: %(error)s", { error: error.message }))
     showToast(error.message, "error")
   }
 }
@@ -256,9 +302,7 @@ export async function runSync(script = "run.py", playlists = null, options = {})
 async function loadAndShowPreview() {
   let data
   try {
-    const res = await fetch("/preview_result")
-    if (!res.ok) throw new Error("request failed")
-    data = await res.json()
+    data = await fetchJson("/preview_result")
   } catch (_e) {
     showToast(_("Failed to load sync preview"), "error")
     return
@@ -382,7 +426,7 @@ function renderPlaylistPreview(container, data) {
   if (!s.added && !s.removed && !s.reordered) {
     const uptodate = document.createElement("p")
     uptodate.className = "preview-uptodate"
-    uptodate.textContent = _("Playlist is already up to date - no changes needed.")
+    uptodate.textContent = _("Playlist is already up to date, no changes needed.")
     container.appendChild(uptodate)
     return
   }
@@ -425,12 +469,8 @@ export async function stopSync() {
     await fetch("/stop_sync", { method: "POST" })
   } catch (_e) {}
 
-  const indicator = document.getElementById("syncIndicator")
-  const statusText = document.getElementById("syncStatusText")
-  indicator.className = "sync-indicator"
-  statusText.textContent = _("Stopped")
-  document.getElementById("runSyncBtn").style.display = ""
-  document.getElementById("stopSyncBtn").style.display = "none"
+  setConsoleState("", _("Stopped"))
+  setReattachButton(false)
 
   showToast(_("Sync stopped"), "error")
 }
@@ -453,7 +493,7 @@ export function initSyncDrawerResize() {
   const minHeight = 100
   const maxHeight = window.innerHeight * 0.8
 
-  const savedHeight = localStorage.getItem("syncDrawerHeight")
+  const savedHeight = storageGet(DRAWER_HEIGHT_KEY)
   if (savedHeight) {
     output.style.setProperty("--drawer-height", `${savedHeight}px`)
   }
@@ -488,8 +528,7 @@ export function initSyncDrawerResize() {
     document.body.style.cursor = ""
     document.body.style.userSelect = ""
 
-    const currentHeight = output.offsetHeight
-    localStorage.setItem("syncDrawerHeight", currentHeight)
+    storageSet(DRAWER_HEIGHT_KEY, output.offsetHeight)
   })
 
   resizeHandle.addEventListener("touchstart", e => {
@@ -516,8 +555,7 @@ export function initSyncDrawerResize() {
     isResizing = false
     resizeHandle.classList.remove("dragging")
 
-    const currentHeight = output.offsetHeight
-    localStorage.setItem("syncDrawerHeight", currentHeight)
+    storageSet(DRAWER_HEIGHT_KEY, output.offsetHeight)
   })
 }
 
@@ -535,11 +573,9 @@ export function startDataWatcher() {
       return
     }
     showDataUpdateBanner()
-    if (window.checkFailureLog) window.checkFailureLog()
+    checkFailureLog()
   })
 }
-
-export function stopDataWatcher() {}
 
 function showDataUpdateBanner() {
   insertBanner(
@@ -555,7 +591,7 @@ function showDataUpdateBanner() {
       </svg>
       <span>${_("Scheduled sync completed! New data available.")}</span>
       <button class="btn btn-sm btn-primary" data-action="reloadPage">${_("Refresh")}</button>
-      <button class="data-update-close" data-action="dismissDataUpdateBanner" title="Dismiss"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
+      <button class="data-update-close" data-action="dismissDataUpdateBanner" title="${_("Dismiss")}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
     </div>
   `,
   )

@@ -2,8 +2,9 @@
 
 Unlike tag/artist playlists - which *filter* the user's existing scrobbles -
 discovery playlists surface songs the user has **never** scrobbled. Seeds are
-taken from the user's most-played tracks or artists, expanded via Last.fm's
-``getSimilar`` endpoints, then filtered to exclude anything already in their
+taken from the user's most-played tracks or artists, expanded through
+ListenBrainz (similar recordings for track seeds, the artist radio for artist
+seeds), then filtered to exclude anything already in their
 history. The resulting candidate list flows through the same
 resolve-to-video-id and sync machinery as every other custom playlist.
 """
@@ -15,15 +16,13 @@ import time
 from collections import Counter
 from typing import TYPE_CHECKING
 
-from ..lastfm import (
-    Scrobble,
-    fetch_artist_top_tracks,
-    fetch_similar_artists,
-    fetch_similar_tracks,
-)
+from ..cache import track_id
+from ..listens import Scrobble
+from .filter import blacklisted
 
 if TYPE_CHECKING:
     from ..config import CustomPlaylistConfig, Settings
+    from ..sources.metadata import Metadata
 
 log = logging.getLogger(__name__)
 
@@ -40,7 +39,7 @@ def _top_tracks(recents: list[Scrobble], count: int) -> list[tuple[str, str]]:
     counter: Counter[tuple[str, str]] = Counter()
     display: dict[tuple[str, str], tuple[str, str]] = {}
     for s in recents:
-        key = (s.artist.lower(), s.track.lower())
+        key = track_id(s.artist, s.track)
         counter[key] += 1
         display.setdefault(key, (s.artist, s.track))
     return [display[key] for key, _ in counter.most_common(count)]
@@ -61,6 +60,7 @@ def generate_discovery_candidates(
     config: CustomPlaylistConfig,
     recents: list[Scrobble],
     settings: Settings,
+    metadata: Metadata,
 ) -> list[Scrobble]:
     """Build a ranked pool of never-scrobbled candidate tracks for a discovery playlist.
 
@@ -73,24 +73,18 @@ def generate_discovery_candidates(
     is set, tracks whose most recent play is older than that window are *not*
     excluded, so long-forgotten favourites can resurface. The returned list is
     ordered by aggregated similarity score. Returns an empty list (with an
-    explanatory warning) when Last.fm has no similar tracks/artists for the
-    seeds - e.g. when the seeds are too obscure to yield recommendations.
+    explanatory warning) when ListenBrainz has no similar tracks or artists for
+    the seeds, for example when the seeds are too obscure.
     """
     seed_mode = config.discovery_seed if config.discovery_seed in ("artists", "tracks") else "artists"
-    api_key = settings.lastfm_api_key
-    max_retries = settings.lastfm_max_retries
-    sleep_between = settings.tag_sleep_between
 
     now = int(time.time())
     if config.discovery_exclude_scrobbled:
         rediscover_days = settings.discovery_rediscover_days
         rediscover_cutoff = (now - rediscover_days * 86400) if rediscover_days > 0 else None
-        scrobbled = {(s.artist.lower(), s.track.lower()) for s in recents if rediscover_cutoff is None or s.ts >= rediscover_cutoff}
+        scrobbled = {track_id(s.artist, s.track) for s in recents if rediscover_cutoff is None or s.ts >= rediscover_cutoff}
     else:
         scrobbled = set()
-    blacklist = config.blacklist
-    blacklist_artists = config.blacklist_artists
-
     target_pool = (config.limit * _CANDIDATE_MULTIPLIER) if config.limit > 0 else _DEFAULT_POOL
     stop_at = target_pool * 2
 
@@ -103,19 +97,11 @@ def generate_discovery_candidates(
         track = track.strip()
         if not artist or not track:
             return
-        key = (artist.lower(), track.lower())
-        if key in scrobbled:
-            return
-        if key[0] in blacklist_artists:
-            return
-        if f"{key[0]}|{key[1]}" in blacklist:
+        key = track_id(artist, track)
+        if key in scrobbled or blacklisted(artist, track, config):
             return
         display.setdefault(key, (artist, track))
         scores[key] = scores.get(key, 0.0) + max(score, 0.01)
-
-    def _sleep() -> None:
-        if sleep_between > 0:
-            time.sleep(sleep_between)
 
     if seed_mode == "tracks":
         if config.discovery_seed_auto:
@@ -125,13 +111,12 @@ def generate_discovery_candidates(
             if not track_seeds:
                 log.warning("Discovery '%s': manual seeds empty, falling back to top tracks", config.name)
                 track_seeds = _top_tracks(recents, _MAX_SEEDS)
-        log.info("Discovery '%s': expanding %d seed track(s) via track.getSimilar", config.name, len(track_seeds))
+        log.info("Discovery '%s': expanding %d seed track(s) with similar recordings", config.name, len(track_seeds))
         for artist, track in track_seeds:
-            similar_tracks = fetch_similar_tracks(api_key, artist, track, _SIMILAR_TRACKS_PER_SEED, max_retries)
+            similar_tracks = metadata.similar_tracks(artist, track, _SIMILAR_TRACKS_PER_SEED)
             similar_returned += len(similar_tracks)
             for sim in similar_tracks:
                 add_candidate(sim["artist"], sim["track"], sim.get("match", 0.0))
-            _sleep()
             if len(display) >= stop_at:
                 break
     else:
@@ -143,17 +128,14 @@ def generate_discovery_candidates(
                 log.warning("Discovery '%s': manual seeds empty, falling back to top artists", config.name)
                 artist_seeds = _top_artists(recents, _MAX_SEEDS)
         seed_lower = {a.lower() for a in artist_seeds}
-        log.info("Discovery '%s': expanding %d seed artist(s) via artist.getSimilar", config.name, len(artist_seeds))
+        log.info("Discovery '%s': expanding %d seed artist(s) with the ListenBrainz artist radio", config.name, len(artist_seeds))
         for artist in artist_seeds:
-            similar = fetch_similar_artists(api_key, artist, _SIMILAR_ARTISTS_PER_SEED, max_retries)
+            similar = metadata.similar_artist_tracks(artist, _SIMILAR_ARTISTS_PER_SEED, _TOP_TRACKS_PER_ARTIST)
             similar_returned += len(similar)
-            _sleep()
-            for sa in similar:
-                if sa["artist"].lower() in seed_lower:
+            for top in similar:
+                if top["artist"].lower() in seed_lower:
                     continue
-                for top in fetch_artist_top_tracks(api_key, sa["artist"], _TOP_TRACKS_PER_ARTIST, max_retries):
-                    add_candidate(top["artist"], top["track"], sa.get("match", 0.0))
-                _sleep()
+                add_candidate(top["artist"], top["track"], top.get("match", 0.0))
             if len(display) >= stop_at:
                 break
 
@@ -161,7 +143,7 @@ def generate_discovery_candidates(
         seed_noun = "tracks" if seed_mode == "tracks" else "artists"
         if similar_returned == 0:
             log.warning(
-                "Discovery '%s': Last.fm returned no similar %s for the seeds - they may be too "
+                "Discovery '%s': ListenBrainz returned no similar %s for the seeds; they may be too "
                 "obscure to find recommendations. Try broader or more mainstream seeds.",
                 config.name,
                 seed_noun,

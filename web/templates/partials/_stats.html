@@ -1,35 +1,12 @@
 {# j2lint: disable=S7 #}
+{% from "macros/_components.html" import stat_card %}
 <div class="stats-bar">
-  <div class="stat-card" data-action="goToFilter" data-tab="playlist" data-filter="all" style="cursor: pointer;">
-    <div class="stat-value">{{ resolved }}</div>
-    <div class="stat-label">{{ _('Playlist Tracks') }}</div>
-  </div>
-  <div class="stat-card" data-action="goToFilter" data-tab="overrides" style="cursor: pointer;">
-    <div class="stat-value green">{{ overrides | length }}</div>
-    <div class="stat-label">{{ _('Overrides') }}</div>
-  </div>
-  <div class="stat-card" data-action="goToFilter" data-tab="blacklist" style="cursor: pointer;">
-    <div class="stat-value red">{{ blacklist | length }}</div>
-    <div class="stat-label">{{ _('Blacklisted') }}</div>
-  </div>
-  <div class="stat-card" data-action="switchTab" data-tab="notfound" style="cursor: pointer;">
-    <div class="stat-value yellow">{{ not_found_tracks | length }}</div>
-    <div class="stat-label">{{ _('Not Found') }}</div>
-  </div>
-  <div class="stat-card" data-action="switchTab" data-tab="cache" style="cursor: pointer;">
-    <div class="stat-value blue">{{ cache_stats.found }}</div>
-    <div class="stat-label">{{ _('Cached Searches') }}</div>
-  </div>
-  <div class="stat-card" data-action="switchTab" data-tab="tags" style="cursor: pointer;">
-    <div class="stat-value purple">{{ tag_stats.with_tags }}</div>
-    <div class="stat-label">{{ _('Track Tags') }}</div>
-  </div>
-  <div class="stat-card stat-card-last-sync" data-action="openSyncDrawer" style="cursor: pointer;">
-    <div class="stat-value stat-value-time" data-timestamp="{{ last_sync or '' }}">
-      {% if last_sync %}
-      <span class="last-sync-time">--</span>
-      {% else %} {{ _('Never') }} {% endif %}
-    </div>
-    <div class="stat-label">{{ _('Last Sync') }}</div>
-  </div>
+  {{ stat_card(_('Playlist Tracks'), value=resolved, attrs={'data-action': 'goToFilter', 'data-tab': 'playlist', 'data-filter': 'all', 'data-stat': 'resolved'}) }}
+  {{ stat_card(_('Overrides'), colour='green', value=overrides | length, attrs={'data-action': 'goToFilter', 'data-tab': 'overrides', 'data-stat': 'overrides'}) }}
+  {{ stat_card(_('Blacklisted'), colour='red', value=blacklist | length, attrs={'data-action': 'goToFilter', 'data-tab': 'blacklist', 'data-stat': 'blacklist'}) }}
+  {{ stat_card(_('Not Found'), colour='yellow', value=not_found_tracks | length, attrs={'data-action': 'switchTab', 'data-tab': 'notfound', 'data-stat': 'not_found'}) }}
+  {{ stat_card(_('Cached Searches'), colour='blue', value=cache_stats.found, attrs={'data-action': 'switchTab', 'data-tab': 'cache', 'data-stat': 'cached'}) }}
+  {{ stat_card(_('Track Tags'), colour='purple', value=tag_stats.with_tags, attrs={'data-action': 'switchTab', 'data-tab': 'tags', 'data-stat': 'tagged'}) }}
+  {% set last_sync_value %}{% if last_sync %}<span class="last-sync-time">--</span>{% else %}{{ _('Never') }}{% endif %}{% endset %}
+  {{ stat_card(_('Last Sync'), value=last_sync_value, time=true, classes='stat-card-last-sync', value_attrs={'data-timestamp': last_sync or ''}, attrs={'data-action': 'openSyncDrawer', 'data-stat': 'last_sync'}) }}
 </div>

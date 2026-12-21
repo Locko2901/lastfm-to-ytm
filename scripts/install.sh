@@ -1,23 +1,23 @@
 #!/usr/bin/env bash
 #
-# install.sh - One-line installer for lastfm-to-ytm (prebuilt Docker image).
+# install.sh - One-line installer for scrobble-sync (prebuilt Docker image).
 #
 # Usage:
-#   curl -fsSL https://raw.githubusercontent.com/Locko2901/lastfm-to-ytm/main/scripts/install.sh | bash
-#   curl -fsSL https://raw.githubusercontent.com/Locko2901/lastfm-to-ytm/main/scripts/install.sh | bash -s -- my-dir
+#   curl -fsSL https://raw.githubusercontent.com/Locko2901/scrobble-sync/main/scripts/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/Locko2901/scrobble-sync/main/scripts/install.sh | bash -s -- my-dir
 #
 # Environment variables:
 #   YTMT_REF    Git ref to download files from (default: latest release tag,
 #               or 'main' if no release exists / GitHub API is unreachable).
 #               Pass a tag like v1.2.0 to pin both the launcher and the
 #               prebuilt image tag, or 'main' to track the dev channel.
-#   YTMT_DIR    Target directory (default: lastfm-to-ytm, or $1).
+#   YTMT_DIR    Target directory (default: scrobble-sync, or $1).
 #
 
 set -euo pipefail
 
-REPO="Locko2901/lastfm-to-ytm"
-TARGET="${YTMT_DIR:-${1:-lastfm-to-ytm}}"
+REPO="Locko2901/scrobble-sync"
+TARGET="${YTMT_DIR:-${1:-scrobble-sync}}"
 
 resolve_latest_ref() {
     local tag
@@ -66,7 +66,7 @@ if [[ -e "$TARGET" && -n "$(ls -A "$TARGET" 2>/dev/null || true)" ]]; then
     err "target directory '$TARGET' already exists and is not empty"
 fi
 
-echo -e "${CYAN}Installing lastfm-to-ytm into ./${TARGET} (ref: ${REF})${NC}"
+echo -e "${CYAN}Installing scrobble-sync into ./${TARGET} (ref: ${REF})${NC}"
 mkdir -p "$TARGET/devops"
 
 fetch() {

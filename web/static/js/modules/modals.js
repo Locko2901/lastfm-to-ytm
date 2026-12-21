@@ -2,15 +2,24 @@ import { filterByTab } from "./filters.js"
 import { _ } from "./i18n.js"
 import { invalidateTagSuggestions, setTagInputValue } from "./tagInput.js"
 import {
+  bindFileDropzone,
   escapeHtml,
+  fetchJson,
   formatDateTime,
   getDateTimePrefs,
   isSuccessRedirect,
+  jsonRequest,
+  NA,
+  orNA,
   postFormData,
+  readJsonFile,
   refreshPanel,
   refreshStats,
   showToast,
+  tagPills,
+  trackLabel,
   withButtonLoading,
+  ytmWatchUrl,
 } from "./utils.js"
 
 const ITEM_SELECTORS = {
@@ -24,11 +33,24 @@ const ITEM_SELECTORS = {
 
 let scrollPosition = 0
 
+/** The track's page at the listen source; for ListenBrainz, a MusicBrainz search for the recording. */
+export function trackPageAtSource(source, artist, title) {
+  const a = encodeURIComponent(artist)
+  const t = encodeURIComponent(title)
+  if (source === "lastfm") return { href: `https://www.last.fm/music/${a}/_/${t}`, label: _("View on Last.fm") }
+  if (source === "librefm") return { href: `https://libre.fm/artist/${a}/track/${t}`, label: _("View on Libre.fm") }
+  const query = encodeURIComponent(`recording:"${title.replaceAll('"', "")}" AND artist:"${artist.replaceAll('"', "")}"`)
+  return { href: `https://musicbrainz.org/search?type=recording&method=advanced&query=${query}`, label: _("Find on MusicBrainz") }
+}
+
 export function showModal(id) {
-  scrollPosition = window.scrollY
+  // A dialog over another one (a confirm over Settings) keeps the page where the first one fixed it.
+  if (!document.body.classList.contains("modal-open")) {
+    scrollPosition = window.scrollY
+    document.body.style.top = `-${scrollPosition}px`
+  }
   document.getElementById(id)?.classList.add("active")
   document.body.classList.add("modal-open")
-  document.body.style.top = `-${scrollPosition}px`
 }
 
 export function closeModal(id) {
@@ -43,7 +65,7 @@ export function closeModal(id) {
 export function showBlacklistModal(artist, title, redirectTab) {
   document.getElementById("blacklist-artist").value = artist
   document.getElementById("blacklist-title").value = title
-  document.getElementById("blacklist-display").value = `${artist} – ${title}`
+  document.getElementById("blacklist-display").value = trackLabel(artist, title)
   document.getElementById("blacklist-redirect").value = redirectTab
   document.getElementById("blacklist-reason").value = ""
   showModal("blacklistModal")
@@ -60,7 +82,7 @@ export function showBlacklistArtistModal(artist, redirectTab) {
 export function showOverrideModal(artist, title, redirectTab, existingVideoId = "") {
   document.getElementById("override-artist").value = artist
   document.getElementById("override-title").value = title
-  document.getElementById("override-display").value = `${artist} – ${title}`
+  document.getElementById("override-display").value = trackLabel(artist, title)
   document.getElementById("override-redirect").value = redirectTab
   document.getElementById("override-video-id").value = existingVideoId
   showModal("overrideModal")
@@ -78,12 +100,12 @@ export function showAddBlacklistArtistModal() {
   showModal("addBlacklistArtistModal")
 }
 
-export function showTagOverrideModal(artist, title, redirectTab, existingTags = "", lastfmTags = "", hasOverride = "") {
+export function showTagOverrideModal(artist, title, redirectTab, existingTags = "", sourceTags = "", hasOverride = "") {
   document.getElementById("tag-override-artist").value = artist
   document.getElementById("tag-override-title").value = title
-  document.getElementById("tag-override-display").value = `${artist} – ${title}`
+  document.getElementById("tag-override-display").value = trackLabel(artist, title)
   document.getElementById("tag-override-redirect").value = redirectTab
-  document.getElementById("tag-override-lastfm-tags").value = lastfmTags
+  document.getElementById("tag-override-source-tags").value = sourceTags
   setTagInputValue("tag-override-tags", existingTags)
   document.getElementById("tag-override-reason").value = ""
 
@@ -142,7 +164,7 @@ export async function clearTagCacheEntry(artist, title, buttonEl, tabContext = "
         refreshPanel("tags")
       }
 
-      showToast(_("Tag cache cleared - will re-fetch on next sync"), "success")
+      showToast(_("Tag cache cleared; tags are looked up again on the next sync"), "success")
       refreshStats()
     })
   } catch (_error) {
@@ -206,7 +228,7 @@ export async function clearCacheEntry(artist, title, buttonEl, tabContext = "pla
       }
 
       filterByTab(tabContext)
-      showToast(_("Cache cleared - will retry on next sync"), "success")
+      showToast(_("Cache cleared; the next sync tries again"), "success")
       refreshStats()
     })
   } catch (_error) {
@@ -390,7 +412,7 @@ function initOverrideForms() {
         refreshStats()
       })
     } catch (error) {
-      showToast(error.message || _("Failed to save override"), "error")
+      showToast(error.message, "error")
     }
   })
 
@@ -400,7 +422,7 @@ function initOverrideForms() {
     const artist = document.getElementById("add-override-artist").value.trim()
     const title = document.getElementById("add-override-title").value.trim()
     const videoId = document.getElementById("add-override-video-id").value.trim()
-    const reason = document.getElementById("add-override-reason")?.value || "Override via web dashboard"
+    const reason = document.getElementById("add-override-reason")?.value || _("Override via web dashboard")
 
     if (!artist || !title || !videoId) {
       showToast(_("Please fill in all required fields"), "error")
@@ -410,7 +432,7 @@ function initOverrideForms() {
     const submitBtn = this.querySelector('button[type="submit"]')
 
     try {
-      await withButtonLoading(submitBtn, "Saving...", async () => {
+      await withButtonLoading(submitBtn, _("Saving..."), async () => {
         const response = await postFormData("/override", {
           artist,
           title,
@@ -486,9 +508,9 @@ function initTagOverrideForms() {
       return
     }
 
-    const lastfmTagsRaw = document.getElementById("tag-override-lastfm-tags").value
-    const lastfmSet = new Set(
-      lastfmTagsRaw
+    const sourceTagsRaw = document.getElementById("tag-override-source-tags").value
+    const sourceSet = new Set(
+      sourceTagsRaw
         .split(",")
         .map(t => t.trim().toLowerCase())
         .filter(Boolean),
@@ -499,13 +521,13 @@ function initTagOverrideForms() {
         .map(t => t.trim().toLowerCase())
         .filter(Boolean),
     )
-    const allLastfmPresent = [...lastfmSet].every(t => newSet.has(t))
+    const allSourcePresent = [...sourceSet].every(t => newSet.has(t))
     let mode, overrideTags
-    if (lastfmSet.size === 0 || !allLastfmPresent) {
+    if (sourceSet.size === 0 || !allSourcePresent) {
       mode = "replace"
       overrideTags = tags
     } else {
-      const extras = [...newSet].filter(t => !lastfmSet.has(t))
+      const extras = [...newSet].filter(t => !sourceSet.has(t))
       if (extras.length === 0) {
         showToast(_("No tag changes detected"), "info")
         return
@@ -554,6 +576,8 @@ export function initModals(closeAuthModalFn) {
   for (const modal of document.querySelectorAll(".modal-overlay")) {
     modal.addEventListener("click", e => {
       if (e.target === modal) {
+        // Settings closes only with Close or the X, so a stray click beside it keeps unsaved changes.
+        if (modal.id === "settingsModal") return
         if (modal.id === "authModal") {
           closeAuthModalFn()
           return
@@ -588,9 +612,7 @@ export function showExportImportModal() {
 
 export async function exportData(type = "all") {
   try {
-    const resp = await fetch(`/export?type=${encodeURIComponent(type)}`)
-    if (!resp.ok) throw new Error(_("Export failed"))
-    const data = await resp.json()
+    const data = await fetchJson(`/export?type=${encodeURIComponent(type)}`, {}, { fallback: _("Export failed") })
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" })
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")
@@ -600,7 +622,7 @@ export async function exportData(type = "all") {
     URL.revokeObjectURL(url)
     showToast(_("Export downloaded"), "success")
   } catch (error) {
-    showToast(error.message || _("Export failed"), "error")
+    showToast(error.message, "error")
   }
 }
 
@@ -611,50 +633,23 @@ function initImportDropzone() {
   const fileInput = document.getElementById("import-file-input")
   if (!dropzone || !fileInput) return
 
-  dropzone.addEventListener("click", () => fileInput.click())
-  dropzone.addEventListener("dragover", e => {
-    e.preventDefault()
-    dropzone.classList.add("dragover")
-  })
-  dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"))
-  dropzone.addEventListener("drop", e => {
-    e.preventDefault()
-    dropzone.classList.remove("dragover")
-    const file = e.dataTransfer?.files?.[0]
-    if (file) _processImportFile(file)
-  })
-  fileInput.addEventListener("change", () => {
-    const file = fileInput.files?.[0]
-    if (file) _processImportFile(file)
-    fileInput.value = ""
-  })
+  bindFileDropzone(dropzone, fileInput, _processImportFile)
 }
 
 function _processImportFile(file) {
-  if (!file.name.endsWith(".json")) {
-    showToast(_("Please select a JSON file"), "error")
-    return
-  }
-  const reader = new FileReader()
-  reader.onload = e => {
-    try {
-      const data = JSON.parse(e.target.result)
-      _pendingImportData = data
-      const oCount = data.overrides ? Object.keys(data.overrides).length : 0
-      const bCount = data.blacklist ? Object.keys(data.blacklist).length : 0
-      const tCount = data.tag_overrides ? Object.keys(data.tag_overrides).length : 0
+  readJsonFile(file, data => {
+    _pendingImportData = data
+    const oCount = data.overrides ? Object.keys(data.overrides).length : 0
+    const bCount = data.blacklist ? Object.keys(data.blacklist).length : 0
+    const tCount = data.tag_overrides ? Object.keys(data.tag_overrides).length : 0
 
-      const statsEl = document.getElementById("import-stats")
-      statsEl.innerHTML = `
-        <p><strong>${escapeHtml(file.name)}</strong></p>
-        <p>${_("Overrides")}: <strong>${oCount}</strong> · ${_("Blacklist")}: <strong>${bCount}</strong> · ${_("Tag Overrides")}: <strong>${tCount}</strong></p>
-      `
-      document.getElementById("import-preview").style.display = ""
-    } catch (_err) {
-      showToast(_("Invalid JSON file"), "error")
-    }
-  }
-  reader.readAsText(file)
+    const statsEl = document.getElementById("import-stats")
+    statsEl.innerHTML = `
+      <p><strong>${escapeHtml(file.name)}</strong></p>
+      <p>${_("Overrides")}: <strong>${oCount}</strong> · ${_("Blacklist")}: <strong>${bCount}</strong> · ${_("Tag Overrides")}: <strong>${tCount}</strong></p>
+    `
+    document.getElementById("import-preview").style.display = ""
+  })
 }
 
 export async function confirmImport() {
@@ -662,13 +657,7 @@ export async function confirmImport() {
   const btn = document.getElementById("import-confirm-btn")
   try {
     await withButtonLoading(btn, _("Importing..."), async () => {
-      const resp = await fetch("/import", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(_pendingImportData),
-      })
-      const data = await resp.json()
-      if (!resp.ok) throw new Error(data.error || _("Import failed"))
+      const data = await jsonRequest("POST", "/import", _pendingImportData, { fallback: _("Import failed") })
 
       _pendingImportData = null
       document.getElementById("import-preview").style.display = "none"
@@ -687,7 +676,7 @@ export async function confirmImport() {
       refreshStats()
     })
   } catch (error) {
-    showToast(error.message || _("Import failed"), "error")
+    showToast(error.message, "error")
   }
 }
 
@@ -696,14 +685,14 @@ let _detailTitle = ""
 let _detailTab = "playlist"
 
 const _sourceLabels = {
-  cache: "Cached",
-  search: "Search",
-  override: "Override",
-  cache_backfill: "Cache Backfill",
-  not_found: "Not Found",
-  not_found_cached: "Not Found",
-  blacklisted: "Blacklisted",
-  override_backfill: "Override Backfill",
+  cache: _("Cached"),
+  search: _("Search"),
+  override: _("Override"),
+  cache_backfill: _("Cache Backfill"),
+  not_found: _("Not Found"),
+  not_found_cached: _("Not Found"),
+  blacklisted: _("Blacklisted"),
+  override_backfill: _("Override Backfill"),
 }
 
 const _sourceBadgeClass = {
@@ -771,7 +760,7 @@ export async function showTrackDetailModal(artist, title, tab) {
   _detailTitle = title
   _detailTab = tab || _detectCurrentTab() || "playlist"
 
-  document.getElementById("detail-track-name").textContent = `${artist} – ${title}`
+  document.getElementById("detail-track-name").textContent = trackLabel(artist, title)
   document.getElementById("detail-artist").textContent = artist
   document.getElementById("detail-title").textContent = title
 
@@ -780,13 +769,11 @@ export async function showTrackDetailModal(artist, title, tab) {
   showModal("trackDetailModal")
 
   try {
-    const resp = await fetch(`/api/track-detail?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}`)
-    if (!resp.ok) throw new Error(_("Failed to load details"))
-    const d = await resp.json()
+    const d = await fetchJson(`/api/track-detail?artist=${encodeURIComponent(artist)}&title=${encodeURIComponent(title)}`)
     const prefs = await getDateTimePrefs()
 
-    document.getElementById("detail-video-id").textContent = d.video_id || "-"
-    document.getElementById("detail-yt-title").textContent = d.yt_title || "-"
+    document.getElementById("detail-video-id").textContent = d.video_id || NA
+    document.getElementById("detail-yt-title").textContent = d.yt_title || NA
 
     const sourceEl = document.getElementById("detail-source")
     if (d.source) {
@@ -794,7 +781,7 @@ export async function showTrackDetailModal(artist, title, tab) {
       const label = _sourceLabels[d.source] || d.source
       sourceEl.innerHTML = `<span class="badge ${badgeClass}">${escapeHtml(label)}</span>`
     } else {
-      sourceEl.textContent = "-"
+      sourceEl.textContent = NA
     }
 
     const scoreRow = document.getElementById("detail-score-row")
@@ -810,7 +797,7 @@ export async function showTrackDetailModal(artist, title, tab) {
 
     const tagsEl = document.getElementById("detail-tags")
     if (d.tags && d.tags.length > 0) {
-      tagsEl.innerHTML = d.tags.map(t => `<span class="tag-pill">${escapeHtml(t)}</span>`).join(" ")
+      tagsEl.innerHTML = tagPills(d.tags, d.tags.length)
       if (d.has_tag_override) {
         tagsEl.innerHTML += ` <span class="badge badge-tagoverride">${_("Override")}</span>`
       }
@@ -823,23 +810,20 @@ export async function showTrackDetailModal(artist, title, tab) {
     if (d.is_overridden) badges.push(`<span class="badge badge-override">${_("Override")}</span>`)
     if (d.is_blacklisted) badges.push(`<span class="badge badge-blacklist">${_("Blacklisted")}</span>`)
     if (d.cache_timestamp) badges.push(`<span class="text-muted">${_("Cached:")} ${_formatCacheDate(d.cache_timestamp, prefs)}</span>`)
-    statusEl.innerHTML = badges.join(" ") || "-"
+    statusEl.innerHTML = badges.join(" ") || escapeHtml(NA)
 
-    document.getElementById("detail-history-seen").textContent = d.history_times_found != null ? `${d.history_times_found}×` : "-"
+    document.getElementById("detail-history-seen").textContent = orNA(d.history_times_found, v => `${v}×`)
     document.getElementById("detail-history-first").textContent = _formatDetailTimestamp(d.history_first_seen, prefs)
     document.getElementById("detail-history-last").textContent = _formatDetailTimestamp(d.history_last_seen, prefs)
-    document.getElementById("detail-history-actions").textContent = d.history_action_count != null ? String(d.history_action_count) : "-"
+    document.getElementById("detail-history-actions").textContent = orNA(d.history_action_count, String)
 
     const linksEl = document.getElementById("detail-links")
     const links = []
     if (d.video_id) {
-      links.push(
-        `<a href="https://music.youtube.com/watch?v=${encodeURIComponent(d.video_id)}" target="_blank" rel="noopener" class="detail-link">${_("Open in YouTube Music")}</a>`,
-      )
+      links.push(`<a href="${ytmWatchUrl(d.video_id)}" target="_blank" rel="noopener" class="detail-link">${_("Open in YouTube Music")}</a>`)
     }
-    links.push(
-      `<a href="https://www.last.fm/music/${encodeURIComponent(artist)}/_/${encodeURIComponent(title)}" target="_blank" rel="noopener" class="detail-link">${_("View on Last.fm")}</a>`,
-    )
+    const sourceLink = trackPageAtSource(document.body.dataset.listenSource, artist, title)
+    links.push(`<a href="${sourceLink.href}" target="_blank" rel="noopener" class="detail-link">${sourceLink.label}</a>`)
     linksEl.innerHTML = links.join("")
 
     if (_detailTab !== "history") {
@@ -848,19 +832,19 @@ export async function showTrackDetailModal(artist, title, tab) {
     }
   } catch (_err) {
     document.getElementById("detail-video-id").textContent = _("Error loading details")
-    document.getElementById("detail-yt-title").textContent = "-"
-    document.getElementById("detail-source").textContent = "-"
-    document.getElementById("detail-tags").textContent = "-"
-    document.getElementById("detail-status").textContent = "-"
-    document.getElementById("detail-history-seen").textContent = "-"
-    document.getElementById("detail-history-first").textContent = "-"
-    document.getElementById("detail-history-last").textContent = "-"
-    document.getElementById("detail-history-actions").textContent = "-"
+    document.getElementById("detail-yt-title").textContent = NA
+    document.getElementById("detail-source").textContent = NA
+    document.getElementById("detail-tags").textContent = NA
+    document.getElementById("detail-status").textContent = NA
+    document.getElementById("detail-history-seen").textContent = NA
+    document.getElementById("detail-history-first").textContent = NA
+    document.getElementById("detail-history-last").textContent = NA
+    document.getElementById("detail-history-actions").textContent = NA
   }
 }
 
 function _formatDetailTimestamp(isoStr, prefs) {
-  if (!isoStr) return "-"
+  if (!isoStr) return NA
   try {
     return formatDateTime(new Date(isoStr), prefs)
   } catch (_e) {
@@ -869,7 +853,7 @@ function _formatDetailTimestamp(isoStr, prefs) {
 }
 
 function _formatCacheDate(isoStr, prefs) {
-  if (!isoStr) return "-"
+  if (!isoStr) return NA
   try {
     const date = new Date(isoStr)
     if (prefs.dateFormat === "DMY") {
@@ -913,9 +897,7 @@ export async function showHistorySyncModal(syncId) {
   showModal("historySyncModal")
 
   try {
-    const resp = await fetch(`/api/history/syncs/${encodeURIComponent(syncId)}`)
-    if (!resp.ok) throw new Error(_("Failed to load sync details"))
-    const sync = await resp.json()
+    const sync = await fetchJson(`/api/history/syncs/${encodeURIComponent(syncId)}`)
     const prefs = await getDateTimePrefs()
     const statusMap = { success: "success", error: "danger" }
     const statusBadge = statusMap[sync.status] ?? "warning"
@@ -923,10 +905,10 @@ export async function showHistorySyncModal(syncId) {
     const cacheRate = cacheTotal > 0 ? `${((sync.cache_hits / cacheTotal) * 100).toFixed(1)}%` : "0.0%"
 
     document.getElementById("history-sync-title").textContent = `${sync.sync_type} · ${sync.trigger}`
-    document.getElementById("history-sync-status").innerHTML = `<span class="badge badge-${statusBadge}">${escapeHtml(sync.status || "-")}</span>`
+    document.getElementById("history-sync-status").innerHTML = `<span class="badge badge-${statusBadge}">${escapeHtml(sync.status || NA)}</span>`
     document.getElementById("history-sync-started").textContent = _formatDetailTimestamp(sync.started_at, prefs)
     document.getElementById("history-sync-finished").textContent = _formatDetailTimestamp(sync.finished_at, prefs)
-    document.getElementById("history-sync-duration").textContent = sync.duration_secs != null ? `${sync.duration_secs.toFixed(1)}s` : "-"
+    document.getElementById("history-sync-duration").textContent = orNA(sync.duration_secs, v => `${v.toFixed(1)}s`)
     document.getElementById("history-sync-resolved").textContent = `${sync.tracks_resolved}/${sync.tracks_total}`
     document.getElementById("history-sync-missed").textContent = String(sync.tracks_missed ?? 0)
     document.getElementById("history-sync-cache").textContent = `${sync.cache_hits}/${cacheTotal} (${cacheRate})`
@@ -940,22 +922,22 @@ export async function showHistorySyncModal(syncId) {
       errorEl.textContent = sync.error_message
       errorRow.style.display = "flex"
     } else {
-      errorEl.textContent = "-"
+      errorEl.textContent = NA
       errorRow.style.display = "none"
     }
   } catch (_err) {
     document.getElementById("history-sync-title").textContent = _("Sync details")
     document.getElementById("history-sync-status").textContent = _("Error loading sync details")
-    document.getElementById("history-sync-started").textContent = "-"
-    document.getElementById("history-sync-finished").textContent = "-"
-    document.getElementById("history-sync-duration").textContent = "-"
-    document.getElementById("history-sync-resolved").textContent = "-"
-    document.getElementById("history-sync-missed").textContent = "-"
-    document.getElementById("history-sync-cache").textContent = "-"
-    document.getElementById("history-sync-overrides").textContent = "-"
-    document.getElementById("history-sync-api-searches").textContent = "-"
-    document.getElementById("history-sync-api-playlist").textContent = "-"
-    document.getElementById("history-sync-error").textContent = "-"
+    document.getElementById("history-sync-started").textContent = NA
+    document.getElementById("history-sync-finished").textContent = NA
+    document.getElementById("history-sync-duration").textContent = NA
+    document.getElementById("history-sync-resolved").textContent = NA
+    document.getElementById("history-sync-missed").textContent = NA
+    document.getElementById("history-sync-cache").textContent = NA
+    document.getElementById("history-sync-overrides").textContent = NA
+    document.getElementById("history-sync-api-searches").textContent = NA
+    document.getElementById("history-sync-api-playlist").textContent = NA
+    document.getElementById("history-sync-error").textContent = NA
   }
 }
 
