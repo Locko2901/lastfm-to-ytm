@@ -124,12 +124,12 @@ class ListenSource(Protocol):
         """The account whose listens are read."""
 
     def history(self, since: int | None = None, *, max_listens: int = 0) -> Iterator[list[Scrobble]]:
-        """Yield the listens newer than ``since`` (the whole history when None), in pages.
+        """Yield the listens newer than ``since`` (the whole history when None), oldest first, in pages.
 
-        ``max_listens`` caps the total (0: no cap). With a cap the pages come
-        oldest first, so the cap keeps the oldest listens and a caller that
-        goes on after the newest listen it stored misses none (``capped``).
-        ListenBrainz is oldest first without a cap too.
+        ``max_listens`` caps the total (0: no cap). Oldest first, a cap keeps
+        the oldest listens, and a read that stops anywhere (a stopped sync, a
+        restart, a source that fails) has stored the oldest ones: a caller
+        that goes on after the newest listen it stored misses none (``capped``).
         """
 
     def recent(self) -> Iterator[list[Scrobble]]:

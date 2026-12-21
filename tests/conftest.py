@@ -9,6 +9,8 @@ when the web extra is absent.
 
 from __future__ import annotations
 
+import contextlib
+
 import pytest
 
 
@@ -38,6 +40,65 @@ def no_network(monkeypatch):
     monkeypatch.setattr(socket.socket, "connect", _internet_blocked(socket.socket.connect))
     monkeypatch.setattr(socket.socket, "connect_ex", _internet_blocked(socket.socket.connect_ex))
     monkeypatch.setattr(socket, "create_connection", _blocked)
+
+
+class _Stopped(Exception):
+    """A sync stopped right after storing a page, as a restart or the Stop button would."""
+
+
+class LocalHistory:
+    """Syncs of a real local history DB from a given listen source.
+
+    ``ingested`` is the time of every listen stored, in the order stored,
+    over every sync.
+    """
+
+    def __init__(self, path, monkeypatch):
+        from src.listens import LocalScrobbleDB
+
+        self.path = path
+        self.ingested: list[int] = []
+        self._pages = 0
+        self._stop_at: int | None = None
+        self._monkeypatch = monkeypatch
+        ingest = LocalScrobbleDB.ingest_scrobbles
+
+        def recorded(db, page):
+            stored = ingest(db, page)
+            self.ingested.extend(s.ts for s in page)
+            self._pages += 1
+            if self._pages == self._stop_at:
+                raise _Stopped
+            return stored
+
+        monkeypatch.setattr(LocalScrobbleDB, "ingest_scrobbles", recorded)
+
+    def sync(self, source, *, cap=0, stop_after=0):
+        """One sync from ``source`` with ``LOCAL_HISTORY_DB_MAX_SCROBBLES=cap``; with ``stop_after`` it stops once it stored that many pages."""
+        from src.config import Settings
+        from src.workflows import _common
+
+        self._monkeypatch.setattr(_common, "build_source", lambda _settings: source)
+        self._stop_at = self._pages + stop_after if stop_after else None
+        settings = Settings(local_history_db_file=self.path, local_history_db_max_scrobbles=cap)
+        with contextlib.suppress(_Stopped):
+            _common.sync_local_history(settings).close()
+
+    def totals(self):
+        """The DB's unique tracks, plays and newest listen."""
+        from src.listens import LocalScrobbleDB
+
+        db = LocalScrobbleDB(self.path)
+        try:
+            return db.get_track_count(), db.get_total_plays(), db.get_last_scrobble_uts()
+        finally:
+            db.close()
+
+
+@pytest.fixture
+def local_history(tmp_path, monkeypatch):
+    """Syncs of a real local history DB in ``tmp_path`` (``LocalHistory``)."""
+    return LocalHistory(str(tmp_path / "listen_history.db"), monkeypatch)
 
 
 @pytest.fixture

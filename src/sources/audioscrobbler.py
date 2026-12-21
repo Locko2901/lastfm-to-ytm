@@ -4,10 +4,11 @@ Write calls (``auth.getToken``, ``auth.getSession``, ``track.scrobble``) are
 signed with the API secret as the protocol describes. Every request goes
 through an injectable transport so tests never reach the network.
 
-Reads page by time windows (always page 1, ``to`` moved back to the oldest
-listen seen), because Libre.fm answers deep page numbers with a 503. Libre.fm
-also sends HTML-escaped names and a dict instead of a number for some errors;
-both are handled here.
+Reads page by time windows (always page 1), because Libre.fm answers deep
+page numbers with a 503: recent listens and ranges back from the newest
+listen (``to`` moved to the oldest one seen), the history forwards in time
+from the oldest unread listen. Libre.fm also sends HTML-escaped names and a
+dict instead of a number for some errors; both are handled here.
 """
 
 from __future__ import annotations
@@ -439,14 +440,8 @@ class AudioscrobblerClient:
                 span *= 2
 
     def history(self, since: int | None = None, *, max_listens: int = 0) -> Iterator[list[Scrobble]]:
-        """Yield the listens newer than ``since`` (everything when None), in pages.
-
-        With a cap, oldest first (``_forwards``), so the cap keeps the oldest
-        listens and the next read goes on after them. Without one, newest
-        first as the server pages them (``_windows``), a full page per call.
-        """
-        start = 0 if since is None else since + 1
-        yield from capped(self._forwards(start) if max_listens > 0 else self._windows(start, None), max_listens)
+        """Yield the listens newer than ``since`` (everything when None), oldest first in pages (``_forwards``)."""
+        yield from capped(self._forwards(0 if since is None else since + 1), max_listens)
 
     def recent(self) -> Iterator[list[Scrobble]]:
         """Yield pages of listens from the newest backwards."""

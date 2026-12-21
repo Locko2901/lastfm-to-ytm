@@ -37,7 +37,7 @@ Tags and discovery recommendations do **not** depend on the source: they always 
 
 - **Reading** needs only your username (`AUDIOSCROBBLER_USER`); Libre.fm checks no API key.
 - **Scrobbling** needs an approval: **Settings &rarr; Automation &rarr; Scrobbling access &rarr; Connect** opens libre.fm, you approve there, then finish the connection in the dashboard.
-- **It is slow.** Libre.fm often takes 5 to 30 seconds to answer one request, so a sync of your recent listens takes minutes instead of seconds, and a first full read for the local history database can take a very long time. Syncs still finish; they just take patience.
+- **It is slow.** Libre.fm often takes 5 to 30 seconds to answer one request, so a sync of your recent listens takes minutes instead of seconds, and a first full read for the local history database can take a very long time. Syncs still finish; they just take patience. A first read that stops midway is not lost: the next sync goes on from where it stopped.
 - Libre.fm has no importer for a history kept elsewhere, and no tags or recommendations scrobble-sync could use (those come from ListenBrainz and MusicBrainz anyway).
 
 *Experimental* means it isn't part of the everyday testing, and Libre.fm's speed and uptime vary. Reports and fixes are welcome.
