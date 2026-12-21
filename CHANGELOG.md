@@ -4,6 +4,67 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## [3.0.0](https://github.com/Locko2901/scrobble-sync/compare/v2.8.3...v3.0.0) (2026-12-21)
+
+
+### ⚠ BREAKING CHANGES
+
+* run-docker.sh no longer takes --registry or YTMT_REGISTRY; --pull always pulls ghcr.io/locko2901/scrobble-sync.
+* the .env keys, the local history DB file, its routes and the commands have new names. The next commit migrates an install on its first start.
+* ListenBrainz is the default listen source. Tags and similar tracks come from MusicBrainz and ListenBrainz, so tag playlists change. Reading Last.fm needs an API key with Pro and is unsupported.
+
+### Features
+
+* read and scrobble through listen sources, ListenBrainz by default ([#71](https://github.com/Locko2901/scrobble-sync/issues/71)) ([fdde5d6](https://github.com/Locko2901/scrobble-sync/commit/fdde5d6030772177ca9f1e355e42c927afdef362))
+* rename the project to scrobble-sync and migrate 2.x installs on their first start ([#72](https://github.com/Locko2901/scrobble-sync/issues/72)) ([d646ed6](https://github.com/Locko2901/scrobble-sync/commit/d646ed65066c849e188542a2a3536d0fa5be263b))
+* **settings:** explanations behind a question mark, a restart only for the schedule ([#77](https://github.com/Locko2901/scrobble-sync/issues/77)) ([e8fd63c](https://github.com/Locko2901/scrobble-sync/commit/e8fd63c5721f1c3ba55951520ec217296ddd594a))
+* **tags:** artist tags for every track, a second MusicBrainz search, and a link to tag on MusicBrainz ([#82](https://github.com/Locko2901/scrobble-sync/issues/82)) ([287e598](https://github.com/Locko2901/scrobble-sync/commit/287e59875959c6b7aab6e04d349d2bba5f4a0863))
+* the schedule applies when saved, one tooltip component, question mark tips in the playlist dialog ([#79](https://github.com/Locko2901/scrobble-sync/issues/79)) ([393074e](https://github.com/Locko2901/scrobble-sync/commit/393074e1a8a2508ed690202711d220e934f9dcdf))
+
+
+### Bug Fixes
+
+* keep hyphens inside names when splitting an artist from a title ([#81](https://github.com/Locko2901/scrobble-sync/issues/81)) ([7c71f22](https://github.com/Locko2901/scrobble-sync/commit/7c71f227a0b25c98bdec74a59c6fe3af55efeb64))
+* no en or em dashes in the app's text ([#74](https://github.com/Locko2901/scrobble-sync/issues/74)) ([1dd568d](https://github.com/Locko2901/scrobble-sync/commit/1dd568d179e2b21d6820f0d7ab500babad5f7047))
+* no gunicorn worker recycling, so a running sync or scrobble is never cut ([#90](https://github.com/Locko2901/scrobble-sync/issues/90)) ([f895e31](https://github.com/Locko2901/scrobble-sync/commit/f895e31d0c8f3ef8da54e499f06edfa2cacc8f1f))
+* pinned image dependencies, docs that match the code, a wider dash guard ([#92](https://github.com/Locko2901/scrobble-sync/issues/92)) ([c96e1b1](https://github.com/Locko2901/scrobble-sync/commit/c96e1b1b11a8b89fccab99071345a2356c446dbc))
+* **scrobbler:** match uploads that a desktop scrobbler names after their channel ([#80](https://github.com/Locko2901/scrobble-sync/issues/80)) ([1ea9ac0](https://github.com/Locko2901/scrobble-sync/commit/1ea9ac0bff781a2ca8c1514432381b17b60c8b79))
+* **scrobbler:** wait for ListenBrainz to catch up instead of doubling plays ([#78](https://github.com/Locko2901/scrobble-sync/issues/78)) ([ea9a51b](https://github.com/Locko2901/scrobble-sync/commit/ea9a51b15ac0495c645081baf51558be43ff632d))
+* settings follow the form and stay open after Save, a restart button, a console that stays connected ([#76](https://github.com/Locko2901/scrobble-sync/issues/76)) ([e6abe69](https://github.com/Locko2901/scrobble-sync/commit/e6abe6915087a8a9f374bd82c46a0512d60be381))
+* **sources:** every history read goes oldest first, so a stopped one skips nothing ([#107](https://github.com/Locko2901/scrobble-sync/issues/107)) ([7cec0f8](https://github.com/Locko2901/scrobble-sync/commit/7cec0f822f25730f07236f01986f53e5de612898))
+* **tags:** match and show every MusicBrainz tag the cache holds ([#75](https://github.com/Locko2901/scrobble-sync/issues/75)) ([2c8040e](https://github.com/Locko2901/scrobble-sync/commit/2c8040ef73ed38ec886fa005eea5aaccb27b808a))
+* **tags:** stop the MusicBrainz searches for the run when MusicBrainz sheds them ([#88](https://github.com/Locko2901/scrobble-sync/issues/88)) ([2771d5e](https://github.com/Locko2901/scrobble-sync/commit/2771d5e6a94276f833e28ed1891a50db7d543bdb))
+* **tags:** the Track Tags description says unknown tracks get their artist's tags ([#87](https://github.com/Locko2901/scrobble-sync/issues/87)) ([b240b5a](https://github.com/Locko2901/scrobble-sync/commit/b240b5a9e675f36958cf1a48fd4904c7047efa05))
+* the playlist dialog stacks on phones, the local history import works, and steadier frontend tests ([#85](https://github.com/Locko2901/scrobble-sync/issues/85)) ([ea1a0ce](https://github.com/Locko2901/scrobble-sync/commit/ea1a0ce30572e36920ac243cfd3507d22d13e1b2))
+* **ui:** one helper per display rule, the Enter and History bugs, and the texts that never reached the catalog ([#96](https://github.com/Locko2901/scrobble-sync/issues/96)) ([44841ce](https://github.com/Locko2901/scrobble-sync/commit/44841ce24f9f999edd6bc85531bf68e0826835d8))
+
+
+### Refactor
+
+* CSS and template components once: tag pill, banners, stat cards, tooltip, track label; the CSS bugs ([#101](https://github.com/Locko2901/scrobble-sync/issues/101)) ([4941221](https://github.com/Locko2901/scrobble-sync/commit/4941221985d102f976e0caae95543d86be2946bc))
+* fold duplicated UI code: escaping, the form grid, the docs tables and more ([#84](https://github.com/Locko2901/scrobble-sync/issues/84)) ([12dfb63](https://github.com/Locko2901/scrobble-sync/commit/12dfb63b8cf5485546e2217cd298fb686bbc4ae6))
+* fold the Python internals v3 duplicated (caches, stores, history, tags, Teleporter, routes) ([#95](https://github.com/Locko2901/scrobble-sync/issues/95)) ([b8a782f](https://github.com/Locko2901/scrobble-sync/commit/b8a782f4ed764097148a2710b20ff1ca7b013a39))
+* one .env reader and writer, one settings registry, one start; TAG_SLEEP_BETWEEN removed ([#94](https://github.com/Locko2901/scrobble-sync/issues/94)) ([56eec64](https://github.com/Locko2901/scrobble-sync/commit/56eec648aaa5259f3eda0832d5a3b8957cf9ca14))
+* one rule for the artist in front of a title, and one video title cleaning ([#83](https://github.com/Locko2901/scrobble-sync/issues/83)) ([2ccb248](https://github.com/Locko2901/scrobble-sync/commit/2ccb248ced7ba889dbbb742f5552f190b05c653c))
+* one track id, one tag pill macro, one HTTP call under the source transports ([#86](https://github.com/Locko2901/scrobble-sync/issues/86)) ([2a7f73f](https://github.com/Locko2901/scrobble-sync/commit/2a7f73fbb1807e43f90154f563dc24dcc16470d1))
+* **scrobbler:** the connect checks and answers once, German poll errors, the image proxy's FORCE_IPV4 and a capped history read that skips nothing ([#100](https://github.com/Locko2901/scrobble-sync/issues/100)) ([a6800fe](https://github.com/Locko2901/scrobble-sync/commit/a6800fecd58a22fd9fba8c76f8bb032126108e45))
+* **sources:** one retry loop, one way to build the clients, FORCE_IPV4 for now playing ([#93](https://github.com/Locko2901/scrobble-sync/issues/93)) ([0e9793e](https://github.com/Locko2901/scrobble-sync/commit/0e9793e1a5e38de44775c52ce252da8e55a52ed9))
+* the forms once: form row and source macros, one way to show fields, one row grid class ([#91](https://github.com/Locko2901/scrobble-sync/issues/91)) ([02c17d9](https://github.com/Locko2901/scrobble-sync/commit/02c17d9671b73154895bf77eff7439609b7d0778))
+* **ui:** the page's requests, waits, dialogs and actions each written once, and the texts its scripts build in the catalog ([#102](https://github.com/Locko2901/scrobble-sync/issues/102)) ([0d9a15b](https://github.com/Locko2901/scrobble-sync/commit/0d9a15bede9f7629bf071538bc5d0ab7b05ad75f))
+
+
+### Documentation
+
+* a notice on Last.fm's API change and the move to ListenBrainz ([#69](https://github.com/Locko2901/scrobble-sync/issues/69)) ([05fa56a](https://github.com/Locko2901/scrobble-sync/commit/05fa56a96a9c37052764173547f8aab00c3117fc))
+* **architecture:** the failure log writer is save_failure_log ([#99](https://github.com/Locko2901/scrobble-sync/issues/99)) ([a628f1e](https://github.com/Locko2901/scrobble-sync/commit/a628f1e3c6d7249929a5db48f3f7459266982600))
+* the v3 docs, the migration guide and a complete German translation ([#73](https://github.com/Locko2901/scrobble-sync/issues/73)) ([27dde61](https://github.com/Locko2901/scrobble-sync/commit/27dde6123b875aa8fbae3d77815aa7d9f3a8dcc2))
+* v3 is usable in the v3 branch, before its move to main ([#97](https://github.com/Locko2901/scrobble-sync/issues/97)) ([ca1677c](https://github.com/Locko2901/scrobble-sync/commit/ca1677c0697546082af066733a360db017144069))
+
+
+### CI/CD
+
+* publish v3 to GHCR only, Docker Hub keeps 2.x ([#98](https://github.com/Locko2901/scrobble-sync/issues/98)) ([c1c8701](https://github.com/Locko2901/scrobble-sync/commit/c1c8701e4e208be734aa406a21a287a192850204))
+
 ## [2.8.3](https://github.com/Locko2901/lastfm-to-ytm/compare/v2.8.2...v2.8.3) (2026-11-23)
 
 
