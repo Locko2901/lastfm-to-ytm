@@ -82,7 +82,7 @@ def test_history_since_pages_forwards_oldest_first(monkeypatch):
     monkeypatch.setattr(lb, "PAGE_SIZE", 2)
     client, transport, _ = make({LISTENS: [page(listen(30, "c"), listen(20, "b")), page(listen(40, "d"), listen(30, "c")), page()]})
     pages = list(client.history(10))
-    assert [[s.ts for s in p] for p in pages] == [[20, 30], [40]]
+    assert [s.ts for p in pages for s in p] == [20, 30, 40]
     assert [c["params"]["min_ts"] for c in transport.calls] == ["10", "29", "39"]
     assert all(c["params"]["count"] == "2" for c in transport.calls)
 
@@ -258,7 +258,7 @@ def test_the_whole_history_comes_from_a_reused_export_oldest_month_first():
         }
     )
     pages = list(client.history(None))
-    assert [[(s.track, s.ts) for s in p] for p in pages] == [[("old", 900)], [("early", 1500), ("late", 2000)]]
+    assert [(s.track, s.ts) for p in pages for s in p] == [("old", 900), ("early", 1500), ("late", 2000)]
     assert [c["path"] for c in transport.calls] == ["/1/export/list", "/1/export/2/download"]
 
 
@@ -360,3 +360,21 @@ def test_a_first_read_from_the_export_cut_off_midway_leaves_the_later_months_to_
     local_history.sync(client)
     assert local_history.ingested == [ts for ts, _track in listens]
     assert local_history.totals() == (24, 24, listens[-1][0])
+
+
+def test_a_sync_stopped_after_a_page_that_ends_inside_a_second_leaves_all_of_it_to_the_next(monkeypatch, local_history):
+    monkeypatch.setattr(lb, "PAGE_SIZE", 3)
+    listens = [(10, "a"), (20, "b"), (30, "c"), (30, "d"), (40, "e"), (50, "f"), (60, "g")]
+    client, _, _ = make(
+        {
+            "/1/export/list": ok([{"export_id": 2, "status": "completed"}]),
+            "/1/export/2/download": JsonResponse(200, None, {}, archive({"listens/1970/1.jsonl": [listen(5, "first")]})),
+            LISTENS: ListensServer(listens),
+        }
+    )
+    local_history.sync(client)
+    local_history.sync(client, stop_after=1)
+    assert len(local_history.ingested) < 1 + len(listens)
+    local_history.sync(client)
+    assert local_history.ingested == [5, *(ts for ts, _track in listens)]
+    assert local_history.totals() == (8, 8, 60)

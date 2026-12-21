@@ -409,7 +409,7 @@ def test_a_read_cut_off_midway_leaves_every_listen_after_it_to_the_next_syncs(lo
 def test_a_capped_read_of_less_than_a_page_since_the_last_sync_is_one_call():
     server = RecentTracksServer([(100, "a"), (150, "b"), (300, "c")], playing=True)
     pages = list(client(server, preset=LIBREFM).history(100, max_listens=50))
-    assert [[s.ts for s in p] for p in pages] == [[150, 300]]
+    assert [s.ts for p in pages for s in p] == [150, 300]
     assert [(call["from"], call.get("to")) for call in server.calls] == [("101", None)]
 
 
