@@ -5,6 +5,7 @@ from __future__ import annotations
 import io
 import json
 import zipfile
+from datetime import UTC, datetime
 
 import pytest
 import requests
@@ -340,3 +341,22 @@ def test_a_capped_history_goes_on_after_the_newest_listen_stored_and_never_split
         assert len(stored) == stored_after
     assert [s.ts for s in stored] == sorted(s.ts for s in stored)
     assert sorted((s.ts, s.track) for s in stored) == [(5, "first"), *sorted(listens)]
+
+
+def test_a_first_read_from_the_export_cut_off_midway_leaves_the_later_months_to_the_next_sync(local_history):
+    listens = [(int(datetime(2024, month, day, 12, tzinfo=UTC).timestamp()), f"{month}/{day}") for month in range(1, 13) for day in (1, 15)]
+    months: dict[str, list[dict]] = {}
+    for ts, track in listens:
+        months.setdefault(f"listens/2024/{datetime.fromtimestamp(ts, UTC).month}.jsonl", []).append(listen(ts, track))
+    client, _, _ = make(
+        {
+            "/1/export/list": ok([{"export_id": 2, "status": "completed"}]),
+            "/1/export/2/download": JsonResponse(200, None, {}, archive(months)),
+            LISTENS: ListensServer(listens),
+        }
+    )
+    local_history.sync(client, stop_after=3)
+    assert 0 < len(local_history.ingested) < len(listens)
+    local_history.sync(client)
+    assert local_history.ingested == [ts for ts, _track in listens]
+    assert local_history.totals() == (24, 24, listens[-1][0])
