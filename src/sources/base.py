@@ -124,12 +124,12 @@ class ListenSource(Protocol):
         """The account whose listens are read."""
 
     def history(self, since: int | None = None, *, max_listens: int = 0) -> Iterator[list[Scrobble]]:
-        """Yield the listens newer than ``since`` (the whole history when None), in pages.
+        """Yield the listens newer than ``since`` (the whole history when None), oldest first, in pages.
 
-        ``max_listens`` caps the total (0: no cap). With a cap the pages come
-        oldest first, so the cap keeps the oldest listens and a caller that
-        goes on after the newest listen it stored misses none (``capped``).
-        ListenBrainz is oldest first without a cap too.
+        ``max_listens`` caps the total (0: no cap). Oldest first, a cap keeps
+        the oldest listens, and a read that stops anywhere (a stopped sync, a
+        restart, a source that fails) has stored the oldest ones: a caller
+        that goes on after the newest listen it stored misses none (``capped``).
         """
 
     def recent(self) -> Iterator[list[Scrobble]]:
@@ -149,27 +149,33 @@ class ListenSource(Protocol):
 
 
 def capped(pages: Iterable[list[Scrobble]], max_listens: int) -> Iterator[list[Scrobble]]:
-    """``pages`` (oldest first) cut to ``max_listens`` listens in all (0: no cap), empty pages left out.
+    """``pages`` (oldest first) in chunks of whole seconds, cut to ``max_listens`` listens in all (0: no cap).
 
-    The cut never splits a second: the other listens of the second it ends in
-    come too, so a read that goes on after the newest listen stored misses
-    none. No page is read past the one the cut ends in, unless it ends at that
-    page's last listen (the next page may go on with the same second).
+    A chunk never ends inside a second, so a read that stops after any chunk,
+    or at the cap, has stored every listen up to the newest one stored, and a
+    read that goes on after that one misses none. The listens of a page's
+    last second wait for the next page (which may go on with that second);
+    the cut takes the other listens of the second it ends in too. No page is
+    read past the one the cut ends in, unless it ends in that page's last
+    second.
     """
     taken = 0
-    last: int | None = None
+    second: list[Scrobble] = []
     for page in pages:
         chunk: list[Scrobble] = []
         for listen in page:
-            if 0 < max_listens <= taken and listen.ts != last:
-                if chunk:
+            if second and listen.ts != second[0].ts:
+                chunk += second
+                second = []
+                if 0 < max_listens <= taken:
                     yield chunk
-                return
-            chunk.append(listen)
+                    return
+            second.append(listen)
             taken += 1
-            last = listen.ts
         if chunk:
             yield chunk
+    if second:
+        yield second
 
 
 def between(pages: Iterable[list[Scrobble]], start: int, end: int) -> list[Scrobble]:

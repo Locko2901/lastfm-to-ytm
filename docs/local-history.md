@@ -26,13 +26,20 @@ recency** instead.
     [Listen Sources](sources.md#listenbrainz)). Preparing it can take a few
     minutes for a large history. A sync waits up to 20 minutes for it, and if it
     is not ready by then, the next sync picks up the same export. From the other
-    sources the history is read page by page, which is very slow on Libre.fm.
+    sources the history is read page by page, which is very slow on Libre.fm:
+    Libre.fm (and the unsupported option) only pages from the newest listen
+    back, so the read goes forward in time windows there, about one call per
+    100 to 200 listens and a few more to find where the first window starts.
     Progress is logged as it ingests.
 
 2. **Follow-up syncs (incremental).** Later syncs only fetch listens newer
-   than the last one ingested (no token needed). Existing tracks get their play
-   counts bumped and their "last played" timestamp updated; brand-new tracks are
-   added.
+   than the last one ingested (no token needed; one call when fewer listens
+   than a page are new). Existing tracks get their play counts bumped and their
+   "last played" timestamp updated; brand-new tracks are added.
+
+    Every read goes oldest first. A sync that stops midway (you stop it, the
+    app restarts, the source stops answering) keeps the listens it stored, and
+    the next sync goes on after the newest of them, so no listen is skipped.
 
 3. **Ranking.** Tracks are scored with the same recency formula used elsewhere,
    but the play-count component uses your **lifetime** plays and recency decays
@@ -71,7 +78,7 @@ Run a sync afterwards to trigger the first full read.
 | --- | --- | --- |
 | <span id="use-local-history-db"></span>`USE_LOCAL_HISTORY_DB` | `false` | Build the main and custom playlists from your full local listening history instead of your recent listens; the main playlist is then ranked by lifetime plays + recency. **Changes playlist behaviour.** |
 | `LOCAL_HISTORY_DB_FILE` | `runtime/listen_history.db` | Path to the local history database file. |
-| `LOCAL_HISTORY_DB_MAX_SCROBBLES` | `0` | Cap on listens read into the local DB per sync (`0` = unlimited). Useful to spread the very first read over several syncs. With a cap every source reads oldest first: each sync adds the oldest listens it has not read yet, up to the cap (a few more when several listens share the second it ends in), and the next sync goes on after them, so no listen between the last sync and now is skipped. Libre.fm (and the unsupported option) only pages from the newest listen back, so a capped read there goes forward in time windows: about one call per 100 to 200 listens and a few more each sync to find where the first window starts (one call when fewer listens than a page are new). So on Libre.fm a cap spreads the first read over several syncs but costs more calls in all than one read without a cap. |
+| `LOCAL_HISTORY_DB_MAX_SCROBBLES` | `0` | Cap on listens read into the local DB per sync (`0` = unlimited). Useful to spread the very first read over several syncs: each sync adds the oldest listens it has not read yet, up to the cap (a few more when several listens share the second it ends in), and the next sync goes on after them, so no listen between the last sync and now is skipped. On Libre.fm (and the unsupported option) each capped sync looks again for where its first time window starts, so there a cap costs more calls in all than one read without it. |
 
 The same `RECENCY_HALF_LIFE_HOURS`, `RECENCY_PLAY_WEIGHT`, and
 `RECENCY_MIN_PLAYS` settings tune the ranking.

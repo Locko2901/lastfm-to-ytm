@@ -384,49 +384,42 @@ def test_a_capped_history_reads_the_oldest_new_listens_first_and_the_next_sync_g
     assert sorted((s.ts, s.track) for s in stored) == sorted(old + new)
 
 
-def test_two_capped_syncs_store_every_libre_fm_listen_once_and_in_order(tmp_path, monkeypatch):
-    from src.config import Settings
-    from src.listens import LocalScrobbleDB
-    from src.workflows import _common
-
+def test_two_capped_syncs_store_every_libre_fm_listen_once_and_in_order(local_history):
     listens = [(10_000 + 60 * i, f"t{i}") for i in range(500)]
-    server = RecentTracksServer(listens, playing=True)
-    monkeypatch.setattr(_common, "build_source", lambda _settings: client(server, preset=LIBREFM))
-    ingested = []
-    ingest = LocalScrobbleDB.ingest_scrobbles
-    monkeypatch.setattr(LocalScrobbleDB, "ingest_scrobbles", lambda db, page: ingested.extend(s.ts for s in page) or ingest(db, page))
-    path = str(tmp_path / "local.db")
-    settings = Settings(scrobble_source="librefm", audioscrobbler_user="me", local_history_db_file=path, local_history_db_max_scrobbles=300)
+    source = client(RecentTracksServer(listens, playing=True), preset=LIBREFM)
+    local_history.sync(source, cap=300)
+    assert local_history.ingested == [ts for ts, _track in listens[:300]]
+    local_history.sync(source, cap=300)
+    assert local_history.ingested == [ts for ts, _track in listens]
+    assert local_history.totals() == (500, 500, listens[-1][0])
 
-    _common.sync_local_history(settings).close()
-    assert ingested == [ts for ts, _track in listens[:300]]
-    db = _common.sync_local_history(settings)
-    assert ingested == [ts for ts, _track in listens]
-    assert (db.get_track_count(), db.get_total_plays(), db.get_last_scrobble_uts()) == (500, 500, listens[-1][0])
-    db.close()
+
+@pytest.mark.parametrize("cap", [0, 300])
+def test_a_read_cut_off_midway_leaves_every_listen_after_it_to_the_next_syncs(local_history, cap):
+    listens = [(1_600_000_000 + 3_600 * i, f"t{i}") for i in range(1_000)]
+    source = client(RecentTracksServer(listens, playing=True), preset=LIBREFM)
+    local_history.sync(source, cap=cap, stop_after=2)
+    assert 0 < len(local_history.ingested) < len(listens)
+    for _ in range(4):
+        local_history.sync(source, cap=cap)
+    assert local_history.ingested == [ts for ts, _track in listens]
+    assert local_history.totals() == (1_000, 1_000, listens[-1][0])
 
 
 def test_a_capped_read_of_less_than_a_page_since_the_last_sync_is_one_call():
     server = RecentTracksServer([(100, "a"), (150, "b"), (300, "c")], playing=True)
     pages = list(client(server, preset=LIBREFM).history(100, max_listens=50))
-    assert [[s.ts for s in p] for p in pages] == [[150, 300]]
+    assert [s.ts for p in pages for s in p] == [150, 300]
     assert [(call["from"], call.get("to")) for call in server.calls] == [("101", None)]
 
 
-def test_without_a_cap_the_whole_history_comes_newest_first():
+@pytest.mark.parametrize(("cap", "calls"), [(0, 31), (300, 25)])
+def test_the_whole_history_comes_oldest_first_in_time_windows(cap, calls):
     listens = [(1_600_000_000 + 3_600 * i, f"t{i}") for i in range(1_000)]
     server = RecentTracksServer(listens)
-    read = [s.ts for p in client(server, preset=LIBREFM).history(None) for s in p]
-    assert read == sorted((ts for ts, _name in listens), reverse=True)
-    assert len(server.calls) == 8
-
-
-def test_with_a_cap_the_whole_history_comes_oldest_first_in_time_windows():
-    listens = [(1_600_000_000 + 3_600 * i, f"t{i}") for i in range(1_000)]
-    server = RecentTracksServer(listens)
-    read = [s.ts for p in client(server, preset=LIBREFM).history(None, max_listens=300) for s in p]
-    assert read == [ts for ts, _name in listens][:300]
-    assert len(server.calls) == 25
+    read = [s.ts for p in client(server, preset=LIBREFM).history(None, max_listens=cap) for s in p]
+    assert read == [ts for ts, _name in listens][: cap or None]
+    assert len(server.calls) == calls
 
 
 def test_an_invalid_resource_answer_reads_as_no_listens():

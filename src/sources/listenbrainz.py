@@ -15,6 +15,7 @@ from __future__ import annotations
 import io
 import json
 import logging
+import re
 import shutil
 import tempfile
 import time
@@ -146,6 +147,15 @@ def _listen_items(payload: Any) -> list[Any]:
 def _listens_of(payload: Any) -> list[Scrobble]:
     listens = [listen_from_json(item) for item in _listen_items(payload) if isinstance(item, dict)]
     return [s for s in listens if s is not None]
+
+
+def _export_month(name: str) -> tuple[int, ...]:
+    """The year and month of an export's ``listens/<year>/<month>.jsonl`` file, to read it oldest month first.
+
+    ListenBrainz writes the month without a leading zero, so as text
+    ``10.jsonl`` would come before ``2.jsonl``.
+    """
+    return tuple(int(number) for number in re.findall(r"\d+", name))
 
 
 class ListenBrainzClient:
@@ -404,7 +414,7 @@ class ListenBrainzClient:
         Reuses a completed or running export, else asks for one; waits for it
         up to ``EXPORT_WAIT_SECONDS`` (the next sync goes on waiting for the
         same export), then streams the ZIP to a temporary file and reads its
-        ``listens/<year>/<month>.jsonl`` files.
+        ``listens/<year>/<month>.jsonl`` files in the order of their months.
         """
         if not self.token:
             raise SourceAuthError("Reading the whole ListenBrainz history needs your ListenBrainz token (Settings, General)")
@@ -415,7 +425,7 @@ class ListenBrainzClient:
         if resp.file is None:
             raise SourceError(f"The ListenBrainz export {export_id} could not be downloaded")
         with resp.file as tmp, zipfile.ZipFile(tmp) as archive:
-            names = sorted(n for n in archive.namelist() if n.startswith("listens/") and n.endswith(".jsonl"))
+            names = sorted((n for n in archive.namelist() if n.startswith("listens/") and n.endswith(".jsonl")), key=_export_month)
             for name in names:
                 listens: list[Scrobble] = []
                 with archive.open(name) as raw:
